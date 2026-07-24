@@ -1,0 +1,50 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-cairo: 'Cairo', sans-serif;
+
+    /* Premium Heritage Dark Palette */
+    --background: 0 0% 10%; /* #1A1A1A */
+    --foreground: 60 56% 91%; /* #F5F5DC */
+
+    --card: 0 0% 14%; /* #242424 */
+    --card-foreground: 60 56% 91%;
+
+    --popover: 0 0% 12%;
+    --popover-foreground: 60 56% 91%;
+
+    --primary: 357 67% 42%; /* #B4232A */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 60 56% 91%; /* #F5F5DC */
+    --secondary-foreground: 0 0% 10%;
+
+    --tertiary: 57 100% 91%; /* #FFFDD0 */
+
+    --muted: 0 0% 20%;
+    --muted-foreground: 0 0% 70%;
+
+    --accent: 357 67% 42%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 0 0% 22%;
+    --input: 0 0% 18%;
+    --ring: 357 67% 42%;
+
+    --radius: 0.75rem;
+  }
+}
+
+body {
+  font-family: 'Cairo', var(--font-cairo), sans-serif;
+  background-color: #1A1A1A;
+  color: #F5F5DC;
+}

@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss"
 
 const config: Config = {
-  darkMode: ["class"],
+  darkMode: "class",
   content: [
     "./src/**/*.{ts,tsx}",
     "../../apps/web/landing/app/**/*.{ts,tsx}",
@@ -13,7 +13,17 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-cairo)", "Cairo", "sans-serif"],
+        cairo: ["var(--font-cairo)", "Cairo", "sans-serif"],
+      },
       colors: {
+        brand: {
+          primary: "#B4232A",
+          secondary: "#F5F5DC",
+          tertiary: "#FFFDD0",
+          neutral: "#1A1A1A",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
