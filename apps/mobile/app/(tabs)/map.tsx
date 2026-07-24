@@ -1,0 +1,39 @@
+import React from "react"
+import { StyleSheet, Text, View, SafeAreaView } from "react-native"
+import { Header } from "../../src/components/Header"
+
+export default function MapScreen() {
+  return (
+    <SafeAreaView style={styles.container}>
+      <Header />
+      <View style={styles.content}>
+        <Text style={styles.title}>الخريطة</Text>
+        <Text style={styles.subtitle}>استكشف الأماكن القريبة منك على الخريطة</Text>
+      </View>
+    </SafeAreaView>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#121212",
+  },
+  content: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  title: {
+    color: "#FFFFFF",
+    fontSize: 22,
+    fontWeight: "800",
+    marginBottom: 8,
+  },
+  subtitle: {
+    color: "#9CA3AF",
+    fontSize: 14,
+    textAlign: "center",
+  },
+})
