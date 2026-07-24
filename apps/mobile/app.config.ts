@@ -8,15 +8,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
-  userInterfaceStyle: "automatic",
+  userInterfaceStyle: "dark",
   scheme: "hawaleak",
   ios: {
     supportsTablet: true,
+    bundleIdentifier: "com.hawaleak.app",
   },
   android: {
+    package: "com.hawaleak.app",
     adaptiveIcon: {
-      foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#ffffff",
+      foregroundImage: "./assets/icon.png",
+      backgroundColor: "#181A2C",
     },
   },
   extra: {
@@ -31,7 +33,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         image: "./assets/splash.png",
         resizeMode: "contain",
-        backgroundColor: "#ffffff",
+        backgroundColor: "#181A2C",
       },
     ],
     [
