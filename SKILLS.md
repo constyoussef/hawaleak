@@ -140,6 +140,28 @@ enum CrowdStatus {
 
 ---
 
+## 5.1 Design System — Premium Heritage Dark
+
+| Token | Color / Hex | Description |
+|-------|-------------|-------------|
+| **Primary** | `#B4232A` | Crimson / Egyptian Red — main brand CTA, accents, active states |
+| **Secondary** | `#F5F5DC` | Warm Beige — pill badges, card borders, subtle highlights |
+| **Tertiary** | `#FFFDD0` | Soft Cream / Ivory — text accents, light container backgrounds |
+| **Neutral** | `#1A1A1A` | Obsidian Charcoal — primary dark background, cards, dark surface elements |
+| **Font Family** | `Cairo` | Google Font for headlines, body, labels (en & ar RTL support) |
+
+### Design Principles:
+1. **Modern Dark Aesthetics**: Premium Obsidian Charcoal (`#1A1A1A`) baseline with rich Crimson (`#B4232A`) active accents.
+2. **Typography**: Use `Cairo` across both web and mobile for unified bilingual brand identity.
+3. **Component Variants**:
+   - `Primary`: `#B4232A` background, light text
+   - `Secondary`: `#F5F5DC` background, dark text
+   - `Inverted`: Light surface button
+   - `Outlined`: Bordered variant with transparent surface
+4. **Pill & Action Elements**: Rounded pill controls, search bars with `#1A1A1A` surface, and soft circle action buttons.
+
+---
+
 ## 6. API Conventions
 
 ### Response Shape

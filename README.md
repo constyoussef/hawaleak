@@ -52,8 +52,21 @@ hawaleak/
 | **Database & ORM** | PostgreSQL, Prisma ORM |
 | **Mobile App** | React Native, Expo, Expo Router, `@rnmapbox/maps`, Zustand, TanStack Query |
 | **Web Frameworks** | Next.js 15 (App Router), React 19 |
-| **Styling & UI** | Tailwind CSS (Logical Properties), Shadcn UI, Lucide Icons |
+| **Styling & Design System** | **Premium Heritage Dark** (`Cairo` Font, `#B4232A` Primary, `#F5F5DC` Beige, `#1A1A1A` Obsidian), Tailwind CSS, Shadcn UI |
 | **i18n & Localization** | `next-intl` (English & Arabic RTL) |
+
+---
+
+## 🎨 Design System — Premium Heritage Dark
+
+- **Baseline Theme**: Obsidian Dark (`#1A1A1A`) surface palette.
+- **Brand Colors**:
+  - **Primary**: `#B4232A` (Egyptian Crimson Red)
+  - **Secondary**: `#F5F5DC` (Warm Beige)
+  - **Tertiary**: `#FFFDD0` (Soft Ivory)
+  - **Neutral**: `#1A1A1A` (Dark Obsidian Charcoal)
+- **Typography**: `Cairo` font family for both English and Arabic (RTL).
+- **Component Design**: Pill controls, rounded dark cards, and primary crimson action buttons.
 
 ---
 

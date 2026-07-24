@@ -60,10 +60,14 @@ Before writing any code:
 - Always request location permissions before using `expo-location` — handle denial gracefully.
 - Never hardcode coordinates or place IDs.
 
-### Shared Packages
+### Shared Packages & Design System (`@hawaleak/ui`)
 - `@hawaleak/types` — types and enums only. No logic, no imports from other `@hawaleak/*` packages.
 - `@hawaleak/utils` — pure functions only. May import from `@hawaleak/types`.
-- `@hawaleak/ui` — React components only. May import from `@hawaleak/types` and `@hawaleak/utils`. No API calls.
+- `@hawaleak/ui` — React components only (Shadcn/ui base). Must follow the **Premium Heritage Dark** design system:
+  - Font: `Cairo` font family for both English & Arabic RTL text.
+  - Colors: Primary Crimson (`#B4232A`), Secondary Warm Beige (`#F5F5DC`), Tertiary Soft Cream (`#FFFDD0`), Neutral Obsidian (`#1A1A1A`).
+  - Button Variants: `Primary`, `Secondary`, `Inverted`, `Outlined`.
+  - Surfaces: Dark rounded cards with `#1A1A1A` background and smooth pill controls.
 
 ---
 

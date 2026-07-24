@@ -75,6 +75,28 @@ Each type unlocks different dashboard sections. See the feature matrix in `SKILL
 | i18n | next-intl (en + ar, RTL) |
 | State (mobile) | Zustand (auth) + TanStack Query (server state) |
 | HTTP (mobile) | axios with JWT interceptor |
+| Design Theme | **Premium Heritage Dark** (Cairo font, `#B4232A` Primary Red, `#F5F5DC` Beige, `#1A1A1A` Dark) |
+
+---
+
+## 🎨 Design System — Premium Heritage Dark
+
+| Token | Hex / Value | Description & Usage |
+|-------|-------------|---------------------|
+| **Primary** | `#B4232A` | Crimson / Egyptian Red — CTAs, active states, key branding |
+| **Secondary** | `#F5F5DC` | Warm Beige — subtle highlights, badge surfaces, secondary text |
+| **Tertiary** | `#FFFDD0` | Soft Ivory — card backgrounds, light text accents |
+| **Neutral / Dark** | `#1A1A1A` | Obsidian Charcoal — primary dark background, surfaces, inputs |
+| **Typography** | `Cairo` | Google Font for all English & Arabic headlines, body, labels |
+
+### Component Guidelines
+- **Buttons**:
+  - `Primary`: Solid Crimson (`#B4232A`) with white/light text.
+  - `Secondary`: Warm Beige (`#F5F5DC`) background with dark text.
+  - `Inverted`: Light surface button with dark label.
+  - `Outlined`: Transparent/dark background with subtle `#B4232A` or `#F5F5DC` border.
+- **Surfaces**: Dark cards (`#1A1A1A`) with smooth rounded corners (`rounded-xl` / `rounded-2xl`).
+- **Icons**: Action buttons in soft circle pills with primary accent overlays.
 
 ---
 
