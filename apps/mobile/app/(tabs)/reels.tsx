@@ -1,39 +1,65 @@
 import React from "react"
-import { StyleSheet, Text, View, SafeAreaView } from "react-native"
-import { Header } from "../../src/components/Header"
+import {
+  StyleSheet,
+  View,
+  ImageBackground,
+  SafeAreaView,
+  StatusBar,
+} from "react-native"
+import { PlaceHeader } from "../../src/components/PlaceHeader"
+import { FloatingActionsOverlay } from "../../src/components/FloatingActionsOverlay"
+import { PlaceInfoOverlay } from "../../src/components/PlaceInfoOverlay"
+import { PlacePrimaryCTA } from "../../src/components/PlacePrimaryCTA"
 
 export default function ReelsScreen() {
   return (
-    <SafeAreaView style={styles.container}>
-      <Header />
-      <View style={styles.content}>
-        <Text style={styles.title}>ريلز</Text>
-        <Text style={styles.subtitle}>شاهد مقاطع الفيديو والتجارب الحية للأماكن</Text>
-      </View>
-    </SafeAreaView>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+
+      {/* Full-bleed Immersive Experience Photo Background */}
+      <ImageBackground
+        source={{
+          uri: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80",
+        }}
+        style={styles.backgroundImage}
+        resizeMode="cover"
+      >
+        {/* Dark Linear Gradient Overlay */}
+        <View style={styles.gradientOverlay}>
+          <SafeAreaView style={styles.safeArea}>
+            {/* Top Bar Header */}
+            <PlaceHeader />
+
+            {/* Right Side Floating Action Buttons (Like, Save, Share, Map) */}
+            <FloatingActionsOverlay />
+
+            {/* Place Details (Tags, Title, Rating & Distance) */}
+            <PlaceInfoOverlay />
+
+            {/* Bottom Primary Action Bar (Go Now CTA) */}
+            <PlacePrimaryCTA />
+          </SafeAreaView>
+        </View>
+      </ImageBackground>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#121212",
+    backgroundColor: "#0D0E15",
   },
-  content: {
+  backgroundImage: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
+    width: "100%",
+    height: "100%",
   },
-  title: {
-    color: "#FFFFFF",
-    fontSize: 22,
-    fontWeight: "800",
-    marginBottom: 8,
+  gradientOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(13, 14, 21, 0.45)",
   },
-  subtitle: {
-    color: "#9CA3AF",
-    fontSize: 14,
-    textAlign: "center",
+  safeArea: {
+    flex: 1,
   },
 })

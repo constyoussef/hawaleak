@@ -1,0 +1,128 @@
+import React from "react"
+import { View, Text, StyleSheet } from "react-native"
+import { Ionicons } from "@expo/vector-icons"
+
+export const PlaceInfoOverlay: React.FC = () => {
+  return (
+    <View style={styles.container}>
+      {/* Category Tags Row (RTL) */}
+      <View style={styles.tagsRow}>
+        <View style={[styles.badge, styles.greenBadge]}>
+          <View style={styles.greenDot} />
+          <Text style={styles.greenBadgeText}>هدوء تام</Text>
+        </View>
+
+        <View style={[styles.badge, styles.glassBadge]}>
+          <Text style={styles.glassBadgeText}>كافيه</Text>
+        </View>
+      </View>
+
+      {/* Place Title */}
+      <Text style={styles.title}>كافيه سكون</Text>
+
+      {/* Rating & Distance Meta Info Row */}
+      <View style={styles.metaRow}>
+        <View style={styles.ratingBox}>
+          <Ionicons name="star" size={16} color="#FFC107" />
+          <Text style={styles.ratingText}>4.9</Text>
+        </View>
+
+        <Text style={styles.separator}>|</Text>
+
+        <View style={styles.distanceBox}>
+          <Ionicons name="location-outline" size={16} color="#9CA3AF" />
+          <Text style={styles.distanceText}>على بعد 1.2 كم</Text>
+        </View>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    position: "absolute",
+    bottom: 170, // Positioned above the CTA button and tab bar
+    right: 16, // RTL Right side alignment
+    left: 85, // Leave room for left floating actions
+    alignItems: "flex-end",
+    gap: 8,
+    zIndex: 25,
+  },
+  tagsRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 8,
+  },
+  badge: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 16,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 6,
+  },
+  greenBadge: {
+    backgroundColor: "rgba(76, 175, 80, 0.25)",
+    borderWidth: 1,
+    borderColor: "rgba(76, 175, 80, 0.5)",
+  },
+  greenDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#4CAF50",
+  },
+  greenBadgeText: {
+    color: "#4CAF50",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  glassBadge: {
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.2)",
+  },
+  glassBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  title: {
+    color: "#FFFFFF",
+    fontSize: 32,
+    fontWeight: "900",
+    textAlign: "right",
+    textShadowColor: "rgba(0, 0, 0, 0.85)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 5,
+  },
+  metaRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 10,
+  },
+  ratingBox: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+  },
+  ratingText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  separator: {
+    color: "rgba(255, 255, 255, 0.4)",
+    fontSize: 14,
+  },
+  distanceBox: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+  },
+  distanceText: {
+    color: "#E5E7EB",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+})
