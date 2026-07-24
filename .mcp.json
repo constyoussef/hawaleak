@@ -6,6 +6,13 @@
     },
     "Prisma": {
       "url": "https://mcp.prisma.io/mcp"
+    },
+    "stitch": {
+      "serverUrl": "https://stitch.googleapis.com/mcp",
+      "url": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "AQ.Ab8RN6IP-WqFh8O3Q09tcuXM5iM6MttTwB9gjcxnoAPLUxNU9A"
+      }
     }
   }
 }
