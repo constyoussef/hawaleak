@@ -30,15 +30,16 @@ root/                          # pnpm + Turborepo
 │   ├── mobile/                # @hawaleak/mobile  — Expo, Mapbox, expo-router
 │   └── web/
 │       ├── landing/           # @hawaleak/landing — Next.js 15, public site
-│       ├── admin/             # @hawaleak/admin   — Next.js 15, super-admin
-│       └── dashboard/         # @hawaleak/dashboard — Next.js 15, place-owner
+│       ├── admin/             # @hawaleak/admin   — Next.js 16, super-admin
+│       └── dashboard/         # @hawaleak/dashboard — Next.js 16, place-owner
 ├── packages/
 │   ├── types/                 # @hawaleak/types   — shared TS types & enums
 │   ├── utils/                 # @hawaleak/utils   — shared pure functions
 │   └── ui/                    # @hawaleak/ui      — shared Shadcn components
 ├── CLAUDE.md                  ← you are here
 ├── SKILLS.md
-└── AGENT.md
+├── AGENT.md
+└── README.md
 ```
 
 ---
@@ -86,6 +87,7 @@ Each type unlocks different dashboard sections. See the feature matrix in `SKILL
 5. **Dashboard routes are gated by `place.type`** — don't render pages that don't belong to the place type.
 6. **Tokens stay in memory** — never `localStorage` or `sessionStorage`.
 7. **Use `pnpm` only** — never `npm` or `yarn`.
+8. **TypeScript 6.0 tsconfig rule** — do not include `"baseUrl": "."` or `"ignoreDeprecations"` in `tsconfig.json` files; path aliases (`paths`) work natively with `"moduleResolution": "bundler"`.
 
 ---
 

@@ -21,7 +21,7 @@ root/
 │   ├── mobile/           # Expo + Mapbox
 │   └── web/
 │       ├── landing/      # Public marketing site
-│       ├── admin/        # Super-admin panel (Anthropic-internal)
+│       ├── admin/        # Super-admin panel
 │       └── dashboard/    # Place-owner dashboard (role-based per PlaceType)
 ├── packages/
 │   ├── ui/               # @hawaleak/ui — shared Shadcn components
@@ -260,3 +260,4 @@ EXPO_PUBLIC_MAPBOX_TOKEN=
 5. **Never use `mr-` / `ml-` / `pl-` / `pr-`** — use logical Tailwind properties for RTL compatibility.
 6. **Never render type-specific dashboard pages** to a place type that doesn't own that feature.
 7. **`packages/ui` is web-only** — do not import it in `apps/mobile`.
+8. **Never include deprecated `"baseUrl": "."`** in `tsconfig.json` files — path mapping works natively with `"moduleResolution": "bundler"`.

@@ -31,6 +31,7 @@ Before writing any code:
 ### General
 - All files must be **TypeScript** — no `.js` files unless a config file explicitly requires it.
 - Strict mode is enabled everywhere — never use `any` unless there is no alternative, and comment why.
+- Do not include deprecated `"baseUrl": "."` or `"ignoreDeprecations"` in `tsconfig.json` files; with `"moduleResolution": "bundler"`, path aliases (`paths`) work natively without `baseUrl`.
 - Use named exports — avoid default exports except for Next.js pages and layouts (framework requirement).
 - Import order: external packages → `@hawaleak/*` packages → relative imports.
 
@@ -159,3 +160,4 @@ When working on anything crowd-status related:
 - ❌ Do not use directional CSS properties (`ml-`, `mr-`) — use logical properties.
 - ❌ Do not edit `packages/types` without updating all consuming apps that use the changed type.
 - ❌ Do not accept a crowd update without server-side GPS validation.
+- ❌ Do not include deprecated `"baseUrl": "."` in `tsconfig.json` files (triggers TS 6.0 `TS5101` deprecation errors).
