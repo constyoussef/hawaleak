@@ -1,4 +1,4 @@
-import { ExpoConfig, ConfigContext } from "expo/config"
+import type { ExpoConfig, ConfigContext } from "expo/config"
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -16,6 +16,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#ffffff",
+    },
+  },
+  extra: {
+    eas: {
+      projectId: "55b0af6c-3913-46bd-979e-bb22ee6cf528",
     },
   },
   plugins: [
