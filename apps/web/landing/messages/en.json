@@ -1,0 +1,4 @@
+{
+  "nav": { "home": "Home", "explore": "Explore", "about": "About Us" },
+  "hero": { "title": "Discover Places Near You", "subtitle": "Real-time crowd status for cafes, restaurants, and more.", "cta": "Get Started" }
+}

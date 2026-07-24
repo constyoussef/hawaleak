@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlaceType {
+  RESTAURANT
+  CAFE
+  PHARMACY
+  BARBERSHOP
+  SUPERMARKET
+}
+
+enum UserRole {
+  USER
+  PLACE_OWNER
+  ADMIN
+}
+
+enum CrowdStatus {
+  LOW
+  MODERATE
+  HIGH
+}
+
+model User {
+  id            String       @id @default(cuid())
+  email         String       @unique
+  password      String
+  role          UserRole     @default(USER)
+  loyaltyPoints Int          @default(0)
+  crowdUpdates  CrowdUpdate[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+model Place {
+  id           String       @id @default(cuid())
+  name         String
+  nameAr       String?
+  type         PlaceType
+  lat          Float
+  lng          Float
+  address      String?
+  addressAr    String?
+  crowdStatus  CrowdStatus  @default(LOW)
+  ownerId      String?
+  crowdUpdates CrowdUpdate[]
+  menuItems    MenuItem[]
+  appointments Appointment[]
+  products     Product[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model CrowdUpdate {
+  id                 String    @id @default(cuid())
+  placeId            String
+  place              Place     @relation(fields: [placeId], references: [id])
+  userId             String
+  user               User      @relation(fields: [userId], references: [id])
+  status             CrowdStatus
+  verificationMethod String    // "GPS" | "WIFI" | "QR"
+  createdAt          DateTime  @default(now())
+}
+
+model MenuItem {
+  id        String   @id @default(cuid())
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id])
+  name      String
+  nameAr    String?
+  price     Float
+  category  String?
+  available Boolean  @default(true)
+}
+
+model Appointment {
+  id        String   @id @default(cuid())
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id])
+  userId    String
+  date      DateTime
+  status    String   @default("PENDING")
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id])
+  name      String
+  nameAr    String?
+  price     Float
+  stock     Int      @default(0)
+}
