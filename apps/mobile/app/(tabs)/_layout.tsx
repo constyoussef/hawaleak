@@ -1,4 +1,3 @@
-import React from 'react'
 import { Tabs } from 'expo-router'
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
@@ -64,7 +63,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
               <Ionicons
                 name={iconName as any}
                 size={22}
-                color={isFocused ? '#FFB3AE' : '#9CA3AF'}
+                color={isFocused ? '#FFA7A1' : '#9CA3AF'}
               />
             </View>
             <Text style={[styles.tabLabel, isFocused && styles.activeTabLabel]}>
@@ -97,9 +96,9 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   tabBarContainer: {
     flexDirection: 'row-reverse', // RTL layout
-    backgroundColor: 'rgba(22, 24, 38, 0.95)',
-    paddingTop: 10,
-    paddingBottom: 22,
+    backgroundColor: 'rgba(18, 21, 35, 0.96)',
+    paddingTop: 8,
+    paddingBottom: 20,
     paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'space-around',
@@ -111,7 +110,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    elevation: 20,
+    elevation: 25,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: -6 },
     shadowOpacity: 0.5,
@@ -124,18 +123,18 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   iconWrapper: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 52,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
   },
   activeIconGlow: {
-    backgroundColor: 'rgba(180, 35, 42, 0.25)',
+    backgroundColor: 'rgba(255, 167, 161, 0.2)',
     borderWidth: 1,
-    borderColor: 'rgba(180, 35, 42, 0.4)',
-    shadowColor: '#B4232A',
+    borderColor: 'rgba(255, 167, 161, 0.4)',
+    shadowColor: '#FFA7A1',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
     shadowRadius: 10,
@@ -146,9 +145,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     textAlign: 'center',
+    fontFamily: 'Cairo',
   },
   activeTabLabel: {
     color: '#FFFFFF',
     fontWeight: '800',
+    fontFamily: 'Cairo',
   },
 })
