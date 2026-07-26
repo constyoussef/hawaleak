@@ -10,8 +10,9 @@ enum PlaceType {
   RESTAURANT
   CAFE
   PHARMACY
+  CLINIC
   BARBERSHOP
-  SUPERMARKET
+  GYM
 }
 
 enum UserRole {
@@ -24,6 +25,13 @@ enum CrowdStatus {
   LOW
   MODERATE
   HIGH
+}
+
+enum EntryStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETE
+  NEEDS_REVIEW
 }
 
 model User {
@@ -46,6 +54,7 @@ model Place {
   lng          Float
   address      String?
   addressAr    String?
+  district     String?
   crowdStatus  CrowdStatus  @default(LOW)
   ownerId      String?
   crowdUpdates CrowdUpdate[]
@@ -54,6 +63,77 @@ model Place {
   products     Product[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
+
+  // Shared entry fields
+  phone         String?
+  whatsapp      String?
+  instagram     String?
+  facebook      String?
+  coverImage    String?
+  openHours     String?
+  closingDay    String?
+  wifiSsid      String?
+  acceptsCards  Boolean      @default(false)
+  entryStatus   EntryStatus  @default(NOT_STARTED)
+  notes         String?
+
+  // Restaurant-specific
+  cuisineType         String?
+  avgMealPrice        String?
+  hasDelivery         Boolean  @default(false)
+  hasTableReservation Boolean  @default(false)
+  hasOutdoorSeating   Boolean  @default(false)
+  menuUrl             String?
+
+  // Cafe-specific
+  cafeType            String?
+  avgOrderPrice       String?
+  hasFreeWifi         Boolean  @default(false)
+  suitableForWork     Boolean  @default(false)
+  hasChargingSpots    Boolean  @default(false)
+  noiseLevel          String?
+
+  // Pharmacy-specific
+  pharmacistName      String?
+  isOpen24Hours       Boolean  @default(false)
+  hasBloodPressure    Boolean  @default(false)
+  hasBloodSugar       Boolean  @default(false)
+  hasLabTests         Boolean  @default(false)
+  hasCosmeticsSection Boolean  @default(false)
+  acceptsInsurance    Boolean  @default(false)
+  insuranceTypes      String?
+
+  // Clinic-specific
+  specialty              String?
+  doctorName             String?
+  doctorTitle            String?
+  consultationFee        String?
+  hasOnlineBooking       Boolean  @default(false)
+  acceptsClinicInsurance Boolean  @default(false)
+  clinicInsuranceTypes   String?
+  attendanceDays         String?
+  hasMultipleDoctors     Boolean  @default(false)
+
+  // Barbershop-specific
+  barbershopType      String?
+  chairCount          String?
+  services            String?
+  hasBooking          Boolean  @default(false)
+  acceptsWalkIn       Boolean  @default(true)
+  avgWaitTime         String?
+  priceRange          String?
+
+  // Gym-specific
+  gymType             String?
+  activities          String?
+  hasPersonalTrainer  Boolean  @default(false)
+  hasPool             Boolean  @default(false)
+  hasSauna            Boolean  @default(false)
+  hasLockers          Boolean  @default(false)
+  hasCafeteria        Boolean  @default(false)
+  hasParking          Boolean  @default(false)
+  subscriptionSystems String?
+  monthlyPriceRange   String?
 }
 
 model CrowdUpdate {

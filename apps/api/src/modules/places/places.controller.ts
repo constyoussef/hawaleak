@@ -1,7 +1,60 @@
-import { Controller } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+} from '@nestjs/common';
 import { PlacesService } from './places.service';
+import { CreatePlaceDto } from './dto/create-place.dto';
+import { UpdatePlaceDto } from './dto/update-place.dto';
 
 @Controller('places')
 export class PlacesController {
   constructor(private readonly placesService: PlacesService) {}
+
+  @Get()
+  findAll(
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('type') type?: string,
+    @Query('status') status?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.placesService.findAll(
+      page ? parseInt(page, 10) : 1,
+      pageSize ? parseInt(pageSize, 10) : 20,
+      type,
+      status,
+      search,
+    );
+  }
+
+  @Get('stats')
+  getStats() {
+    return this.placesService.getStats();
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.placesService.findOne(id);
+  }
+
+  @Post()
+  create(@Body() createPlaceDto: CreatePlaceDto) {
+    return this.placesService.create(createPlaceDto);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updatePlaceDto: UpdatePlaceDto) {
+    return this.placesService.update(id, updatePlaceDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.placesService.remove(id);
+  }
 }

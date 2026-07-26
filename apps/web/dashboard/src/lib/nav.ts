@@ -7,7 +7,8 @@ const typeNav: Record<PlaceType, string[]> = {
   CAFE: ["menu"],
   BARBERSHOP: ["appointments", "staff"],
   PHARMACY: ["products", "prescriptions"],
-  SUPERMARKET: ["products", "inventory"],
+  CLINIC: ["appointments", "doctors"],
+  GYM: ["memberships", "classes"],
 }
 
 export function getNavItems(type: PlaceType) {

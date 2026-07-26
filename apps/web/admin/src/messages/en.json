@@ -1,0 +1,34 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "places": "Places",
+    "users": "Users",
+    "settings": "Settings",
+    "logout": "Logout"
+  },
+  "common": {
+    "save": "Save Place",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search...",
+    "all": "All",
+    "actions": "Actions",
+    "addPlace": "Add Place"
+  },
+  "status": {
+    "NOT_STARTED": "Not Started",
+    "IN_PROGRESS": "In Progress",
+    "COMPLETE": "Complete",
+    "NEEDS_REVIEW": "Needs Review"
+  },
+  "placeTypes": {
+    "RESTAURANT": "Restaurant",
+    "CAFE": "Cafe",
+    "PHARMACY": "Pharmacy",
+    "CLINIC": "Clinic",
+    "BARBERSHOP": "Barbershop",
+    "GYM": "Gym"
+  }
+}

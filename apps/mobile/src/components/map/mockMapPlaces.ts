@@ -74,7 +74,7 @@ export const MOCK_MAP_PLACES: MapPlace[] = [
     id: "place-4",
     name: "سوبرماركت سعودي",
     category: "سوبرماركت",
-    type: PlaceType.SUPERMARKET,
+    type: PlaceType.BARBERSHOP,
     district: "المعادي",
     distance: "850 م",
     crowdStatus: "HIGH",

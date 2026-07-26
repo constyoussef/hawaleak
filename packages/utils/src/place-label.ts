@@ -5,7 +5,8 @@ const placeTypeLabels: Record<PlaceType, { en: string; ar: string }> = {
   [PlaceType.CAFE]: { en: "Cafe", ar: "مقهى" },
   [PlaceType.PHARMACY]: { en: "Pharmacy", ar: "صيدلية" },
   [PlaceType.BARBERSHOP]: { en: "Barbershop", ar: "صالون حلاقة" },
-  [PlaceType.SUPERMARKET]: { en: "Supermarket", ar: "سوبرماركت" },
+  [PlaceType.CLINIC]: { en: "Clinic", ar: "عيادة" },
+  [PlaceType.GYM]: { en: "Gym", ar: "صالة رياضية" },
 }
 
 export function getPlaceTypeLabel(type: PlaceType, locale: "en" | "ar" = "en"): string {

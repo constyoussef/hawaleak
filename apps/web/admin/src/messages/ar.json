@@ -1,0 +1,34 @@
+{
+  "nav": {
+    "dashboard": "الرئيسية",
+    "places": "الأماكن",
+    "users": "المستخدمون",
+    "settings": "الإعدادات",
+    "logout": "تسجيل الخروج"
+  },
+  "common": {
+    "save": "حفظ المكان",
+    "saving": "جاري الحفظ...",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "search": "بحث...",
+    "all": "الكل",
+    "actions": "الإجراءات",
+    "addPlace": "إضافة مكان"
+  },
+  "status": {
+    "NOT_STARTED": "لم يبدأ",
+    "IN_PROGRESS": "قيد العمل",
+    "COMPLETE": "مكتمل",
+    "NEEDS_REVIEW": "يحتاج مراجعة"
+  },
+  "placeTypes": {
+    "RESTAURANT": "مطعم",
+    "CAFE": "كافيه",
+    "PHARMACY": "صيدلية",
+    "CLINIC": "عيادة",
+    "BARBERSHOP": "صالون حلاقة",
+    "GYM": "جيم"
+  }
+}

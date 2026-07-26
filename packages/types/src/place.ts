@@ -2,8 +2,16 @@ export enum PlaceType {
   RESTAURANT = "RESTAURANT",
   CAFE = "CAFE",
   PHARMACY = "PHARMACY",
+  CLINIC = "CLINIC",
   BARBERSHOP = "BARBERSHOP",
-  SUPERMARKET = "SUPERMARKET",
+  GYM = "GYM",
+}
+
+export enum EntryStatus {
+  NOT_STARTED = "NOT_STARTED",
+  IN_PROGRESS = "IN_PROGRESS",
+  COMPLETE = "COMPLETE",
+  NEEDS_REVIEW = "NEEDS_REVIEW",
 }
 
 export interface Place {
