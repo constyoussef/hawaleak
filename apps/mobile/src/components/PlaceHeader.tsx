@@ -3,7 +3,17 @@ import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { useRouter } from "expo-router"
 
-export const PlaceHeader: React.FC = () => {
+export interface PlaceHeaderProps {
+  hasVideo?: boolean
+  isMuted?: boolean
+  onSoundToggle?: () => void
+}
+
+export const PlaceHeader: React.FC<PlaceHeaderProps> = ({
+  hasVideo,
+  isMuted = true,
+  onSoundToggle,
+}) => {
   const router = useRouter()
 
   return (
@@ -21,17 +31,28 @@ export const PlaceHeader: React.FC = () => {
       {/* Center: Brand Logo */}
       <Text style={styles.logoText}>حواليك</Text>
 
-      {/* Left (RTL): Notification Bell */}
-      <TouchableOpacity style={styles.iconBtn} activeOpacity={0.7}>
-        <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
-      </TouchableOpacity>
+      {/* Left (RTL): Action buttons container for Notification & Sound toggle */}
+      <View style={styles.leftActions}>
+        {hasVideo && onSoundToggle && (
+          <TouchableOpacity style={styles.iconBtn} onPress={onSoundToggle} activeOpacity={0.7}>
+            <Ionicons
+              name={isMuted ? "volume-mute-outline" : "volume-high-outline"}
+              size={20}
+              color="#FFFFFF"
+            />
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity style={styles.iconBtn} activeOpacity={0.7}>
+          <Ionicons name="notifications-outline" size={20} color="#FFFFFF" />
+        </TouchableOpacity>
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row-reverse", // RTL layout
+    flexDirection: "row", // System RTL layout
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
@@ -52,11 +73,16 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: 1,
   },
+  leftActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   iconBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
     justifyContent: "center",
     alignItems: "center",
   },

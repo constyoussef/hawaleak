@@ -32,7 +32,7 @@ export const HeaderBar: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row-reverse", // RTL layout
+    flexDirection: "row", // System RTL layout
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(255, 255, 255, 0.08)",
   },
   userSection: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },

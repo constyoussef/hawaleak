@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
     bottom: 100, // Positioned cleanly ABOVE the bottom tab navigation bar (~85px height)
     left: 16,
     right: 16,
-    flexDirection: "row-reverse", // RTL
+    flexDirection: "row", // System RTL
     alignItems: "center",
     gap: 12,
     zIndex: 35,
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     height: 52,
     backgroundColor: "#FFB3AE",
     borderRadius: 26,
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,

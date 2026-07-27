@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   gridRow: {
-    flexDirection: "row-reverse", // RTL 2 columns
+    flexDirection: "row", // System RTL 2 columns
     justifyContent: "space-between",
     gap: 12,
     marginBottom: 12,
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   reelBadge: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   ratingRow: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   wideCard: {
-    flexDirection: "row-reverse", // RTL
+    flexDirection: "row", // System RTL
     backgroundColor: "rgba(26, 28, 46, 0.6)",
     borderRadius: 20,
     borderWidth: 1,
@@ -231,12 +231,12 @@ const styles = StyleSheet.create({
   },
   wideFooter: {
     width: "100%",
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
   badgeChoice: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },

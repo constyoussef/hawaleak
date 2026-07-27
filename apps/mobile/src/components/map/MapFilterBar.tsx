@@ -124,13 +124,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   scrollContainer: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     gap: 8,
   },
   mainFilterButton: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFA7A1",
     paddingHorizontal: 16,
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     fontFamily: "Cairo",
   },
   filterPill: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     backgroundColor: "rgba(22, 26, 42, 0.9)",
     borderWidth: 1,

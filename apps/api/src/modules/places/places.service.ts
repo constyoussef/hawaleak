@@ -103,60 +103,70 @@ export class PlacesService {
       this.prisma.place.count({ where }),
     ]);
 
-    // Mock fallback reels for rich visual experience if DB items are fewer than requested
-    const fallbackReels = [
-      {
-        id: 'reel-1',
-        name: 'كافيه سكون',
-        nameAr: 'كافيه سكون',
-        type: 'CAFE',
-        lat: 30.0444,
-        lng: 31.2357,
-        crowdStatus: 'LOW',
-        coverImage: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
-        videoUrl: 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4',
-        images: ['https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80'],
-        likeCount: 342,
-        saveCount: 128,
-        rating: 4.9,
-        distanceText: 'على بعد 1.2 كم',
-        tags: ['هدوء تام', 'كافيه', 'جلسات خارجية'],
-      },
-      {
-        id: 'reel-2',
-        name: 'مطعم السرايا',
-        nameAr: 'مطعم السرايا',
-        type: 'RESTAURANT',
-        lat: 30.0500,
-        lng: 31.2400,
-        crowdStatus: 'MODERATE',
-        coverImage: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80',
-        videoUrl: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4',
-        images: ['https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80'],
-        likeCount: 512,
-        saveCount: 230,
-        rating: 4.8,
-        distanceText: 'على بعد 2.5 كم',
-        tags: ['مزدحم جزئياً', 'مطعم', 'عائلات'],
-      },
-      {
-        id: 'reel-3',
-        name: 'نادي الطاقة Fitness Hub',
-        nameAr: 'نادي الطاقة',
-        type: 'GYM',
-        lat: 30.0600,
-        lng: 31.2500,
-        crowdStatus: 'HIGH',
-        coverImage: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80',
-        videoUrl: 'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4',
-        images: ['https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80'],
-        likeCount: 890,
-        saveCount: 410,
-        rating: 4.7,
-        distanceText: 'على بعد 3.8 كم',
-        tags: ['مزدحم', 'جيم', 'تدريب شخصي'],
-      },
-    ];
+    // 1000 Mock Reels Pool Generator for testing rich video feed
+    const generate1000Reels = (pNum: number, pSize: number) => {
+      const TOTAL_REELS = 1000;
+      const VIDEO_POOL = [
+        'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4',
+        'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4',
+        'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4',
+        'https://test-videos.co.uk/vids/tears-of-steel/mp4/h264/360/Tears_of_Steel_360_10s_1MB.mp4',
+      ];
+      const IMAGE_POOL = [
+        'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
+        'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80',
+      ];
+      const PLACE_NAMES = [
+        'كافيه سكون',
+        'مطعم السرايا',
+        'نادي الطاقة Fitness Hub',
+        'لاونج النيل الرئاسي',
+        'مكتبة ومساحة عمل الفكر',
+        'روفتوب الأهرامات',
+        'كافيه البستان الهادئ',
+        'مطعم بيت الشامي',
+        'جيم فيت هب التخصصي',
+        'حديقة الأزهر الخضراء',
+      ];
+      const TOWNS = ['المعادي', 'الزمالك', 'القاهرة الجديدة', 'مدينة نصر', 'الشيخ زايد', 'مصر الجديدة', 'الدقي', '6 أكتوبر'];
+      const TYPES = ['CAFE', 'RESTAURANT', 'GYM', 'LOUNGE', 'PARK'];
+      const CROWD = ['LOW', 'MODERATE', 'HIGH'];
+
+      const start = (pNum - 1) * pSize;
+      const end = Math.min(start + pSize, TOTAL_REELS);
+      const list = [];
+
+      for (let i = start; i < end; i++) {
+        const nameBase = PLACE_NAMES[i % PLACE_NAMES.length];
+        const town = TOWNS[i % TOWNS.length];
+        const type = TYPES[i % TYPES.length];
+        const crowdStatus = CROWD[i % CROWD.length];
+        const rating = Number((4.0 + (i % 10) * 0.1).toFixed(1));
+        const d = userLat && userLng ? this.calculateDistance(userLat, userLng, 30.0444 + (i % 20) * 0.002, 31.2357 + (i % 20) * 0.002) : Number(((i % 50) * 0.2 + 0.3).toFixed(1));
+
+        list.push({
+          id: `reel-${i + 1}`,
+          name: `${nameBase} #${i + 1}`,
+          nameAr: `${nameBase} - ${town} (${i + 1})`,
+          type,
+          lat: 30.0444 + (i % 20) * 0.002,
+          lng: 31.2357 + (i % 20) * 0.002,
+          crowdStatus,
+          coverImage: IMAGE_POOL[i % IMAGE_POOL.length],
+          videoUrl: VIDEO_POOL[i % VIDEO_POOL.length],
+          images: [IMAGE_POOL[i % IMAGE_POOL.length]],
+          likeCount: 150 + ((i * 37) % 4800),
+          saveCount: 45 + ((i * 19) % 1900),
+          rating,
+          distanceText: `على بعد ${d.toFixed ? d.toFixed(1) : d} كم`,
+          tags: [type === 'CAFE' ? 'كافيه' : type === 'RESTAURANT' ? 'مطعم' : 'جيم', crowdStatus === 'LOW' ? 'هدوء تام' : crowdStatus === 'MODERATE' ? 'معتدل' : 'مزدحم جداً', town],
+        });
+      }
+      return { list, hasMore: end < TOTAL_REELS };
+    };
 
     const items = dbItems.map((p) => {
       let distanceText = 'قريب منك';
@@ -166,19 +176,21 @@ export class PlacesService {
       }
       return {
         ...p,
-        coverImage: p.coverImage || fallbackReels[0].coverImage,
+        coverImage: p.coverImage || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
         distanceText,
         tags: [p.type, p.crowdStatus === 'LOW' ? 'هدوء تام' : p.crowdStatus === 'MODERATE' ? 'معتدل' : 'مزدحم'],
       };
     });
 
-    const finalItems = items.length > 0 ? items : fallbackReels;
+    const generated = generate1000Reels(page, pageSize);
+    const finalItems = items.length > 0 ? items : generated.list;
+    const hasMore = items.length > 0 ? skip + items.length < total : generated.hasMore;
 
     return {
       items: finalItems,
       page,
       pageSize,
-      hasMore: page * pageSize < (total || fallbackReels.length),
+      hasMore,
     };
   }
 

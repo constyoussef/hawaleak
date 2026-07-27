@@ -95,7 +95,7 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabBarContainer: {
-    flexDirection: 'row-reverse', // RTL layout
+    flexDirection: 'row', // System RTL layout
     backgroundColor: 'rgba(18, 21, 35, 0.96)',
     paddingTop: 8,
     paddingBottom: 20,

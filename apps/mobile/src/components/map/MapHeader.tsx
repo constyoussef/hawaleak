@@ -55,7 +55,7 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 12,
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(22, 26, 42, 0.95)",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.12)",
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
     shadowColor: "#000000",

@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
   headerRow: {
-    flexDirection: "row-reverse", // RTL
+    flexDirection: "row", // System RTL
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   viewAllBtn: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   carouselContent: {
-    flexDirection: "row-reverse", // RTL horizontal scroll
+    flexDirection: "row", // System RTL horizontal scroll
     paddingHorizontal: 16,
     gap: 14,
   },
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   titleRow: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   ratingBox: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   locationRow: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },
@@ -237,13 +237,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   statusRow: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 6,
     marginTop: 4,
   },
   crowdIndicator: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
     alignItems: "center",
     gap: 4,
   },

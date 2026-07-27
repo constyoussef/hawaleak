@@ -116,19 +116,12 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
         {/* Linear Gradient & Overlays */}
         <View style={styles.gradientOverlay}>
           <SafeAreaView style={styles.safeArea}>
-            {/* Top Bar Header */}
-            <PlaceHeader />
-
-            {/* Sound Mute/Unmute Toggle for Videos */}
-            {hasVideo && (
-              <TouchableOpacity style={styles.soundBtn} onPress={toggleMute} activeOpacity={0.7}>
-                <Ionicons
-                  name={isMuted ? 'volume-mute-outline' : 'volume-high-outline'}
-                  size={20}
-                  color="#FFFFFF"
-                />
-              </TouchableOpacity>
-            )}
+            {/* Top Bar Header with integrated Sound Toggle & Notification Bell */}
+            <PlaceHeader
+              hasVideo={hasVideo}
+              isMuted={isMuted}
+              onSoundToggle={toggleMute}
+            />
 
             {/* Floating Heart animation on double tap */}
             {showHeartAnim && (
@@ -182,18 +175,6 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-  },
-  soundBtn: {
-    position: 'absolute',
-    top: 70,
-    left: 16,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 40,
   },
   heartOverlay: {
     position: 'absolute',

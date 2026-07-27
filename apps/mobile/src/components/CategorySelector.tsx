@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     marginVertical: 8,
   },
   scrollContent: {
-    flexDirection: "row-reverse", // RTL order
+    flexDirection: "row", // System RTL order
     paddingHorizontal: 16,
     gap: 14,
   },

@@ -21,7 +21,7 @@ export const SearchBar: React.FC = () => {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row-reverse", // RTL layout
+    flexDirection: "row", // System RTL layout
     alignItems: "center",
     backgroundColor: "rgba(26, 28, 46, 0.6)",
     borderRadius: 16,

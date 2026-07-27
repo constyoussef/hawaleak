@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import React from 'react'
 import {
   View,
   Text,
@@ -59,11 +59,9 @@ const STORY_PLACES: StoryPlace[] = [
 ]
 
 export const PlaceStories: React.FC = () => {
-  const scrollViewRef = useRef<ScrollView>(null)
-
   return (
     <View style={styles.container}>
-      {/* Section Header (RTL: Title on right, View All on left) */}
+      {/* Section Header */}
       <View style={styles.headerRow}>
         <Text style={styles.sectionTitle}>اكتشف الأفضل حولك</Text>
         <TouchableOpacity style={styles.viewAllBtn} activeOpacity={0.7}>
@@ -72,15 +70,11 @@ export const PlaceStories: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Horizontal Stories Scroll (RTL order right-to-left) */}
+      {/* Horizontal Stories Scroll */}
       <ScrollView
-        ref={scrollViewRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.storiesScroll}
-        onContentSizeChange={() => {
-          scrollViewRef.current?.scrollToEnd({ animated: false })
-        }}
       >
         {STORY_PLACES.map((place) => (
           <TouchableOpacity
@@ -98,7 +92,7 @@ export const PlaceStories: React.FC = () => {
                 <Text style={styles.typeTagText}>{place.type}</Text>
               </View>
 
-              {/* Bottom Dark Overlay (Replaces LinearGradient to eliminate Unimplemented native bug) */}
+              {/* Bottom Dark Overlay */}
               <View style={styles.bottomOverlay}>
                 <Text style={styles.storyTitle} numberOfLines={1}>
                   {place.title}
@@ -136,7 +130,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   headerRow: {
-    flexDirection: 'row-reverse',
+    flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -148,7 +142,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   viewAllBtn: {
-    flexDirection: 'row-reverse',
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
@@ -158,7 +152,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   storiesScroll: {
-    flexDirection: 'row-reverse',
+    flexDirection: 'row',
     paddingHorizontal: 16,
     gap: 12,
   },
@@ -179,7 +173,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   typeTag: {
-    alignSelf: 'flex-end',
+    alignSelf: 'flex-start',
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -206,13 +200,13 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   metaRow: {
-    flexDirection: 'row-reverse',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
     gap: 8,
   },
   ratingBox: {
-    flexDirection: 'row-reverse',
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
   },
@@ -222,7 +216,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   distanceBox: {
-    flexDirection: 'row-reverse',
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
   },
