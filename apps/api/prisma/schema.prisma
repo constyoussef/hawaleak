@@ -70,6 +70,11 @@ model Place {
   instagram     String?
   facebook      String?
   coverImage    String?
+  images        String[]     @default([])
+  videoUrl      String?
+  likeCount     Int          @default(0)
+  saveCount     Int          @default(0)
+  rating        Float        @default(4.5)
   openHours     String?
   closingDay    String?
   wifiSsid      String?

@@ -2,17 +2,22 @@ import React from "react"
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 
-export const PlacePrimaryCTA: React.FC = () => {
+interface PlacePrimaryCTAProps {
+  onGoNow?: () => void
+  onInfoPress?: () => void
+}
+
+export const PlacePrimaryCTA: React.FC<PlacePrimaryCTAProps> = ({ onGoNow, onInfoPress }) => {
   return (
     <View style={styles.container}>
       {/* Primary Coral CTA Button (RTL order - Right) */}
-      <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.88}>
+      <TouchableOpacity style={styles.primaryBtn} onPress={onGoNow} activeOpacity={0.88}>
         <Ionicons name="navigate-circle-outline" size={24} color="#181A2C" />
         <Text style={styles.primaryBtnText}>اذهب الآن</Text>
       </TouchableOpacity>
 
       {/* Info / Map Search Button (RTL order - Left) */}
-      <TouchableOpacity style={styles.infoBtn} activeOpacity={0.8}>
+      <TouchableOpacity style={styles.infoBtn} onPress={onInfoPress} activeOpacity={0.8}>
         <Ionicons name="information-circle-outline" size={24} color="#FFFFFF" />
       </TouchableOpacity>
     </View>

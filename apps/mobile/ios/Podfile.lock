@@ -91,6 +91,8 @@ PODS:
     - ExpoModulesCore
     - ExpoModulesWorklets
     - React-RCTFabric
+  - ExpoVideo (57.0.2):
+    - ExpoModulesCore
   - FBLazyVector (0.86.0)
   - hermes-engine (250829098.0.14):
     - hermes-engine/Pre-built (= 250829098.0.14)
@@ -2303,6 +2305,7 @@ DEPENDENCIES:
   - "ExpoSplashScreen (from `../../../node_modules/.pnpm/expo-splash-screen@57.0.5_expo@57.0.8_typescript@6.0.3/node_modules/expo-splash-screen/ios`)"
   - "ExpoSymbols (from `../../../node_modules/.pnpm/expo-symbols@57.0.1_expo-font@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@reac_xpzhmh3vb5kbyhgml6yse3tcly/node_modules/expo-symbols/ios`)"
   - "ExpoUI (from `../../../node_modules/.pnpm/@expo+ui@57.0.7_@babel+core@7.29.7_@types+react-dom@19.2.3_@types+react@19.2.17__@types+react_fxihjjl53uailt5573xmbnxe24/node_modules/@expo/ui/ios`)"
+  - "ExpoVideo (from `../../../node_modules/.pnpm/expo-video@57.0.2_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-native-community+_zmoirolkrkgnerhp73bk7vcwkq/node_modules/expo-video/ios/ExpoVideo.podspec`)"
   - "FBLazyVector (from `../../../node_modules/.pnpm/react-native@0.86.0_@babel+core@7.29.7_@react-native-community+cli@20.2.0_typescript@6.0.3__@_r7naogvcg6xbtmq33mfs4cbvx4/node_modules/react-native/Libraries/FBLazyVector`)"
   - "hermes-engine (from `../../../node_modules/.pnpm/react-native@0.86.0_@babel+core@7.29.7_@react-native-community+cli@20.2.0_typescript@6.0.3__@_r7naogvcg6xbtmq33mfs4cbvx4/node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)"
   - "RCTDeprecation (from `../../../node_modules/.pnpm/react-native@0.86.0_@babel+core@7.29.7_@react-native-community+cli@20.2.0_typescript@6.0.3__@_r7naogvcg6xbtmq33mfs4cbvx4/node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)"
@@ -2433,6 +2436,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/expo-symbols@57.0.1_expo-font@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@reac_xpzhmh3vb5kbyhgml6yse3tcly/node_modules/expo-symbols/ios"
   ExpoUI:
     :path: "../../../node_modules/.pnpm/@expo+ui@57.0.7_@babel+core@7.29.7_@types+react-dom@19.2.3_@types+react@19.2.17__@types+react_fxihjjl53uailt5573xmbnxe24/node_modules/@expo/ui/ios"
+  ExpoVideo:
+    :podspec: "../../../node_modules/.pnpm/expo-video@57.0.2_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-native-community+_zmoirolkrkgnerhp73bk7vcwkq/node_modules/expo-video/ios/ExpoVideo.podspec"
   FBLazyVector:
     :path: "../../../node_modules/.pnpm/react-native@0.86.0_@babel+core@7.29.7_@react-native-community+cli@20.2.0_typescript@6.0.3__@_r7naogvcg6xbtmq33mfs4cbvx4/node_modules/react-native/Libraries/FBLazyVector"
   hermes-engine:
@@ -2619,6 +2624,7 @@ SPEC CHECKSUMS:
   ExpoSplashScreen: 247464c0fe484f766892db0d66c3fe54f92a624e
   ExpoSymbols: 7c7c7bd3c52f0b6dcbba6e8af4088b0dc1ea7d29
   ExpoUI: 19f2ca6e82d91240530ee9762dedccc31fc6f429
+  ExpoVideo: b1d9a325ddcd4f3ed8ccb374c01b688e98bc6a04
   FBLazyVector: b3e7ad108f0d882e30445c5527d774e3fd432f3d
   hermes-engine: 22b5ac7a396464982ff3369793186fe839e78fa3
   MapboxCommon: d006256c4643860a7b3046af45d1671569b6c5ac

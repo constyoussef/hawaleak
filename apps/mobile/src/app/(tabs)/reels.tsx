@@ -1,11 +1,49 @@
-import { StyleSheet, View, ImageBackground, StatusBar } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { PlaceHeader } from '@/components/PlaceHeader'
-import { FloatingActionsOverlay } from '@/components/FloatingActionsOverlay'
-import { PlaceInfoOverlay } from '@/components/PlaceInfoOverlay'
-import { PlacePrimaryCTA } from '@/components/PlacePrimaryCTA'
+import { useRef, useState } from 'react'
+import {
+  StyleSheet,
+  View,
+  FlatList,
+  StatusBar,
+  Dimensions,
+  ViewToken,
+  ActivityIndicator,
+} from 'react-native'
+import { useReels } from '@/hooks/useReels'
+import { ReelItem } from '@/components/reels/ReelItem'
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window')
 
 export default function ReelsScreen() {
+  const { data, fetchNextPage, hasNextPage, isLoading } = useReels()
+  const [activeIndex, setActiveIndex] = useState(0)
+
+  const reels = data?.pages.flatMap((page) => page.items) || []
+
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      if (viewableItems.length > 0 && viewableItems[0].index !== null) {
+        setActiveIndex(viewableItems[0].index)
+      }
+    },
+  ).current
+
+  const viewConfigRef = useRef({
+    viewAreaCoveragePercentThreshold: 50,
+  }).current
+
+  if (isLoading && reels.length === 0) {
+    return (
+      <View style={styles.loadingContainer}>
+        <StatusBar
+          barStyle="light-content"
+          translucent
+          backgroundColor="transparent"
+        />
+        <ActivityIndicator size="large" color="#FFB3AE" />
+      </View>
+    )
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar
@@ -14,31 +52,28 @@ export default function ReelsScreen() {
         backgroundColor="transparent"
       />
 
-      {/* Full-bleed Immersive Experience Photo Background */}
-      <ImageBackground
-        source={{
-          uri: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
+      <FlatList
+        data={reels}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item, index }) => (
+          <ReelItem
+            item={item}
+            isActive={index === activeIndex}
+            height={SCREEN_HEIGHT}
+          />
+        )}
+        pagingEnabled
+        showsVerticalScrollIndicator={false}
+        snapToInterval={SCREEN_HEIGHT}
+        snapToAlignment="start"
+        decelerationRate="fast"
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewConfigRef}
+        onEndReached={() => {
+          if (hasNextPage) fetchNextPage()
         }}
-        style={styles.backgroundImage}
-        resizeMode="cover"
-      >
-        {/* Dark Linear Gradient Overlay */}
-        <View style={styles.gradientOverlay}>
-          <SafeAreaView style={styles.safeArea}>
-            {/* Top Bar Header */}
-            <PlaceHeader />
-
-            {/* Right Side Floating Action Buttons (Like, Save, Share, Map) */}
-            <FloatingActionsOverlay />
-
-            {/* Place Details (Tags, Title, Rating & Distance) */}
-            <PlaceInfoOverlay />
-
-            {/* Bottom Primary Action Bar (Go Now CTA) */}
-            <PlacePrimaryCTA />
-          </SafeAreaView>
-        </View>
-      </ImageBackground>
+        onEndReachedThreshold={0.5}
+      />
     </View>
   )
 }
@@ -48,16 +83,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#0D0E15',
   },
-  backgroundImage: {
+  loadingContainer: {
     flex: 1,
-    width: '100%',
-    height: '100%',
-  },
-  gradientOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(13, 14, 21, 0.45)',
-  },
-  safeArea: {
-    flex: 1,
+    backgroundColor: '#0D0E15',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 })
