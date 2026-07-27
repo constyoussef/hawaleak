@@ -1,12 +1,11 @@
-import React from "react"
-import { StyleSheet, ScrollView, StatusBar, View } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
-import { HeaderBar } from "../../src/components/HeaderBar"
-import { SearchBar } from "../../src/components/SearchBar"
-import { CategorySelector } from "../../src/components/CategorySelector"
-import { TrendingSection } from "../../src/components/TrendingSection"
-import { BentoFeed } from "../../src/components/BentoFeed"
-import { FloatingLocationButton } from "../../src/components/FloatingLocationButton"
+import { StyleSheet, ScrollView, StatusBar, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { HeaderBar } from '@/components/HeaderBar'
+import { SearchBar } from '@/components/SearchBar'
+import { CategorySelector } from '@/components/CategorySelector'
+import { TrendingSection } from '@/components/TrendingSection'
+import { BentoFeed } from '@/components/BentoFeed'
+import { FloatingLocationButton } from '@/components/FloatingLocationButton'
 
 export default function DiscoverHomeScreen() {
   return (
@@ -42,11 +41,11 @@ export default function DiscoverHomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#0D0E15",
+    backgroundColor: '#0D0E15',
   },
   container: {
     flex: 1,
-    position: "relative",
+    position: 'relative',
   },
   scrollContent: {
     paddingBottom: 40,

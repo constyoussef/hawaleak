@@ -1,13 +1,13 @@
-import React from "react"
+import React from 'react'
 import {
   TouchableOpacity,
   Text,
   StyleSheet,
   ImageBackground,
   View,
-} from "react-native"
-import { Ionicons } from "@expo/vector-icons"
-import { MoodOption } from "../../store/useMoodStore"
+} from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { MoodOption } from '../store/useMoodStore'
 
 interface MoodCardProps {
   item: MoodOption
@@ -51,7 +51,7 @@ export const MoodCard: React.FC<MoodCardProps> = ({
             <Ionicons
               name={item.iconName as any}
               size={22}
-              color={isSelected ? "#1A1A1A" : "#FFFFFF"}
+              color={isSelected ? '#1A1A1A' : '#FFFFFF'}
             />
           </View>
 
@@ -67,17 +67,17 @@ export const MoodCard: React.FC<MoodCardProps> = ({
 
 const styles = StyleSheet.create({
   cardContainer: {
-    width: "48%",
+    width: '48%',
     height: 160,
     borderRadius: 22,
-    overflow: "hidden",
+    overflow: 'hidden',
     marginBottom: 14,
     borderWidth: 2,
-    borderColor: "transparent",
+    borderColor: 'transparent',
   },
   selectedCard: {
-    borderColor: "#F87171",
-    shadowColor: "#F87171",
+    borderColor: '#F87171',
+    shadowColor: '#F87171',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 8,
@@ -85,55 +85,55 @@ const styles = StyleSheet.create({
   },
   bgImage: {
     flex: 1,
-    width: "100%",
-    height: "100%",
+    width: '100%',
+    height: '100%',
   },
   imageStyle: {
     borderRadius: 20,
   },
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.48)",
+    backgroundColor: 'rgba(0, 0, 0, 0.48)',
     padding: 12,
-    justifyContent: "space-between",
+    justifyContent: 'space-between',
   },
   badgeTag: {
-    alignSelf: "flex-start",
-    backgroundColor: "#F87171",
+    alignSelf: 'flex-start',
+    backgroundColor: '#F87171',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 12,
   },
   badgeText: {
-    color: "#FFFFFF",
+    color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: '700',
   },
   iconCircle: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    justifyContent: "center",
-    alignItems: "center",
-    alignSelf: "flex-end",
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'flex-end',
   },
   defaultIconCircle: {
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   selectedIconCircle: {
-    backgroundColor: "#FCA5A5",
+    backgroundColor: '#FCA5A5',
   },
   titleContainer: {
-    alignItems: "flex-end",
+    alignItems: 'flex-end',
   },
   titleText: {
-    color: "#FFFFFF",
+    color: '#FFFFFF',
     fontSize: 18,
-    fontWeight: "800",
-    textAlign: "right",
-    textShadowColor: "rgba(0, 0, 0, 0.75)",
+    fontWeight: '800',
+    textAlign: 'right',
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },

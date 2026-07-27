@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Header } from '../../src/components/Header'
+import { Header } from '@/components/Header'
 
 export default function ProfileScreen() {
   return (

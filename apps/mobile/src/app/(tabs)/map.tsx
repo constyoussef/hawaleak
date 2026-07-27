@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { StyleSheet, View, StatusBar, Alert } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { MapHeader } from '../../src/components/map/MapHeader'
-import { MapFilterBar } from '../../src/components/map/MapFilterBar'
-import { InteractiveMapView } from '../../src/components/map/InteractiveMapView'
-import { MapPlaceCard } from '../../src/components/map/MapPlaceCard'
+import { MapHeader } from '@/components/map/MapHeader'
+import { MapFilterBar } from '@/components/map/MapFilterBar'
+import { InteractiveMapView } from '@/components/map/InteractiveMapView'
+import { MapPlaceCard } from '@/components/map/MapPlaceCard'
 import {
   MOCK_MAP_PLACES,
   MapPlace,
-} from '../../src/components/map/mockMapPlaces'
+} from '@/components/map/mockMapPlaces'
 
 export default function MapScreen() {
   const [places, setPlaces] = useState<MapPlace[]>(MOCK_MAP_PLACES)
