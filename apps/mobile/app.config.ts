@@ -14,6 +14,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.hawaleak.app',
+    infoPlist: {
+      CFBundleDevelopmentRegion: 'ar',
+    },
   },
   android: {
     package: 'com.hawaleak.app',
@@ -23,6 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   extra: {
+    supportsRTL: true,
     eas: {
       projectId: '55b0af6c-3913-46bd-979e-bb22ee6cf528',
     },

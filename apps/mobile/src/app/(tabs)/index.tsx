@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { HeaderBar } from '@/components/HeaderBar'
 import { SearchBar } from '@/components/SearchBar'
 import { CategorySelector } from '@/components/CategorySelector'
+import { PlaceStories } from '@/components/PlaceStories'
 import { TrendingSection } from '@/components/TrendingSection'
 import { BentoFeed } from '@/components/BentoFeed'
 import { FloatingLocationButton } from '@/components/FloatingLocationButton'
@@ -23,6 +24,9 @@ export default function DiscoverHomeScreen() {
 
           {/* Horizontal Category Selector */}
           <CategorySelector />
+
+          {/* Facebook-style Stories Section ("اكتشف الأفضل حولك") */}
+          <PlaceStories />
 
           {/* Trending Carousel */}
           <TrendingSection />
