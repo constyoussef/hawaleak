@@ -1,5 +1,6 @@
 import React from "react"
-import { StyleSheet, SafeAreaView, ScrollView, StatusBar, View } from "react-native"
+import { StyleSheet, ScrollView, StatusBar, View } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { HeaderBar } from "../../src/components/HeaderBar"
 import { SearchBar } from "../../src/components/SearchBar"
 import { CategorySelector } from "../../src/components/CategorySelector"

@@ -3,9 +3,9 @@ import {
   StyleSheet,
   View,
   ImageBackground,
-  SafeAreaView,
   StatusBar,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { PlaceHeader } from "../../src/components/PlaceHeader"
 import { FloatingActionsOverlay } from "../../src/components/FloatingActionsOverlay"
 import { PlaceInfoOverlay } from "../../src/components/PlaceInfoOverlay"

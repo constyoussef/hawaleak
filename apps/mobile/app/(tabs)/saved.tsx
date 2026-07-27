@@ -1,6 +1,6 @@
-import React from "react"
-import { StyleSheet, Text, View, SafeAreaView } from "react-native"
-import { Header } from "../../src/components/Header"
+import { StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { Header } from '../../src/components/Header'
 
 export default function SavedScreen() {
   return (
@@ -8,7 +8,9 @@ export default function SavedScreen() {
       <Header />
       <View style={styles.content}>
         <Text style={styles.title}>المحفوظات</Text>
-        <Text style={styles.subtitle}>أماكنك المفضلة وقوائم الحفظ الخاصة بك</Text>
+        <Text style={styles.subtitle}>
+          أماكنك المفضلة وقوائم الحفظ الخاصة بك
+        </Text>
       </View>
     </SafeAreaView>
   )
@@ -17,23 +19,23 @@ export default function SavedScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#121212",
+    backgroundColor: '#121212',
   },
   content: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
     padding: 20,
   },
   title: {
-    color: "#FFFFFF",
+    color: '#FFFFFF',
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: '800',
     marginBottom: 8,
   },
   subtitle: {
-    color: "#9CA3AF",
+    color: '#9CA3AF',
     fontSize: 14,
-    textAlign: "center",
+    textAlign: 'center',
   },
 })
