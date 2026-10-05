@@ -1,0 +1,28 @@
+# Glossary
+
+Domain terms in this codebase likely to confuse a fresh session.
+
+- **PlaceType** — the five supported venue categories: `RESTAURANT`,
+  `CAFE`, `PHARMACY`, `BARBERSHOP`, `SUPERMARKET`. Each unlocks different
+  dashboard sections (e.g. only restaurants get `orders`; only pharmacies
+  get `prescriptions`) — see [`architecture.md`](./architecture.md).
+- **CrowdStatus** — the live busyness a user reports from inside a venue:
+  `LOW` | `MODERATE` | `HIGH`.
+- **Verification method** — how a crowd report proves physical presence:
+  `GPS` (geofence ≤100m, 5 pts), `WIFI` (registered SSID match, 8 pts),
+  `QR` (in-venue scan, 10 pts). See
+  [`security-policy.md`](./security-policy.md).
+- **Loyalty points** — the reward economy for crowd reports, stored
+  server-side on the user; never computed on the client.
+- **UserRole** — `USER` (mobile app), `PLACE_OWNER` (dashboard), `ADMIN`
+  (admin panel). Roles gate both web portals and API endpoints.
+- **Bilingual fields** — `Place` (and similar) models carry EN + AR pairs
+  (`name`/`nameAr`, `address`/`addressAr`); the active locale picks the
+  field, falling back to the EN default.
+- **Dashboard gating** — the place-owner dashboard renders sidebar links
+  and routes strictly per the place's `PlaceType` feature matrix. A cafe
+  must never see the `orders` route, even by hand-typing the URL.
+- **dev vs main** — `dev` is the integration branch CI runs against;
+  `main` is production and only accepts changes via a CODEOWNERS-gated PR.
+  Deploys are a separate manual step after merge — see
+  [`release-policy.md`](./release-policy.md).
