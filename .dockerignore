@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/.expo
+.git
+.github
+.vscode
+**/.env
+**/.env.postgres
+.env.postgres.example
+backups
+certbot
+nginx
+apps/mobile
+*.md
+**/*.tsbuildinfo
