@@ -18,10 +18,22 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Testing
+coverage/
+
 # Environment files
 .env
+.env.postgres
 .env*.local
 !.env.example
+
+# Server-generated (not source)
+backups/
+certbot/
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
 
 # OS files
 .DS_Store
