@@ -1,0 +1,7 @@
+# Code owners for hawaleak
+#
+# Requires review from the listed owner(s) on any pull request touching
+# matched paths. This is enforced together with the "Require review from
+# Code Owners" branch protection setting on `main` in the GitHub UI.
+
+* @constyoussef
