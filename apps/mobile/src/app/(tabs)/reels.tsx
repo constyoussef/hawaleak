@@ -9,14 +9,13 @@ import {
 } from 'react-native'
 import { useReels } from '@/hooks/useReels'
 import { ReelItem } from '@/components/reels/ReelItem'
-import { DARK, useMediaStatusBar } from '@/theme'
+import { DARK } from '@/theme'
+import { MediaStatusBar } from '@/components/layout/MediaStatusBar'
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window')
 
 export default function ReelsScreen() {
   const { data, fetchNextPage, hasNextPage, isLoading } = useReels()
-  // Reels are always dark media, in both themes.
-  useMediaStatusBar()
   const [activeIndex, setActiveIndex] = useState(0)
 
   const reels = data?.pages.flatMap((page) => page.items) || []
@@ -36,6 +35,7 @@ export default function ReelsScreen() {
   if (isLoading && reels.length === 0) {
     return (
       <View style={styles.loadingContainer}>
+        <MediaStatusBar />
         <ActivityIndicator size="large" color={DARK.colors.accent} />
       </View>
     )
@@ -43,6 +43,8 @@ export default function ReelsScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Reels are always dark media, in both themes. */}
+      <MediaStatusBar />
       <FlatList
         data={reels}
         keyExtractor={(item) => item.id}

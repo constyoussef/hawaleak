@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Header } from '@/components/Header'
 import { WashBackground } from '@/components/glass'
 import { AppearancePicker } from '@/components/profile/AppearancePicker'
@@ -10,14 +10,14 @@ export default function ProfileScreen() {
 
   return (
     <WashBackground>
-      <SafeAreaView style={styles.container}>
+      <ScreenSafeArea bottom style={styles.container}>
         <Header />
         <View style={styles.content}>
           <Text style={styles.title}>حسابي</Text>
           <Text style={styles.subtitle}>إعدادات الحساب والملف الشخصي</Text>
           <AppearancePicker />
         </View>
-      </SafeAreaView>
+      </ScreenSafeArea>
     </WashBackground>
   )
 }

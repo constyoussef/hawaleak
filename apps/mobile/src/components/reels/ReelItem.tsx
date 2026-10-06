@@ -9,7 +9,7 @@ import {
   TouchableWithoutFeedback,
   TouchableOpacity,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useVideoPlayer, VideoView } from 'expo-video'
@@ -117,7 +117,7 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
         {/* Veil + always-dark media chrome */}
         <View style={styles.veil}>
           {/* Native safe area: the bottom inset includes the glass tab bar. */}
-          <SafeAreaView style={styles.safeArea}>
+          <ScreenSafeArea bottom style={styles.safeArea}>
             {/* Top Bar Header with integrated Sound Toggle & Notification Bell */}
             <PlaceHeader
               hasVideo={hasVideo}
@@ -158,7 +158,7 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
                 onInfoPress={handleInfoPress}
               />
             </View>
-          </SafeAreaView>
+          </ScreenSafeArea>
         </View>
       </View>
     </TouchableWithoutFeedback>

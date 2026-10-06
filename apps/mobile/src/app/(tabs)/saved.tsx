@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Header } from '@/components/Header'
 import { WashBackground } from '@/components/glass'
 import { useThemedStyles, type Theme } from '@/theme'
@@ -9,13 +9,13 @@ export default function SavedScreen() {
 
   return (
     <WashBackground>
-      <SafeAreaView style={styles.container}>
+      <ScreenSafeArea bottom style={styles.container}>
         <Header />
         <View style={styles.content}>
           <Text style={styles.title}>المحفوظات</Text>
           <Text style={styles.subtitle}>أماكنك المفضلة وقوائم الحفظ الخاصة بك</Text>
         </View>
-      </SafeAreaView>
+      </ScreenSafeArea>
     </WashBackground>
   )
 }

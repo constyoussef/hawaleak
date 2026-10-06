@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { useTheme } from '@/theme'
 
@@ -7,6 +8,10 @@ import { useTheme } from '@/theme'
  */
 export default function TabLayout() {
   const { colors } = useTheme()
+  // Android's Material bar follows the system theme, not the in-app choice,
+  // so colour it from tokens. iOS keeps the native glass (a backgroundColor
+  // there would replace the material with a flat fill).
+  const android = Platform.OS === 'android'
 
   return (
     <NativeTabs
@@ -14,6 +19,9 @@ export default function TabLayout() {
       tintColor={colors.accent}
       iconColor={colors.ink3}
       labelStyle={{ fontFamily: 'Cairo', fontSize: 11, fontWeight: '600' }}
+      backgroundColor={android ? colors.surface : undefined}
+      indicatorColor={android ? colors.brandSoft : undefined}
+      rippleColor={android ? colors.brandSoft : undefined}
     >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf={{ default: 'safari', selected: 'safari.fill' }} md="explore" />

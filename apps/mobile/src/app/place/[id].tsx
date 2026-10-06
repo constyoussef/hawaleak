@@ -1,17 +1,17 @@
 import { StyleSheet, View, ImageBackground } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { PlaceHeader } from '@/components/PlaceHeader'
 import { FloatingActionsOverlay } from '@/components/FloatingActionsOverlay'
 import { PlaceInfoOverlay } from '@/components/PlaceInfoOverlay'
 import { PlacePrimaryCTA } from '@/components/PlacePrimaryCTA'
-import { DARK, MEDIA, useMediaStatusBar } from '@/theme'
+import { DARK, MEDIA } from '@/theme'
+import { MediaStatusBar } from '@/components/layout/MediaStatusBar'
 
 /** Full-bleed photo screen — always dark media chrome, whatever the theme. */
 export default function PlaceDetailScreen() {
-  useMediaStatusBar()
-
   return (
     <View style={styles.container}>
+      <MediaStatusBar />
       <ImageBackground
         source={{
           uri: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
@@ -20,7 +20,7 @@ export default function PlaceDetailScreen() {
         resizeMode="cover"
       >
         <View style={styles.veil}>
-          <SafeAreaView style={styles.safeArea}>
+          <ScreenSafeArea bottom style={styles.safeArea}>
             <PlaceHeader showBack />
 
             <View style={styles.footer}>
@@ -34,7 +34,7 @@ export default function PlaceDetailScreen() {
               {/* Primary Action Bar (Go Now CTA) */}
               <PlacePrimaryCTA />
             </View>
-          </SafeAreaView>
+          </ScreenSafeArea>
         </View>
       </ImageBackground>
     </View>
