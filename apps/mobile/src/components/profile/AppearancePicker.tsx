@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Glass } from '@/components/glass'
 import { useTheme, useThemedStyles, type Theme } from '@/theme'
@@ -25,16 +25,14 @@ export function AppearancePicker() {
           {OPTIONS.map((o) => {
             const selected = preference === o.value
             return (
-              <Pressable
+              // Static styles: NativeWind's css-interop drops Pressable's style function.
+              <TouchableOpacity
                 key={o.value}
                 onPress={() => setPreference(o.value)}
+                activeOpacity={0.8}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                style={({ pressed }) => [
-                  styles.segment,
-                  selected && styles.segmentSelected,
-                  pressed && { transform: [{ scale: 0.97 }] },
-                ]}
+                style={[styles.segment, selected && styles.segmentSelected]}
               >
                 <Ionicons
                   name={o.icon as any}
@@ -42,7 +40,7 @@ export function AppearancePicker() {
                   color={selected ? colors.onBrand : colors.ink2}
                 />
                 <Text style={[styles.label, selected && styles.labelSelected]}>{o.label}</Text>
-              </Pressable>
+              </TouchableOpacity>
             )
           })}
         </View>
@@ -67,6 +65,7 @@ const makeStyles = (t: Theme) =>
       padding: 4,
     },
     row: {
+      alignSelf: 'stretch',
       flexDirection: 'row',
       gap: 4,
     },
