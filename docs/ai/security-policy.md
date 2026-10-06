@@ -8,6 +8,13 @@ verification, the admin module, or direct database access.
 - Passport JWT strategy (`AuthGuard('jwt')`) for authenticated routes,
   `RolesGuard` + `@Roles(UserRole.X)` for role checks. Access token only
   (no refresh token) — payload `{ sub: userId, role, email }`.
+- `POST /auth/login` currently admits **staff only** (`ADMIN`,
+  `DATA_ENTRY`) and returns 403 for `USER`/`PLACE_OWNER`; mobile and
+  owner login are not built yet. There is no public sign-up: the first
+  `ADMIN` comes from `prisma db seed` (`SEED_ADMIN_EMAIL` /
+  `SEED_ADMIN_PASSWORD`), and further staff accounts are created by an
+  admin via `POST /users/staff`. Passwords are bcrypt-hashed; user queries
+  select explicit fields and never return `password`.
 - **Tokens stay in memory** — Zustand on mobile, session on web. Never
   `localStorage` or `sessionStorage`. Never expose `DATABASE_URL` or
   `JWT_SECRET` to any client bundle.
@@ -31,6 +38,20 @@ Anything touching `apps/web/admin` or admin-only API endpoints is a
 security-sensitive change, not a routine feature change — flag it
 explicitly and be conservative about scope. Dashboard routes must re-check
 `UserRole.PLACE_OWNER` server-side; sidebar hiding is UX, not authz.
+
+Staff role matrix — enforced by the API's `RolesGuard`, mirrored (not
+replaced) by the admin UI:
+
+| Endpoint | Public | `DATA_ENTRY` | `ADMIN` |
+| :--- | :---: | :---: | :---: |
+| `GET /places`, `/places/:id`, `/places/reels`, like/save | ✅ | ✅ | ✅ |
+| `GET /places/stats`, `POST /places`, `PATCH /places/:id` | — | ✅ | ✅ |
+| `DELETE /places/:id` | — | — | ✅ |
+| `GET /users`, `POST /users/staff` | — | — | ✅ |
+
+`DATA_ENTRY` is a least-privilege role for helpers entering places: it can
+add and edit places but never delete them or see users. Widening it is a
+security-policy change.
 
 ## Database access
 
