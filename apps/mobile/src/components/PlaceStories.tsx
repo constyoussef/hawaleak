@@ -9,6 +9,7 @@ import {
   Dimensions,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { MEDIA, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 interface StoryPlace {
   id: string
@@ -59,6 +60,9 @@ const STORY_PLACES: StoryPlace[] = [
 ]
 
 export const PlaceStories: React.FC = () => {
+  const { colors } = useTheme()
+  const styles = useThemedStyles(makeStyles)
+
   return (
     <View style={styles.container}>
       {/* Section Header */}
@@ -66,7 +70,7 @@ export const PlaceStories: React.FC = () => {
         <Text style={styles.sectionTitle}>اكتشف الأفضل حولك</Text>
         <TouchableOpacity style={styles.viewAllBtn} activeOpacity={0.7}>
           <Text style={styles.viewAllText}>عرض الكل</Text>
-          <Ionicons name="chevron-back" size={14} color="#FFB3AE" />
+          <Ionicons name="chevron-back" size={14} color={colors.accent} />
         </TouchableOpacity>
       </View>
 
@@ -99,14 +103,14 @@ export const PlaceStories: React.FC = () => {
                 </Text>
                 <View style={styles.metaRow}>
                   <View style={styles.ratingBox}>
-                    <Ionicons name="star" size={12} color="#FFC107" />
+                    <Ionicons name="star" size={12} color={MEDIA.star} />
                     <Text style={styles.ratingText}>{place.rating}</Text>
                   </View>
                   <View style={styles.distanceBox}>
                     <Ionicons
                       name="location-outline"
                       size={12}
-                      color="#D1D5DB"
+                      color={MEDIA.ink3}
                     />
                     <Text style={styles.distanceText}>
                       {place.distanceText}
@@ -124,105 +128,106 @@ export const PlaceStories: React.FC = () => {
 
 const CARD_WIDTH = Dimensions.get('window').width * 0.38
 
-const styles = StyleSheet.create({
-  container: {
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  viewAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  viewAllText: {
-    color: '#FFB3AE',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  storiesScroll: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    gap: 12,
-  },
-  storyCard: {
-    width: CARD_WIDTH,
-    height: CARD_WIDTH * 1.35,
-    borderRadius: 18,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  storyImage: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'space-between',
-  },
-  storyImageStyle: {
-    borderRadius: 18,
-  },
-  typeTag: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
-    margin: 10,
-  },
-  typeTagText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  bottomOverlay: {
-    backgroundColor: 'rgba(13, 14, 21, 0.8)',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderBottomLeftRadius: 18,
-    borderBottomRightRadius: 18,
-    gap: 4,
-  },
-  storyTitle: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-    textAlign: 'right',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 8,
-  },
-  ratingBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  ratingText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  distanceBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  distanceText: {
-    color: '#D1D5DB',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-})
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: {
+      marginTop: 8,
+      marginBottom: 16,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      marginBottom: 12,
+    },
+    sectionTitle: {
+      color: t.colors.ink,
+      fontSize: 20,
+      fontWeight: '800',
+    },
+    viewAllBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    viewAllText: {
+      color: t.colors.accent,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    storiesScroll: {
+      flexDirection: 'row',
+      paddingHorizontal: 16,
+      gap: 12,
+    },
+    storyCard: {
+      width: CARD_WIDTH,
+      height: CARD_WIDTH * 1.35,
+      borderRadius: 18,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: t.colors.hairline,
+    },
+    storyImage: {
+      width: '100%',
+      height: '100%',
+      justifyContent: 'space-between',
+    },
+    storyImageStyle: {
+      borderRadius: 18,
+    },
+    typeTag: {
+      alignSelf: 'flex-start',
+      backgroundColor: MEDIA.chip,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 10,
+      margin: 10,
+    },
+    typeTagText: {
+      color: MEDIA.ink,
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    bottomOverlay: {
+      backgroundColor: MEDIA.panel,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      borderBottomLeftRadius: 18,
+      borderBottomRightRadius: 18,
+      gap: 4,
+    },
+    storyTitle: {
+      color: MEDIA.ink,
+      fontSize: 13,
+      fontWeight: '800',
+      textAlign: 'right',
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+      gap: 8,
+    },
+    ratingBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+    },
+    ratingText: {
+      color: MEDIA.ink,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    distanceBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+    },
+    distanceText: {
+      color: MEDIA.ink3,
+      fontSize: 12,
+      fontWeight: '600',
+    },
+  })

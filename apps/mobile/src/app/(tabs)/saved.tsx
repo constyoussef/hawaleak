@@ -1,41 +1,45 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Header } from '@/components/Header'
+import { WashBackground } from '@/components/glass'
+import { useThemedStyles, type Theme } from '@/theme'
 
 export default function SavedScreen() {
+  const styles = useThemedStyles(makeStyles)
+
   return (
-    <SafeAreaView style={styles.container}>
-      <Header />
-      <View style={styles.content}>
-        <Text style={styles.title}>المحفوظات</Text>
-        <Text style={styles.subtitle}>
-          أماكنك المفضلة وقوائم الحفظ الخاصة بك
-        </Text>
-      </View>
-    </SafeAreaView>
+    <WashBackground>
+      <SafeAreaView style={styles.container}>
+        <Header />
+        <View style={styles.content}>
+          <Text style={styles.title}>المحفوظات</Text>
+          <Text style={styles.subtitle}>أماكنك المفضلة وقوائم الحفظ الخاصة بك</Text>
+        </View>
+      </SafeAreaView>
+    </WashBackground>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212',
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  title: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-  subtitle: {
-    color: '#9CA3AF',
-    fontSize: 14,
-    textAlign: 'center',
-  },
-})
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    content: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 20,
+    },
+    title: {
+      color: t.colors.ink,
+      fontSize: 22,
+      fontWeight: '800',
+      marginBottom: 8,
+    },
+    subtitle: {
+      color: t.colors.ink2,
+      fontSize: 14,
+      textAlign: 'center',
+    },
+  })

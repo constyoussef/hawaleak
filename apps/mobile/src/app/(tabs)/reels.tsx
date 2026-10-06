@@ -3,18 +3,20 @@ import {
   StyleSheet,
   View,
   FlatList,
-  StatusBar,
   Dimensions,
   ViewToken,
   ActivityIndicator,
 } from 'react-native'
 import { useReels } from '@/hooks/useReels'
 import { ReelItem } from '@/components/reels/ReelItem'
+import { DARK, useMediaStatusBar } from '@/theme'
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window')
 
 export default function ReelsScreen() {
   const { data, fetchNextPage, hasNextPage, isLoading } = useReels()
+  // Reels are always dark media, in both themes.
+  useMediaStatusBar()
   const [activeIndex, setActiveIndex] = useState(0)
 
   const reels = data?.pages.flatMap((page) => page.items) || []
@@ -34,24 +36,13 @@ export default function ReelsScreen() {
   if (isLoading && reels.length === 0) {
     return (
       <View style={styles.loadingContainer}>
-        <StatusBar
-          barStyle="light-content"
-          translucent
-          backgroundColor="transparent"
-        />
-        <ActivityIndicator size="large" color="#FFB3AE" />
+        <ActivityIndicator size="large" color={DARK.colors.accent} />
       </View>
     )
   }
 
   return (
     <View style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-        translucent
-        backgroundColor="transparent"
-      />
-
       <FlatList
         data={reels}
         keyExtractor={(item) => item.id}
@@ -81,11 +72,11 @@ export default function ReelsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0D0E15',
+    backgroundColor: DARK.colors.canvas,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#0D0E15',
+    backgroundColor: DARK.colors.canvas,
     justifyContent: 'center',
     alignItems: 'center',
   },

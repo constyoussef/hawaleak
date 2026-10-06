@@ -1,28 +1,23 @@
 import { useState } from 'react'
-import { StyleSheet, View, StatusBar, Alert } from 'react-native'
+import { View, Alert } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { MapHeader } from '@/components/map/MapHeader'
 import { MapFilterBar } from '@/components/map/MapFilterBar'
 import { InteractiveMapView } from '@/components/map/InteractiveMapView'
 import { MapPlaceCard } from '@/components/map/MapPlaceCard'
-import {
-  MOCK_MAP_PLACES,
-  MapPlace,
-} from '@/components/map/mockMapPlaces'
+import { BottomOverlay } from '@/components/layout/BottomOverlay'
+import { MOCK_MAP_PLACES, MapPlace } from '@/components/map/mockMapPlaces'
 
 export default function MapScreen() {
   const [places, setPlaces] = useState<MapPlace[]>(MOCK_MAP_PLACES)
   const [selectedPlaceId, setSelectedPlaceId] = useState<string>('place-1')
   const [searchQuery, setSearchQuery] = useState<string>('')
 
-  const selectedPlace =
-    places.find((p) => p.id === selectedPlaceId) || places[0]
+  const selectedPlace = places.find((p) => p.id === selectedPlaceId) || places[0]
 
   const handleToggleBookmark = (targetPlace: MapPlace) => {
     setPlaces((prev) =>
-      prev.map((p) =>
-        p.id === targetPlace.id ? { ...p, isSaved: !p.isSaved } : p,
-      ),
+      prev.map((p) => (p.id === targetPlace.id ? { ...p, isSaved: !p.isSaved } : p)),
     )
   }
 
@@ -35,9 +30,7 @@ export default function MapScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#0F111A" />
-
+    <View style={{ flex: 1 }}>
       {/* Map Layer */}
       <InteractiveMapView
         places={places}
@@ -46,43 +39,31 @@ export default function MapScreen() {
       />
 
       {/* Floating Top Controls Header & Filters */}
-      <SafeAreaView style={styles.topSafeArea}>
+      <SafeAreaView
+        edges={['top']}
+        pointerEvents="box-none"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30 }}
+      >
         <MapHeader
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onMenuPress={() => Alert.alert('القائمة', 'قائمة الخيارات')}
-          onNotificationPress={() =>
-            Alert.alert('الإشعارات', 'لا توجد إشعارات جديدة')
-          }
+          onNotificationPress={() => Alert.alert('الإشعارات', 'لا توجد إشعارات جديدة')}
         />
-        <MapFilterBar
-          onFilterPress={() => Alert.alert('الفلاتر', 'خيارات التصفية')}
-        />
+        <MapFilterBar onFilterPress={() => Alert.alert('الفلاتر', 'خيارات التصفية')} />
       </SafeAreaView>
 
-      {/* Bottom Floating Place Card Overlay */}
+      {/* Bottom Floating Place Card, kept above the glass tab bar */}
       {selectedPlace && (
-        <MapPlaceCard
-          place={selectedPlace}
-          onPressDirections={handleDirections}
-          onPressDetails={handleDetails}
-          onToggleBookmark={handleToggleBookmark}
-        />
+        <BottomOverlay style={{ zIndex: 40 }}>
+          <MapPlaceCard
+            place={selectedPlace}
+            onPressDirections={handleDirections}
+            onPressDetails={handleDetails}
+            onToggleBookmark={handleToggleBookmark}
+          />
+        </BottomOverlay>
       )}
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0F111A',
-  },
-  topSafeArea: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 30,
-  },
-})

@@ -18,6 +18,7 @@ import { FloatingActionsOverlay } from '@/components/FloatingActionsOverlay'
 import { PlaceInfoOverlay } from '@/components/PlaceInfoOverlay'
 import { PlacePrimaryCTA } from '@/components/PlacePrimaryCTA'
 import { ReelItemData } from '@/hooks/useReels'
+import { DARK, MEDIA } from '@/theme'
 
 interface ReelItemProps {
   item: ReelItemData
@@ -113,8 +114,9 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
           />
         )}
 
-        {/* Linear Gradient & Overlays */}
-        <View style={styles.gradientOverlay}>
+        {/* Veil + always-dark media chrome */}
+        <View style={styles.veil}>
+          {/* Native safe area: the bottom inset includes the glass tab bar. */}
           <SafeAreaView style={styles.safeArea}>
             {/* Top Bar Header with integrated Sound Toggle & Notification Bell */}
             <PlaceHeader
@@ -126,32 +128,36 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
             {/* Floating Heart animation on double tap */}
             {showHeartAnim && (
               <View style={styles.heartOverlay}>
-                <Ionicons name="heart" size={100} color="#FF5A5F" />
+                <Ionicons name="heart" size={100} color={MEDIA.heart} />
               </View>
             )}
 
-            {/* Floating Action Buttons */}
-            <FloatingActionsOverlay
-              initialLikeCount={item.likeCount}
-              initialSaveCount={item.saveCount}
-              onSharePress={handleShare}
-              onMapPress={handleMapPress}
-            />
+            <View style={styles.footer}>
+              <View style={styles.footerRow}>
+                {/* Place Information (right in RTL) */}
+                <PlaceInfoOverlay
+                  title={item.nameAr || item.name}
+                  crowdStatus={item.crowdStatus}
+                  rating={item.rating}
+                  distanceText={item.distanceText}
+                  tags={item.tags}
+                />
 
-            {/* Place Information Overlay */}
-            <PlaceInfoOverlay
-              title={item.nameAr || item.name}
-              crowdStatus={item.crowdStatus}
-              rating={item.rating}
-              distanceText={item.distanceText}
-              tags={item.tags}
-            />
+                {/* Floating Action Rail (left in RTL) */}
+                <FloatingActionsOverlay
+                  initialLikeCount={item.likeCount}
+                  initialSaveCount={item.saveCount}
+                  onSharePress={handleShare}
+                  onMapPress={handleMapPress}
+                />
+              </View>
 
-            {/* Primary Bottom Action Bar */}
-            <PlacePrimaryCTA
-              onGoNow={handleGoNow}
-              onInfoPress={handleInfoPress}
-            />
+              {/* Primary Bottom Action Bar */}
+              <PlacePrimaryCTA
+                onGoNow={handleGoNow}
+                onInfoPress={handleInfoPress}
+              />
+            </View>
           </SafeAreaView>
         </View>
       </View>
@@ -162,19 +168,30 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
 const styles = StyleSheet.create({
   container: {
     width: Dimensions.get('window').width,
-    backgroundColor: '#0D0E15',
+    backgroundColor: DARK.colors.canvas,
   },
   mediaContainer: {
     ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
   },
-  gradientOverlay: {
+  veil: {
     flex: 1,
-    backgroundColor: 'rgba(13, 14, 21, 0.35)',
+    backgroundColor: MEDIA.veil,
   },
   safeArea: {
     flex: 1,
+    justifyContent: 'space-between',
+  },
+  footer: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 16,
+  },
+  footerRow: {
+    flexDirection: 'row', // System RTL: info right, action rail left
+    alignItems: 'flex-end',
+    gap: 12,
   },
   heartOverlay: {
     position: 'absolute',

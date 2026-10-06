@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
+import { Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { Glass, GlassGroup } from '@/components/glass'
+import { DARK, MEDIA } from '@/theme'
 
 interface FloatingActionsOverlayProps {
   initialLikeCount?: number
@@ -11,6 +13,7 @@ interface FloatingActionsOverlayProps {
   onMapPress?: () => void
 }
 
+/** Vertical action rail over media. Laid out by the parent's footer row. */
 export const FloatingActionsOverlay: React.FC<FloatingActionsOverlayProps> = ({
   initialLikeCount = 342,
   initialSaveCount = 128,
@@ -36,77 +39,59 @@ export const FloatingActionsOverlay: React.FC<FloatingActionsOverlayProps> = ({
     onSavePress?.()
   }
 
+  const actions = [
+    {
+      key: 'like',
+      icon: isLiked ? 'heart' : 'heart-outline',
+      color: isLiked ? MEDIA.heart : MEDIA.ink,
+      label: String(likes),
+      onPress: handleLike,
+    },
+    {
+      key: 'save',
+      icon: isSaved ? 'bookmark' : 'bookmark-outline',
+      color: isSaved ? DARK.colors.accent : MEDIA.ink,
+      label: String(saves),
+      onPress: handleSave,
+    },
+    { key: 'share', icon: 'share-social-outline', color: MEDIA.ink, label: 'مشاركة', onPress: onSharePress },
+    { key: 'map', icon: 'map-outline', color: MEDIA.ink, label: 'الخريطة', onPress: onMapPress },
+  ] as const
+
   return (
-    <View style={styles.container}>
-      {/* Like Action */}
-      <TouchableOpacity
-        style={styles.actionBtn}
-        onPress={handleLike}
-        activeOpacity={0.8}
-      >
-        <Ionicons
-          name={isLiked ? 'heart' : 'heart-outline'}
-          size={28}
-          color={isLiked ? '#FF5A5F' : '#FFFFFF'}
-        />
-        <Text style={styles.actionLabel}>{likes}</Text>
-      </TouchableOpacity>
-
-      {/* Save Action */}
-      <TouchableOpacity
-        style={styles.actionBtn}
-        onPress={handleSave}
-        activeOpacity={0.8}
-      >
-        <Ionicons
-          name={isSaved ? 'bookmark' : 'bookmark-outline'}
-          size={28}
-          color={isSaved ? '#FFB3AE' : '#FFFFFF'}
-        />
-        <Text style={styles.actionLabel}>{saves}</Text>
-      </TouchableOpacity>
-
-      {/* Share Action */}
-      <TouchableOpacity
-        style={styles.actionBtn}
-        onPress={onSharePress}
-        activeOpacity={0.8}
-      >
-        <Ionicons name="share-social-outline" size={28} color="#FFFFFF" />
-        <Text style={styles.actionLabel}>مشاركة</Text>
-      </TouchableOpacity>
-
-      {/* Map Action */}
-      <TouchableOpacity
-        style={styles.actionBtn}
-        onPress={onMapPress}
-        activeOpacity={0.8}
-      >
-        <Ionicons name="map-outline" size={28} color="#FFFFFF" />
-        <Text style={styles.actionLabel}>الخريطة</Text>
-      </TouchableOpacity>
-    </View>
+    <GlassGroup spacing={16} style={styles.container}>
+      {actions.map((a) => (
+        <TouchableOpacity key={a.key} style={styles.actionBtn} onPress={a.onPress} activeOpacity={0.8}>
+          <Glass level="thin" interactive forceScheme="dark" radius={24} style={styles.circle}>
+            <Ionicons name={a.icon} size={26} color={a.color} />
+          </Glass>
+          <Text style={styles.actionLabel}>{a.label}</Text>
+        </TouchableOpacity>
+      ))}
+    </GlassGroup>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
-    left: 16, // Moved to the LEFT side as requested
-    bottom: 180, // Elevated above bottom navigation bar
     alignItems: 'center',
-    gap: 16,
-    zIndex: 30,
+    gap: 14,
   },
   actionBtn: {
     alignItems: 'center',
     gap: 4,
   },
+  circle: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   actionLabel: {
-    color: '#FFFFFF',
+    color: MEDIA.ink,
     fontSize: 11,
     fontWeight: '600',
-    textShadowColor: 'rgba(0, 0, 0, 0.8)',
+    textShadowColor: MEDIA.textShadow,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },

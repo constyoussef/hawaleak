@@ -7,6 +7,7 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { MapPlace } from './mockMapPlaces'
+import { useTheme, useThemedStyles, type Theme } from '@/theme'
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window')
 
@@ -21,6 +22,9 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
   selectedPlaceId,
   onSelectPlace,
 }) => {
+  const { colors } = useTheme()
+  const styles = useThemedStyles(makeStyles)
+
   // Relative position mapping for custom grid visual placement
   const getMarkerPosition = (index: number) => {
     const positions = [
@@ -32,24 +36,25 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
     return positions[index % positions.length]
   }
 
-  const renderCategoryIcon = (iconType: string) => {
+  const renderCategoryIcon = (iconType: string, selected: boolean) => {
+    const color = selected ? colors.onBrand : colors.ink
     switch (iconType) {
       case 'cafe':
-        return <Ionicons name="cafe" size={20} color="#FFFFFF" />
+        return <Ionicons name="cafe" size={20} color={color} />
       case 'restaurant':
-        return <Ionicons name="restaurant" size={18} color="#FFFFFF" />
+        return <Ionicons name="restaurant" size={18} color={color} />
       case 'medical':
-        return <Ionicons name="medkit" size={18} color="#FFFFFF" />
+        return <Ionicons name="medkit" size={18} color={color} />
       case 'cart':
-        return <Ionicons name="cart" size={18} color="#FFFFFF" />
+        return <Ionicons name="cart" size={18} color={color} />
       default:
-        return <Ionicons name="location" size={18} color="#FFFFFF" />
+        return <Ionicons name="location" size={18} color={color} />
     }
   }
 
   return (
     <View style={styles.container}>
-      {/* Dark Map Grid Background Visual */}
+      {/* Map Grid Background Visual */}
       <View style={styles.gridOverlay}>
         {Array.from({ length: 12 }).map((_, i) => (
           <View key={`h-${i}`} style={[styles.gridLineH, { top: i * 70 }]} />
@@ -98,7 +103,7 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
                   : styles.unselectedMarkerCircle,
               ]}
             >
-              {renderCategoryIcon(place.icon)}
+              {renderCategoryIcon(place.icon, isSelected)}
             </View>
 
             {/* Label Tooltip */}
@@ -112,108 +117,109 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: '#0F111A',
-  },
-  gridOverlay: {
-    ...StyleSheet.absoluteFill,
-    opacity: 0.15,
-  },
-  gridLineH: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 1,
-    backgroundColor: '#ffffff',
-  },
-  gridLineV: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 1,
-    backgroundColor: '#ffffff',
-  },
-  clusterMarker: {
-    position: 'absolute',
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(35, 40, 60, 0.9)',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.6,
-    shadowRadius: 8,
-    elevation: 8,
-    zIndex: 10,
-  },
-  clusterText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '800',
-    fontFamily: 'Cairo',
-  },
-  dotMarker: {
-    position: 'absolute',
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#FFA7A1',
-    borderWidth: 3,
-    borderColor: '#1A1D2E',
-    shadowColor: '#FFA7A1',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 6,
-    elevation: 6,
-  },
-  markerContainer: {
-    position: 'absolute',
-    alignItems: 'center',
-    zIndex: 15,
-  },
-  markerCircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 10,
-    elevation: 10,
-  },
-  selectedMarkerCircle: {
-    backgroundColor: '#FFA7A1',
-    shadowColor: '#FFA7A1',
-    shadowOpacity: 0.7,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-  },
-  unselectedMarkerCircle: {
-    backgroundColor: 'rgba(45, 50, 71, 0.95)',
-    shadowColor: '#000000',
-    shadowOpacity: 0.5,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  labelTooltip: {
-    marginTop: 6,
-    backgroundColor: 'rgba(22, 26, 42, 0.92)',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-  },
-  labelText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-    fontFamily: 'Cairo',
-  },
-})
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: t.colors.canvas,
+    },
+    gridOverlay: {
+      ...StyleSheet.absoluteFill,
+      opacity: 0.15,
+    },
+    gridLineH: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      height: 1,
+      backgroundColor: t.colors.ink3,
+    },
+    gridLineV: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      width: 1,
+      backgroundColor: t.colors.ink3,
+    },
+    clusterMarker: {
+      position: 'absolute',
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: t.colors.surface,
+      borderWidth: 2,
+      borderColor: t.colors.hairline,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: t.glass.shadow.color,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.6,
+      shadowRadius: 8,
+      elevation: 8,
+      zIndex: 10,
+    },
+    clusterText: {
+      color: t.colors.ink,
+      fontSize: 16,
+      fontWeight: '800',
+      fontFamily: 'Cairo',
+    },
+    dotMarker: {
+      position: 'absolute',
+      width: 16,
+      height: 16,
+      borderRadius: 8,
+      backgroundColor: t.colors.accent,
+      borderWidth: 3,
+      borderColor: t.colors.surface,
+      shadowColor: t.colors.accent,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.8,
+      shadowRadius: 6,
+      elevation: 6,
+    },
+    markerContainer: {
+      position: 'absolute',
+      alignItems: 'center',
+      zIndex: 15,
+    },
+    markerCircle: {
+      width: 50,
+      height: 50,
+      borderRadius: 25,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowOffset: { width: 0, height: 4 },
+      shadowRadius: 10,
+      elevation: 10,
+    },
+    selectedMarkerCircle: {
+      backgroundColor: t.colors.brand,
+      shadowColor: t.colors.brand,
+      shadowOpacity: 0.7,
+      borderWidth: 2,
+      borderColor: t.colors.onBrand,
+    },
+    unselectedMarkerCircle: {
+      backgroundColor: t.colors.surface,
+      shadowColor: t.glass.shadow.color,
+      shadowOpacity: 0.5,
+      borderWidth: 1,
+      borderColor: t.colors.hairline,
+    },
+    labelTooltip: {
+      marginTop: 6,
+      backgroundColor: t.colors.surface,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: t.colors.hairline,
+    },
+    labelText: {
+      color: t.colors.ink,
+      fontSize: 12,
+      fontWeight: '700',
+      fontFamily: 'Cairo',
+    },
+  })

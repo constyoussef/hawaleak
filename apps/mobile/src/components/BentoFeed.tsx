@@ -8,8 +8,12 @@ import {
   TouchableOpacity,
 } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
+import { MEDIA, useTheme, useThemedStyles, type Theme } from "@/theme"
 
 export const BentoFeed: React.FC = () => {
+  const { colors } = useTheme()
+  const styles = useThemedStyles(makeStyles)
+
   return (
     <View style={styles.container}>
       <Text style={styles.sectionTitle}>استكشف من حولك</Text>
@@ -37,7 +41,7 @@ export const BentoFeed: React.FC = () => {
               {/* Bottom Reel Title */}
               <View style={styles.reelFooter}>
                 <View style={styles.reelBadge}>
-                  <Ionicons name="film-outline" size={14} color="#FFFFFF" />
+                  <Ionicons name="film-outline" size={14} color={MEDIA.ink} />
                   <Text style={styles.reelBadgeText}>Reels</Text>
                 </View>
                 <Text style={styles.reelTitle}>أجواء الصباح في سكون</Text>
@@ -60,7 +64,7 @@ export const BentoFeed: React.FC = () => {
               <View style={styles.placeFooter}>
                 <Text style={styles.placeTitle}>مكتبة المعادي</Text>
                 <View style={styles.ratingRow}>
-                  <Ionicons name="star" size={12} color="#FFC107" />
+                  <Ionicons name="star" size={12} color={MEDIA.star} />
                   <Text style={styles.placeRatingText}>4.9</Text>
                 </View>
               </View>
@@ -92,10 +96,10 @@ export const BentoFeed: React.FC = () => {
 
           <View style={styles.wideFooter}>
             <View style={styles.badgeChoice}>
-              <Ionicons name="ribbon" size={14} color="#FFC107" />
+              <Ionicons name="ribbon" size={14} color={colors.star} />
               <Text style={styles.badgeChoiceText}>اختيار المستخدمين</Text>
             </View>
-            <Ionicons name="chevron-back" size={16} color="#9CA3AF" />
+            <Ionicons name="chevron-back" size={16} color={colors.ink3} />
           </View>
         </View>
       </TouchableOpacity>
@@ -103,146 +107,147 @@ export const BentoFeed: React.FC = () => {
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginVertical: 12,
-    paddingHorizontal: 16,
-  },
-  sectionTitle: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    fontWeight: "800",
-    textAlign: "right",
-    marginBottom: 12,
-  },
-  gridRow: {
-    flexDirection: "row", // System RTL 2 columns
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 12,
-  },
-  verticalCard: {
-    flex: 1,
-    height: 240,
-    borderRadius: 20,
-    overflow: "hidden",
-  },
-  cardBg: {
-    width: "100%",
-    height: "100%",
-  },
-  cardImageStyle: {
-    borderRadius: 20,
-  },
-  cardOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.42)",
-    padding: 12,
-    justifyContent: "space-between",
-  },
-  creatorAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: "#FFFFFF",
-    alignSelf: "flex-end",
-  },
-  reelFooter: {
-    alignItems: "flex-end",
-    gap: 4,
-  },
-  reelBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  reelBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  reelTitle: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "800",
-    textAlign: "right",
-  },
-  placeFooter: {
-    alignItems: "flex-end",
-    gap: 2,
-  },
-  placeTitle: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800",
-    textAlign: "right",
-  },
-  ratingRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  placeRatingText: {
-    color: "#9CA3AF",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  wideCard: {
-    flexDirection: "row", // System RTL
-    backgroundColor: "rgba(26, 28, 46, 0.6)",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
-    height: 125,
-    overflow: "hidden",
-  },
-  wideImage: {
-    width: 120,
-    height: "100%",
-  },
-  wideContent: {
-    flex: 1,
-    padding: 12,
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-  },
-  featuredTag: {
-    backgroundColor: "rgba(180, 35, 42, 0.8)",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  featuredTagText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "700",
-  },
-  wideTitle: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "800",
-    textAlign: "right",
-  },
-  wideSub: {
-    color: "#9CA3AF",
-    fontSize: 11,
-    textAlign: "right",
-  },
-  wideFooter: {
-    width: "100%",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  badgeChoice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  badgeChoiceText: {
-    color: "#FFC107",
-    fontSize: 11,
-    fontWeight: "800",
-  },
-})
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: {
+      marginVertical: 12,
+      paddingHorizontal: 16,
+    },
+    sectionTitle: {
+      color: t.colors.ink,
+      fontSize: 20,
+      fontWeight: "800",
+      textAlign: "right",
+      marginBottom: 12,
+    },
+    gridRow: {
+      flexDirection: "row", // System RTL 2 columns
+      justifyContent: "space-between",
+      gap: 12,
+      marginBottom: 12,
+    },
+    verticalCard: {
+      flex: 1,
+      height: 240,
+      borderRadius: 20,
+      overflow: "hidden",
+    },
+    cardBg: {
+      width: "100%",
+      height: "100%",
+    },
+    cardImageStyle: {
+      borderRadius: 20,
+    },
+    cardOverlay: {
+      flex: 1,
+      backgroundColor: MEDIA.dim,
+      padding: 12,
+      justifyContent: "space-between",
+    },
+    creatorAvatar: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      borderWidth: 1.5,
+      borderColor: MEDIA.ink,
+      alignSelf: "flex-end",
+    },
+    reelFooter: {
+      alignItems: "flex-end",
+      gap: 4,
+    },
+    reelBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+    reelBadgeText: {
+      color: MEDIA.ink,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    reelTitle: {
+      color: MEDIA.ink,
+      fontSize: 14,
+      fontWeight: "800",
+      textAlign: "right",
+    },
+    placeFooter: {
+      alignItems: "flex-end",
+      gap: 2,
+    },
+    placeTitle: {
+      color: MEDIA.ink,
+      fontSize: 15,
+      fontWeight: "800",
+      textAlign: "right",
+    },
+    ratingRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+    placeRatingText: {
+      color: MEDIA.ink3,
+      fontSize: 12,
+      fontWeight: "700",
+    },
+    wideCard: {
+      flexDirection: "row", // System RTL
+      backgroundColor: t.colors.surface,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: t.colors.hairline,
+      height: 125,
+      overflow: "hidden",
+    },
+    wideImage: {
+      width: 120,
+      height: "100%",
+    },
+    wideContent: {
+      flex: 1,
+      padding: 12,
+      justifyContent: "space-between",
+      alignItems: "flex-end",
+    },
+    featuredTag: {
+      backgroundColor: t.colors.brand,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 8,
+    },
+    featuredTagText: {
+      color: t.colors.onBrand,
+      fontSize: 10,
+      fontWeight: "700",
+    },
+    wideTitle: {
+      color: t.colors.ink,
+      fontSize: 16,
+      fontWeight: "800",
+      textAlign: "right",
+    },
+    wideSub: {
+      color: t.colors.ink2,
+      fontSize: 11,
+      textAlign: "right",
+    },
+    wideFooter: {
+      width: "100%",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    badgeChoice: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+    },
+    badgeChoiceText: {
+      color: t.colors.star,
+      fontSize: 11,
+      fontWeight: "800",
+    },
+  })

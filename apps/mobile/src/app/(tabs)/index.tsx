@@ -1,4 +1,4 @@
-import { StyleSheet, ScrollView, StatusBar, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { HeaderBar } from '@/components/HeaderBar'
 import { SearchBar } from '@/components/SearchBar'
@@ -7,51 +7,35 @@ import { PlaceStories } from '@/components/PlaceStories'
 import { TrendingSection } from '@/components/TrendingSection'
 import { BentoFeed } from '@/components/BentoFeed'
 import { FloatingLocationButton } from '@/components/FloatingLocationButton'
+import { WashBackground } from '@/components/glass'
+import { BottomOverlay } from '@/components/layout/BottomOverlay'
 
 export default function DiscoverHomeScreen() {
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#0D0E15" />
-      <HeaderBar />
+    <WashBackground>
+      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+        <HeaderBar />
 
-      <View style={styles.container}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Search Bar */}
-          <SearchBar />
+        <View style={{ flex: 1 }}>
+          {/* Content scrolls under the glass tab bar; iOS insets it automatically. */}
+          <ScrollView
+            contentInsetAdjustmentBehavior="automatic"
+            contentContainerStyle={{ paddingBottom: 96 }}
+            showsVerticalScrollIndicator={false}
+          >
+            <SearchBar />
+            <CategorySelector />
+            {/* Facebook-style Stories Section ("اكتشف الأفضل حولك") */}
+            <PlaceStories />
+            <TrendingSection />
+            <BentoFeed />
+          </ScrollView>
 
-          {/* Horizontal Category Selector */}
-          <CategorySelector />
-
-          {/* Facebook-style Stories Section ("اكتشف الأفضل حولك") */}
-          <PlaceStories />
-
-          {/* Trending Carousel */}
-          <TrendingSection />
-
-          {/* Bento Grid Discovery Feed */}
-          <BentoFeed />
-        </ScrollView>
-
-        {/* Floating Location Action Button */}
-        <FloatingLocationButton />
-      </View>
-    </SafeAreaView>
+          <BottomOverlay>
+            <FloatingLocationButton />
+          </BottomOverlay>
+        </View>
+      </SafeAreaView>
+    </WashBackground>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#0D0E15',
-  },
-  container: {
-    flex: 1,
-    position: 'relative',
-  },
-  scrollContent: {
-    paddingBottom: 40,
-  },
-})

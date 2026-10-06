@@ -118,12 +118,34 @@ export const DARK: Theme = {
 
 export const THEMES: Record<SchemeName, Theme> = { light: LIGHT, dark: DARK }
 
-/** Always-dark media chrome (reels, photo overlays) — never follows the scheme. */
+/**
+ * Text and scrims over photos and video (reels, place screen, image cards).
+ * Always dark in both schemes — the photo is the backdrop, not the theme.
+ */
 export const MEDIA = {
   ink: '#FFFFFF',
   ink2: 'rgba(255, 255, 255, 0.78)',
-  scrim: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.72)'] as const,
+  ink3: '#D1D5DB',
+  /** Even dim over a whole photo so white text reads anywhere on it. */
+  dim: 'rgba(0, 0, 0, 0.42)',
+  /** Lighter veil over full-screen video / hero photos. */
+  veil: 'rgba(13, 14, 21, 0.4)',
+  /** Small solid chip over a photo (type tags, icon circles). */
+  chip: 'rgba(0, 0, 0, 0.55)',
+  chipBorder: 'rgba(255, 255, 255, 0.2)',
+  /** Caption panel along the bottom of an image card. */
+  panel: 'rgba(13, 14, 21, 0.8)',
+  /** Bottom-up fade for full-bleed media screens [top, bottom]. */
+  scrim: ['rgba(13, 14, 21, 0)', 'rgba(13, 14, 21, 0.78)'] as const,
+  textShadow: 'rgba(0, 0, 0, 0.75)',
+  heart: '#FF5A5F',
+  star: '#FFC107',
+  live: '#22C55E',
 }
+
+/** Live crowd level colors, per scheme (badge dots and labels). */
+export const crowdColor = (t: Theme, level: 'LOW' | 'MODERATE' | 'HIGH') =>
+  level === 'LOW' ? t.colors.success : level === 'MODERATE' ? t.colors.warning : t.colors.danger
 
 export const rgba = ([r, g, b, a]: Rgba) => `rgba(${r}, ${g}, ${b}, ${a})`
 
