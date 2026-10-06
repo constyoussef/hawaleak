@@ -1,0 +1,912 @@
+[
+  {
+    "id": "demo-cafe-1",
+    "type": "CAFE",
+    "name": "Sukoon Cafe",
+    "nameAr": "كافيه سكون",
+    "district": "المعادي",
+    "address": "Maadi, Cairo",
+    "addressAr": "المعادي، القاهرة",
+    "lat": 29.9492,
+    "lng": 31.2459,
+    "coverImage": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.0,
+      "likeCount": 40,
+      "saveCount": 10,
+      "crowdStatus": "LOW"
+    },
+    "cafeType": "Specialty Coffee",
+    "avgOrderPrice": "100-200ج",
+    "noiseLevel": "هادي جداً",
+    "hasFreeWifi": true,
+    "suitableForWork": true,
+    "hasChargingSpots": true
+  },
+  {
+    "id": "demo-cafe-2",
+    "type": "CAFE",
+    "name": "Al Bustan Cafe",
+    "nameAr": "كافيه البستان",
+    "district": "الزمالك",
+    "address": "Zamalek, Cairo",
+    "addressAr": "الزمالك، القاهرة",
+    "lat": 30.0604,
+    "lng": 31.2285,
+    "coverImage": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.7,
+      "likeCount": 137,
+      "saveCount": 63,
+      "crowdStatus": "MODERATE"
+    },
+    "cafeType": "كافيه عادي",
+    "avgOrderPrice": "أقل من 100ج",
+    "noiseLevel": "هادي",
+    "hasFreeWifi": true,
+    "hasOutdoorSeating": true
+  },
+  {
+    "id": "demo-cafe-3",
+    "type": "CAFE",
+    "name": "Al Fikr Workspace Cafe",
+    "nameAr": "مساحة الفكر",
+    "district": "القاهرة الجديدة",
+    "address": "New Cairo, Cairo",
+    "addressAr": "القاهرة الجديدة، القاهرة",
+    "lat": 30.0366,
+    "lng": 31.4744,
+    "coverImage": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.4,
+      "likeCount": 234,
+      "saveCount": 116,
+      "crowdStatus": "HIGH"
+    },
+    "cafeType": "Specialty Coffee",
+    "avgOrderPrice": "200-350ج",
+    "noiseLevel": "هادي جداً",
+    "hasFreeWifi": true,
+    "suitableForWork": true,
+    "hasChargingSpots": true
+  },
+  {
+    "id": "demo-cafe-4",
+    "type": "CAFE",
+    "name": "Roma Caffè",
+    "nameAr": "كافيه روما",
+    "district": "مصر الجديدة",
+    "address": "Heliopolis, Cairo",
+    "addressAr": "مصر الجديدة، القاهرة",
+    "lat": 30.0823,
+    "lng": 31.3225,
+    "coverImage": "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.1,
+      "likeCount": 331,
+      "saveCount": 169,
+      "crowdStatus": "LOW"
+    },
+    "cafeType": "إيطالي",
+    "avgOrderPrice": "100-200ج",
+    "noiseLevel": "متوسط",
+    "hasOutdoorSeating": true
+  },
+  {
+    "id": "demo-cafe-5",
+    "type": "CAFE",
+    "name": "Al Shorfa Coffee",
+    "nameAr": "قهوة الشرفة",
+    "district": "وسط البلد",
+    "address": "Downtown, Cairo",
+    "addressAr": "وسط البلد، القاهرة",
+    "lat": 30.0478,
+    "lng": 31.2342,
+    "coverImage": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.8,
+      "likeCount": 428,
+      "saveCount": 222,
+      "crowdStatus": "MODERATE"
+    },
+    "cafeType": "كافيه عادي",
+    "avgOrderPrice": "أقل من 100ج",
+    "noiseLevel": "صاخب",
+    "hasFreeWifi": true
+  },
+  {
+    "id": "demo-restaurant-1",
+    "type": "RESTAURANT",
+    "name": "Beit El Shami",
+    "nameAr": "مطعم بيت الشامي",
+    "district": "الدقي",
+    "address": "Dokki, Cairo",
+    "addressAr": "الدقي، القاهرة",
+    "lat": 30.0472,
+    "lng": 31.2035,
+    "coverImage": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.5,
+      "likeCount": 525,
+      "saveCount": 275,
+      "crowdStatus": "HIGH"
+    },
+    "cuisineType": "مشويات",
+    "avgMealPrice": "200-400ج",
+    "hasDelivery": true,
+    "hasTableReservation": true
+  },
+  {
+    "id": "demo-restaurant-2",
+    "type": "RESTAURANT",
+    "name": "Al Saraya",
+    "nameAr": "مطعم السرايا",
+    "district": "الزمالك",
+    "address": "Zamalek, Cairo",
+    "addressAr": "الزمالك، القاهرة",
+    "lat": 30.056,
+    "lng": 31.2307,
+    "coverImage": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.2,
+      "likeCount": 622,
+      "saveCount": 28,
+      "crowdStatus": "LOW"
+    },
+    "cuisineType": "مصري",
+    "avgMealPrice": "100-200ج",
+    "hasDelivery": true,
+    "hasOutdoorSeating": true
+  },
+  {
+    "id": "demo-restaurant-3",
+    "type": "RESTAURANT",
+    "name": "Al Sayad Seafood",
+    "nameAr": "مطعم الصياد",
+    "district": "المعادي",
+    "address": "Maadi, Cairo",
+    "addressAr": "المعادي، القاهرة",
+    "lat": 29.9624,
+    "lng": 31.2635,
+    "coverImage": "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.9,
+      "likeCount": 719,
+      "saveCount": 81,
+      "crowdStatus": "MODERATE"
+    },
+    "cuisineType": "بحري",
+    "avgMealPrice": "أكثر من 400ج",
+    "hasTableReservation": true
+  },
+  {
+    "id": "demo-restaurant-4",
+    "type": "RESTAURANT",
+    "name": "Trattoria Nilo",
+    "nameAr": "تراتوريا نيلو",
+    "district": "القاهرة الجديدة",
+    "address": "New Cairo, Cairo",
+    "addressAr": "القاهرة الجديدة، القاهرة",
+    "lat": 30.041,
+    "lng": 31.4722,
+    "coverImage": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.6,
+      "likeCount": 816,
+      "saveCount": 134,
+      "crowdStatus": "HIGH"
+    },
+    "cuisineType": "إيطالي",
+    "avgMealPrice": "200-400ج",
+    "hasDelivery": true,
+    "hasTableReservation": true,
+    "hasOutdoorSeating": true
+  },
+  {
+    "id": "demo-restaurant-5",
+    "type": "RESTAURANT",
+    "name": "Tokyo Bite",
+    "nameAr": "مطعم طوكيو بايت",
+    "district": "مدينة نصر",
+    "address": "Nasr City, Cairo",
+    "addressAr": "مدينة نصر، القاهرة",
+    "lat": 30.0517,
+    "lng": 31.3279,
+    "coverImage": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.3,
+      "likeCount": 913,
+      "saveCount": 187,
+      "crowdStatus": "LOW"
+    },
+    "cuisineType": "آسيوي",
+    "avgMealPrice": "100-200ج",
+    "hasDelivery": true
+  },
+  {
+    "id": "demo-gym-1",
+    "type": "GYM",
+    "name": "Fit Hub Gym",
+    "nameAr": "جيم فيت هب",
+    "district": "القاهرة الجديدة",
+    "address": "New Cairo, Cairo",
+    "addressAr": "القاهرة الجديدة، القاهرة",
+    "lat": 30.0344,
+    "lng": 31.4634,
+    "coverImage": "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4",
+    "openHours": "يومياً من 6 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.0,
+      "likeCount": 110,
+      "saveCount": 240,
+      "crowdStatus": "MODERATE"
+    },
+    "gymType": "جيم عام",
+    "monthlyPriceRange": "1000-2000ج",
+    "activities": "كارديو,رفع أثقال,CrossFit",
+    "subscriptionSystems": "شهري,سنوي",
+    "hasPersonalTrainer": true,
+    "hasLockers": true,
+    "hasParking": true
+  },
+  {
+    "id": "demo-gym-2",
+    "type": "GYM",
+    "name": "Energy Club",
+    "nameAr": "نادي الطاقة",
+    "district": "المعادي",
+    "address": "Maadi, Cairo",
+    "addressAr": "المعادي، القاهرة",
+    "lat": 29.9492,
+    "lng": 31.2459,
+    "coverImage": "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 6 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.7,
+      "likeCount": 207,
+      "saveCount": 293,
+      "crowdStatus": "HIGH"
+    },
+    "gymType": "جيم عام ولادي",
+    "monthlyPriceRange": "500-1000ج",
+    "activities": "كارديو,زومبا,سبينينج",
+    "subscriptionSystems": "شهري,ربع سنوي",
+    "hasLockers": true,
+    "hasCafeteria": true
+  },
+  {
+    "id": "demo-gym-3",
+    "type": "GYM",
+    "name": "Lady Fit",
+    "nameAr": "لادي فيت",
+    "district": "الزمالك",
+    "address": "Zamalek, Cairo",
+    "addressAr": "الزمالك، القاهرة",
+    "lat": 30.0604,
+    "lng": 31.2285,
+    "coverImage": "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+    "openHours": "يومياً من 6 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.4,
+      "likeCount": 304,
+      "saveCount": 46,
+      "crowdStatus": "LOW"
+    },
+    "gymType": "لادي جيم",
+    "monthlyPriceRange": "1000-2000ج",
+    "activities": "يوغا,بيلاتيس,زومبا",
+    "subscriptionSystems": "شهري",
+    "hasSauna": true,
+    "hasLockers": true
+  },
+  {
+    "id": "demo-gym-4",
+    "type": "GYM",
+    "name": "Box Arena",
+    "nameAr": "بوكس آرينا",
+    "district": "الشيخ زايد",
+    "address": "Sheikh Zayed, Cairo",
+    "addressAr": "الشيخ زايد، القاهرة",
+    "lat": 30.051,
+    "lng": 30.9804,
+    "coverImage": "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 6 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.1,
+      "likeCount": 401,
+      "saveCount": 99,
+      "crowdStatus": "MODERATE"
+    },
+    "gymType": "فنون قتالية",
+    "monthlyPriceRange": "500-1000ج",
+    "activities": "بوكسينج,فنون قتالية",
+    "subscriptionSystems": "شهري,يومي",
+    "hasPersonalTrainer": true
+  },
+  {
+    "id": "demo-gym-5",
+    "type": "GYM",
+    "name": "Aqua Fit",
+    "nameAr": "أكوا فيت",
+    "district": "مصر الجديدة",
+    "address": "Heliopolis, Cairo",
+    "addressAr": "مصر الجديدة، القاهرة",
+    "lat": 30.0823,
+    "lng": 31.3225,
+    "coverImage": "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4",
+    "openHours": "يومياً من 6 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.8,
+      "likeCount": 498,
+      "saveCount": 152,
+      "crowdStatus": "HIGH"
+    },
+    "gymType": "جيم عام",
+    "monthlyPriceRange": "أكثر من 2000ج",
+    "activities": "سباحة,كارديو,رفع أثقال",
+    "subscriptionSystems": "شهري,نصف سنوي,سنوي",
+    "hasPool": true,
+    "hasSauna": true,
+    "hasLockers": true,
+    "hasParking": true
+  },
+  {
+    "id": "demo-pharmacy-1",
+    "type": "PHARMACY",
+    "name": "Al Shifa Pharmacy",
+    "nameAr": "صيدلية الشفاء",
+    "district": "المعادي",
+    "address": "Maadi, Cairo",
+    "addressAr": "المعادي، القاهرة",
+    "lat": 29.9602,
+    "lng": 31.2525,
+    "coverImage": "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 2 بعد منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.5,
+      "likeCount": 595,
+      "saveCount": 205,
+      "crowdStatus": "LOW"
+    },
+    "isOpen24Hours": true,
+    "hasBloodPressure": true,
+    "hasBloodSugar": true,
+    "acceptsInsurance": true
+  },
+  {
+    "id": "demo-pharmacy-2",
+    "type": "PHARMACY",
+    "name": "Al Nour Pharmacy",
+    "nameAr": "صيدلية النور",
+    "district": "الدقي",
+    "address": "Dokki, Cairo",
+    "addressAr": "الدقي، القاهرة",
+    "lat": 30.0472,
+    "lng": 31.2035,
+    "coverImage": "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 2 بعد منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.2,
+      "likeCount": 692,
+      "saveCount": 258,
+      "crowdStatus": "MODERATE"
+    },
+    "hasBloodPressure": true,
+    "hasCosmeticsSection": true
+  },
+  {
+    "id": "demo-pharmacy-3",
+    "type": "PHARMACY",
+    "name": "Al Rahma Pharmacy",
+    "nameAr": "صيدلية الرحمة",
+    "district": "مدينة نصر",
+    "address": "Nasr City, Cairo",
+    "addressAr": "مدينة نصر، القاهرة",
+    "lat": 30.0495,
+    "lng": 31.3411,
+    "coverImage": "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 2 بعد منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.9,
+      "likeCount": 789,
+      "saveCount": 11,
+      "crowdStatus": "HIGH"
+    },
+    "isOpen24Hours": true,
+    "hasLabTests": true,
+    "acceptsInsurance": true
+  },
+  {
+    "id": "demo-pharmacy-4",
+    "type": "PHARMACY",
+    "name": "Al Amal Pharmacy",
+    "nameAr": "صيدلية الأمل",
+    "district": "مصر الجديدة",
+    "address": "Heliopolis, Cairo",
+    "addressAr": "مصر الجديدة، القاهرة",
+    "lat": 30.0933,
+    "lng": 31.3291,
+    "coverImage": "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 2 بعد منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.6,
+      "likeCount": 886,
+      "saveCount": 64,
+      "crowdStatus": "LOW"
+    },
+    "hasBloodSugar": true,
+    "hasCosmeticsSection": true
+  },
+  {
+    "id": "demo-pharmacy-5",
+    "type": "PHARMACY",
+    "name": "Al Waha Pharmacy",
+    "nameAr": "صيدلية الواحة",
+    "district": "الشيخ زايد",
+    "address": "Sheikh Zayed, Cairo",
+    "addressAr": "الشيخ زايد، القاهرة",
+    "lat": 30.0554,
+    "lng": 30.9782,
+    "coverImage": "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 2 بعد منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.3,
+      "likeCount": 83,
+      "saveCount": 117,
+      "crowdStatus": "MODERATE"
+    },
+    "isOpen24Hours": true,
+    "hasBloodPressure": true,
+    "hasLabTests": true
+  },
+  {
+    "id": "demo-clinic-1",
+    "type": "CLINIC",
+    "name": "Roya Eye Clinic",
+    "nameAr": "عيادة رؤية للعيون",
+    "district": "الزمالك",
+    "address": "Zamalek, Cairo",
+    "addressAr": "الزمالك، القاهرة",
+    "lat": 30.0582,
+    "lng": 31.2175,
+    "coverImage": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "السبت إلى الخميس من 5 مساءً حتى 10 مساءً",
+    "closingDay": "الجمعة",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.0,
+      "likeCount": 180,
+      "saveCount": 170,
+      "crowdStatus": "HIGH"
+    },
+    "specialty": "عيون",
+    "doctorTitle": "استشاري",
+    "consultationFee": "500ج",
+    "hasOnlineBooking": true,
+    "acceptsClinicInsurance": true
+  },
+  {
+    "id": "demo-clinic-2",
+    "type": "CLINIC",
+    "name": "Ebtesama Dental",
+    "nameAr": "عيادة ابتسامة للأسنان",
+    "district": "المعادي",
+    "address": "Maadi, Cairo",
+    "addressAr": "المعادي، القاهرة",
+    "lat": 29.9646,
+    "lng": 31.2503,
+    "coverImage": "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "السبت إلى الخميس من 5 مساءً حتى 10 مساءً",
+    "closingDay": "الجمعة",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.7,
+      "likeCount": 277,
+      "saveCount": 223,
+      "crowdStatus": "LOW"
+    },
+    "specialty": "أسنان",
+    "doctorTitle": "دكتور",
+    "consultationFee": "300ج",
+    "hasOnlineBooking": true
+  },
+  {
+    "id": "demo-clinic-3",
+    "type": "CLINIC",
+    "name": "Sehetak Medical Center",
+    "nameAr": "مركز صحتك الطبي",
+    "district": "القاهرة الجديدة",
+    "address": "New Cairo, Cairo",
+    "addressAr": "القاهرة الجديدة، القاهرة",
+    "lat": 30.019,
+    "lng": 31.459,
+    "coverImage": "https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "السبت إلى الخميس من 5 مساءً حتى 10 مساءً",
+    "closingDay": "الجمعة",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.4,
+      "likeCount": 374,
+      "saveCount": 276,
+      "crowdStatus": "MODERATE"
+    },
+    "specialty": "باطنة",
+    "doctorTitle": "أستاذ دكتور",
+    "consultationFee": "700ج",
+    "hasMultipleDoctors": true,
+    "acceptsClinicInsurance": true
+  },
+  {
+    "id": "demo-clinic-4",
+    "type": "CLINIC",
+    "name": "Baraem Pediatrics",
+    "nameAr": "عيادة البراعم للأطفال",
+    "district": "مدينة نصر",
+    "address": "Nasr City, Cairo",
+    "addressAr": "مدينة نصر، القاهرة",
+    "lat": 30.0539,
+    "lng": 31.3389,
+    "coverImage": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "السبت إلى الخميس من 5 مساءً حتى 10 مساءً",
+    "closingDay": "الجمعة",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.1,
+      "likeCount": 471,
+      "saveCount": 29,
+      "crowdStatus": "HIGH"
+    },
+    "specialty": "أطفال",
+    "doctorTitle": "استشاري",
+    "consultationFee": "400ج",
+    "hasOnlineBooking": true
+  },
+  {
+    "id": "demo-clinic-5",
+    "type": "CLINIC",
+    "name": "Nadara Dermatology",
+    "nameAr": "عيادة نضارة للجلدية",
+    "district": "الدقي",
+    "address": "Dokki, Cairo",
+    "addressAr": "الدقي، القاهرة",
+    "lat": 30.045,
+    "lng": 31.2167,
+    "coverImage": "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1666214280557-f1b5022eb634?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "السبت إلى الخميس من 5 مساءً حتى 10 مساءً",
+    "closingDay": "الجمعة",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.8,
+      "likeCount": 568,
+      "saveCount": 82,
+      "crowdStatus": "LOW"
+    },
+    "specialty": "جلدية",
+    "doctorTitle": "دكتور",
+    "consultationFee": "350ج"
+  },
+  {
+    "id": "demo-barbershop-1",
+    "type": "BARBERSHOP",
+    "name": "El Osta Barber",
+    "nameAr": "صالون الأسطى",
+    "district": "وسط البلد",
+    "address": "Downtown, Cairo",
+    "addressAr": "وسط البلد، القاهرة",
+    "lat": 30.039,
+    "lng": 31.2386,
+    "coverImage": "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": false,
+    "demo": {
+      "rating": 4.5,
+      "likeCount": 665,
+      "saveCount": 135,
+      "crowdStatus": "MODERATE"
+    },
+    "barbershopType": "رجالي",
+    "chairCount": "4",
+    "services": "حلاقة,تشكيل اللحية",
+    "avgWaitTime": "15-30 دقيقة",
+    "priceRange": "اقتصادي (أقل من 100ج)",
+    "acceptsWalkIn": true
+  },
+  {
+    "id": "demo-barbershop-2",
+    "type": "BARBERSHOP",
+    "name": "Gentleman Lounge",
+    "nameAr": "جنتلمان لاونج",
+    "district": "الزمالك",
+    "address": "Zamalek, Cairo",
+    "addressAr": "الزمالك، القاهرة",
+    "lat": 30.0626,
+    "lng": 31.2153,
+    "coverImage": "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.2,
+      "likeCount": 762,
+      "saveCount": 188,
+      "crowdStatus": "HIGH"
+    },
+    "barbershopType": "رجالي",
+    "chairCount": "6",
+    "services": "حلاقة,تشكيل اللحية,عناية بالبشرة",
+    "avgWaitTime": "أقل من 15 دقيقة",
+    "priceRange": "مرتفع (250ج+)",
+    "hasBooking": true,
+    "acceptsWalkIn": false
+  },
+  {
+    "id": "demo-barbershop-3",
+    "type": "BARBERSHOP",
+    "name": "Lamsa Salon",
+    "nameAr": "صالون لمسة",
+    "district": "مصر الجديدة",
+    "address": "Heliopolis, Cairo",
+    "addressAr": "مصر الجديدة، القاهرة",
+    "lat": 30.0999,
+    "lng": 31.3137,
+    "coverImage": "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": false,
+    "demo": {
+      "rating": 4.9,
+      "likeCount": 859,
+      "saveCount": 241,
+      "crowdStatus": "LOW"
+    },
+    "barbershopType": "سيدات",
+    "chairCount": "5",
+    "services": "قص شعر سيدات,صبغة شعر,كيراتين,مانيكير,بيديكير",
+    "avgWaitTime": "15-30 دقيقة",
+    "priceRange": "متوسط (100-250ج)",
+    "hasBooking": true
+  },
+  {
+    "id": "demo-barbershop-4",
+    "type": "BARBERSHOP",
+    "name": "Style Box",
+    "nameAr": "ستايل بوكس",
+    "district": "القاهرة الجديدة",
+    "address": "New Cairo, Cairo",
+    "addressAr": "القاهرة الجديدة، القاهرة",
+    "lat": 30.0234,
+    "lng": 31.481,
+    "coverImage": "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": true,
+    "demo": {
+      "rating": 4.6,
+      "likeCount": 56,
+      "saveCount": 294,
+      "crowdStatus": "MODERATE"
+    },
+    "barbershopType": "رجالي وسيدات",
+    "chairCount": "8",
+    "services": "حلاقة,قص شعر سيدات,صبغة شعر,عناية بالبشرة",
+    "avgWaitTime": "لا يوجد انتظار",
+    "priceRange": "متوسط (100-250ج)",
+    "hasBooking": true,
+    "acceptsWalkIn": true
+  },
+  {
+    "id": "demo-barbershop-5",
+    "type": "BARBERSHOP",
+    "name": "El Moallem Barber",
+    "nameAr": "صالون المعلم",
+    "district": "المعادي",
+    "address": "Maadi, Cairo",
+    "addressAr": "المعادي، القاهرة",
+    "lat": 29.9624,
+    "lng": 31.2635,
+    "coverImage": "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80",
+    "images": [
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1200&q=80"
+    ],
+    "videoUrl": "https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4",
+    "openHours": "يومياً من 9 صباحاً حتى 12 منتصف الليل",
+    "acceptsCards": false,
+    "demo": {
+      "rating": 4.3,
+      "likeCount": 153,
+      "saveCount": 47,
+      "crowdStatus": "HIGH"
+    },
+    "barbershopType": "رجالي",
+    "chairCount": "3",
+    "services": "حلاقة,تشكيل اللحية",
+    "avgWaitTime": "أكثر من 30 دقيقة",
+    "priceRange": "اقتصادي (أقل من 100ج)",
+    "acceptsWalkIn": true
+  }
+]

@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "echo 'No lint for api'",
     "test": "jest",
-    "prisma:generate": "prisma generate"
+    "prisma:generate": "prisma generate",
+    "seed:demo": "node prisma/seed-demo.mjs"
   },
   "jest": {
     "moduleFileExtensions": [
