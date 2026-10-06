@@ -52,6 +52,35 @@ schema, navigation structure, state management, or adds a new dependency.
   Request location permissions before using `expo-location`; handle denial
   gracefully. Never hardcode coordinates or place IDs.
 - **Maps/location**: Mapbox (`@rnmapbox/maps`) + `expo-location`.
+- **Theme (light + dark)**: all colors live in `src/theme/tokens.ts`
+  (Heritage palette, glass levels, wash, `MEDIA` for photo/video chrome).
+  Components never contain color literals — style with
+  `const makeStyles = (t: Theme) => StyleSheet.create({...})` +
+  `useThemedStyles(makeStyles)`. Appearance follows the system unless
+  the user picks Light/Dark in Profile (`useThemeStore`, persisted).
+  `tokens.test.ts` checks WCAG contrast of text over every glass level —
+  run it whenever tokens change.
+- **Liquid Glass** (`src/components/glass`), modelled on loula-store's
+  web glass system:
+  - `<Glass level="thin|regular|thick">` — thin for chips, inputs and
+    small floating buttons; regular for bars and headers; thick for
+    panels with paragraphs (sheets, the map place card). It renders
+    native Liquid Glass on iOS 26, material blur on older iOS, a tinted
+    surface on Android, and an opaque surface under Reduce Transparency.
+    `<GlassGroup>` lets neighbouring glass merge/morph on iOS 26.
+  - Glass is for the **navigation/floating layer only**. Feed and list
+    cards are flat `surface` (no live blur in scrolling lists). Never
+    nest glass inside glass — use a flat `surface2` panel inside.
+  - Primary actions are solid `brand`, never glass.
+  - Reels and the place screen are **always-dark media**: dark glass
+    (`forceScheme="dark"`), `MEDIA` tokens and `useMediaStatusBar()`,
+    in both themes.
+  - Tabs are `NativeTabs` (`expo-router/unstable-native-tabs`): system
+    glass tab bar. Content scrolls under it; anchor floating UI with
+    `<BottomOverlay>` (native bottom safe area includes the tab bar),
+    never with hard-coded `bottom:` offsets.
+  - `expo-glass-effect` / `expo-blur` are native modules — adding or
+    upgrading them needs a dev-client rebuild (`expo run:ios`).
 
 ## Shared packages
 
