@@ -1,21 +1,11 @@
-import { z } from "zod"
-import { sharedPlaceSchema } from "./shared.schema"
+import { z } from 'zod'
+import { optionalChoice, sharedPlaceSchema } from './shared.schema'
+import { OPTIONS } from './options'
 
 export const clinicSchema = sharedPlaceSchema.extend({
-  specialty: z.enum([
-    "عيون",
-    "أسنان",
-    "باطنة",
-    "جلدية",
-    "أطفال",
-    "نساء وتوليد",
-    "عظام",
-    "قلب",
-    "أنف وأذن وحنجرة",
-    "مخ وأعصاب",
-  ]).optional(),
+  specialty: optionalChoice(OPTIONS.specialty),
   doctorName: z.string().optional(),
-  doctorTitle: z.enum(["دكتور", "أستاذ دكتور", "استشاري"]).optional(),
+  doctorTitle: optionalChoice(OPTIONS.doctorTitle),
   consultationFee: z.string().optional(),
   hasOnlineBooking: z.boolean().default(false),
   acceptsClinicInsurance: z.boolean().default(false),

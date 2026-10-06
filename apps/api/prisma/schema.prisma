@@ -19,6 +19,7 @@ enum UserRole {
   USER
   PLACE_OWNER
   ADMIN
+  DATA_ENTRY
 }
 
 enum CrowdStatus {

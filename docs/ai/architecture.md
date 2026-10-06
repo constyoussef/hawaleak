@@ -14,8 +14,13 @@ schema, navigation structure, state management, or adds a new dependency.
 - **ORM**: Prisma (v7) via `@prisma/adapter-pg` over `pg`, PostgreSQL.
   Single schema at `apps/api/prisma/schema.prisma`, loaded via
   `prisma.config.ts` in the package root. Primary keys use `cuid()`.
-  Auth is Passport.js + JWT (access token only), guards:
-  `JwtAuthGuard` + `RolesGuard` with `@Roles(UserRole.X)`.
+  Migrations live in `prisma/migrations/` (`0_init` is a baseline of the
+  schema that predates them — see [`release-policy.md`](./release-policy.md)).
+- **Auth**: Passport.js + JWT (access token only), in
+  `src/modules/auth/`. Protect a route with
+  `@UseGuards(JwtAuthGuard, RolesGuard)` + `@Roles(UserRole.X)`;
+  `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) is the shared list for
+  admin-panel endpoints. `POST /auth/login` is staff-only for now.
 - **API responses**: success `{ data: T, message? }`, paginated
   `{ data: T[], total, page, pageSize }`; errors are the NestJS default
   exception filter shape. Never leak raw Prisma errors to clients.
@@ -27,7 +32,8 @@ schema, navigation structure, state management, or adds a new dependency.
 
 - **Framework**: Next.js App Router only — no `pages/` directories.
   Server Components by default; `"use client"` only when interactivity is
-  needed. Route protection via `middleware.ts` session checks.
+  needed. Route protection: `src/proxy.ts` (Next 16's middleware) for
+  redirects, plus a server-side role check in each section layout.
 - **i18n**: `next-intl` with `messages/en.json` + `messages/ar.json` per
   app. Arabic sets `dir="rtl"` on `<html>`. Use Tailwind **logical**
   properties (`ms-`, `me-`, `ps-`, `pe-`) — never `ml-`/`mr-`/`pl-`/`pr-`.
@@ -38,8 +44,22 @@ schema, navigation structure, state management, or adds a new dependency.
 - **Dashboard gating**: the place-owner dashboard adapts its sidebar and
   routes to the logged-in owner's `place.type`. Never render a route that
   doesn't belong to the place type — guard both the sidebar link and the
-  page itself. Admin panel admits only `UserRole.ADMIN`; dashboard only
-  `UserRole.PLACE_OWNER`; landing is public.
+  page itself. Dashboard admits only `UserRole.PLACE_OWNER`; landing is
+  public.
+- **Admin panel** (`apps/web/admin`) admits staff only, in two sections
+  sharing one shell:
+  - `(admin)/*` (`/dashboard`, `/users`, `/reports`, `/settings`) —
+    `UserRole.ADMIN` only.
+  - `/entry/*` (place data entry) — `ADMIN` and `DATA_ENTRY`.
+
+  Each section layout calls `requireRole()` (`src/lib/auth/session.ts`);
+  `proxy.ts` redirects are UX, not authz. All API calls go through the
+  server-only `apiFetch()` (`src/lib/api.ts`), which attaches the staff
+  JWT from the encrypted NextAuth session cookie — the token is never put
+  on the session object, so it never reaches the browser. Place-form
+  choice fields store fixed values (existing Arabic data) behind stable
+  keys in `src/lib/validations/options.ts`; only the labels are
+  translated, so never change a stored value to "fix" a label.
 
 ## Mobile (`apps/mobile`)
 

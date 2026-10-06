@@ -35,6 +35,18 @@ change that's production-impacting more generally.
   files are committed with the code that needs them.
 - Destructive or heavy migrations deserve their own PR and a heads-up in
   the PR's "Release notes" section (see `.github/pull_request_template.md`).
+- **Migration baseline (one-time, per existing database).** The schema was
+  managed with `db push` before migrations existed, so
+  `prisma/migrations/0_init` describes tables that already exist on any
+  pre-existing database. Before the first `prisma migrate deploy` on such a
+  database (production included), mark it applied — otherwise deploy tries
+  to recreate existing tables and fails:
+  `pnpm --filter @hawaleak/api prisma migrate resolve --applied 0_init`.
+  First confirm the live schema really matches `0_init`: e.g. run
+  `prisma migrate deploy` into a throwaway Postgres stopped after
+  `0_init`, then `prisma migrate diff` it against the live database — the
+  diff must be empty. A brand-new empty database needs no resolve. The dev Neon
+  database was baselined on 2026-10-07.
 
 ## Mobile releases (EAS)
 
