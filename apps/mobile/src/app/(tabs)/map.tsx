@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View, Alert } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MapHeader } from '@/components/map/MapHeader'
 import { MapFilterBar } from '@/components/map/MapFilterBar'
 import { InteractiveMapView } from '@/components/map/InteractiveMapView'
@@ -9,6 +9,7 @@ import { BottomOverlay } from '@/components/layout/BottomOverlay'
 import { MOCK_MAP_PLACES, MapPlace } from '@/components/map/mockMapPlaces'
 
 export default function MapScreen() {
+  const insets = useSafeAreaInsets()
   const [places, setPlaces] = useState<MapPlace[]>(MOCK_MAP_PLACES)
   const [selectedPlaceId, setSelectedPlaceId] = useState<string>('place-1')
   const [searchQuery, setSearchQuery] = useState<string>('')
@@ -39,10 +40,10 @@ export default function MapScreen() {
       />
 
       {/* Floating Top Controls Header & Filters */}
-      <SafeAreaView
-        edges={['top']}
+      {/* Top padding from root insets: correct on both platforms inside native tabs. */}
+      <View
         pointerEvents="box-none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30 }}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30, paddingTop: insets.top }}
       >
         <MapHeader
           searchQuery={searchQuery}
@@ -51,7 +52,7 @@ export default function MapScreen() {
           onNotificationPress={() => Alert.alert('الإشعارات', 'لا توجد إشعارات جديدة')}
         />
         <MapFilterBar onFilterPress={() => Alert.alert('الفلاتر', 'خيارات التصفية')} />
-      </SafeAreaView>
+      </View>
 
       {/* Bottom Floating Place Card, kept above the glass tab bar */}
       {selectedPlace && (

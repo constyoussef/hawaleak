@@ -1,4 +1,5 @@
 import {
+  StyleSheet,
   View,
   type StyleProp,
   type ViewProps,
@@ -99,51 +100,38 @@ export function Glass({
         }
 
   return (
-    // Outer view carries the shadow (it can't be clipped); inner clips the layers.
+    // One view carries the caller's style (layout applies to the children)
+    // and the shadow; the material layers sit in an absolutely positioned,
+    // clipped backdrop behind the children. iOS can't clip and shadow the
+    // same view, hence the separate backdrop.
     <View style={[{ borderRadius: radius }, shadow, style]} {...rest}>
-      <View style={[shape, edge, { flexGrow: 1 }]}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, shape, edge]}>
         {mode === 'blur' ? (
           <BlurView
             intensity={BLUR_INTENSITY[level]}
             tint={BLUR_TINT[t.scheme][level]}
-            style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              start: 0,
-              end: 0,
-            }}
+            style={StyleSheet.absoluteFill}
           />
         ) : null}
         <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            bottom: 0,
-            start: 0,
-            end: 0,
-            // Blur already supplies most of the material; on Android the tint is the material.
-            backgroundColor: rgba(
-              mode === 'blur'
-                ? withAlpha(t.glass.tint[level], 0.5)
-                : t.glass.tint.thick,
-            ),
-          }}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              // Blur already supplies most of the material; on Android the tint is the material.
+              backgroundColor: rgba(
+                mode === 'blur'
+                  ? withAlpha(t.glass.tint[level], 0.5)
+                  : // No blur behind it on Android: near-opaque so text over busy content stays legible.
+                    withAlpha(t.glass.tint.thick, 1.12),
+              ),
+            },
+          ]}
         />
         <LinearGradient
-          pointerEvents="none"
           colors={t.glass.specular}
-          style={{
-            position: 'absolute',
-            top: 0,
-            start: 0,
-            end: 0,
-            height: '45%',
-          }}
+          style={{ position: 'absolute', top: 0, start: 0, end: 0, height: '45%' }}
         />
         <View
-          pointerEvents="none"
           style={{
             position: 'absolute',
             top: 0,
@@ -153,8 +141,8 @@ export function Glass({
             backgroundColor: t.glass.rim,
           }}
         />
-        {children}
       </View>
+      {children}
     </View>
   )
 }

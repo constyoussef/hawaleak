@@ -1,5 +1,5 @@
 import { ScrollView, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { HeaderBar } from '@/components/HeaderBar'
 import { SearchBar } from '@/components/SearchBar'
 import { CategorySelector } from '@/components/CategorySelector'
@@ -13,7 +13,7 @@ import { BottomOverlay } from '@/components/layout/BottomOverlay'
 export default function DiscoverHomeScreen() {
   return (
     <WashBackground>
-      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+      <ScreenSafeArea>
         <HeaderBar />
 
         <View style={{ flex: 1 }}>
@@ -35,7 +35,7 @@ export default function DiscoverHomeScreen() {
             <FloatingLocationButton />
           </BottomOverlay>
         </View>
-      </SafeAreaView>
+      </ScreenSafeArea>
     </WashBackground>
   )
 }
