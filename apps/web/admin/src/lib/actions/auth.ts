@@ -1,10 +1,10 @@
 'use server'
 
-import { AuthError } from 'next-auth'
+import { AuthError, CredentialsSignin } from 'next-auth'
 import { getLocale } from 'next-intl/server'
 import { signIn, signOut } from '@/auth'
 
-export type LoginState = { error?: 'invalid' | 'unknown' }
+export type LoginState = { error?: 'invalid' | 'unavailable' | 'unknown' }
 
 export async function login(
   _: LoginState,
@@ -19,9 +19,10 @@ export async function login(
       redirectTo: `/${locale}`,
     })
   } catch (err) {
-    if (err instanceof AuthError) {
-      return { error: err.type === 'CredentialsSignin' ? 'invalid' : 'unknown' }
+    if (err instanceof CredentialsSignin) {
+      return { error: err.code === 'api_unreachable' ? 'unavailable' : 'invalid' }
     }
+    if (err instanceof AuthError) return { error: 'unknown' }
     throw err // NEXT_REDIRECT on success
   }
   return {}

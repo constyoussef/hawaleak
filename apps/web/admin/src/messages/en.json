@@ -28,6 +28,7 @@
     "submitting": "Signing in...",
     "errors": {
       "invalid": "Wrong email or password, or this account has no admin access.",
+      "unavailable": "Can't reach the Hawaleak API. Make sure it's running, then try again.",
       "unknown": "Couldn't sign in right now. Try again."
     }
   },

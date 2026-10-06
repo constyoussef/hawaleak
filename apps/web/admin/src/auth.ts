@@ -2,6 +2,11 @@ import NextAuth, { CredentialsSignin } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import { STAFF_ROLES, type StaffRole } from "@/lib/auth/roles"
 
+/** Distinct from bad credentials so the login page can say the API is down. */
+export class ApiUnreachable extends CredentialsSignin {
+  code = "api_unreachable"
+}
+
 declare module "next-auth" {
   interface User {
     role: StaffRole
@@ -37,7 +42,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }),
           cache: "no-store",
         }).catch(() => null)
-        if (!res?.ok) throw new CredentialsSignin()
+        if (!res) throw new ApiUnreachable()
+        if (!res.ok) throw new CredentialsSignin()
 
         const { data } = await res.json()
         if (!STAFF_ROLES.includes(data?.user?.role)) throw new CredentialsSignin()
