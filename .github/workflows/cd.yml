@@ -1,0 +1,34 @@
+name: CD Pipeline
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to Production Server
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          # The build + backup + migrate + restart script takes a while and
+          # the action's default 10m timeout can kill a deploy mid-build.
+          command_timeout: 30m
+          script: |
+            set -e
+            cd ${{ secrets.TARGET_DIR }}
+            git pull origin main
+            docker compose build
+            docker compose up -d postgres postgres-backup
+            docker compose exec -T postgres-backup /backup.sh
+            docker compose run --rm api npx prisma migrate deploy
+            docker compose up -d
+            docker system prune -f
