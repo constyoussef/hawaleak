@@ -7,6 +7,8 @@ import {
   Body,
   Param,
   Query,
+  Req,
+  HttpCode,
   UseGuards,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
@@ -16,43 +18,51 @@ import { UpdatePlaceDto } from './dto/update-place.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, STAFF_ROLES } from '../auth/roles.decorator';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
+import type { JwtPayload } from '../auth/jwt-payload';
+import { NearbyQueryDto, ReelsQueryDto, ToggleDto, TrendingQueryDto } from './dto/public-query.dto';
+
+const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role);
 
 @Controller('places')
 export class PlacesController {
   constructor(private readonly placesService: PlacesService) {}
 
+  /** Admin list (full records for staff); anonymous callers get public fields. */
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
   findAll(
+    @Req() req: { user?: JwtPayload },
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
     @Query('type') type?: string,
     @Query('status') status?: string,
     @Query('search') search?: string,
   ) {
+    const staff = isStaff(req.user);
     return this.placesService.findAll(
-      page ? parseInt(page, 10) : 1,
-      pageSize ? parseInt(pageSize, 10) : 20,
+      page ? Math.max(1, parseInt(page, 10) || 1) : 1,
+      pageSize ? Math.min(100, Math.max(1, parseInt(pageSize, 10) || 20)) : 20,
       type,
-      status,
+      staff ? status : undefined, // entry status is internal
       search,
+      staff,
     );
   }
 
+  @Get('nearby')
+  findNearby(@Query() query: NearbyQueryDto) {
+    return this.placesService.findNearby(query);
+  }
+
+  @Get('trending')
+  findTrending(@Query() query: TrendingQueryDto) {
+    return this.placesService.findTrending(query);
+  }
+
   @Get('reels')
-  getReels(
-    @Query('page') page?: string,
-    @Query('pageSize') pageSize?: string,
-    @Query('lat') lat?: string,
-    @Query('lng') lng?: string,
-    @Query('type') type?: string,
-  ) {
-    return this.placesService.getReelsFeed(
-      page ? parseInt(page, 10) : 1,
-      pageSize ? parseInt(pageSize, 10) : 10,
-      lat ? parseFloat(lat) : undefined,
-      lng ? parseFloat(lng) : undefined,
-      type,
-    );
+  getReels(@Query() query: ReelsQueryDto) {
+    return this.placesService.getReelsFeed(query);
   }
 
   @Get('stats')
@@ -62,19 +72,24 @@ export class PlacesController {
     return this.placesService.getStats();
   }
 
+  /** Like (`on: true`) or undo (`on: false`). Public until mobile auth exists. */
   @Post(':id/like')
-  toggleLike(@Param('id') id: string) {
-    return this.placesService.toggleLike(id);
+  @HttpCode(200)
+  setLiked(@Param('id') id: string, @Body() body: ToggleDto) {
+    return this.placesService.setLiked(id, body.on);
   }
 
+  /** Save (`on: true`) or undo (`on: false`). Public until mobile auth exists. */
   @Post(':id/save')
-  toggleSave(@Param('id') id: string) {
-    return this.placesService.toggleSave(id);
+  @HttpCode(200)
+  setSaved(@Param('id') id: string, @Body() body: ToggleDto) {
+    return this.placesService.setSaved(id, body.on);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.placesService.findOne(id);
+  @UseGuards(OptionalJwtAuthGuard)
+  findOne(@Req() req: { user?: JwtPayload }, @Param('id') id: string) {
+    return this.placesService.findOne(id, isStaff(req.user));
   }
 
   @Post()
