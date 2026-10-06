@@ -1,10 +1,35 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
-    "places": "Places",
+    "brand": "Hawaleak Admin",
+    "brandSub": "Super Admin",
+    "groupAdmin": "Administration",
+    "groupEntry": "Data entry",
+    "dashboard": "Overview",
     "users": "Users",
+    "reports": "Crowd reports",
     "settings": "Settings",
-    "logout": "Logout"
+    "entryOverview": "Entry progress",
+    "places": "Places",
+    "logout": "Log out",
+    "switchLocale": "العربية"
+  },
+  "roles": {
+    "ADMIN": "Super admin",
+    "DATA_ENTRY": "Data entry",
+    "PLACE_OWNER": "Place owner",
+    "USER": "App user"
+  },
+  "auth": {
+    "title": "Hawaleak — Staff sign in",
+    "subtitle": "Sign in to manage places and data entry",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in...",
+    "errors": {
+      "invalid": "Wrong email or password, or this account has no admin access.",
+      "unknown": "Couldn't sign in right now. Try again."
+    }
   },
   "common": {
     "save": "Save Place",
@@ -15,7 +40,8 @@
     "search": "Search...",
     "all": "All",
     "actions": "Actions",
-    "addPlace": "Add Place"
+    "addPlace": "Add Place",
+    "comingSoon": "Coming soon."
   },
   "status": {
     "NOT_STARTED": "Not Started",
@@ -30,5 +56,117 @@
     "CLINIC": "Clinic",
     "BARBERSHOP": "Barbershop",
     "GYM": "Gym"
+  },
+  "admin": {
+    "dashboard": {
+      "title": "Platform overview",
+      "subtitle": "Users, places and data-entry progress at a glance",
+      "totalUsers": "Total users",
+      "totalPlaces": "Total places",
+      "completePlaces": "Fully entered places",
+      "crowdReports": "Crowd reports",
+      "soon": "Soon",
+      "entryProgress": "Data-entry progress",
+      "goToEntry": "Open data entry"
+    },
+    "users": {
+      "title": "Users",
+      "subtitle": "App users, place owners and staff accounts",
+      "empty": "No users yet",
+      "email": "Email",
+      "role": "Role",
+      "points": "Loyalty points",
+      "joined": "Joined",
+      "pointsValue": "{count, plural, one {# point} other {# points}}",
+      "pageInfo": "Page {page} of {totalPages} ({total} users)",
+      "prev": "Previous",
+      "next": "Next",
+      "create": {
+        "title": "Add a staff account",
+        "subtitle": "Data-entry accounts can only add and edit places. There is no public sign-up.",
+        "email": "Email",
+        "password": "Password (min 8 characters)",
+        "role": "Role",
+        "submit": "Create account",
+        "submitting": "Creating...",
+        "created": "Account created.",
+        "errors": {
+          "exists": "An account with this email already exists.",
+          "invalid": "Check the email and use a password of at least 8 characters.",
+          "unknown": "Couldn't create the account. Try again."
+        }
+      }
+    },
+    "reports": {
+      "title": "Crowd reports",
+      "subtitle": "Review and moderate live crowd reports"
+    },
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Platform configuration"
+    }
+  },
+  "entry": {
+    "overview": {
+      "total": "Total places",
+      "complete": "Complete",
+      "inProgress": "In progress",
+      "needsReview": "Needs review",
+      "recent": "Recently added places",
+      "recentSub": "The last 10 places entered",
+      "viewAll": "View all",
+      "empty": "No places added yet",
+      "addFirst": "Add the first place"
+    },
+    "table": {
+      "name": "Name",
+      "type": "Type",
+      "district": "District",
+      "phone": "Phone",
+      "status": "Entry status",
+      "actions": "Actions",
+      "added": "Added",
+      "edit": "Edit"
+    },
+    "places": {
+      "searchPlaceholder": "Search by place name...",
+      "typeFilter": "Filter by type",
+      "statusFilter": "Filter by entry status",
+      "allTypes": "All types",
+      "allStatuses": "All statuses",
+      "filter": "Filter",
+      "add": "Add place",
+      "empty": "No places match these filters",
+      "pageInfo": "Page {page} of {totalPages} ({total} places)",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "typeSelector": {
+      "title": "Choose the type of place to add",
+      "subtitle": "Each place type opens its own form with the fields that type needs",
+      "hints": {
+        "RESTAURANT": "Menu, delivery, table booking",
+        "CAFE": "Wi-Fi, work-friendly, noise level",
+        "PHARMACY": "Medical services, insurance, 24 hours",
+        "CLINIC": "Specialty, doctor, online booking",
+        "BARBERSHOP": "Services, booking, wait time",
+        "GYM": "Activities, memberships, facilities"
+      }
+    },
+    "new": {
+      "title": "Add a new place",
+      "subtitle": "Fill in the details to enter this place into the system",
+      "changeType": "Change place type",
+      "error": "Couldn't save the place. Check the fields and try again."
+    },
+    "edit": {
+      "title": "Edit: {name}",
+      "subtitle": "Update this place's details and entry fields",
+      "back": "Back to places",
+      "delete": "Delete place",
+      "confirmDelete": "Delete this place permanently?",
+      "saveError": "Couldn't save the changes. Try again.",
+      "deleteError": "Couldn't delete the place. Try again."
+    }
   }
 }

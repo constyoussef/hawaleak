@@ -1,0 +1,42 @@
+import {
+  BarChart3,
+  ClipboardList,
+  LayoutDashboard,
+  MapPin,
+  Settings,
+  Users,
+  type LucideIcon,
+} from "lucide-react"
+import { UserRole } from "@hawaleak/types"
+import type { StaffRole } from "@/lib/auth/roles"
+
+export type NavItem = { href: string; key: string; icon: LucideIcon }
+export type NavGroup = { key: string; roles: StaffRole[]; items: NavItem[] }
+
+/** Sidebar groups. Hiding a group is UX only — layouts re-check the role. */
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    key: "groupAdmin",
+    roles: [UserRole.ADMIN],
+    items: [
+      { href: "/dashboard", key: "dashboard", icon: LayoutDashboard },
+      { href: "/users", key: "users", icon: Users },
+      { href: "/reports", key: "reports", icon: BarChart3 },
+      { href: "/settings", key: "settings", icon: Settings },
+    ],
+  },
+  {
+    key: "groupEntry",
+    roles: [UserRole.ADMIN, UserRole.DATA_ENTRY],
+    items: [
+      { href: "/entry", key: "entryOverview", icon: ClipboardList },
+      { href: "/entry/places", key: "places", icon: MapPin },
+    ],
+  },
+]
+
+/** Exact match for section roots, prefix match for everything else. */
+export function isActive(pathname: string, href: string) {
+  if (href === "/dashboard" || href === "/entry") return pathname === href
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
