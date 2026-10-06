@@ -6,7 +6,7 @@ RUN npm install -g pnpm@10
 
 # --- STAGE 2: Install & Build ---
 FROM base AS build
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json .npmrc ./
 COPY packages/types/package.json ./packages/types/
 COPY packages/utils/package.json ./packages/utils/
 COPY packages/ui/package.json ./packages/ui/
@@ -14,8 +14,10 @@ COPY apps/api/package.json ./apps/api/
 COPY apps/api/prisma ./apps/api/prisma
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @hawaleak/api prisma:generate
+COPY packages ./packages
 COPY apps/api ./apps/api
-RUN pnpm --filter @hawaleak/api build
+RUN pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/utils build \
+  && pnpm --filter @hawaleak/api build
 
 # --- STAGE 3: Production Runner ---
 FROM node:22-alpine AS runner
@@ -33,6 +35,9 @@ COPY --from=build /app/apps/api/prisma.config.ts ./apps/api/prisma.config.ts
 COPY --from=build /app/apps/api/tsconfig.json ./apps/api/tsconfig.json
 COPY --from=build /app/apps/api/prisma ./apps/api/prisma
 COPY --from=build /app/apps/api/dist ./apps/api/dist
+# Runtime imports of workspace packages (@hawaleak/types enums) resolve
+# through the symlinked workspace layout — carry the built packages too
+COPY --from=build /app/packages ./packages
 
 # Run from within the api package so Node resolves modules via apps/api/node_modules
 WORKDIR /app/apps/api

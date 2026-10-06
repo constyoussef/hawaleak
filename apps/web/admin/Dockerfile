@@ -6,7 +6,7 @@ WORKDIR /app
 RUN npm install -g pnpm@10
 
 # Copy workspace configuration and dependency lockfiles
-COPY pnpm-workspace.yaml package.json pnpm-lock.yaml .npmrc ./
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json .npmrc ./
 COPY packages/types/package.json ./packages/types/
 COPY packages/utils/package.json ./packages/utils/
 COPY packages/ui/package.json ./packages/ui/
@@ -19,8 +19,11 @@ RUN pnpm install --frozen-lockfile
 COPY packages ./packages
 COPY apps/web/admin ./apps/web/admin
 
-# Build the standalone Next.js application
-RUN pnpm --filter @hawaleak/admin build && mkdir -p apps/web/admin/public
+# Build workspace deps that ship compiled dist (types, utils) first —
+# turbo does ^build locally, Docker must do it explicitly. ui is
+# transpiled from source by Next (main: src/index.ts) and needs no build.
+RUN pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/utils build \
+  && pnpm --filter @hawaleak/admin build && mkdir -p apps/web/admin/public
 
 # --- STAGE 2: Runner ---
 FROM node:22-alpine AS runner
