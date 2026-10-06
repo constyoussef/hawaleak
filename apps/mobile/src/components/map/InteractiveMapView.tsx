@@ -1,56 +1,55 @@
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-} from 'react-native'
+import { I18nManager, View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { MapPlace } from './mockMapPlaces'
+import { PlaceType, type PublicPlace } from '@hawaleak/types'
 import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import { displayName } from '@/lib/format'
+import type { LatLng } from '@/hooks/useUserLocation'
+import { projectToBox } from './projection'
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window')
 
+/** Screen area pins may occupy: below the floating header, above the place card. */
+const BOX = {
+  left: SCREEN_WIDTH * 0.14,
+  right: SCREEN_WIDTH * 0.86,
+  top: SCREEN_HEIGHT * 0.24,
+  bottom: SCREEN_HEIGHT * 0.56,
+}
+const MARKER = 50
+
+const TYPE_ICONS: Record<PlaceType, string> = {
+  [PlaceType.CAFE]: 'cafe',
+  [PlaceType.RESTAURANT]: 'restaurant',
+  [PlaceType.PHARMACY]: 'medkit',
+  [PlaceType.CLINIC]: 'medical',
+  [PlaceType.BARBERSHOP]: 'cut',
+  [PlaceType.GYM]: 'barbell',
+}
+
+/**
+ * Placeholder map renderer (real Mapbox is a later task): pins are placed
+ * from each place's real coordinates, fitted into the visible area. East is
+ * always to the right, also under the app's forced RTL layout.
+ */
+const physicalX = (x: number) => (I18nManager.isRTL ? { right: x } : { left: x })
+
 interface InteractiveMapViewProps {
-  places: MapPlace[]
-  selectedPlaceId: string
-  onSelectPlace: (place: MapPlace) => void
+  places: PublicPlace[]
+  selectedPlaceId?: string
+  onSelectPlace: (place: PublicPlace) => void
+  userLocation?: LatLng | null
 }
 
 export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
   places,
   selectedPlaceId,
   onSelectPlace,
+  userLocation,
 }) => {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-
-  // Relative position mapping for custom grid visual placement
-  const getMarkerPosition = (index: number) => {
-    const positions = [
-      { top: SCREEN_HEIGHT * 0.46, right: SCREEN_WIDTH * 0.22 }, // Cafe Sukoon
-      { top: SCREEN_HEIGHT * 0.58, right: SCREEN_WIDTH * 0.45 }, // Bayt Al-Shami
-      { top: SCREEN_HEIGHT * 0.28, right: SCREEN_WIDTH * 0.72 }, // Pharmacy
-      { top: SCREEN_HEIGHT * 0.38, right: SCREEN_WIDTH * 0.15 }, // Supermarket
-    ]
-    return positions[index % positions.length]
-  }
-
-  const renderCategoryIcon = (iconType: string, selected: boolean) => {
-    const color = selected ? colors.onBrand : colors.ink
-    switch (iconType) {
-      case 'cafe':
-        return <Ionicons name="cafe" size={20} color={color} />
-      case 'restaurant':
-        return <Ionicons name="restaurant" size={18} color={color} />
-      case 'medical':
-        return <Ionicons name="medkit" size={18} color={color} />
-      case 'cart':
-        return <Ionicons name="cart" size={18} color={color} />
-      default:
-        return <Ionicons name="location" size={18} color={color} />
-    }
-  }
+  const points = places.map((p) => ({ lat: p.lat, lng: p.lng }))
+  const project = projectToBox(userLocation ? [...points, userLocation] : points, BOX)
 
   return (
     <View style={styles.container}>
@@ -64,51 +63,33 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
         ))}
       </View>
 
-      {/* Cluster Marker (e.g. 12 venues cluster) */}
-      <View
-        style={[
-          styles.clusterMarker,
-          { top: SCREEN_HEIGHT * 0.29, right: SCREEN_WIDTH * 0.42 },
-        ]}
-      >
-        <Text style={styles.clusterText}>12</Text>
-      </View>
+      {/* The user's real position, when location is allowed */}
+      {userLocation && (() => {
+        const { x, y } = project(userLocation)
+        return <View style={[styles.dotMarker, { top: y - 8 }, physicalX(x - 8)]} />
+      })()}
 
-      {/* Small Glowing Dot Pin */}
-      <View
-        style={[
-          styles.dotMarker,
-          { top: SCREEN_HEIGHT * 0.21, right: SCREEN_WIDTH * 0.75 },
-        ]}
-      />
-
-      {/* Render Map Places Pins */}
-      {places.map((place, index) => {
+      {places.map((place) => {
         const isSelected = place.id === selectedPlaceId
-        const pos = getMarkerPosition(index)
-
+        const { x, y } = project(place)
         return (
           <TouchableOpacity
             key={place.id}
-            style={[styles.markerContainer, pos]}
+            style={[styles.markerContainer, { top: y - MARKER / 2 }, physicalX(x - 60)]}
             onPress={() => onSelectPlace(place)}
             activeOpacity={0.85}
           >
-            {/* Marker Circle */}
-            <View
-              style={[
-                styles.markerCircle,
-                isSelected
-                  ? styles.selectedMarkerCircle
-                  : styles.unselectedMarkerCircle,
-              ]}
-            >
-              {renderCategoryIcon(place.icon, isSelected)}
+            <View style={[styles.markerCircle, isSelected ? styles.selectedMarkerCircle : styles.unselectedMarkerCircle]}>
+              <Ionicons
+                name={TYPE_ICONS[place.type] as any}
+                size={20}
+                color={isSelected ? colors.onBrand : colors.ink}
+              />
             </View>
-
-            {/* Label Tooltip */}
             <View style={styles.labelTooltip}>
-              <Text style={styles.labelText}>{place.name}</Text>
+              <Text style={styles.labelText} numberOfLines={1}>
+                {displayName(place)}
+              </Text>
             </View>
           </TouchableOpacity>
         )
@@ -141,29 +122,6 @@ const makeStyles = (t: Theme) =>
       width: 1,
       backgroundColor: t.colors.ink3,
     },
-    clusterMarker: {
-      position: 'absolute',
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: t.colors.surface,
-      borderWidth: 2,
-      borderColor: t.colors.hairline,
-      alignItems: 'center',
-      justifyContent: 'center',
-      shadowColor: t.glass.shadow.color,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.6,
-      shadowRadius: 8,
-      elevation: 8,
-      zIndex: 10,
-    },
-    clusterText: {
-      color: t.colors.ink,
-      fontSize: 16,
-      fontWeight: '800',
-      fontFamily: 'Cairo',
-    },
     dotMarker: {
       position: 'absolute',
       width: 16,
@@ -180,6 +138,7 @@ const makeStyles = (t: Theme) =>
     },
     markerContainer: {
       position: 'absolute',
+      width: 120,
       alignItems: 'center',
       zIndex: 15,
     },

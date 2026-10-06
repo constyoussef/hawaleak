@@ -1,18 +1,27 @@
 import React from "react"
-import {
-  View,
-  Text,
-  StyleSheet,
-  ImageBackground,
-  Image,
-  TouchableOpacity,
-} from "react-native"
+import { View, Text, StyleSheet, ImageBackground, Image, TouchableOpacity } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
+import { useRouter } from "expo-router"
+import type { PublicPlace } from "@hawaleak/types"
 import { MEDIA, useTheme, useThemedStyles, type Theme } from "@/theme"
+import { useReels } from "@/hooks/useReels"
+import { useTrendingPlaces } from "@/hooks/usePlaces"
+import { displayName, placeTypeLabel } from "@/lib/format"
 
+/** Bento grid: a reel, a popular place and a featured (most-saved) place. */
 export const BentoFeed: React.FC = () => {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const router = useRouter()
+  const reels = useReels()
+  const trending = useTrendingPlaces({ limit: 3 })
+
+  const reel = reels.data?.pages[0]?.items[0]
+  const [featured, popular] = trending.data ?? []
+  // Nothing to show yet (loading, offline or empty): the sections above carry the states.
+  if (!reel && !featured) return null
+
+  const open = (p: PublicPlace) => router.push(`/place/${p.id}`)
 
   return (
     <View style={styles.container}>
@@ -21,88 +30,81 @@ export const BentoFeed: React.FC = () => {
       {/* 2-Column Top Section */}
       <View style={styles.gridRow}>
         {/* Reel Card */}
-        <TouchableOpacity style={styles.verticalCard} activeOpacity={0.88}>
-          <ImageBackground
-            source={{
-              uri: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=500&q=80",
-            }}
-            style={styles.cardBg}
-            imageStyle={styles.cardImageStyle}
-          >
-            <View style={styles.cardOverlay}>
-              {/* Creator Avatar Top Left */}
-              <Image
-                source={{
-                  uri: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
-                }}
-                style={styles.creatorAvatar}
-              />
-
-              {/* Bottom Reel Title */}
-              <View style={styles.reelFooter}>
-                <View style={styles.reelBadge}>
-                  <Ionicons name="film-outline" size={14} color={MEDIA.ink} />
-                  <Text style={styles.reelBadgeText}>Reels</Text>
-                </View>
-                <Text style={styles.reelTitle}>أجواء الصباح في سكون</Text>
-              </View>
-            </View>
-          </ImageBackground>
-        </TouchableOpacity>
-
-        {/* Place Card: Library */}
-        <TouchableOpacity style={styles.verticalCard} activeOpacity={0.88}>
-          <ImageBackground
-            source={{
-              uri: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=500&q=80",
-            }}
-            style={styles.cardBg}
-            imageStyle={styles.cardImageStyle}
-          >
-            <View style={styles.cardOverlay}>
-              <View />
-              <View style={styles.placeFooter}>
-                <Text style={styles.placeTitle}>مكتبة المعادي</Text>
-                <View style={styles.ratingRow}>
-                  <Ionicons name="star" size={12} color={MEDIA.star} />
-                  <Text style={styles.placeRatingText}>4.9</Text>
+        {reel && (
+          <TouchableOpacity style={styles.verticalCard} activeOpacity={0.88} onPress={() => router.push("/reels")}>
+            <ImageBackground
+              source={reel.coverImage ? { uri: reel.coverImage } : undefined}
+              style={styles.cardBg}
+              imageStyle={styles.cardImageStyle}
+            >
+              <View style={styles.cardOverlay}>
+                <View />
+                <View style={styles.reelFooter}>
+                  <View style={styles.reelBadge}>
+                    <Ionicons name="film-outline" size={14} color={MEDIA.ink} />
+                    <Text style={styles.reelBadgeText}>Reels</Text>
+                  </View>
+                  <Text style={styles.reelTitle} numberOfLines={2}>
+                    {displayName(reel)}
+                  </Text>
                 </View>
               </View>
-            </View>
-          </ImageBackground>
-        </TouchableOpacity>
+            </ImageBackground>
+          </TouchableOpacity>
+        )}
+
+        {/* Popular Place Card */}
+        {popular && (
+          <TouchableOpacity style={styles.verticalCard} activeOpacity={0.88} onPress={() => open(popular)}>
+            <ImageBackground
+              source={popular.coverImage ? { uri: popular.coverImage } : undefined}
+              style={styles.cardBg}
+              imageStyle={styles.cardImageStyle}
+            >
+              <View style={styles.cardOverlay}>
+                <View />
+                <View style={styles.placeFooter}>
+                  <Text style={styles.placeTitle} numberOfLines={2}>
+                    {displayName(popular)}
+                  </Text>
+                  <View style={styles.ratingRow}>
+                    <Ionicons name="star" size={12} color={MEDIA.star} />
+                    <Text style={styles.placeRatingText}>{popular.rating.toFixed(1)}</Text>
+                  </View>
+                </View>
+              </View>
+            </ImageBackground>
+          </TouchableOpacity>
+        )}
       </View>
 
-      {/* Wide Horizontal Feature Card */}
-      <TouchableOpacity style={styles.wideCard} activeOpacity={0.88}>
-        {/* Right Image (RTL) */}
-        <Image
-          source={{
-            uri: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=500&q=80",
-          }}
-          style={styles.wideImage}
-        />
+      {/* Wide Featured Card: the most saved place */}
+      {featured && (
+        <TouchableOpacity style={styles.wideCard} activeOpacity={0.88} onPress={() => open(featured)}>
+          {featured.coverImage && <Image source={{ uri: featured.coverImage }} style={styles.wideImage} />}
 
-        {/* Left Content (RTL) */}
-        <View style={styles.wideContent}>
-          <View style={styles.featuredTag}>
-            <Text style={styles.featuredTagText}>مميز</Text>
-          </View>
-
-          <Text style={styles.wideTitle}>مطعم بيت الشامي</Text>
-          <Text style={styles.wideSub}>
-            أفضل المشويات اللبنانية في قلب القاهرة
-          </Text>
-
-          <View style={styles.wideFooter}>
-            <View style={styles.badgeChoice}>
-              <Ionicons name="ribbon" size={14} color={colors.star} />
-              <Text style={styles.badgeChoiceText}>اختيار المستخدمين</Text>
+          <View style={styles.wideContent}>
+            <View style={styles.featuredTag}>
+              <Text style={styles.featuredTagText}>مميز</Text>
             </View>
-            <Ionicons name="chevron-back" size={16} color={colors.ink3} />
+
+            <Text style={styles.wideTitle} numberOfLines={1}>
+              {displayName(featured)}
+            </Text>
+            <Text style={styles.wideSub} numberOfLines={1}>
+              {[placeTypeLabel(featured.type), featured.district].filter(Boolean).join(" • ")}
+            </Text>
+
+            <View style={styles.wideFooter}>
+              <View style={styles.badgeChoice}>
+                <Ionicons name="ribbon" size={14} color={colors.star} />
+                <Text style={styles.badgeChoiceText}>الأكثر حفظاً</Text>
+              </View>
+              <Ionicons name="chevron-back" size={16} color={colors.ink3} />
+            </View>
           </View>
-        </View>
-      </TouchableOpacity>
+        </TouchableOpacity>
+      )}
     </View>
   )
 }

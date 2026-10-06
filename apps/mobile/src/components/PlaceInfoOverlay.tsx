@@ -1,40 +1,22 @@
 import { View, Text, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Glass } from '@/components/glass'
+import type { PublicPlace } from '@hawaleak/types'
 import { DARK, MEDIA, crowdColor } from '@/theme'
+import { crowdLabel, displayName, formatDistance, placeTypeLabel } from '@/lib/format'
 
 interface PlaceInfoOverlayProps {
-  title?: string
-  crowdStatus?: 'LOW' | 'MODERATE' | 'HIGH' | string
-  rating?: number
-  distanceText?: string
-  tags?: string[]
+  place: PublicPlace
 }
 
 /** Title block over media. Laid out by the parent's footer row. */
-export const PlaceInfoOverlay: React.FC<PlaceInfoOverlayProps> = ({
-  title = 'كافيه سكون',
-  crowdStatus = 'LOW',
-  rating = 4.9,
-  distanceText = 'على بعد 1.2 كم',
-  tags = ['كافيه', 'هدوء تام'],
-}) => {
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'LOW':
-        return 'هدوء تام'
-      case 'MODERATE':
-        return 'مزدحم جزئياً'
-      case 'HIGH':
-        return 'مزدحم جداً'
-      default:
-        return status
-    }
-  }
-
-  const level = crowdStatus === 'MODERATE' || crowdStatus === 'HIGH' ? crowdStatus : 'LOW'
-  const statusColor = crowdColor(DARK, level)
-  const statusText = getStatusText(crowdStatus)
+export const PlaceInfoOverlay: React.FC<PlaceInfoOverlayProps> = ({ place }) => {
+  const statusColor = crowdColor(DARK, place.crowdStatus)
+  const statusText = crowdLabel(place.crowdStatus)
+  const tags = [placeTypeLabel(place.type), place.district].filter((t): t is string => !!t)
+  const title = displayName(place)
+  const rating = place.rating.toFixed(1)
+  const distanceText = place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
 
   return (
     <View style={styles.container}>
@@ -62,12 +44,15 @@ export const PlaceInfoOverlay: React.FC<PlaceInfoOverlayProps> = ({
           <Text style={styles.ratingText}>{rating}</Text>
         </View>
 
-        <Text style={styles.separator}>|</Text>
-
-        <View style={styles.distanceBox}>
-          <Ionicons name="location-outline" size={16} color={MEDIA.ink3} />
-          <Text style={styles.distanceText}>{distanceText}</Text>
-        </View>
+        {distanceText && (
+          <>
+            <Text style={styles.separator}>|</Text>
+            <View style={styles.distanceBox}>
+              <Ionicons name="location-outline" size={16} color={MEDIA.ink3} />
+              <Text style={styles.distanceText}>{distanceText}</Text>
+            </View>
+          </>
+        )}
       </View>
     </View>
   )

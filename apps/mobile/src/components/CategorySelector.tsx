@@ -1,25 +1,30 @@
-import React, { useState } from "react"
+import React from "react"
 import { ScrollView, TouchableOpacity, Text, StyleSheet, View } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { Glass, GlassGroup } from "@/components/glass"
+import { PlaceType } from "@hawaleak/types"
 import { useTheme, useThemedStyles, type Theme } from "@/theme"
+import { useDiscoverStore } from "@/store/useDiscoverStore"
 
 interface Category {
-  id: string
+  type: PlaceType
   title: string
   icon: string
 }
 
+/** UI config: one chip per place type; selecting filters the home feed. */
 const CATEGORIES: Category[] = [
-  { id: "restaurants", title: "مطاعم", icon: "restaurant-outline" },
-  { id: "cafes", title: "كافيهات", icon: "cafe-outline" },
-  { id: "pharmacies", title: "صيدليات", icon: "medical-outline" },
-  { id: "clinics", title: "عيادات", icon: "heart-outline" },
-  { id: "barbers", title: "حلاقة", icon: "cut-outline" },
+  { type: PlaceType.RESTAURANT, title: "مطاعم", icon: "restaurant-outline" },
+  { type: PlaceType.CAFE, title: "كافيهات", icon: "cafe-outline" },
+  { type: PlaceType.PHARMACY, title: "صيدليات", icon: "medical-outline" },
+  { type: PlaceType.CLINIC, title: "عيادات", icon: "heart-outline" },
+  { type: PlaceType.BARBERSHOP, title: "حلاقة", icon: "cut-outline" },
+  { type: PlaceType.GYM, title: "جيم", icon: "barbell-outline" },
 ]
 
 export const CategorySelector: React.FC = () => {
-  const [selectedId, setSelectedId] = useState("cafes")
+  const selected = useDiscoverStore((st) => st.type)
+  const toggleType = useDiscoverStore((st) => st.toggleType)
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
 
@@ -28,12 +33,12 @@ export const CategorySelector: React.FC = () => {
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <GlassGroup spacing={14} style={styles.row}>
           {CATEGORIES.map((cat) => {
-            const isSelected = selectedId === cat.id
+            const isSelected = selected === cat.type
             return (
               <TouchableOpacity
-                key={cat.id}
+                key={cat.type}
                 style={styles.itemContainer}
-                onPress={() => setSelectedId(cat.id)}
+                onPress={() => toggleType(cat.type)}
                 activeOpacity={0.8}
               >
                 <Glass

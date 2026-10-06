@@ -2,13 +2,15 @@ import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { Glass } from "@/components/glass"
 import { crowdColor, useTheme, useThemedStyles, type Theme } from "@/theme"
-import { MapPlace } from "./mockMapPlaces"
+import type { PublicPlace } from "@hawaleak/types"
+import { useSavedStore } from "@/store/useSavedStore"
+import { crowdLabel, displayName, formatDistance, placeTypeLabel } from "@/lib/format"
 
 interface MapPlaceCardProps {
-  place: MapPlace
-  onPressDirections?: (place: MapPlace) => void
-  onPressDetails?: (place: MapPlace) => void
-  onToggleBookmark?: (place: MapPlace) => void
+  place: PublicPlace
+  onPressDirections?: (place: PublicPlace) => void
+  onPressDetails?: (place: PublicPlace) => void
+  onToggleBookmark?: (place: PublicPlace) => void
 }
 
 /** Floating place sheet over the map. Render inside <BottomOverlay>. */
@@ -21,7 +23,15 @@ export const MapPlaceCard: React.FC<MapPlaceCardProps> = ({
   const theme = useTheme()
   const { colors } = theme
   const styles = useThemedStyles(makeStyles)
-  const crowd = crowdColor(theme, place.crowdStatus as "LOW" | "MODERATE" | "HIGH")
+  const crowd = crowdColor(theme, place.crowdStatus)
+  const isSaved = useSavedStore((st) => !!st.saved[place.id])
+  const subtitle = [
+    placeTypeLabel(place.type),
+    place.district,
+    place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null,
+  ]
+    .filter(Boolean)
+    .join(" • ")
 
   return (
     // Thick glass: it carries paragraphs of text over a busy map.
@@ -35,26 +45,25 @@ export const MapPlaceCard: React.FC<MapPlaceCardProps> = ({
         {/* Main Place Info Content Row (RTL) */}
         <View style={styles.contentRow}>
           {/* Left Side (RTL End): Venue Image Thumbnail */}
-          <Image source={{ uri: place.image }} style={styles.thumbnail} resizeMode="cover" />
+          <Image source={place.coverImage ? { uri: place.coverImage } : undefined} style={styles.thumbnail} resizeMode="cover" />
 
           {/* Center: Details & Metadata Column */}
           <View style={styles.infoColumn}>
-            <Text style={styles.placeTitle}>{place.name}</Text>
-            <Text style={styles.subtitle}>
-              {place.category} • {place.district} • {place.distance}
+            <Text style={styles.placeTitle} numberOfLines={1}>
+              {displayName(place)}
             </Text>
+            <Text style={styles.subtitle}>{subtitle}</Text>
 
             {/* Crowd Status & Rating Meta Row */}
             <View style={styles.metaRow}>
               <View style={styles.ratingBadge}>
                 <Ionicons name="star" size={14} color={colors.star} />
-                <Text style={styles.ratingText}>{place.rating}</Text>
-                <Text style={styles.reviewsText}>({place.reviewCount} تقييم)</Text>
+                <Text style={styles.ratingText}>{place.rating.toFixed(1)}</Text>
               </View>
 
               <View style={styles.crowdBadge}>
                 <View style={[styles.crowdDot, { backgroundColor: crowd }]} />
-                <Text style={[styles.crowdText, { color: crowd }]}>{place.crowdLabel}</Text>
+                <Text style={[styles.crowdText, { color: crowd }]}>{crowdLabel(place.crowdStatus)}</Text>
               </View>
             </View>
           </View>
@@ -66,9 +75,9 @@ export const MapPlaceCard: React.FC<MapPlaceCardProps> = ({
             activeOpacity={0.8}
           >
             <Ionicons
-              name={place.isSaved ? "bookmark" : "bookmark-outline"}
+              name={isSaved ? "bookmark" : "bookmark-outline"}
               size={20}
-              color={place.isSaved ? colors.accent : colors.ink}
+              color={isSaved ? colors.accent : colors.ink}
             />
           </TouchableOpacity>
         </View>

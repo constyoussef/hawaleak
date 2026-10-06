@@ -1,5 +1,5 @@
 import React from "react"
-import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native"
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { useRouter } from "expo-router"
 import { Glass, GlassGroup } from "@/components/glass"
@@ -33,12 +33,9 @@ export const PlaceHeader: React.FC<PlaceHeaderProps> = ({
         </TouchableOpacity>
       ) : (
         <TouchableOpacity activeOpacity={0.8} onPress={() => router.push("/profile")}>
-          <Image
-            source={{
-              uri: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-            }}
-            style={styles.avatar}
-          />
+          <Glass level="thin" interactive forceScheme="dark" radius={20} style={styles.iconBtn}>
+            <Ionicons name="person-outline" size={20} color={MEDIA.ink} />
+          </Glass>
         </TouchableOpacity>
       )}
 

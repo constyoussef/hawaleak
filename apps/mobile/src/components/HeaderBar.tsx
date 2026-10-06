@@ -1,5 +1,5 @@
 import React from "react"
-import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native"
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import { Glass } from "@/components/glass"
 import { useTheme, useThemedStyles, type Theme } from "@/theme"
@@ -13,15 +13,12 @@ export const HeaderBar: React.FC = () => {
       <View style={styles.row}>
         {/* User Profile & Greeting (Right in RTL) */}
         <View style={styles.userSection}>
-          <Image
-            source={{
-              uri: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-            }}
-            style={styles.avatar}
-          />
+          {/* No mobile sign-in yet: a generic avatar instead of a made-up user. */}
+          <View style={styles.avatar}>
+            <Ionicons name="person" size={20} color={colors.brand} />
+          </View>
           <View style={styles.userTextContainer}>
-            <Text style={styles.greetingText}>مرحباً بك</Text>
-            <Text style={styles.userNameText}>أحمد علي</Text>
+            <Text style={styles.userNameText}>مرحباً بك</Text>
           </View>
         </View>
 
@@ -61,6 +58,9 @@ const makeStyles = (t: Theme) =>
       borderRadius: 20,
       borderWidth: 2,
       borderColor: t.colors.brand,
+      backgroundColor: t.colors.brandSoft,
+      alignItems: "center",
+      justifyContent: "center",
     },
     userTextContainer: {
       alignItems: "flex-end",

@@ -1,136 +1,111 @@
 import React from "react"
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Image,
-  TouchableOpacity,
-} from "react-native"
+import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
+import { useRouter } from "expo-router"
 import { MEDIA, crowdColor, useTheme, useThemedStyles, type Theme } from "@/theme"
+import { useTrendingPlaces } from "@/hooks/usePlaces"
+import { useSavePlace } from "@/hooks/usePlaceActions"
+import { useDiscoverStore } from "@/store/useDiscoverStore"
+import { useSavedStore } from "@/store/useSavedStore"
+import { crowdLabel, displayName, placeTypeLabel } from "@/lib/format"
+import { EmptyState, ErrorState, SkeletonRow } from "@/components/states/ListStates"
 
-interface TrendingPlace {
-  id: string
-  title: string
-  image: string
-  rating: number
-  location: string
-  crowdText: string
-  crowd: "LOW" | "MODERATE" | "HIGH"
-  openHours: string
-  badge?: string
-}
-
-const TRENDING_PLACES: TrendingPlace[] = [
-  {
-    id: "sukoon",
-    title: "كافيه سكون",
-    image:
-      "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80",
-    rating: 4.8,
-    location: "المعادي، القاهرة • 250 م",
-    crowdText: "غير مزدحم",
-    crowd: "LOW",
-    openHours: "مفتوح حتى 12:00 ص",
-    badge: "جديد",
-  },
-  {
-    id: "fithub",
-    title: "جيم فيت هب",
-    image:
-      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=600&q=80",
-    rating: 4.5,
-    location: "القاهرة الجديدة • 1.2 كم",
-    crowdText: "ازدحام متوسط",
-    crowd: "MODERATE",
-    openHours: "مفتوح الآن",
-  },
-]
-
+/** "Trending now": most saved/liked places. */
 export const TrendingSection: React.FC = () => {
   const theme = useTheme()
   const { colors } = theme
   const styles = useThemedStyles(makeStyles)
+  const router = useRouter()
+  const type = useDiscoverStore((s) => s.type)
+  const { data: places = [], isLoading, isError, refetch } = useTrendingPlaces({ type, limit: 8 })
+  const saved = useSavedStore((s) => s.saved)
+  const save = useSavePlace()
 
   return (
     <View style={styles.container}>
       {/* Section Header */}
       <View style={styles.headerRow}>
         <Text style={styles.sectionTitle}>الأكثر رواجاً الآن</Text>
-        <TouchableOpacity style={styles.viewAllBtn}>
-          <Text style={styles.viewAllText}>عرض الكل</Text>
-          <Ionicons name="chevron-back" size={14} color={colors.accent} />
-        </TouchableOpacity>
       </View>
 
-      {/* Horizontal Carousel */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.carouselContent}
-      >
-        {TRENDING_PLACES.map((place) => (
-          <TouchableOpacity
-            key={place.id}
-            style={styles.card}
-            activeOpacity={0.9}
-          >
-            {/* Top Image Container */}
-            <View style={styles.imageBox}>
-              <Image source={{ uri: place.image }} style={styles.cardImage} />
+      {isLoading ? (
+        <SkeletonRow count={2} itemStyle={{ width: 290, height: 250 }} />
+      ) : isError ? (
+        <ErrorState onRetry={refetch} />
+      ) : places.length === 0 ? (
+        <EmptyState message="لا توجد أماكن رائجة بعد" icon="flame-outline" />
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carouselContent}>
+          {places.map((place) => {
+            const isSaved = !!saved[place.id]
+            const crowd = crowdColor(theme, place.crowdStatus)
+            return (
+              <TouchableOpacity
+                key={place.id}
+                style={styles.card}
+                activeOpacity={0.9}
+                onPress={() => router.push(`/place/${place.id}`)}
+              >
+                {/* Top Image Container */}
+                <View style={styles.imageBox}>
+                  {place.coverImage && <Image source={{ uri: place.coverImage }} style={styles.cardImage} />}
 
-              {/* Badge "جديد" */}
-              {place.badge && (
-                <View style={styles.newBadge}>
-                  <Text style={styles.newBadgeText}>{place.badge}</Text>
-                </View>
-              )}
+                  {/* Type badge */}
+                  <View style={styles.newBadge}>
+                    <Text style={styles.newBadgeText}>{placeTypeLabel(place.type)}</Text>
+                  </View>
 
-              {/* Favorite Heart Button */}
-              <TouchableOpacity style={styles.favBtn} activeOpacity={0.8}>
-                <Ionicons name="heart" size={18} color={MEDIA.heart} />
-              </TouchableOpacity>
-            </View>
-
-            {/* Card Content */}
-            <View style={styles.cardInfo}>
-              <View style={styles.titleRow}>
-                <Text style={styles.cardTitle}>{place.title}</Text>
-                <View style={styles.ratingBox}>
-                  <Ionicons name="star" size={14} color={colors.star} />
-                  <Text style={styles.ratingText}>{place.rating}</Text>
-                </View>
-              </View>
-
-              {/* Location */}
-              <View style={styles.locationRow}>
-                <Ionicons name="location-outline" size={14} color={colors.ink2} />
-                <Text style={styles.locationText}>{place.location}</Text>
-              </View>
-
-              {/* Crowd & Hours Status */}
-              <View style={styles.statusRow}>
-                <View style={styles.crowdIndicator}>
-                  <View
-                    style={[
-                      styles.dot,
-                      { backgroundColor: crowdColor(theme, place.crowd) },
-                    ]}
-                  />
-                  <Text
-                    style={[styles.crowdText, { color: crowdColor(theme, place.crowd) }]}
+                  {/* Save Button */}
+                  <TouchableOpacity
+                    style={styles.favBtn}
+                    activeOpacity={0.8}
+                    onPress={() => save.mutate({ id: place.id, on: !isSaved })}
                   >
-                    {place.crowdText}
-                  </Text>
+                    <Ionicons name={isSaved ? "heart" : "heart-outline"} size={18} color={MEDIA.heart} />
+                  </TouchableOpacity>
                 </View>
-                <Text style={styles.dotSeparator}>•</Text>
-                <Text style={styles.openHoursText}>{place.openHours}</Text>
-              </View>
-            </View>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+
+                {/* Card Content */}
+                <View style={styles.cardInfo}>
+                  <View style={styles.titleRow}>
+                    <Text style={styles.cardTitle} numberOfLines={1}>
+                      {displayName(place)}
+                    </Text>
+                    <View style={styles.ratingBox}>
+                      <Ionicons name="star" size={14} color={colors.star} />
+                      <Text style={styles.ratingText}>{place.rating.toFixed(1)}</Text>
+                    </View>
+                  </View>
+
+                  {/* Location */}
+                  {place.district && (
+                    <View style={styles.locationRow}>
+                      <Ionicons name="location-outline" size={14} color={colors.ink2} />
+                      <Text style={styles.locationText}>{place.district}</Text>
+                    </View>
+                  )}
+
+                  {/* Crowd & Hours Status */}
+                  <View style={styles.statusRow}>
+                    <View style={styles.crowdIndicator}>
+                      <View style={[styles.dot, { backgroundColor: crowd }]} />
+                      <Text style={[styles.crowdText, { color: crowd }]}>{crowdLabel(place.crowdStatus)}</Text>
+                    </View>
+                    {place.openHours && (
+                      <>
+                        <Text style={styles.dotSeparator}>•</Text>
+                        <Text style={styles.openHoursText} numberOfLines={1}>
+                          {place.openHours}
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            )
+          })}
+        </ScrollView>
+      )}
     </View>
   )
 }

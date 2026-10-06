@@ -5,7 +5,6 @@ import {
   ImageBackground,
   Dimensions,
   Share,
-  Alert,
   TouchableWithoutFeedback,
   TouchableOpacity,
 } from 'react-native'
@@ -17,11 +16,13 @@ import { PlaceHeader } from '@/components/PlaceHeader'
 import { FloatingActionsOverlay } from '@/components/FloatingActionsOverlay'
 import { PlaceInfoOverlay } from '@/components/PlaceInfoOverlay'
 import { PlacePrimaryCTA } from '@/components/PlacePrimaryCTA'
-import { ReelItemData } from '@/hooks/useReels'
+import type { PublicPlace } from '@hawaleak/types'
+import { crowdLabel, displayName } from '@/lib/format'
+import { openDirections } from '@/lib/directions'
 import { DARK, MEDIA } from '@/theme'
 
 interface ReelItemProps {
-  item: ReelItemData
+  item: PublicPlace
   isActive: boolean
   height: number
 }
@@ -68,26 +69,21 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `تفقد مكان ${item.name} على تطبيق حواليك: حالة الزحام [${item.crowdStatus}]`,
+        message: `تفقد مكان ${displayName(item)} على تطبيق حواليك: ${crowdLabel(item.crowdStatus)}`,
       })
     } catch (e) {
       console.warn('Share error', e)
     }
   }
 
-  const handleGoNow = () => {
-    Alert.alert('الاتجاهات', `جاري فتح الاتجاهات إلى ${item.name}`)
-  }
+  const handleGoNow = () => openDirections(item)
 
   const handleInfoPress = () => {
-    Alert.alert(
-      'معلومات المكان',
-      `${item.name}\n${item.distanceText} - تقييم ${item.rating}`,
-    )
+    router.push(`/place/${item.id}`)
   }
 
   const handleMapPress = () => {
-    router.push('/(tabs)/map')
+    router.push('/map')
   }
 
   const hasVideo = Boolean(item.videoUrl)
@@ -108,7 +104,7 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
         {/* Photo Background fallback (only when no video) */}
         {!hasVideo && (
           <ImageBackground
-            source={{ uri: item.coverImage }}
+            source={item.coverImage ? { uri: item.coverImage } : undefined}
             style={styles.mediaContainer}
             resizeMode="cover"
           />
@@ -135,21 +131,10 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
             <View style={styles.footer}>
               <View style={styles.footerRow}>
                 {/* Place Information (right in RTL) */}
-                <PlaceInfoOverlay
-                  title={item.nameAr || item.name}
-                  crowdStatus={item.crowdStatus}
-                  rating={item.rating}
-                  distanceText={item.distanceText}
-                  tags={item.tags}
-                />
+                <PlaceInfoOverlay place={item} />
 
                 {/* Floating Action Rail (left in RTL) */}
-                <FloatingActionsOverlay
-                  initialLikeCount={item.likeCount}
-                  initialSaveCount={item.saveCount}
-                  onSharePress={handleShare}
-                  onMapPress={handleMapPress}
-                />
+                <FloatingActionsOverlay place={item} onSharePress={handleShare} onMapPress={handleMapPress} />
               </View>
 
               {/* Primary Bottom Action Bar */}

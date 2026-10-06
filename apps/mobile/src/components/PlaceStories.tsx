@@ -9,119 +9,80 @@ import {
   Dimensions,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useRouter } from 'expo-router'
 import { MEDIA, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { useNearbyPlaces } from '@/hooks/usePlaces'
+import { useDiscoverStore } from '@/store/useDiscoverStore'
+import { displayName, formatDistance, placeTypeLabel } from '@/lib/format'
+import { EmptyState, ErrorState, SkeletonRow } from '@/components/states/ListStates'
 
-interface StoryPlace {
-  id: string
-  title: string
-  image: string
-  type: string
-  rating: number
-  distanceText: string
-}
-
-const STORY_PLACES: StoryPlace[] = [
-  {
-    id: 'story-1',
-    title: 'مكان للاسترخاء',
-    image:
-      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80',
-    type: 'مكان هادئ',
-    rating: 4.9,
-    distanceText: '1.1 كم',
-  },
-  {
-    id: 'story-2',
-    title: 'مطعم راقي',
-    image:
-      'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&q=80',
-    type: 'مطعم',
-    rating: 4.7,
-    distanceText: '650 م',
-  },
-  {
-    id: 'story-3',
-    title: 'جيم متكامل',
-    image:
-      'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=600&q=80',
-    type: 'جيم',
-    rating: 4.6,
-    distanceText: '1.2 كم',
-  },
-  {
-    id: 'story-4',
-    title: 'كافيه هادئ',
-    image:
-      'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80',
-    type: 'هادئ',
-    rating: 4.8,
-    distanceText: '850 م',
-  },
-]
-
+/** "Discover the best around you": nearest places (trending without location). */
 export const PlaceStories: React.FC = () => {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const router = useRouter()
+  const type = useDiscoverStore((s) => s.type)
+  const { places, isLoading, isError, refetch, hasLocation } = useNearbyPlaces({ type, limit: 10 })
 
   return (
     <View style={styles.container}>
       {/* Section Header */}
       <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>اكتشف الأفضل حولك</Text>
-        <TouchableOpacity style={styles.viewAllBtn} activeOpacity={0.7}>
+        <Text style={styles.sectionTitle}>{hasLocation ? 'اكتشف الأفضل حولك' : 'اكتشف الأفضل'}</Text>
+        <TouchableOpacity style={styles.viewAllBtn} activeOpacity={0.7} onPress={() => router.push('/map')}>
           <Text style={styles.viewAllText}>عرض الكل</Text>
           <Ionicons name="chevron-back" size={14} color={colors.accent} />
         </TouchableOpacity>
       </View>
 
-      {/* Horizontal Stories Scroll */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.storiesScroll}
-      >
-        {STORY_PLACES.map((place) => (
-          <TouchableOpacity
-            key={place.id}
-            style={styles.storyCard}
-            activeOpacity={0.9}
-          >
-            <ImageBackground
-              source={{ uri: place.image }}
-              style={styles.storyImage}
-              imageStyle={styles.storyImageStyle}
+      {isLoading ? (
+        <SkeletonRow itemStyle={{ width: CARD_WIDTH, height: CARD_WIDTH * 1.35 }} />
+      ) : isError ? (
+        <ErrorState onRetry={refetch} />
+      ) : places.length === 0 ? (
+        <EmptyState message="لا توجد أماكن قريبة منك بعد" />
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storiesScroll}>
+          {places.map((place) => (
+            <TouchableOpacity
+              key={place.id}
+              style={styles.storyCard}
+              activeOpacity={0.9}
+              onPress={() => router.push(`/place/${place.id}`)}
             >
-              {/* Top Type Tag */}
-              <View style={styles.typeTag}>
-                <Text style={styles.typeTagText}>{place.type}</Text>
-              </View>
+              <ImageBackground
+                source={place.coverImage ? { uri: place.coverImage } : undefined}
+                style={styles.storyImage}
+                imageStyle={styles.storyImageStyle}
+              >
+                {/* Top Type Tag */}
+                <View style={styles.typeTag}>
+                  <Text style={styles.typeTagText}>{placeTypeLabel(place.type)}</Text>
+                </View>
 
-              {/* Bottom Dark Overlay */}
-              <View style={styles.bottomOverlay}>
-                <Text style={styles.storyTitle} numberOfLines={1}>
-                  {place.title}
-                </Text>
-                <View style={styles.metaRow}>
-                  <View style={styles.ratingBox}>
-                    <Ionicons name="star" size={12} color={MEDIA.star} />
-                    <Text style={styles.ratingText}>{place.rating}</Text>
-                  </View>
-                  <View style={styles.distanceBox}>
-                    <Ionicons
-                      name="location-outline"
-                      size={12}
-                      color={MEDIA.ink3}
-                    />
-                    <Text style={styles.distanceText}>
-                      {place.distanceText}
-                    </Text>
+                {/* Bottom Dark Overlay */}
+                <View style={styles.bottomOverlay}>
+                  <Text style={styles.storyTitle} numberOfLines={1}>
+                    {displayName(place)}
+                  </Text>
+                  <View style={styles.metaRow}>
+                    <View style={styles.ratingBox}>
+                      <Ionicons name="star" size={12} color={MEDIA.star} />
+                      <Text style={styles.ratingText}>{place.rating.toFixed(1)}</Text>
+                    </View>
+                    {place.distanceKm !== undefined && (
+                      <View style={styles.distanceBox}>
+                        <Ionicons name="location-outline" size={12} color={MEDIA.ink3} />
+                        <Text style={styles.distanceText}>{formatDistance(place.distanceKm)}</Text>
+                      </View>
+                    )}
                   </View>
                 </View>
-              </View>
-            </ImageBackground>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+              </ImageBackground>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
     </View>
   )
 }

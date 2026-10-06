@@ -6,37 +6,37 @@ import { MapFilterBar } from '@/components/map/MapFilterBar'
 import { InteractiveMapView } from '@/components/map/InteractiveMapView'
 import { MapPlaceCard } from '@/components/map/MapPlaceCard'
 import { BottomOverlay } from '@/components/layout/BottomOverlay'
-import { MOCK_MAP_PLACES, MapPlace } from '@/components/map/mockMapPlaces'
+import { useRouter } from 'expo-router'
+import type { PublicPlace } from '@hawaleak/types'
+import { useNearbyPlaces } from '@/hooks/usePlaces'
+import { useUserLocation } from '@/hooks/useUserLocation'
+import { useSavePlace } from '@/hooks/usePlaceActions'
+import { useSavedStore } from '@/store/useSavedStore'
+import { openDirections } from '@/lib/directions'
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets()
-  const [places, setPlaces] = useState<MapPlace[]>(MOCK_MAP_PLACES)
-  const [selectedPlaceId, setSelectedPlaceId] = useState<string>('place-1')
+  const router = useRouter()
   const [searchQuery, setSearchQuery] = useState<string>('')
+  const [selectedId, setSelectedId] = useState<string>()
+  const { location } = useUserLocation()
+  const { places } = useNearbyPlaces({ limit: 30, radiusKm: 25 })
+  const save = useSavePlace()
+  const saved = useSavedStore((s) => s.saved)
 
-  const selectedPlace = places.find((p) => p.id === selectedPlaceId) || places[0]
-
-  const handleToggleBookmark = (targetPlace: MapPlace) => {
-    setPlaces((prev) =>
-      prev.map((p) => (p.id === targetPlace.id ? { ...p, isSaved: !p.isSaved } : p)),
-    )
-  }
-
-  const handleDirections = (targetPlace: MapPlace) => {
-    Alert.alert('الاتجاهات', `جاري فتح الاتجاهات إلى ${targetPlace.name}`)
-  }
-
-  const handleDetails = (targetPlace: MapPlace) => {
-    Alert.alert('التفاصيل', `تفاصيل ${targetPlace.name}`)
-  }
+  const selectedPlace = places.find((p) => p.id === selectedId) ?? places[0]
+  const handleToggleBookmark = (p: PublicPlace) => save.mutate({ id: p.id, on: !saved[p.id] })
+  const handleDirections = (p: PublicPlace) => openDirections(p)
+  const handleDetails = (p: PublicPlace) => router.push(`/place/${p.id}`)
 
   return (
     <View style={{ flex: 1 }}>
       {/* Map Layer */}
       <InteractiveMapView
         places={places}
-        selectedPlaceId={selectedPlaceId}
-        onSelectPlace={(place) => setSelectedPlaceId(place.id)}
+        selectedPlaceId={selectedPlace?.id}
+        onSelectPlace={(place) => setSelectedId(place.id)}
+        userLocation={location}
       />
 
       {/* Floating Top Controls Header & Filters */}

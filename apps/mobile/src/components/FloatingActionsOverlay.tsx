@@ -1,58 +1,46 @@
-import { useState } from 'react'
 import { Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Glass, GlassGroup } from '@/components/glass'
+import type { PublicPlace } from '@hawaleak/types'
 import { DARK, MEDIA } from '@/theme'
+import { useLikePlace, useSavePlace } from '@/hooks/usePlaceActions'
+import { useSavedStore } from '@/store/useSavedStore'
 
 interface FloatingActionsOverlayProps {
-  initialLikeCount?: number
-  initialSaveCount?: number
-  onLikePress?: () => void
-  onSavePress?: () => void
+  place: PublicPlace
   onSharePress?: () => void
   onMapPress?: () => void
 }
 
-/** Vertical action rail over media. Laid out by the parent's footer row. */
+/**
+ * Vertical action rail over media. Like/save state is device-local
+ * (useSavedStore) and the counts come from the API. Laid out by the
+ * parent's footer row.
+ */
 export const FloatingActionsOverlay: React.FC<FloatingActionsOverlayProps> = ({
-  initialLikeCount = 342,
-  initialSaveCount = 128,
-  onLikePress,
-  onSavePress,
+  place,
   onSharePress,
   onMapPress,
 }) => {
-  const [isLiked, setIsLiked] = useState(false)
-  const [isSaved, setIsSaved] = useState(false)
-  const [likes, setLikes] = useState(initialLikeCount)
-  const [saves, setSaves] = useState(initialSaveCount)
-
-  const handleLike = () => {
-    setIsLiked(!isLiked)
-    setLikes((prev) => (isLiked ? prev - 1 : prev + 1))
-    onLikePress?.()
-  }
-
-  const handleSave = () => {
-    setIsSaved(!isSaved)
-    setSaves((prev) => (isSaved ? prev - 1 : prev + 1))
-    onSavePress?.()
-  }
+  const isLiked = useSavedStore((s) => !!s.liked[place.id])
+  const isSaved = useSavedStore((s) => !!s.saved[place.id])
+  const like = useLikePlace()
+  const save = useSavePlace()
 
   const actions = [
     {
       key: 'like',
       icon: isLiked ? 'heart' : 'heart-outline',
       color: isLiked ? MEDIA.heart : MEDIA.ink,
-      label: String(likes),
-      onPress: handleLike,
+      label: String(place.likeCount),
+      onPress: () => like.mutate({ id: place.id, on: !isLiked }),
     },
     {
       key: 'save',
       icon: isSaved ? 'bookmark' : 'bookmark-outline',
       color: isSaved ? DARK.colors.accent : MEDIA.ink,
-      label: String(saves),
-      onPress: handleSave,
+      label: String(place.saveCount),
+      onPress: () => save.mutate({ id: place.id, on: !isSaved }),
     },
     { key: 'share', icon: 'share-social-outline', color: MEDIA.ink, label: 'مشاركة', onPress: onSharePress },
     { key: 'map', icon: 'map-outline', color: MEDIA.ink, label: 'الخريطة', onPress: onMapPress },

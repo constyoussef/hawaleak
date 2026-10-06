@@ -19,12 +19,14 @@ export const PlacePrimaryCTA: React.FC<PlacePrimaryCTAProps> = ({ onGoNow, onInf
         <Text style={styles.primaryBtnText}>اذهب الآن</Text>
       </TouchableOpacity>
 
-      {/* Info Button (RTL order - Left) */}
-      <TouchableOpacity onPress={onInfoPress} activeOpacity={0.8}>
-        <Glass level="thin" interactive forceScheme="dark" radius={26} style={styles.infoBtn}>
-          <Ionicons name="information-circle-outline" size={24} color={MEDIA.ink} />
-        </Glass>
-      </TouchableOpacity>
+      {/* Info Button (RTL order - Left), only when there's something to show */}
+      {onInfoPress && (
+        <TouchableOpacity onPress={onInfoPress} activeOpacity={0.8}>
+          <Glass level="thin" interactive forceScheme="dark" radius={26} style={styles.infoBtn}>
+            <Ionicons name="information-circle-outline" size={24} color={MEDIA.ink} />
+          </Glass>
+        </TouchableOpacity>
+      )}
     </View>
   )
 }
