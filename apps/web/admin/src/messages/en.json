@@ -168,5 +168,10 @@
       "saveError": "Couldn't save the changes. Try again.",
       "deleteError": "Couldn't delete the place. Try again."
     }
+  },
+  "errors": {
+    "title": "Something went wrong loading this page",
+    "description": "The Hawaleak API may be unreachable. Check that it's running and API_URL points to it, then try again.",
+    "retry": "Try again"
   }
 }
