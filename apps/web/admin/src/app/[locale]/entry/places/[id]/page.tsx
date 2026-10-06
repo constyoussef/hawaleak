@@ -29,6 +29,10 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
   ])
   if (!place || !isPlaceType(place.type)) notFound()
 
+  // The API returns null for unset columns; the forms treat "unset" as absent.
+  for (const [key, value] of Object.entries(place)) {
+    if (value === null) delete place[key]
+  }
   for (const field of ARRAY_FIELDS) {
     const value = place[field]
     if (typeof value === "string") place[field] = value ? value.split(",") : []

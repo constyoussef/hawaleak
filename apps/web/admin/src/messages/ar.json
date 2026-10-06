@@ -33,15 +33,6 @@
     }
   },
   "common": {
-    "save": "حفظ المكان",
-    "saving": "جاري الحفظ...",
-    "cancel": "إلغاء",
-    "delete": "حذف",
-    "edit": "تعديل",
-    "search": "بحث...",
-    "all": "الكل",
-    "actions": "الإجراءات",
-    "addPlace": "إضافة مكان",
     "comingSoon": "قريباً."
   },
   "status": {
@@ -174,5 +165,251 @@
     "title": "حدث خطأ أثناء تحميل هذه الصفحة",
     "description": "قد يكون خادم حواليك (API) غير متاح. تأكد أنه يعمل وأن API_URL يشير إليه، ثم حاول مرة أخرى.",
     "retry": "حاول مرة أخرى"
+  },
+  "forms": {
+    "fields": {
+      "name": "اسم المكان (إنجليزي/عام)",
+      "nameAr": "اسم المكان (بالعربي)",
+      "type": "نوع المكان",
+      "entryStatus": "حالة الإدخال",
+      "address": "العنوان (إنجليزي)",
+      "addressAr": "العنوان (بالعربي)",
+      "district": "المنطقة / الحي",
+      "lat": "خط العرض (Latitude)",
+      "lng": "خط الطول (Longitude)",
+      "phone": "رقم الهاتف",
+      "whatsapp": "واتساب",
+      "instagram": "رابط إنستغرام",
+      "facebook": "رابط فيسبوك",
+      "openHours": "أوقات العمل",
+      "closingDay": "يوم الإغلاق",
+      "wifiSsid": "اسم شبكة الواي فاي (WiFi SSID)",
+      "crowdStatus": "حالة الزحمة الحالية",
+      "acceptsCards": "يقبل الدفع بالفيزا / الكروت البنكية 💳",
+      "coverImage": "رابط صورة الغلاف",
+      "notes": "ملاحظات داخلية / للفريق",
+      "cuisineType": "نوع المطبخ",
+      "avgMealPrice": "متوسط سعر الوجبة",
+      "menuUrl": "رابط المنيو أونلاين",
+      "hasDelivery": "توصيل طلبات (Delivery) 🛵",
+      "hasTableReservation": "حجز طاولات مسبق 🍷",
+      "hasOutdoorSeating": "جلسات خارجية (Outdoor) 🌿",
+      "cafeType": "تصنيف الكافيه",
+      "avgOrderPrice": "متوسط سعر المشروب",
+      "noiseLevel": "مستوى الضوضاء والهدوء",
+      "hasFreeWifi": "واي فاي مجاني (Free Wi-Fi) 📶",
+      "suitableForWork": "مناسب للعمل والدراسة (Work Friendly) 💻",
+      "hasChargingSpots": "مقابس كهرباء وشواحن متوفرة 🔌",
+      "pharmacistName": "اسم الصيدلي المسؤول",
+      "insuranceTypes": "أنواع التأمين المقبولة",
+      "isOpen24Hours": "شغال ٢٤ ساعة 🌙",
+      "hasBloodPressure": "قياس ضغط الدم 🩸",
+      "hasBloodSugar": "قياس السكر 🧪",
+      "hasLabTests": "تحاليل طبية 🔬",
+      "hasCosmeticsSection": "قسم مستحضرات تجميل والعناية 💄",
+      "acceptsInsurance": "تعاقدات تأمين صحي 📋",
+      "specialty": "التخصص الطبي",
+      "doctorName": "اسم الطبيب",
+      "doctorTitle": "اللقب العلمي",
+      "consultationFee": "سعر الكشف (بالجنيه)",
+      "attendanceDays": "أيام الحضور والعمل",
+      "clinicInsuranceTypes": "تأمين العيادة",
+      "hasOnlineBooking": "إمكانية الحجز أونلاين 📅",
+      "acceptsClinicInsurance": "تقبل التأمين الطبي 🏥",
+      "hasMultipleDoctors": "مركز طبي تخصصي (أكثر من طبيب) 👨‍⚕️👩‍⚕️",
+      "barbershopType": "نوع الصالون",
+      "chairCount": "عدد الكراسي",
+      "avgWaitTime": "متوسط وقت الانتظار",
+      "priceRange": "فئة الأسعار",
+      "hasBooking": "يتطلب حجز مسبق 📲",
+      "acceptsWalkIn": "يقبل الدخول المباشر بدون حجز (Walk-in) 🚪",
+      "services": "الخدمات المتاحة بالصالون",
+      "gymType": "نوع الجيم",
+      "monthlyPriceRange": "فئة الاشتراك الشهري",
+      "activities": "الأنشطة والتمارين المتاحة",
+      "subscriptionSystems": "أنظمة الاشتراك",
+      "hasPersonalTrainer": "مدرب شخصي (Personal Trainer) 🏋️‍♂️",
+      "hasPool": "حمام سباحة (Pool) 🏊‍♂️",
+      "hasSauna": "ساونا وجاكوزي (Sauna/Spa) 🧖‍♀️",
+      "hasLockers": "خزائن للأمانات (Lockers) 🔐",
+      "hasCafeteria": "كافيتريا / بار بروتين 🥤",
+      "hasParking": "موقف سيارات (Parking) 🚗"
+    },
+    "placeholders": {
+      "name": "e.g. Sukoon Cafe",
+      "nameAr": "مثال: كافيه سكون",
+      "address": "e.g. 15 Road 9, Maadi",
+      "addressAr": "مثال: ١٥ شارع ٩، المعادي",
+      "district": "مثال: المعادي",
+      "phone": "01012345678",
+      "whatsapp": "01012345678",
+      "instagram": "https://instagram.com/...",
+      "facebook": "https://facebook.com/...",
+      "openHours": "مثال: من السبت للخميس من ١٢ ظهراً حتى ١٢ منتصف الليل",
+      "wifiSsid": "e.g. Sukoon_Guest_WiFi",
+      "coverImage": "https://images.unsplash.com/...",
+      "notes": "أي ملاحظات خاصة بعملية الإدخال أو المراجعة...",
+      "menuUrl": "https://...",
+      "pharmacistName": "د. أحمد محمود",
+      "insuranceTypes": "مثال: الأهلي، ميتلايف، بوبا",
+      "doctorName": "د. محمد الشراكي",
+      "consultationFee": "٣٥٠ج",
+      "attendanceDays": "السبت والاثنين والاربعاء من ٤ لـ ٨",
+      "clinicInsuranceTypes": "أكسا، ميتلايف...",
+      "chairCount": "مثال: ٥ كراسي"
+    },
+    "hints": {
+      "wifiSsid": "يُستخدم للتحقق من وجود المستخدم داخل المكان تلقائياً"
+    },
+    "options": {
+      "crowdStatus": {
+        "LOW": "هادئ",
+        "MODERATE": "متوسط",
+        "HIGH": "مزدحم"
+      },
+      "closingDay": {
+        "friday": "الجمعة",
+        "saturday": "السبت",
+        "fridaySaturday": "الجمعة والسبت"
+      },
+      "cuisineType": {
+        "egyptian": "مصري",
+        "italian": "إيطالي",
+        "american": "أمريكي",
+        "asian": "آسيوي",
+        "seafood": "بحري",
+        "grills": "مشويات",
+        "mixed": "مشكل"
+      },
+      "avgMealPrice": {
+        "under100": "أقل من 100ج",
+        "from100to200": "100-200ج",
+        "from200to400": "200-400ج",
+        "over400": "أكثر من 400ج"
+      },
+      "cafeType": {
+        "specialty": "Specialty Coffee",
+        "regular": "كافيه عادي",
+        "chain": "سلسلة (Chain)",
+        "italian": "إيطالي"
+      },
+      "avgOrderPrice": {
+        "under100": "أقل من 100ج",
+        "from100to200": "100-200ج",
+        "from200to350": "200-350ج",
+        "over350": "أكثر من 350ج"
+      },
+      "noiseLevel": {
+        "veryQuiet": "هادي جداً 🤫",
+        "quiet": "هادي 🙂",
+        "moderate": "متوسط 💬",
+        "loud": "صاخب 🔊"
+      },
+      "specialty": {
+        "ophthalmology": "عيون",
+        "dentistry": "أسنان",
+        "internal": "باطنة",
+        "dermatology": "جلدية",
+        "pediatrics": "أطفال",
+        "obgyn": "نساء وتوليد",
+        "orthopedics": "عظام",
+        "cardiology": "قلب",
+        "ent": "أنف وأذن وحنجرة",
+        "neurology": "مخ وأعصاب"
+      },
+      "doctorTitle": {
+        "doctor": "دكتور",
+        "professor": "أستاذ دكتور",
+        "consultant": "استشاري"
+      },
+      "barbershopType": {
+        "men": "رجالي",
+        "women": "سيدات",
+        "unisex": "رجالي وسيدات"
+      },
+      "services": {
+        "haircut": "حلاقة",
+        "beardStyling": "تشكيل اللحية",
+        "womensHaircut": "قص شعر سيدات",
+        "hairDye": "صبغة شعر",
+        "keratin": "كيراتين",
+        "manicure": "مانيكير",
+        "pedicure": "بيديكير",
+        "skincare": "عناية بالبشرة"
+      },
+      "avgWaitTime": {
+        "none": "لا يوجد انتظار ⚡",
+        "under15": "أقل من 15 دقيقة",
+        "from15to30": "15-30 دقيقة",
+        "over30": "أكثر من 30 دقيقة"
+      },
+      "priceRange": {
+        "budget": "اقتصادي (أقل من 100ج)",
+        "mid": "متوسط (100-250ج)",
+        "premium": "مرتفع (250ج+)"
+      },
+      "gymType": {
+        "general": "جيم عام",
+        "ladies": "لادي جيم (Ladies Only)",
+        "mixed": "جيم عام ولادي (مختلط/أوقات منفصلة)",
+        "crossfit": "CrossFit",
+        "yogaPilates": "يوغا وبيلاتيس",
+        "martialArts": "فنون قتالية"
+      },
+      "activities": {
+        "cardio": "كارديو",
+        "weightlifting": "رفع أثقال",
+        "crossfit": "CrossFit",
+        "yoga": "يوغا",
+        "pilates": "بيلاتيس",
+        "zumba": "زومبا",
+        "swimming": "سباحة",
+        "martialArts": "فنون قتالية",
+        "boxing": "بوكسينج",
+        "spinning": "سبينينج"
+      },
+      "subscriptionSystems": {
+        "monthly": "شهري",
+        "quarterly": "ربع سنوي",
+        "semiAnnual": "نصف سنوي",
+        "annual": "سنوي",
+        "daily": "يومي"
+      },
+      "monthlyPriceRange": {
+        "under500": "أقل من 500ج",
+        "from500to1000": "500-1000ج",
+        "from1000to2000": "1000-2000ج",
+        "over2000": "أكثر من 2000ج"
+      }
+    },
+    "sections": {
+      "basic": "البيانات الأساسية",
+      "location": "الموقع الجغرافي",
+      "contact": "بيانات التواصل",
+      "operations": "التشغيل والخدمات",
+      "media": "الوسائط والملاحظات",
+      "RESTAURANT": "تفاصيل المطعم",
+      "CAFE": "تفاصيل الكافيه",
+      "PHARMACY": "تفاصيل الصيدلية والخدمات الطبية",
+      "CLINIC": "تفاصيل العيادة والطبيب",
+      "BARBERSHOP": "تفاصيل الصالون والخدمات",
+      "GYM": "تفاصيل الجيم والأنشطة"
+    },
+    "errors": {
+      "required": "هذا الحقل مطلوب.",
+      "invalidUrl": "أدخل رابطاً كاملاً يبدأ بـ https://",
+      "invalidLat": "خط العرض يجب أن يكون بين ‎-90 و 90.",
+      "invalidLng": "خط الطول يجب أن يكون بين ‎-180 و 180.",
+      "invalid": "هذه القيمة غير صحيحة.",
+      "fixBelow": "بعض الحقول تحتاج تصحيح قبل الحفظ."
+    },
+    "alt": {
+      "map": "معاينة الموقع على الخريطة",
+      "cover": "معاينة صورة الغلاف"
+    },
+    "save": "حفظ بيانات المكان",
+    "saving": "جاري الحفظ...",
+    "choose": "اختر...",
+    "noClosingDay": "لا يوجد إغلاق"
   }
 }

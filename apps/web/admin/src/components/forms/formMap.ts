@@ -11,7 +11,6 @@ export interface PlaceFormProps {
   defaultValues?: Record<string, unknown>
   onSubmit: (data: Record<string, unknown>) => Promise<void>
   isLoading?: boolean
-  isEditing?: boolean
 }
 
 export const PLACE_FORMS = {
@@ -21,7 +20,7 @@ export const PLACE_FORMS = {
   [PlaceType.CLINIC]: ClinicForm,
   [PlaceType.BARBERSHOP]: BarbershopForm,
   [PlaceType.GYM]: GymForm,
-} as unknown as Record<PlaceType, ComponentType<PlaceFormProps>>
+} satisfies Record<PlaceType, ComponentType<PlaceFormProps>>
 
 export function isPlaceType(value: unknown): value is PlaceType {
   return typeof value === 'string' && value in PLACE_FORMS

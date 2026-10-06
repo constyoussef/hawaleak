@@ -1,27 +1,15 @@
-import { z } from "zod"
-import { sharedPlaceSchema } from "./shared.schema"
+import { z } from 'zod'
+import { optionalChoice, sharedPlaceSchema } from './shared.schema'
+import { OPTIONS } from './options'
 
 export const barbershopSchema = sharedPlaceSchema.extend({
-  barbershopType: z.enum(["رجالي", "سيدات", "رجالي وسيدات"]).optional(),
+  barbershopType: optionalChoice(OPTIONS.barbershopType),
   chairCount: z.string().optional(),
-  services: z
-    .array(
-      z.enum([
-        "حلاقة",
-        "تشكيل اللحية",
-        "قص شعر سيدات",
-        "صبغة شعر",
-        "كيراتين",
-        "مانيكير",
-        "بيديكير",
-        "عناية بالبشرة",
-      ])
-    )
-    .default([]),
+  services: z.array(z.enum(OPTIONS.services)).default([]),
   hasBooking: z.boolean().default(false),
   acceptsWalkIn: z.boolean().default(true),
-  avgWaitTime: z.enum(["لا يوجد انتظار", "أقل من 15 دقيقة", "15-30 دقيقة", "أكثر من 30 دقيقة"]).optional(),
-  priceRange: z.enum(["اقتصادي (أقل من 100ج)", "متوسط (100-250ج)", "مرتفع (250ج+)"]).optional(),
+  avgWaitTime: optionalChoice(OPTIONS.avgWaitTime),
+  priceRange: optionalChoice(OPTIONS.priceRange),
 })
 
 export type BarbershopFormData = z.infer<typeof barbershopSchema>

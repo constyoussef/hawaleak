@@ -54,7 +54,7 @@ export function EditPlaceForm({ id, type, place, canDelete }: EditPlaceFormProps
         </p>
       )}
 
-      <Form defaultValues={place} onSubmit={handleSubmit} isLoading={isSaving} isEditing />
+      <Form defaultValues={place} onSubmit={handleSubmit} isLoading={isSaving} />
 
       {canDelete && (
         <div className="flex justify-end border-t border-border pt-4">
