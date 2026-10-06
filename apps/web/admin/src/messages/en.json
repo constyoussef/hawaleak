@@ -1,21 +1,39 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
-    "places": "Places",
+    "brand": "Hawaleak Admin",
+    "brandSub": "Super Admin",
+    "groupAdmin": "Administration",
+    "groupEntry": "Data entry",
+    "dashboard": "Overview",
     "users": "Users",
+    "reports": "Crowd reports",
     "settings": "Settings",
-    "logout": "Logout"
+    "entryOverview": "Entry progress",
+    "places": "Places",
+    "logout": "Log out",
+    "switchLocale": "العربية"
+  },
+  "roles": {
+    "ADMIN": "Super admin",
+    "DATA_ENTRY": "Data entry",
+    "PLACE_OWNER": "Place owner",
+    "USER": "App user"
+  },
+  "auth": {
+    "title": "Hawaleak — Staff sign in",
+    "subtitle": "Sign in to manage places and data entry",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in...",
+    "errors": {
+      "invalid": "Wrong email or password, or this account has no admin access.",
+      "unavailable": "Can't reach the Hawaleak API. Make sure it's running, then try again.",
+      "unknown": "Couldn't sign in right now. Try again."
+    }
   },
   "common": {
-    "save": "Save Place",
-    "saving": "Saving...",
-    "cancel": "Cancel",
-    "delete": "Delete",
-    "edit": "Edit",
-    "search": "Search...",
-    "all": "All",
-    "actions": "Actions",
-    "addPlace": "Add Place"
+    "comingSoon": "Coming soon."
   },
   "status": {
     "NOT_STARTED": "Not Started",
@@ -30,5 +48,368 @@
     "CLINIC": "Clinic",
     "BARBERSHOP": "Barbershop",
     "GYM": "Gym"
+  },
+  "admin": {
+    "dashboard": {
+      "title": "Platform overview",
+      "subtitle": "Users, places and data-entry progress at a glance",
+      "totalUsers": "Total users",
+      "totalPlaces": "Total places",
+      "completePlaces": "Fully entered places",
+      "crowdReports": "Crowd reports",
+      "soon": "Soon",
+      "entryProgress": "Data-entry progress",
+      "goToEntry": "Open data entry"
+    },
+    "users": {
+      "title": "Users",
+      "subtitle": "App users, place owners and staff accounts",
+      "empty": "No users yet",
+      "email": "Email",
+      "role": "Role",
+      "points": "Loyalty points",
+      "joined": "Joined",
+      "pointsValue": "{count, plural, one {# point} other {# points}}",
+      "pageInfo": "Page {page} of {totalPages} ({total} users)",
+      "prev": "Previous",
+      "next": "Next",
+      "create": {
+        "title": "Add a staff account",
+        "subtitle": "Data-entry accounts can only add and edit places. There is no public sign-up.",
+        "email": "Email",
+        "password": "Password (min 8 characters)",
+        "role": "Role",
+        "submit": "Create account",
+        "submitting": "Creating...",
+        "created": "Account created.",
+        "errors": {
+          "exists": "An account with this email already exists.",
+          "invalid": "Check the email and use a password of at least 8 characters.",
+          "unknown": "Couldn't create the account. Try again."
+        }
+      }
+    },
+    "reports": {
+      "title": "Crowd reports",
+      "subtitle": "Review and moderate live crowd reports"
+    },
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Platform configuration"
+    }
+  },
+  "entry": {
+    "overview": {
+      "total": "Total places",
+      "complete": "Complete",
+      "inProgress": "In progress",
+      "needsReview": "Needs review",
+      "recent": "Recently added places",
+      "recentSub": "The last 10 places entered",
+      "viewAll": "View all",
+      "empty": "No places added yet",
+      "addFirst": "Add the first place"
+    },
+    "table": {
+      "name": "Name",
+      "type": "Type",
+      "district": "District",
+      "phone": "Phone",
+      "status": "Entry status",
+      "actions": "Actions",
+      "added": "Added",
+      "edit": "Edit"
+    },
+    "places": {
+      "searchPlaceholder": "Search by place name...",
+      "typeFilter": "Filter by type",
+      "statusFilter": "Filter by entry status",
+      "allTypes": "All types",
+      "allStatuses": "All statuses",
+      "filter": "Filter",
+      "add": "Add place",
+      "empty": "No places match these filters",
+      "pageInfo": "Page {page} of {totalPages} ({total} places)",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "typeSelector": {
+      "title": "Choose the type of place to add",
+      "subtitle": "Each place type opens its own form with the fields that type needs",
+      "hints": {
+        "RESTAURANT": "Menu, delivery, table booking",
+        "CAFE": "Wi-Fi, work-friendly, noise level",
+        "PHARMACY": "Medical services, insurance, 24 hours",
+        "CLINIC": "Specialty, doctor, online booking",
+        "BARBERSHOP": "Services, booking, wait time",
+        "GYM": "Activities, memberships, facilities"
+      }
+    },
+    "new": {
+      "title": "Add a new place",
+      "subtitle": "Fill in the details to enter this place into the system",
+      "changeType": "Change place type",
+      "error": "Couldn't save the place. Check the fields and try again."
+    },
+    "edit": {
+      "title": "Edit: {name}",
+      "subtitle": "Update this place's details and entry fields",
+      "back": "Back to places",
+      "delete": "Delete place",
+      "confirmDelete": "Delete this place permanently?",
+      "saveError": "Couldn't save the changes. Try again.",
+      "deleteError": "Couldn't delete the place. Try again."
+    }
+  },
+  "errors": {
+    "title": "Something went wrong loading this page",
+    "description": "The Hawaleak API may be unreachable. Check that it's running and API_URL points to it, then try again.",
+    "retry": "Try again"
+  },
+  "forms": {
+    "fields": {
+      "name": "Place name (English / international)",
+      "nameAr": "Place name (Arabic)",
+      "type": "Place type",
+      "entryStatus": "Entry status",
+      "address": "Address (English)",
+      "addressAr": "Address (Arabic)",
+      "district": "District / area",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "phone": "Phone number",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram URL",
+      "facebook": "Facebook URL",
+      "openHours": "Opening hours",
+      "closingDay": "Closing day",
+      "wifiSsid": "Wi-Fi network name (SSID)",
+      "crowdStatus": "Current crowd level",
+      "acceptsCards": "Accepts card payments 💳",
+      "coverImage": "Cover image URL",
+      "notes": "Internal / team notes",
+      "cuisineType": "Cuisine",
+      "avgMealPrice": "Average meal price",
+      "menuUrl": "Online menu URL",
+      "hasDelivery": "Delivery 🛵",
+      "hasTableReservation": "Table reservations 🍷",
+      "hasOutdoorSeating": "Outdoor seating 🌿",
+      "cafeType": "Cafe category",
+      "avgOrderPrice": "Average drink price",
+      "noiseLevel": "Noise level",
+      "hasFreeWifi": "Free Wi-Fi 📶",
+      "suitableForWork": "Good for work & study 💻",
+      "hasChargingSpots": "Power outlets / charging 🔌",
+      "pharmacistName": "Pharmacist in charge",
+      "insuranceTypes": "Accepted insurance",
+      "isOpen24Hours": "Open 24 hours 🌙",
+      "hasBloodPressure": "Blood pressure check 🩸",
+      "hasBloodSugar": "Blood sugar check 🧪",
+      "hasLabTests": "Lab tests 🔬",
+      "hasCosmeticsSection": "Cosmetics & personal care section 💄",
+      "acceptsInsurance": "Health insurance contracts 📋",
+      "specialty": "Medical specialty",
+      "doctorName": "Doctor's name",
+      "doctorTitle": "Academic title",
+      "consultationFee": "Consultation fee (EGP)",
+      "attendanceDays": "Working days & hours",
+      "clinicInsuranceTypes": "Clinic insurance",
+      "hasOnlineBooking": "Online booking 📅",
+      "acceptsClinicInsurance": "Accepts medical insurance 🏥",
+      "hasMultipleDoctors": "Medical center (multiple doctors) 👨‍⚕️👩‍⚕️",
+      "barbershopType": "Salon type",
+      "chairCount": "Number of chairs",
+      "avgWaitTime": "Average wait time",
+      "priceRange": "Price range",
+      "hasBooking": "Requires booking 📲",
+      "acceptsWalkIn": "Accepts walk-ins 🚪",
+      "services": "Services offered",
+      "gymType": "Gym type",
+      "monthlyPriceRange": "Monthly membership price",
+      "activities": "Activities & training",
+      "subscriptionSystems": "Membership plans",
+      "hasPersonalTrainer": "Personal trainer 🏋️‍♂️",
+      "hasPool": "Swimming pool 🏊‍♂️",
+      "hasSauna": "Sauna / spa 🧖‍♀️",
+      "hasLockers": "Lockers 🔐",
+      "hasCafeteria": "Cafeteria / protein bar 🥤",
+      "hasParking": "Parking 🚗"
+    },
+    "placeholders": {
+      "name": "e.g. Sukoon Cafe",
+      "nameAr": "e.g. كافيه سكون",
+      "address": "e.g. 15 Road 9, Maadi",
+      "addressAr": "e.g. ١٥ شارع ٩، المعادي",
+      "district": "e.g. Maadi",
+      "phone": "01012345678",
+      "whatsapp": "01012345678",
+      "instagram": "https://instagram.com/...",
+      "facebook": "https://facebook.com/...",
+      "openHours": "e.g. Sat–Thu, 12 pm to midnight",
+      "wifiSsid": "e.g. Sukoon_Guest_WiFi",
+      "coverImage": "https://images.unsplash.com/...",
+      "notes": "Anything the team should know about entry or review...",
+      "menuUrl": "https://...",
+      "pharmacistName": "e.g. Dr. Ahmed Mahmoud",
+      "insuranceTypes": "e.g. Al Ahly, MetLife, Bupa",
+      "doctorName": "e.g. Dr. Mohamed El Sharaky",
+      "consultationFee": "e.g. 350 EGP",
+      "attendanceDays": "e.g. Sat, Mon, Wed 4–8 pm",
+      "clinicInsuranceTypes": "e.g. AXA, MetLife...",
+      "chairCount": "e.g. 5 chairs"
+    },
+    "hints": {
+      "wifiSsid": "Used to verify automatically that a user is inside the place."
+    },
+    "options": {
+      "crowdStatus": {
+        "LOW": "Quiet",
+        "MODERATE": "Moderate",
+        "HIGH": "Crowded"
+      },
+      "closingDay": {
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "fridaySaturday": "Friday & Saturday"
+      },
+      "cuisineType": {
+        "egyptian": "Egyptian",
+        "italian": "Italian",
+        "american": "American",
+        "asian": "Asian",
+        "seafood": "Seafood",
+        "grills": "Grills",
+        "mixed": "Mixed"
+      },
+      "avgMealPrice": {
+        "under100": "Under 100 EGP",
+        "from100to200": "100–200 EGP",
+        "from200to400": "200–400 EGP",
+        "over400": "Over 400 EGP"
+      },
+      "cafeType": {
+        "specialty": "Specialty coffee",
+        "regular": "Regular cafe",
+        "chain": "Chain",
+        "italian": "Italian"
+      },
+      "avgOrderPrice": {
+        "under100": "Under 100 EGP",
+        "from100to200": "100–200 EGP",
+        "from200to350": "200–350 EGP",
+        "over350": "Over 350 EGP"
+      },
+      "noiseLevel": {
+        "veryQuiet": "Very quiet 🤫",
+        "quiet": "Quiet 🙂",
+        "moderate": "Moderate 💬",
+        "loud": "Loud 🔊"
+      },
+      "specialty": {
+        "ophthalmology": "Ophthalmology",
+        "dentistry": "Dentistry",
+        "internal": "Internal medicine",
+        "dermatology": "Dermatology",
+        "pediatrics": "Pediatrics",
+        "obgyn": "Obstetrics & gynecology",
+        "orthopedics": "Orthopedics",
+        "cardiology": "Cardiology",
+        "ent": "ENT",
+        "neurology": "Neurology"
+      },
+      "doctorTitle": {
+        "doctor": "Doctor",
+        "professor": "Professor",
+        "consultant": "Consultant"
+      },
+      "barbershopType": {
+        "men": "Men",
+        "women": "Women",
+        "unisex": "Men & women"
+      },
+      "services": {
+        "haircut": "Haircut",
+        "beardStyling": "Beard styling",
+        "womensHaircut": "Women's haircut",
+        "hairDye": "Hair dye",
+        "keratin": "Keratin",
+        "manicure": "Manicure",
+        "pedicure": "Pedicure",
+        "skincare": "Skincare"
+      },
+      "avgWaitTime": {
+        "none": "No wait ⚡",
+        "under15": "Under 15 min",
+        "from15to30": "15–30 min",
+        "over30": "Over 30 min"
+      },
+      "priceRange": {
+        "budget": "Budget (under 100 EGP)",
+        "mid": "Mid-range (100–250 EGP)",
+        "premium": "Premium (250+ EGP)"
+      },
+      "gymType": {
+        "general": "General gym",
+        "ladies": "Ladies only",
+        "mixed": "General + ladies (separate times)",
+        "crossfit": "CrossFit",
+        "yogaPilates": "Yoga & Pilates",
+        "martialArts": "Martial arts"
+      },
+      "activities": {
+        "cardio": "Cardio",
+        "weightlifting": "Weightlifting",
+        "crossfit": "CrossFit",
+        "yoga": "Yoga",
+        "pilates": "Pilates",
+        "zumba": "Zumba",
+        "swimming": "Swimming",
+        "martialArts": "Martial arts",
+        "boxing": "Boxing",
+        "spinning": "Spinning"
+      },
+      "subscriptionSystems": {
+        "monthly": "Monthly",
+        "quarterly": "Quarterly",
+        "semiAnnual": "Semi-annual",
+        "annual": "Annual",
+        "daily": "Daily"
+      },
+      "monthlyPriceRange": {
+        "under500": "Under 500 EGP",
+        "from500to1000": "500–1,000 EGP",
+        "from1000to2000": "1,000–2,000 EGP",
+        "over2000": "Over 2,000 EGP"
+      }
+    },
+    "sections": {
+      "basic": "Basic info",
+      "location": "Location",
+      "contact": "Contact",
+      "operations": "Operations & services",
+      "media": "Media & notes",
+      "RESTAURANT": "Restaurant details",
+      "CAFE": "Cafe details",
+      "PHARMACY": "Pharmacy & medical services",
+      "CLINIC": "Clinic & doctor details",
+      "BARBERSHOP": "Salon details & services",
+      "GYM": "Gym details & activities"
+    },
+    "errors": {
+      "required": "This field is required.",
+      "invalidUrl": "Enter a full URL starting with https://",
+      "invalidLat": "Latitude must be between -90 and 90.",
+      "invalidLng": "Longitude must be between -180 and 180.",
+      "invalid": "This value isn't valid.",
+      "fixBelow": "Some fields need fixing before saving."
+    },
+    "alt": {
+      "map": "Map location preview",
+      "cover": "Cover image preview"
+    },
+    "save": "Save place",
+    "saving": "Saving...",
+    "choose": "Choose...",
+    "noClosingDay": "No closing day"
   }
 }

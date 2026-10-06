@@ -2,8 +2,8 @@
 
 Domain terms in this codebase likely to confuse a fresh session.
 
-- **PlaceType** — the five supported venue categories: `RESTAURANT`,
-  `CAFE`, `PHARMACY`, `BARBERSHOP`, `SUPERMARKET`. Each unlocks different
+- **PlaceType** — the six supported venue categories: `RESTAURANT`,
+  `CAFE`, `PHARMACY`, `CLINIC`, `BARBERSHOP`, `GYM`. Each unlocks different
   dashboard sections (e.g. only restaurants get `orders`; only pharmacies
   get `prescriptions`) — see [`architecture.md`](./architecture.md).
 - **CrowdStatus** — the live busyness a user reports from inside a venue:
@@ -15,7 +15,12 @@ Domain terms in this codebase likely to confuse a fresh session.
 - **Loyalty points** — the reward economy for crowd reports, stored
   server-side on the user; never computed on the client.
 - **UserRole** — `USER` (mobile app), `PLACE_OWNER` (dashboard), `ADMIN`
-  (admin panel). Roles gate both web portals and API endpoints.
+  (whole admin panel), `DATA_ENTRY` (admin panel's `/entry` section only:
+  add/edit places, no delete, no users). Roles gate both web portals and
+  API endpoints. "Staff" means `ADMIN` + `DATA_ENTRY`.
+- **Entry status** — a place's data-entry progress, separate from its live
+  crowd status: `NOT_STARTED` | `IN_PROGRESS` | `COMPLETE` |
+  `NEEDS_REVIEW`. Drives the admin `/entry` progress view.
 - **Bilingual fields** — `Place` (and similar) models carry EN + AR pairs
   (`name`/`nameAr`, `address`/`addressAr`); the active locale picks the
   field, falling back to the EN default.

@@ -63,6 +63,8 @@ services:
       context: .
       dockerfile: apps/web/admin/Dockerfile
     expose: ["3002"]
+    env_file:
+      - ./apps/web/admin/.env
     restart: always
 
   web-dashboard:

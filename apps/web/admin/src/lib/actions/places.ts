@@ -1,8 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+import { apiFetch } from "@/lib/api"
 
 /** The API stores array-like fields as plain comma-separated strings. */
 function normalizePayload(data: Record<string, unknown>): Record<string, unknown> {
@@ -16,58 +15,32 @@ function normalizePayload(data: Record<string, unknown>): Record<string, unknown
   return result
 }
 
+function revalidateEntry(id?: string) {
+  revalidatePath("/[locale]/entry", "layout")
+  if (id) revalidatePath(`/[locale]/entry/places/${id}`, "page")
+}
+
 export async function createPlace(data: unknown) {
-  const payload = normalizePayload(data as Record<string, unknown>)
-  const res = await fetch(`${API_URL}/places`, {
+  const place = await apiFetch("/places", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizePayload(data as Record<string, unknown>)),
   })
-
-  if (!res.ok) {
-    const errorText = await res.text()
-    throw new Error(`Failed to create place: ${errorText}`)
-  }
-
-  revalidatePath("/dashboard/places")
-  revalidatePath("/dashboard")
-  return res.json()
+  revalidateEntry()
+  return place
 }
 
 export async function updatePlace(id: string, data: unknown) {
-  const payload = normalizePayload(data as Record<string, unknown>)
-  const res = await fetch(`${API_URL}/places/${id}`, {
+  const place = await apiFetch(`/places/${id}`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalizePayload(data as Record<string, unknown>)),
   })
-
-  if (!res.ok) {
-    const errorText = await res.text()
-    throw new Error(`Failed to update place: ${errorText}`)
-  }
-
-  revalidatePath("/dashboard/places")
-  revalidatePath(`/dashboard/places/${id}`)
-  revalidatePath("/dashboard")
-  return res.json()
+  revalidateEntry(id)
+  return place
 }
 
+/** ADMIN only — the API rejects DATA_ENTRY with 403. */
 export async function deletePlace(id: string) {
-  const res = await fetch(`${API_URL}/places/${id}`, {
-    method: "DELETE",
-  })
-
-  if (!res.ok) {
-    const errorText = await res.text()
-    throw new Error(`Failed to delete place: ${errorText}`)
-  }
-
-  revalidatePath("/dashboard/places")
-  revalidatePath("/dashboard")
-  return res.json()
+  const place = await apiFetch(`/places/${id}`, { method: "DELETE" })
+  revalidateEntry()
+  return place
 }

@@ -25,7 +25,8 @@ pnpm --filter @hawaleak/api dev
 # Mobile App (Expo)
 pnpm --filter @hawaleak/mobile dev
 
-# One web app (landing / admin / dashboard)
+# One web app — dev ports match Docker: landing 3001, admin 3002,
+# dashboard 3003 (the API owns 3000)
 pnpm --filter @hawaleak/landing dev
 ```
 
@@ -55,6 +56,11 @@ pnpm --filter @hawaleak/api prisma:generate
 
 # Create a migration locally
 pnpm --filter @hawaleak/api prisma migrate dev --name <description>
+
+# Create the first ADMIN account (no public sign-up; idempotent upsert).
+# Prisma 7 doesn't load .env itself — export it first.
+cd apps/api && set -a && source .env && set +a && \
+  SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='…' npx prisma db seed
 
 # Inspect the database
 pnpm --filter @hawaleak/api prisma studio
