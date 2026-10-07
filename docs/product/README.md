@@ -9,6 +9,7 @@ these docs describe the product those rules serve.
 | [`vision.md`](./vision.md) | The problem, the vision, who it's for, guardrails |
 | [`use-cases.md`](./use-cases.md) | The user journeys the product must nail |
 | [`features.md`](./features.md) | Feature specs, with built / planned status |
+| [`ux-flow.md`](./ux-flow.md) | App flow & UX: navigation, home, lists, profile, owner/staff modes, usability tests |
 | [`search.md`](./search.md) | Search: behaviour, ranking, Arabic handling, layout |
 | [`data-model.md`](./data-model.md) | Data the features need — today vs. proposed |
 | [`market.md`](./market.md) | Market, competitors, strengths, weaknesses, risks |
