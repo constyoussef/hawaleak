@@ -1,0 +1,23 @@
+# Hawaleak product docs
+
+What we're building and why. Code-level rules live in [`docs/ai/`](../ai/context.md);
+these docs describe the product those rules serve.
+
+| Doc | Read it for |
+| :--- | :--- |
+| [`vision.md`](./vision.md) | The problem, the vision, who it's for, guardrails |
+| [`use-cases.md`](./use-cases.md) | The user journeys the product must nail |
+| [`features.md`](./features.md) | Feature specs, with built / planned status |
+| [`search.md`](./search.md) | Search: behaviour, ranking, Arabic handling, layout |
+| [`data-model.md`](./data-model.md) | Data the features need — today vs. proposed |
+| [`market.md`](./market.md) | Market, competitors, strengths, weaknesses, risks |
+| [`roadmap.md`](./roadmap.md) | Phases, launch plan, success metrics |
+
+**Status labels** used throughout: **Built** (in the code today) ·
+**Partial** (some of it exists) · **Planned** (agreed, not built) ·
+**Proposal** (an idea that needs a decision before work starts — schema and
+API proposals change contracts and need explicit approval, per
+`docs/ai/context.md`).
+
+Keep these docs true: when a feature ships or a decision changes, update the
+status here in the same PR.
