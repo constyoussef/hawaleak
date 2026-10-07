@@ -18,8 +18,10 @@ export function useUserLocation() {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync()
         if (status !== 'granted') return
+        // A cached fix is only used when recent: an old one can be from
+        // another city (seen on the simulator: Cupertino, 12,000 km away).
         const pos =
-          (await Location.getLastKnownPositionAsync()) ??
+          (await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000, requiredAccuracy: 500 })) ??
           (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }))
         if (!cancelled && pos) setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude })
       } catch {

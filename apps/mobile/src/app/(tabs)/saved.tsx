@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
@@ -14,7 +15,10 @@ import { useTheme, useThemedStyles, type Theme } from '@/theme'
 export default function SavedScreen() {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const savedIds = useSavedStore((s) => Object.keys(s.saved))
+  // Select the stored object (stable reference); a fresh Object.keys() array
+  // from the selector would re-render forever under zustand 5.
+  const saved = useSavedStore((s) => s.saved)
+  const savedIds = useMemo(() => Object.keys(saved), [saved])
   const { places, isLoading, isError, refetch } = usePlacesByIds(savedIds)
   const save = useSavePlace()
 
