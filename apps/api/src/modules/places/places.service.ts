@@ -2,7 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma.service';
 import { CreatePlaceDto } from './dto/create-place.dto';
 import { UpdatePlaceDto } from './dto/update-place.dto';
-import { PlaceType, EntryStatus } from '@prisma/client';
+import { EntryStatus, PlaceType, Prisma } from '@prisma/client';
+import { NearbyQueryDto, ReelsQueryDto, TrendingQueryDto } from './dto/public-query.dto';
 
 @Injectable()
 export class PlacesService {
@@ -14,6 +15,7 @@ export class PlacesService {
     type?: string,
     status?: string,
     search?: string,
+    staff = false,
   ) {
     const skip = (page - 1) * pageSize;
 
@@ -37,6 +39,7 @@ export class PlacesService {
         skip,
         take: pageSize,
         orderBy: { createdAt: 'desc' },
+        omit: staff ? undefined : PUBLIC_OMIT,
       }),
       this.prisma.place.count({ where }),
     ]);
@@ -50,8 +53,11 @@ export class PlacesService {
     };
   }
 
-  async findOne(id: string) {
-    const place = await this.prisma.place.findUnique({ where: { id } });
+  async findOne(id: string, staff = true) {
+    const place = await this.prisma.place.findUnique({
+      where: { id },
+      omit: staff ? undefined : PUBLIC_OMIT,
+    });
     if (!place) throw new NotFoundException(`Place ${id} not found`);
     return place;
   }
@@ -86,149 +92,115 @@ export class PlacesService {
     return { total, complete, inProgress, needsReview };
   }
 
-  async getReelsFeed(page = 1, pageSize = 10, userLat?: number, userLng?: number, type?: string) {
-    const skip = (page - 1) * pageSize;
-    const where: any = {};
-    if (type && type in PlaceType) {
-      where.type = type as PlaceType;
-    }
+  /** Places within `radiusKm` of a point, nearest first, with `distanceKm`. */
+  async findNearby(q: NearbyQueryDto) {
+    const rows = await this.prisma.$queryRaw<{ id: string; distanceKm: number }[]>(Prisma.sql`
+      SELECT id, "distanceKm" FROM (
+        SELECT id, (${EARTH_RADIUS_KM} * acos(least(1,
+          cos(radians(${q.lat})) * cos(radians(lat)) * cos(radians(lng) - radians(${q.lng}))
+          + sin(radians(${q.lat})) * sin(radians(lat))
+        ))) AS "distanceKm"
+        FROM "Place"
+        ${q.type ? Prisma.sql`WHERE type = ${q.type}::"PlaceType"` : Prisma.empty}
+      ) AS d
+      WHERE "distanceKm" <= ${q.radiusKm}
+      ORDER BY "distanceKm" ASC
+      LIMIT ${q.limit}
+    `);
+    if (rows.length === 0) return { items: [] };
 
-    const [dbItems, total] = await Promise.all([
+    const places = await this.prisma.place.findMany({
+      where: { id: { in: rows.map((r) => r.id) } },
+      omit: PUBLIC_OMIT,
+    });
+    const byId = new Map(places.map((p) => [p.id, p]));
+    const items = rows.flatMap((r) => {
+      const place = byId.get(r.id);
+      return place ? [{ ...place, distanceKm: round1(r.distanceKm) }] : [];
+    });
+    return { items };
+  }
+
+  /** Most saved/liked places, best rated first among equals. */
+  async findTrending(q: TrendingQueryDto) {
+    const items = await this.prisma.place.findMany({
+      where: q.type ? { type: q.type } : undefined,
+      orderBy: [{ saveCount: 'desc' }, { likeCount: 'desc' }, { rating: 'desc' }],
+      take: q.limit,
+      omit: PUBLIC_OMIT,
+    });
+    return { items };
+  }
+
+  /** Reels feed: only places that have a video, newest first. */
+  async getReelsFeed(q: ReelsQueryDto) {
+    const where: Prisma.PlaceWhereInput = {
+      videoUrl: { not: null },
+      ...(q.type && { type: q.type }),
+    };
+    const skip = (q.page - 1) * q.pageSize;
+    const [places, total] = await Promise.all([
       this.prisma.place.findMany({
         where,
         skip,
-        take: pageSize,
+        take: q.pageSize,
         orderBy: { createdAt: 'desc' },
+        omit: PUBLIC_OMIT,
       }),
       this.prisma.place.count({ where }),
     ]);
-
-    // 1000 Mock Reels Pool Generator for testing rich video feed
-    const generate1000Reels = (pNum: number, pSize: number) => {
-      const TOTAL_REELS = 1000;
-      const VIDEO_POOL = [
-        'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4',
-        'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4',
-        'https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4',
-        'https://test-videos.co.uk/vids/tears-of-steel/mp4/h264/360/Tears_of_Steel_360_10s_1MB.mp4',
-      ];
-      const IMAGE_POOL = [
-        'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
-        'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=1200&q=80',
-      ];
-      const PLACE_NAMES = [
-        'كافيه سكون',
-        'مطعم السرايا',
-        'نادي الطاقة Fitness Hub',
-        'لاونج النيل الرئاسي',
-        'مكتبة ومساحة عمل الفكر',
-        'روفتوب الأهرامات',
-        'كافيه البستان الهادئ',
-        'مطعم بيت الشامي',
-        'جيم فيت هب التخصصي',
-        'حديقة الأزهر الخضراء',
-      ];
-      const TOWNS = ['المعادي', 'الزمالك', 'القاهرة الجديدة', 'مدينة نصر', 'الشيخ زايد', 'مصر الجديدة', 'الدقي', '6 أكتوبر'];
-      const TYPES = ['CAFE', 'RESTAURANT', 'GYM', 'LOUNGE', 'PARK'];
-      const CROWD = ['LOW', 'MODERATE', 'HIGH'];
-
-      const start = (pNum - 1) * pSize;
-      const end = Math.min(start + pSize, TOTAL_REELS);
-      const list = [];
-
-      for (let i = start; i < end; i++) {
-        const nameBase = PLACE_NAMES[i % PLACE_NAMES.length];
-        const town = TOWNS[i % TOWNS.length];
-        const type = TYPES[i % TYPES.length];
-        const crowdStatus = CROWD[i % CROWD.length];
-        const rating = Number((4.0 + (i % 10) * 0.1).toFixed(1));
-        const d = userLat && userLng ? this.calculateDistance(userLat, userLng, 30.0444 + (i % 20) * 0.002, 31.2357 + (i % 20) * 0.002) : Number(((i % 50) * 0.2 + 0.3).toFixed(1));
-
-        list.push({
-          id: `reel-${i + 1}`,
-          name: `${nameBase} #${i + 1}`,
-          nameAr: `${nameBase} - ${town} (${i + 1})`,
-          type,
-          lat: 30.0444 + (i % 20) * 0.002,
-          lng: 31.2357 + (i % 20) * 0.002,
-          crowdStatus,
-          coverImage: IMAGE_POOL[i % IMAGE_POOL.length],
-          videoUrl: VIDEO_POOL[i % VIDEO_POOL.length],
-          images: [IMAGE_POOL[i % IMAGE_POOL.length]],
-          likeCount: 150 + ((i * 37) % 4800),
-          saveCount: 45 + ((i * 19) % 1900),
-          rating,
-          distanceText: `على بعد ${d.toFixed ? d.toFixed(1) : d} كم`,
-          tags: [type === 'CAFE' ? 'كافيه' : type === 'RESTAURANT' ? 'مطعم' : 'جيم', crowdStatus === 'LOW' ? 'هدوء تام' : crowdStatus === 'MODERATE' ? 'معتدل' : 'مزدحم جداً', town],
-        });
-      }
-      return { list, hasMore: end < TOTAL_REELS };
-    };
-
-    const items = dbItems.map((p) => {
-      let distanceText = 'قريب منك';
-      if (userLat && userLng) {
-        const d = this.calculateDistance(userLat, userLng, p.lat, p.lng);
-        distanceText = `على بعد ${d.toFixed(1)} كم`;
-      }
-      return {
-        ...p,
-        coverImage: p.coverImage || 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=80',
-        distanceText,
-        tags: [p.type, p.crowdStatus === 'LOW' ? 'هدوء تام' : p.crowdStatus === 'MODERATE' ? 'معتدل' : 'مزدحم'],
-      };
-    });
-
-    const generated = generate1000Reels(page, pageSize);
-    const finalItems = items.length > 0 ? items : generated.list;
-    const hasMore = items.length > 0 ? skip + items.length < total : generated.hasMore;
-
-    return {
-      items: finalItems,
-      page,
-      pageSize,
-      hasMore,
-    };
+    const hasPoint = q.lat !== undefined && q.lng !== undefined;
+    const items = places.map((p) =>
+      hasPoint ? { ...p, distanceKm: round1(haversineKm(q.lat!, q.lng!, p.lat, p.lng)) } : p,
+    );
+    return { items, page: q.page, pageSize: q.pageSize, hasMore: skip + places.length < total };
   }
 
-  async toggleLike(id: string) {
-    const place = await this.prisma.place.findUnique({ where: { id } });
-    if (!place) {
-      return { id, liked: true, likeCount: 343 };
+  /** Like (`on`) or un-like a place. Counts never drop below zero. */
+  setLiked(id: string, on: boolean) {
+    return this.bumpCounter(id, 'likeCount', on);
+  }
+
+  /** Save (`on`) or un-save a place. Counts never drop below zero. */
+  setSaved(id: string, on: boolean) {
+    return this.bumpCounter(id, 'saveCount', on);
+  }
+
+  private async bumpCounter(id: string, field: 'likeCount' | 'saveCount', on: boolean) {
+    await this.findOne(id); // 404 for unknown ids
+    if (on) {
+      await this.prisma.place.update({ where: { id }, data: { [field]: { increment: 1 } } });
+    } else {
+      // Conditional decrement keeps the floor at 0 without a read-modify-write race.
+      await this.prisma.place.updateMany({
+        where: { id, [field]: { gt: 0 } },
+        data: { [field]: { decrement: 1 } },
+      });
     }
-    const updated = await this.prisma.place.update({
+    const counts = await this.prisma.place.findUniqueOrThrow({
       where: { id },
-      data: { likeCount: { increment: 1 } },
+      select: { likeCount: true, saveCount: true },
     });
-    return { id, liked: true, likeCount: updated.likeCount };
+    return { id, on, count: counts[field] };
   }
+}
 
-  async toggleSave(id: string) {
-    const place = await this.prisma.place.findUnique({ where: { id } });
-    if (!place) {
-      return { id, saved: true, saveCount: 129 };
-    }
-    const updated = await this.prisma.place.update({
-      where: { id },
-      data: { saveCount: { increment: 1 } },
-    });
-    return { id, saved: true, saveCount: updated.saveCount };
-  }
+const EARTH_RADIUS_KM = 6371;
 
-  private calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-    const R = 6371; // km
-    const dLat = ((lat2 - lat1) * Math.PI) / 180;
-    const dLon = ((lon2 - lon1) * Math.PI) / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
-  }
+/** Internal columns never sent to anonymous clients. */
+export const PUBLIC_OMIT = {
+  notes: true,
+  wifiSsid: true,
+  entryStatus: true,
+  ownerId: true,
+} as const;
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }

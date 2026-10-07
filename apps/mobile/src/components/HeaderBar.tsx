@@ -1,83 +1,87 @@
 import React from "react"
-import { View, Text, StyleSheet, Image, TouchableOpacity } from "react-native"
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
+import { Glass } from "@/components/glass"
+import { useTheme, useThemedStyles, type Theme } from "@/theme"
 
 export const HeaderBar: React.FC = () => {
+  const { colors } = useTheme()
+  const styles = useThemedStyles(makeStyles)
+
   return (
-    <View style={styles.container}>
-      {/* User Profile & Greeting (Right in RTL) */}
-      <View style={styles.userSection}>
-        <Image
-          source={{
-            uri: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-          }}
-          style={styles.avatar}
-        />
-        <View style={styles.userTextContainer}>
-          <Text style={styles.greetingText}>مرحباً بك</Text>
-          <Text style={styles.userNameText}>أحمد علي</Text>
+    <Glass level="regular" radius={24} style={styles.container}>
+      <View style={styles.row}>
+        {/* User Profile & Greeting (Right in RTL) */}
+        <View style={styles.userSection}>
+          {/* No mobile sign-in yet: a generic avatar instead of a made-up user. */}
+          <View style={styles.avatar}>
+            <Ionicons name="person" size={20} color={colors.brand} />
+          </View>
+          <View style={styles.userTextContainer}>
+            <Text style={styles.userNameText}>مرحباً بك</Text>
+          </View>
         </View>
+
+        {/* Brand Logo (Center) */}
+        <Text style={styles.logoText}>حواليك</Text>
+
+        {/* Notification Icon (Left in RTL) — flat inside the glass bar (no glass-in-glass) */}
+        <TouchableOpacity style={styles.iconBtn} activeOpacity={0.7}>
+          <Ionicons name="notifications-outline" size={22} color={colors.brand} />
+        </TouchableOpacity>
       </View>
-
-      {/* Brand Logo (Center) */}
-      <Text style={styles.logoText}>حواليك</Text>
-
-      {/* Notification Icon (Left in RTL) */}
-      <TouchableOpacity style={styles.iconBtn} activeOpacity={0.7}>
-        <Ionicons name="notifications-outline" size={22} color="#B4232A" />
-      </TouchableOpacity>
-    </View>
+    </Glass>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: "row", // System RTL layout
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "rgba(26, 28, 46, 0.6)",
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(255, 255, 255, 0.08)",
-  },
-  userSection: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: "#B4232A",
-  },
-  userTextContainer: {
-    alignItems: "flex-end",
-  },
-  greetingText: {
-    color: "#9CA3AF",
-    fontSize: 11,
-    fontWeight: "500",
-  },
-  userNameText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  logoText: {
-    color: "#B4232A",
-    fontSize: 26,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-})
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: {
+      marginHorizontal: 12,
+      marginTop: 4,
+    },
+    row: {
+      flexDirection: "row", // System RTL layout
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    userSection: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    avatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      borderWidth: 2,
+      borderColor: t.colors.brand,
+      backgroundColor: t.colors.brandSoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    userTextContainer: {
+      alignItems: "flex-end",
+    },
+    userNameText: {
+      color: t.colors.ink,
+      fontSize: 15,
+      fontWeight: "700",
+    },
+    logoText: {
+      color: t.colors.brand,
+      fontSize: 26,
+      fontWeight: "900",
+      letterSpacing: 1,
+    },
+    iconBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: t.colors.brandSoft,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+  })

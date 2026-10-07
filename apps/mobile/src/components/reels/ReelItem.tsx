@@ -5,11 +5,10 @@ import {
   ImageBackground,
   Dimensions,
   Share,
-  Alert,
   TouchableWithoutFeedback,
   TouchableOpacity,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useVideoPlayer, VideoView } from 'expo-video'
@@ -17,10 +16,13 @@ import { PlaceHeader } from '@/components/PlaceHeader'
 import { FloatingActionsOverlay } from '@/components/FloatingActionsOverlay'
 import { PlaceInfoOverlay } from '@/components/PlaceInfoOverlay'
 import { PlacePrimaryCTA } from '@/components/PlacePrimaryCTA'
-import { ReelItemData } from '@/hooks/useReels'
+import type { PublicPlace } from '@hawaleak/types'
+import { crowdLabel, displayName } from '@/lib/format'
+import { openDirections } from '@/lib/directions'
+import { DARK, MEDIA } from '@/theme'
 
 interface ReelItemProps {
-  item: ReelItemData
+  item: PublicPlace
   isActive: boolean
   height: number
 }
@@ -67,26 +69,21 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `تفقد مكان ${item.name} على تطبيق حواليك: حالة الزحام [${item.crowdStatus}]`,
+        message: `تفقد مكان ${displayName(item)} على تطبيق حواليك: ${crowdLabel(item.crowdStatus)}`,
       })
     } catch (e) {
       console.warn('Share error', e)
     }
   }
 
-  const handleGoNow = () => {
-    Alert.alert('الاتجاهات', `جاري فتح الاتجاهات إلى ${item.name}`)
-  }
+  const handleGoNow = () => openDirections(item)
 
   const handleInfoPress = () => {
-    Alert.alert(
-      'معلومات المكان',
-      `${item.name}\n${item.distanceText} - تقييم ${item.rating}`,
-    )
+    router.push(`/place/${item.id}`)
   }
 
   const handleMapPress = () => {
-    router.push('/(tabs)/map')
+    router.push('/map')
   }
 
   const hasVideo = Boolean(item.videoUrl)
@@ -107,15 +104,16 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
         {/* Photo Background fallback (only when no video) */}
         {!hasVideo && (
           <ImageBackground
-            source={{ uri: item.coverImage }}
+            source={item.coverImage ? { uri: item.coverImage } : undefined}
             style={styles.mediaContainer}
             resizeMode="cover"
           />
         )}
 
-        {/* Linear Gradient & Overlays */}
-        <View style={styles.gradientOverlay}>
-          <SafeAreaView style={styles.safeArea}>
+        {/* Veil + always-dark media chrome */}
+        <View style={styles.veil}>
+          {/* Native safe area: the bottom inset includes the glass tab bar. */}
+          <ScreenSafeArea bottom style={styles.safeArea}>
             {/* Top Bar Header with integrated Sound Toggle & Notification Bell */}
             <PlaceHeader
               hasVideo={hasVideo}
@@ -126,33 +124,26 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
             {/* Floating Heart animation on double tap */}
             {showHeartAnim && (
               <View style={styles.heartOverlay}>
-                <Ionicons name="heart" size={100} color="#FF5A5F" />
+                <Ionicons name="heart" size={100} color={MEDIA.heart} />
               </View>
             )}
 
-            {/* Floating Action Buttons */}
-            <FloatingActionsOverlay
-              initialLikeCount={item.likeCount}
-              initialSaveCount={item.saveCount}
-              onSharePress={handleShare}
-              onMapPress={handleMapPress}
-            />
+            <View style={styles.footer}>
+              <View style={styles.footerRow}>
+                {/* Place Information (right in RTL) */}
+                <PlaceInfoOverlay place={item} />
 
-            {/* Place Information Overlay */}
-            <PlaceInfoOverlay
-              title={item.nameAr || item.name}
-              crowdStatus={item.crowdStatus}
-              rating={item.rating}
-              distanceText={item.distanceText}
-              tags={item.tags}
-            />
+                {/* Floating Action Rail (left in RTL) */}
+                <FloatingActionsOverlay place={item} onSharePress={handleShare} onMapPress={handleMapPress} />
+              </View>
 
-            {/* Primary Bottom Action Bar */}
-            <PlacePrimaryCTA
-              onGoNow={handleGoNow}
-              onInfoPress={handleInfoPress}
-            />
-          </SafeAreaView>
+              {/* Primary Bottom Action Bar */}
+              <PlacePrimaryCTA
+                onGoNow={handleGoNow}
+                onInfoPress={handleInfoPress}
+              />
+            </View>
+          </ScreenSafeArea>
         </View>
       </View>
     </TouchableWithoutFeedback>
@@ -162,19 +153,30 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
 const styles = StyleSheet.create({
   container: {
     width: Dimensions.get('window').width,
-    backgroundColor: '#0D0E15',
+    backgroundColor: DARK.colors.canvas,
   },
   mediaContainer: {
     ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
   },
-  gradientOverlay: {
+  veil: {
     flex: 1,
-    backgroundColor: 'rgba(13, 14, 21, 0.35)',
+    backgroundColor: MEDIA.veil,
   },
   safeArea: {
     flex: 1,
+    justifyContent: 'space-between',
+  },
+  footer: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 16,
+  },
+  footerRow: {
+    flexDirection: 'row', // System RTL: info right, action rail left
+    alignItems: 'flex-end',
+    gap: 12,
   },
   heartOverlay: {
     position: 'absolute',

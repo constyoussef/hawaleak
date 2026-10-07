@@ -28,6 +28,18 @@ change that's production-impacting more generally.
   `SSH_KEY`, `SSH_PORT`, `TARGET_DIR`, plus the GitHub `production`
   environment.
 
+## Demo data
+
+- `pnpm --filter @hawaleak/api seed:demo` upserts 30 fictional places
+  (`prisma/demo/places.json`, ids `demo-<type>-<n>`). It's re-runnable and
+  never overwrites like/save/crowd counters on re-runs.
+- `seed:demo --remove` deletes every demo place and its related rows.
+- **Production:** refuses unless `SEED_DEMO_ALLOW_PRODUCTION=true`, and
+  then seeds zero likes/saves, crowd LOW and `entryStatus NEEDS_REVIEW`.
+  No invented popularity reaches real users.
+- **The Faqous pilot uses real data only:** don't run the demo seed in its
+  environment.
+
 ## Database migrations
 
 - Schema changes go through `pnpm --filter @hawaleak/api prisma migrate
