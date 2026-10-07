@@ -1,4 +1,6 @@
+import { Type } from 'class-transformer';
 import {
+  ValidateNested,
   IsEnum,
   IsString,
   IsOptional,
@@ -6,7 +8,21 @@ import {
   IsBoolean,
 } from 'class-validator';
 
+import { SetHoursDto } from './hours.dto';
+
 export class CreatePlaceDto {
+  /** Structured hours, saved with the place (quick add from the field). */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SetHoursDto)
+  hours?: SetHoursDto;
+
+  /**
+   * Set by the staff field tool. The server then records source = FIELD,
+   * collectedAt and collectedBy from the token — never from the body.
+   */
+  @IsOptional() @IsBoolean() fieldCollected?: boolean;
+
   @IsString()
   name!: string;
 

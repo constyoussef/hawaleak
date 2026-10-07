@@ -28,6 +28,14 @@ enum CrowdStatus {
   HIGH
 }
 
+/// Where a place's data came from.
+enum PlaceSource {
+  FIELD // collected on site with the staff app
+  ADMIN // entered in the admin panel
+  OWNER // created by the place owner
+  DEMO // fictional demo seed; never in the pilot environment
+}
+
 enum EntryStatus {
   NOT_STARTED
   IN_PROGRESS
@@ -36,18 +44,19 @@ enum EntryStatus {
 }
 
 model User {
-  id            String       @id @default(cuid())
-  email         String       @unique
-  password      String
-  role          UserRole     @default(USER)
-  loyaltyPoints Int          @default(0)
-  crowdUpdates  CrowdUpdate[]
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id              String        @id @default(cuid())
+  email           String        @unique
+  password        String
+  role            UserRole      @default(USER)
+  loyaltyPoints   Int           @default(0)
+  crowdUpdates    CrowdUpdate[]
+  collectedPlaces Place[]       @relation("CollectedBy")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 }
 
 model Place {
-  id           String       @id @default(cuid())
+  id           String        @id @default(cuid())
   name         String
   nameAr       String?
   type         PlaceType
@@ -56,57 +65,57 @@ model Place {
   address      String?
   addressAr    String?
   district     String?
-  crowdStatus  CrowdStatus  @default(LOW)
+  crowdStatus  CrowdStatus   @default(LOW)
   ownerId      String?
   crowdUpdates CrowdUpdate[]
   menuItems    MenuItem[]
   appointments Appointment[]
   products     Product[]
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   // Shared entry fields
-  phone         String?
-  whatsapp      String?
-  instagram     String?
-  facebook      String?
-  coverImage    String?
-  images        String[]     @default([])
-  videoUrl      String?
-  likeCount     Int          @default(0)
-  saveCount     Int          @default(0)
-  rating        Float        @default(4.5)
-  openHours     String?
-  closingDay    String?
-  wifiSsid      String?
-  acceptsCards  Boolean      @default(false)
-  entryStatus   EntryStatus  @default(NOT_STARTED)
-  notes         String?
+  phone        String?
+  whatsapp     String?
+  instagram    String?
+  facebook     String?
+  coverImage   String?
+  images       String[]    @default([])
+  videoUrl     String?
+  likeCount    Int         @default(0)
+  saveCount    Int         @default(0)
+  rating       Float       @default(4.5)
+  openHours    String?
+  closingDay   String?
+  wifiSsid     String?
+  acceptsCards Boolean     @default(false)
+  entryStatus  EntryStatus @default(NOT_STARTED)
+  notes        String?
 
   // Restaurant-specific
   cuisineType         String?
   avgMealPrice        String?
-  hasDelivery         Boolean  @default(false)
-  hasTableReservation Boolean  @default(false)
-  hasOutdoorSeating   Boolean  @default(false)
+  hasDelivery         Boolean @default(false)
+  hasTableReservation Boolean @default(false)
+  hasOutdoorSeating   Boolean @default(false)
   menuUrl             String?
 
   // Cafe-specific
-  cafeType            String?
-  avgOrderPrice       String?
-  hasFreeWifi         Boolean  @default(false)
-  suitableForWork     Boolean  @default(false)
-  hasChargingSpots    Boolean  @default(false)
-  noiseLevel          String?
+  cafeType         String?
+  avgOrderPrice    String?
+  hasFreeWifi      Boolean @default(false)
+  suitableForWork  Boolean @default(false)
+  hasChargingSpots Boolean @default(false)
+  noiseLevel       String?
 
   // Pharmacy-specific
   pharmacistName      String?
-  isOpen24Hours       Boolean  @default(false)
-  hasBloodPressure    Boolean  @default(false)
-  hasBloodSugar       Boolean  @default(false)
-  hasLabTests         Boolean  @default(false)
-  hasCosmeticsSection Boolean  @default(false)
-  acceptsInsurance    Boolean  @default(false)
+  isOpen24Hours       Boolean @default(false)
+  hasBloodPressure    Boolean @default(false)
+  hasBloodSugar       Boolean @default(false)
+  hasLabTests         Boolean @default(false)
+  hasCosmeticsSection Boolean @default(false)
+  acceptsInsurance    Boolean @default(false)
   insuranceTypes      String?
 
   // Clinic-specific
@@ -114,71 +123,113 @@ model Place {
   doctorName             String?
   doctorTitle            String?
   consultationFee        String?
-  hasOnlineBooking       Boolean  @default(false)
-  acceptsClinicInsurance Boolean  @default(false)
+  hasOnlineBooking       Boolean @default(false)
+  acceptsClinicInsurance Boolean @default(false)
   clinicInsuranceTypes   String?
   attendanceDays         String?
-  hasMultipleDoctors     Boolean  @default(false)
+  hasMultipleDoctors     Boolean @default(false)
 
   // Barbershop-specific
-  barbershopType      String?
-  chairCount          String?
-  services            String?
-  hasBooking          Boolean  @default(false)
-  acceptsWalkIn       Boolean  @default(true)
-  avgWaitTime         String?
-  priceRange          String?
+  barbershopType String?
+  chairCount     String?
+  services       String?
+  hasBooking     Boolean @default(false)
+  acceptsWalkIn  Boolean @default(true)
+  avgWaitTime    String?
+  priceRange     String?
 
   // Gym-specific
   gymType             String?
   activities          String?
-  hasPersonalTrainer  Boolean  @default(false)
-  hasPool             Boolean  @default(false)
-  hasSauna            Boolean  @default(false)
-  hasLockers          Boolean  @default(false)
-  hasCafeteria        Boolean  @default(false)
-  hasParking          Boolean  @default(false)
+  hasPersonalTrainer  Boolean @default(false)
+  hasPool             Boolean @default(false)
+  hasSauna            Boolean @default(false)
+  hasLockers          Boolean @default(false)
+  hasCafeteria        Boolean @default(false)
+  hasParking          Boolean @default(false)
   subscriptionSystems String?
   monthlyPriceRange   String?
+
+  // Opening hours (structured; `openHours` above is legacy display text)
+  hours           PlaceHours[]
+  hoursExceptions PlaceHoursException[]
+
+  // Collection metadata — set by the server, never by the client
+  source        PlaceSource @default(ADMIN)
+  collectedAt   DateTime?
+  collectedById String?
+  collectedBy   User?       @relation("CollectedBy", fields: [collectedById], references: [id], onDelete: SetNull)
+  verifiedAt    DateTime?
+}
+
+/// One opening interval on a weekday, in minutes from local midnight
+/// (Africa/Cairo). Several rows per day are allowed. closesMin <= opensMin
+/// means the interval runs past midnight; 0 → 1440 means open all day.
+model PlaceHours {
+  id        String @id @default(cuid())
+  placeId   String
+  place     Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  weekday   Int // 0 = Sunday … 6 = Saturday (JS getDay)
+  opensMin  Int
+  closesMin Int
+
+  @@index([placeId])
+}
+
+/// Overrides the weekly hours for a date range (Ramadan, holidays,
+/// temporary closure). With `closed` the place is shut all day; otherwise
+/// opensMin/closesMin replace that day's hours.
+model PlaceHoursException {
+  id        String   @id @default(cuid())
+  placeId   String
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  startsOn  DateTime @db.Date
+  endsOn    DateTime @db.Date
+  closed    Boolean  @default(false)
+  opensMin  Int?
+  closesMin Int?
+  label     String?
+
+  @@index([placeId])
 }
 
 model CrowdUpdate {
-  id                 String    @id @default(cuid())
+  id                 String      @id @default(cuid())
   placeId            String
-  place              Place     @relation(fields: [placeId], references: [id])
+  place              Place       @relation(fields: [placeId], references: [id])
   userId             String
-  user               User      @relation(fields: [userId], references: [id])
+  user               User        @relation(fields: [userId], references: [id])
   status             CrowdStatus
-  verificationMethod String    // "GPS" | "WIFI" | "QR"
-  createdAt          DateTime  @default(now())
+  verificationMethod String // "GPS" | "WIFI" | "QR"
+  createdAt          DateTime    @default(now())
 }
 
 model MenuItem {
-  id        String   @id @default(cuid())
+  id        String  @id @default(cuid())
   placeId   String
-  place     Place    @relation(fields: [placeId], references: [id])
+  place     Place   @relation(fields: [placeId], references: [id])
   name      String
   nameAr    String?
   price     Float
   category  String?
-  available Boolean  @default(true)
+  available Boolean @default(true)
 }
 
 model Appointment {
-  id        String   @id @default(cuid())
-  placeId   String
-  place     Place    @relation(fields: [placeId], references: [id])
-  userId    String
-  date      DateTime
-  status    String   @default("PENDING")
+  id      String   @id @default(cuid())
+  placeId String
+  place   Place    @relation(fields: [placeId], references: [id])
+  userId  String
+  date    DateTime
+  status  String   @default("PENDING")
 }
 
 model Product {
-  id        String   @id @default(cuid())
-  placeId   String
-  place     Place    @relation(fields: [placeId], references: [id])
-  name      String
-  nameAr    String?
-  price     Float
-  stock     Int      @default(0)
+  id      String  @id @default(cuid())
+  placeId String
+  place   Place   @relation(fields: [placeId], references: [id])
+  name    String
+  nameAr  String?
+  price   Float
+  stock   Int     @default(0)
 }

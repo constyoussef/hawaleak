@@ -35,7 +35,7 @@ function toRow({ demo, ...place }) {
   const engagement = isProduction
     ? { likeCount: 0, saveCount: 0, crowdStatus: 'LOW', entryStatus: 'NEEDS_REVIEW' }
     : { ...demo, entryStatus: 'COMPLETE' };
-  return { ...place, ...engagement };
+  return { ...place, ...engagement, source: 'DEMO' };
 }
 
 try {
@@ -47,7 +47,7 @@ try {
       prisma.menuItem.deleteMany({ where }),
       prisma.appointment.deleteMany({ where }),
       prisma.product.deleteMany({ where }),
-      prisma.place.deleteMany({ where: { id: { startsWith: DEMO_PREFIX } } }),
+      prisma.place.deleteMany({ where: { OR: [{ id: { startsWith: DEMO_PREFIX } }, { source: 'DEMO' }] } }),
     ]);
     console.log(
       `Removed ${removed.count} demo places (+ ${crowd.count + menu.count + appts.count + products.count} related rows).`,
