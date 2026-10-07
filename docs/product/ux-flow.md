@@ -1,8 +1,9 @@
 # App flow & UX: "everything around you", simple
 
-Status: **Proposal** for the Faqous pilot (see
-[`plan-3-months-faqous.md`](./plan-3-months-faqous.md)). The tab change
-(dropping Reels) needs approval before it's built.
+Status: **Agreed** (Oct 2026) for the Faqous pilot (see
+[`plan-3-months-faqous.md`](./plan-3-months-faqous.md)). Approved, including
+dropping the Reels tab, trending/bento off home in the pilot, and the
+actions-first profile. To be built from Sprint 2.
 
 ## The problem to avoid
 
@@ -67,7 +68,7 @@ Clarity beats minimalism.
 - **حسابي (Account):** settings, appearance, and the **entry to owner
   mode and staff mode**.
 
-**Reels leaves the tab bar (proposal).** In a "find what you need" app it
+**Reels leaves the tab bar (agreed).** In a "find what you need" app it
 competes with the main job, and Faqous pharmacies, clinics and restaurants
 have no videos at launch. The code stays. Later, videos can appear as a
 section on a place's profile or on home when places actually have them.
