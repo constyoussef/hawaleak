@@ -178,11 +178,6 @@ const makeStyles = (t: Theme) =>
       fontWeight: "700",
       fontFamily: "Cairo",
     },
-    reviewsText: {
-      color: t.colors.ink2,
-      fontSize: 12,
-      fontFamily: "Cairo",
-    },
     crowdBadge: {
       flexDirection: "row",
       alignItems: "center",

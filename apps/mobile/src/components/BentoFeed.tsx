@@ -147,14 +147,6 @@ const makeStyles = (t: Theme) =>
       padding: 12,
       justifyContent: "space-between",
     },
-    creatorAvatar: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      borderWidth: 1.5,
-      borderColor: MEDIA.ink,
-      alignSelf: "flex-end",
-    },
     reelFooter: {
       alignItems: "flex-end",
       gap: 4,

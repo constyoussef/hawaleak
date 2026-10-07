@@ -127,16 +127,6 @@ const makeStyles = (t: Theme) =>
       fontSize: 20,
       fontWeight: "800",
     },
-    viewAllBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-    },
-    viewAllText: {
-      color: t.colors.accent,
-      fontSize: 13,
-      fontWeight: "700",
-    },
     carouselContent: {
       flexDirection: "row", // System RTL horizontal scroll
       paddingHorizontal: 16,

@@ -65,11 +65,6 @@ const makeStyles = (t: Theme) =>
     userTextContainer: {
       alignItems: "flex-end",
     },
-    greetingText: {
-      color: t.colors.ink2,
-      fontSize: 11,
-      fontWeight: "500",
-    },
     userNameText: {
       color: t.colors.ink,
       fontSize: 15,

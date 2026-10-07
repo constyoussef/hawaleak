@@ -62,6 +62,10 @@ pnpm --filter @hawaleak/api prisma migrate dev --name <description>
 cd apps/api && set -a && source .env && set +a && \
   SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='…' npx prisma db seed
 
+# Demo places (fictional; never in the Faqous pilot) — add / remove
+pnpm --filter @hawaleak/api seed:demo
+pnpm --filter @hawaleak/api seed:demo --remove
+
 # Inspect the database
 pnpm --filter @hawaleak/api prisma studio
 ```

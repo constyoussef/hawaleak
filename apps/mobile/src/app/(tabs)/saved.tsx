@@ -1,20 +1,57 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, TouchableOpacity } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Header } from '@/components/Header'
 import { WashBackground } from '@/components/glass'
-import { useThemedStyles, type Theme } from '@/theme'
+import { PlaceRow } from '@/components/places/PlaceRow'
+import { EmptyState, ErrorState, LoadingState } from '@/components/states/ListStates'
+import { usePlacesByIds } from '@/hooks/usePlaces'
+import { useSavePlace } from '@/hooks/usePlaceActions'
+import { useSavedStore } from '@/store/useSavedStore'
+import { useTheme, useThemedStyles, type Theme } from '@/theme'
 
+/** Places saved on this device (device-local until mobile accounts exist). */
 export default function SavedScreen() {
+  const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const savedIds = useSavedStore((s) => Object.keys(s.saved))
+  const { places, isLoading, isError, refetch } = usePlacesByIds(savedIds)
+  const save = useSavePlace()
 
   return (
     <WashBackground>
-      <ScreenSafeArea bottom style={styles.container}>
+      <ScreenSafeArea style={styles.container}>
         <Header />
-        <View style={styles.content}>
-          <Text style={styles.title}>المحفوظات</Text>
-          <Text style={styles.subtitle}>أماكنك المفضلة وقوائم الحفظ الخاصة بك</Text>
-        </View>
+        <Text style={styles.title}>المحفوظات</Text>
+
+        {savedIds.length === 0 ? (
+          <EmptyState message="لسه محفظتش أماكن. اضغط على علامة الحفظ في أي مكان." icon="bookmark-outline" />
+        ) : isLoading && places.length === 0 ? (
+          <LoadingState />
+        ) : isError ? (
+          <ErrorState onRetry={refetch} />
+        ) : (
+          <FlatList
+            data={places}
+            keyExtractor={(p) => p.id}
+            contentInsetAdjustmentBehavior="automatic"
+            contentContainerStyle={styles.list}
+            renderItem={({ item }) => (
+              <PlaceRow
+                place={item}
+                trailing={
+                  <TouchableOpacity
+                    onPress={() => save.mutate({ id: item.id, on: false })}
+                    hitSlop={10}
+                    accessibilityLabel="إزالة من المحفوظات"
+                  >
+                    <Ionicons name="bookmark" size={22} color={colors.accent} />
+                  </TouchableOpacity>
+                }
+              />
+            )}
+          />
+        )}
       </ScreenSafeArea>
     </WashBackground>
   )
@@ -25,21 +62,16 @@ const makeStyles = (t: Theme) =>
     container: {
       flex: 1,
     },
-    content: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: 20,
-    },
     title: {
       color: t.colors.ink,
       fontSize: 22,
       fontWeight: '800',
-      marginBottom: 8,
+      paddingHorizontal: 20,
+      marginBottom: 12,
     },
-    subtitle: {
-      color: t.colors.ink2,
-      fontSize: 14,
-      textAlign: 'center',
+    list: {
+      paddingHorizontal: 16,
+      paddingBottom: 120,
+      gap: 10,
     },
   })

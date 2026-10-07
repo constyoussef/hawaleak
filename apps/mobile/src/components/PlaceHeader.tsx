@@ -75,13 +75,6 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     zIndex: 20,
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: DARK.colors.accent,
-  },
   logoText: {
     color: DARK.colors.accent,
     fontSize: 24,
