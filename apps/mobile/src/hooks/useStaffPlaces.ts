@@ -1,0 +1,43 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { FieldPlaceInput, PlaceListResponse, PublicPlace } from '@hawaleak/types'
+import { api } from '@/lib/api'
+import { placeKeys } from './usePlaces'
+
+/** Field-tool data: my recent entries, create and edit (staff token required). */
+export const staffKeys = { mine: ['staff', 'mine'] as const }
+
+export function useMyPlaces() {
+  return useQuery({
+    queryKey: staffKeys.mine,
+    queryFn: async () => (await api.get<PlaceListResponse>('/places/mine')).data.items,
+  })
+}
+
+export function useSavePlaceEntry() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, input }: { id?: string; input: FieldPlaceInput }) =>
+      id
+        ? (await api.patch<PublicPlace>(`/places/${encodeURIComponent(id)}`, input)).data
+        : (await api.post<PublicPlace>('/places', { ...input, fieldCollected: true })).data,
+    onSuccess: (place) => {
+      qc.invalidateQueries({ queryKey: staffKeys.mine })
+      qc.invalidateQueries({ queryKey: placeKeys.all })
+      qc.setQueryData(placeKeys.detail(place.id), place)
+    },
+  })
+}
+
+/** Places of the same type within ~50 m — likely duplicates of what I'm adding. */
+export function useNearbyDuplicates(lat?: number, lng?: number, type?: string) {
+  return useQuery({
+    queryKey: ['staff', 'dupes', lat, lng, type],
+    enabled: lat !== undefined && lng !== undefined && !!type,
+    queryFn: async () =>
+      (
+        await api.get<PlaceListResponse>('/places/nearby', {
+          params: { lat, lng, type, radiusKm: 0.1, limit: 5 },
+        })
+      ).data.items.filter((p) => (p.distanceKm ?? 0) <= 0.05),
+  })
+}

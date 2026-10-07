@@ -3,6 +3,7 @@ import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Header } from '@/components/Header'
 import { WashBackground } from '@/components/glass'
 import { AppearancePicker } from '@/components/profile/AppearancePicker'
+import { StaffEntry } from '@/components/profile/StaffEntry'
 import { useThemedStyles, type Theme } from '@/theme'
 
 export default function ProfileScreen() {
@@ -16,6 +17,7 @@ export default function ProfileScreen() {
           <Text style={styles.title}>حسابي</Text>
           <Text style={styles.subtitle}>إعدادات الحساب والملف الشخصي</Text>
           <AppearancePicker />
+          <StaffEntry />
         </View>
       </ScreenSafeArea>
     </WashBackground>

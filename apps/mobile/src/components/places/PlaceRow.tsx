@@ -9,10 +9,12 @@ interface PlaceRowProps {
   place: PublicPlace
   /** Optional trailing action (e.g. remove from saved). */
   trailing?: React.ReactNode
+  /** Defaults to opening the place profile. */
+  onPress?: () => void
 }
 
 /** One place in a vertical list: flat surface (content layer, no glass). */
-export function PlaceRow({ place, trailing }: PlaceRowProps) {
+export function PlaceRow({ place, trailing, onPress }: PlaceRowProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
@@ -25,7 +27,7 @@ export function PlaceRow({ place, trailing }: PlaceRowProps) {
     .join(' • ')
 
   return (
-    <TouchableOpacity style={styles.row} activeOpacity={0.85} onPress={() => router.push(`/place/${place.id}`)}>
+    <TouchableOpacity style={styles.row} activeOpacity={0.85} onPress={onPress ?? (() => router.push(`/place/${place.id}`))}>
       {place.coverImage ? (
         <Image source={{ uri: place.coverImage }} style={styles.thumb} />
       ) : (

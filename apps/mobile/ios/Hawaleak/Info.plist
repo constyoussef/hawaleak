@@ -45,6 +45,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>حواليك بيستخدم الكاميرا لتصوير واجهة المكان وأنت بتضيفه.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>حواليك بيستخدم صورك لاختيار صورة واجهة المكان.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Allow $(PRODUCT_NAME) to access your location</string>
 	<key>NSLocationAlwaysUsageDescription</key>

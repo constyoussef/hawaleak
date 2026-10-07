@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { useAuthStore } from '@/store/useAuthStore'
 
 /**
  * The one HTTP client (architecture.md: never call fetch directly).
@@ -7,8 +8,23 @@ import axios from 'axios'
  */
 export const api = axios.create({
   baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000',
-  timeout: 10_000,
+  timeout: 15_000,
 })
 
-// Hook-in point for the JWT interceptor once mobile auth exists:
-// api.interceptors.request.use((config) => { ...attach token...; return config })
+// Attach the signed-in token (staff today; owners later).
+api.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().token
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+// An expired or revoked token signs the user out instead of failing silently.
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    if (error?.response?.status === 401 && useAuthStore.getState().token) {
+      useAuthStore.getState().signOut()
+    }
+    return Promise.reject(error)
+  },
+)

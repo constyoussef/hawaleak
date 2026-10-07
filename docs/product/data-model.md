@@ -35,7 +35,7 @@ work starts (see `docs/ai/context.md`).
 
 ## Proposals
 
-### Opening hours
+### Opening hours — **Built** (Sprint 1)
 
 `PlaceHours`: one row per place per weekday, with `opens`/`closes` (local
 time). It allows several intervals a day and past-midnight closing
@@ -75,7 +75,11 @@ reply.
 - `Answer`: question, place, `hasIt` (yes/no), note/price, `createdAt`.
 - Routing selects places by type and distance. Answers notify the user.
 
-### Freshness
+### Freshness — **Partial** (Sprint 1)
+
+Built: `Place.source` (FIELD | ADMIN | OWNER | DEMO), `collectedAt`,
+`collectedBy`, `verifiedAt`. Still to do: per-fact-group timestamps.
+
 
 `updatedAt` per fact group (hours, contacts, offerings, status), shown in
 the UI and used in ranking.

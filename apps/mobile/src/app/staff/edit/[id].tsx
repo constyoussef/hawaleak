@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react'
+import { Alert } from 'react-native'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { QuickAddForm } from '@/components/staff/QuickAddForm'
+import { ErrorState, LoadingState } from '@/components/states/ListStates'
+import { usePlace } from '@/hooks/usePlaces'
+import { useSavePlaceEntry } from '@/hooks/useStaffPlaces'
+import { fromWeekly } from '@/lib/hoursForm'
+import { EMPTY_DRAFT, type QuickAddDraft } from '@/store/useQuickAddDraft'
+
+/** Fix an entry with the same form (not persisted as a draft). */
+export default function EditPlaceScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const router = useRouter()
+  const { data: place, isLoading, isError, refetch } = usePlace(id)
+  const save = useSavePlaceEntry()
+  const [draft, setDraft] = useState<QuickAddDraft | null>(null)
+
+  useEffect(() => {
+    if (!place || draft) return
+    const p = place as typeof place & Partial<Record<'hasBloodPressure' | 'hasBloodSugar' | 'cuisineType', unknown>>
+    setDraft({
+      ...EMPTY_DRAFT,
+      type: place.type,
+      nameAr: place.nameAr ?? '',
+      name: place.name === place.nameAr ? '' : place.name,
+      lat: place.lat,
+      lng: place.lng,
+      photoUrl: place.coverImage ?? undefined,
+      phone: place.phone ?? '',
+      whatsappSameAsPhone: !place.whatsapp || place.whatsapp === place.phone,
+      whatsapp: place.whatsapp ?? '',
+      hours: fromWeekly(place.hours ?? []),
+      hasDelivery: place.hasDelivery,
+      hasBloodPressure: p.hasBloodPressure === true,
+      hasBloodSugar: p.hasBloodSugar === true,
+      cuisineType: typeof p.cuisineType === 'string' ? p.cuisineType : undefined,
+    })
+  }, [place, draft])
+
+  if (isLoading || (!draft && place)) return <LoadingState />
+  if (isError || !draft) return <ErrorState onRetry={refetch} />
+
+  return (
+    <QuickAddForm
+      draft={draft}
+      editingId={id}
+      update={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))}
+      submitLabel="حفظ التعديلات"
+      onSubmit={async (input) => {
+        await save.mutateAsync({ id, input })
+        Alert.alert('اتحفظ ✓')
+        router.back()
+      }}
+    />
+  )
+}
