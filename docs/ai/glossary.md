@@ -31,3 +31,15 @@ Domain terms in this codebase likely to confuse a fresh session.
   `main` is production and only accepts changes via a CODEOWNERS-gated PR.
   Deploys are a separate manual step after merge — see
   [`release-policy.md`](./release-policy.md).
+- **Offering** *(planned)* — something a place sells or does ("بيتزا",
+  "فني تكييف"). Search by need matches offerings, not just place names.
+  See [`docs/product/data-model.md`](../product/data-model.md#offerings).
+- **Ask around** *(planned)* — when search finds nothing, the user's
+  question goes to nearby places in that category, and places reply
+  "we have it". The pharmacy variant asks about medicine availability
+  (no sales, no prescriptions).
+- **Open now** *(planned)* — evaluated server-side from structured opening
+  hours in `Africa/Cairo` time. `Place.openHours` is free text today, so
+  it can't be computed yet.
+- **Freshness** — how recently a place fact (hours, contacts, status) was
+  confirmed; shown to users and used in ranking.

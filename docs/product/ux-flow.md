@@ -1,0 +1,232 @@
+# App flow & UX: "everything around you", simple
+
+Status: **Agreed** (Oct 2026) for the Faqous pilot (see
+[`plan-3-months-faqous.md`](./plan-3-months-faqous.md)). Approved, including
+dropping the Reels tab, trending/bento off home in the pilot, and the
+actions-first profile. To be built from Sprint 2.
+
+## The problem to avoid
+
+Apps that do many things ("super apps") fail when the home screen lists
+everything at once and each service behaves differently: users can't tell
+where to go, and they learn every section from scratch. The ones that work
+(Careem, Grab, Google Maps' 2024 redesign) do three things:
+
+- a **calm hub** that shows only what's relevant now
+- **one consistent pattern** across services
+- **fewer tabs**: Google Maps went from 5 tabs to 3
+
+Faqous users span all ages and comfort with smartphones. Research on
+lower digital literacy users says they:
+- rely on recognisable pictures over text
+- read slowly
+- skip long text
+- struggle with forms
+
+Clarity beats minimalism.
+
+## Principles
+
+1. **The app answers one question: "محتاج إيه؟" (What do you need?)**
+   Home = a search box + a few big category tiles. Nothing else competes.
+2. **Every core job in ≤ 3 taps.** An open pharmacy right now: tile → call
+   (2). A paediatrician today: tile → specialty → call (3).
+3. **One pattern everywhere.** Every category uses the same list, the same
+   card and the same profile skeleton. Learn it once, use it for
+   everything.
+4. **The action is always one tap away.** Call, WhatsApp and directions sit
+   on the card and at the top of the profile, in the thumb zone.
+5. **Show the answer, not the data.** "فاتح · يقفل 12 ص" beats a table of
+   hours. "بيكشف النهارده 5–9 م" beats a weekly schedule.
+6. **Smart defaults, not settings.** Lists open filtered to what makes
+   sense:
+   - open now
+   - on duty at night for pharmacies
+   - delivers for restaurants late at night
+7. **Literal and labelled.** Every icon has a word under it; icons are
+   literal (a tooth for dentists, a baby for paediatrics); each category
+   has its own colour.
+8. **Plain Egyptian Arabic.** "فاتح دلوقتي", "بيوصّل", "نوبتجية الليلة",
+   not formal or technical wording.
+9. **No account needed to use it.** Sign-in only when it's actually needed
+   (owner, staff, later reviews). No tutorial: location permission is
+   asked once, with one sentence on why.
+10. **Fast on a weak network.** Skeletons, cached results, no
+    full-screen spinners.
+
+## Navigation: 4 tabs (from 5)
+
+```
+┌────────┬────────┬────────┬────────┐
+│ الرئيسية │ الخريطة │ المحفوظ │  حسابي  │
+└────────┴────────┴────────┴────────┘
+```
+
+- **الرئيسية (Home):** search + categories + "around you now".
+- **الخريطة (Map):** the same results on a map, with a bottom sheet.
+- **المحفوظات (Saved):** places the user saved.
+- **حسابي (Account):** settings, appearance, and the **entry to owner
+  mode and staff mode**.
+
+**Reels leaves the tab bar (agreed).** In a "find what you need" app it
+competes with the main job, and Faqous pharmacies, clinics and restaurants
+have no videos at launch. The code stays. Later, videos can appear as a
+section on a place's profile or on home when places actually have them.
+
+## Home
+
+```
+┌──────────────────────────────┐
+│ حواليك          📍 فاقوس ▾   │
+│ [🔍 محتاج إيه؟ دوا، دكتور، أكل…] │  ← search is the hero
+├──────────────────────────────┤
+│  💊        🩺        🍕       │  big tiles: icon + word,
+│ صيدليات   دكاترة   مطاعم     │  one colour per category
+│  🏥        ☕        ✂️        │  (later types appear as added)
+│ عيادات   كافيهات   حلاقين    │
+├──────────────────────────────┤
+│ 🌙 نوبتجية الليلة: صيدلية الشفاء  [📞] │ ← one contextual card,
+├──────────────────────────────┤      changes by time of day
+│ فاتح دلوقتي حواليك           │
+│ [كارت] [كارت] [كارت] →        │
+└──────────────────────────────┘
+```
+
+- **Categories are the main entry.** Show only types that have data in the
+  user's area: in the pilot that's pharmacies, doctors/clinics and
+  restaurants.
+- **"Doctors" is its own tile,** separate from clinics. People search for
+  a doctor, not a building.
+- **One contextual card**, time-aware like Grab's home:
+  - night: the on-duty pharmacy and restaurants that deliver now
+  - morning: doctors seeing patients today
+
+  Never a stack of banners.
+- No reels, no trending carousel, no bento in the pilot: they compete with
+  the categories.
+
+## Category list: one pattern for all types
+
+```
+┌──────────────────────────────┐
+│ ← صيدليات                     │
+│ [فاتح دلوقتي ✓] [نوبتجية] [24 ساعة] [بيوصّل] │ chips, defaults on
+│                    قائمة | خريطة │
+├──────────────────────────────┤
+│ 💊 صيدلية الشفاء              │
+│ ● فاتح · يقفل 2 ص · 350 م      │ ← status line: answer first
+│ 24 ساعة · بيوصّل        [📞]   │ ← key attribute + call
+├──────────────────────────────┤
+│ 💊 صيدلية النور               │
+│ ○ مقفول · يفتح 9 ص · 600 م     │ closed ones sink, dimmed
+└──────────────────────────────┘
+```
+
+**Card = 4 facts + 1 action, always in the same places:**
+1. name
+2. open/closed + until when
+3. distance
+4. the one attribute that matters for this type (24 h / specialty /
+   delivers)
+5. the call button
+
+Only the chips and that one attribute change per type.
+
+**Per type:**
+- **Pharmacies:** chips فاتح دلوقتي · نوبتجية · 24 ساعة · بيوصّل.
+- **Doctors:** a specialty grid first (literal icons: أسنان 🦷, أطفال 👶,
+  عيون 👁, باطنة, نسا…), then doctors with "بيكشف النهارده 5–9 م ·
+  الكشف 200ج".
+- **Restaurants:** chips فاتح · بيوصّل · نوع الأكل. At night, بيوصّل is on
+  by default.
+
+## Place profile: one skeleton for all types
+
+```
+┌──────────────────────────────┐
+│ [صورة الواجهة]          ← ♡  │
+│ صيدلية الشفاء                 │
+│ ● فاتح دلوقتي · يقفل 2 ص       │
+│ ┌────┐┌──────┐┌──────┐       │ ← actions first,
+│ │📞 اتصال││💬 واتساب││🧭 الطريق│ big, thumb zone
+│ └────┘└──────┘└──────┘       │
+├──────────────────────────────┤
+│ section per type:             │
+│  pharmacy → services, delivery │
+│  clinic   → doctors + times    │
+│  restaurant → menu photo, delivery │
+├──────────────────────────────┤
+│ المواعيد (today highlighted) ▾ │
+│ العنوان + خريطة صغيرة          │
+│ آخر تحديث: من يومين ✓          │ ← freshness = trust
+└──────────────────────────────┘
+```
+
+- This replaces today's full-bleed "media" place screen, which suits
+  reels/photos but hides the actions people need. That style stays for
+  places with good photos or video.
+- A doctor gets a mini-profile: specialty, title, fee, schedule, and the
+  clinic(s) they work at.
+
+## Search
+
+As in [`search.md`](./search.md), with the pilot defaults:
+- **The type is inferred:** "بنادول" → pharmacies; "دكتور أسنان" → dentists;
+  "بيتزا" → restaurants.
+- **Results are grouped** (places · doctors · "places that offer it").
+- The **فاتح دلوقتي** chip is on by default.
+
+## Owner mode and staff mode (inside the same app)
+
+Neither appears in the consumer navigation. Both are entered from
+**حسابي** after signing in, and both are focused tools with big buttons.
+
+**Owner ("مكاني"):**
+
+```
+┌──────────────────────────────┐
+│ صيدلية الشفاء      ● فاتح     │
+│ [ أنا فاتح / أنا مقفول دلوقتي ] │ ← one big toggle
+│ ⏰ المواعيد      ›             │
+│ 📞 الأرقام      ›             │
+│ 🖼 الصور        ›             │
+│ 🌙 النوبتجيات   ›  (pharmacy)  │
+│ 🩺 الدكاترة     ›  (clinic)    │
+│ 👁 اتشاف 120 مرة · 📞 18 اتصال  │ ← why it's worth updating
+└──────────────────────────────┘
+```
+
+**Staff ("إضافة سريعة"):**
+- a single-screen form, top to bottom:
+  - type (big tiles)
+  - 📍 use my location
+  - 📷 storefront
+  - name
+  - phones
+  - hours (preset: "كل يوم من … لـ …" + exceptions)
+  - delivers?
+  - save
+- "My entries today" list to fix mistakes.
+- Target: **under 1 minute per place.**
+
+## How we'll know it's simple: test, don't guess
+
+Before the beta and after each major screen, run quick tests with **5
+people from Faqous** (mixed ages and phone comfort). Five users find most
+usability problems.
+
+Tasks:
+1. Find a pharmacy that's open right now and call it.
+2. Find a paediatrician seeing patients today.
+3. Find a restaurant that delivers right now.
+4. *(owner)* Change today's closing time.
+
+Measure success without help, time taken, and where they hesitated. A task
+that fails for 2+ of 5 people gets redesigned before building further.
+
+## Sources
+
+- [Google Maps' redesign: fewer tabs, sheets — 9to5Google](https://9to5google.com/2025/01/21/google-maps-redesign-sheets/) · [Yahoo/Engadget overview](https://ca.news.yahoo.com/google-maps-big-redesign-looks-211658630.html)
+- [Designing a super app for 50M users — Careem](https://engineering.careem.com/posts/designing-a-super-app-experience-for-50-million-users-a-case-study-by-koos) · [Super app UI principles — ProCreator](https://procreator.design/blog/super-app-ui-principles-from-top-global-app/)
+- [Bottom navigation rules — Smashing Magazine](https://smashingmagazine.com/2016/11/the-golden-rules-of-mobile-navigation-design) · [Bottom tab bar best practices — UX Planet](https://uxplanet.org/bottom-tab-bar-navigation-design-best-practices-48d46a3b0c36)
+- [Inclusive design for emerging-market users — Making Sense](https://makingsense.com/blog/post/inclusive-design-app-case-study-for-farmers-in-emerging-markets) · [Designing for today's behaviours — UX Magazine](https://uxmag.com/articles/designing-for-todays-behaviors-and-tomorrows-potential) · [Helping low-literate users navigate UIs — Microsoft Research](https://www.microsoft.com/en-us/research/?p=287)
