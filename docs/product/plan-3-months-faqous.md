@@ -1,0 +1,229 @@
+# Plan: next 3 months — Faqous pilot (Oct 2026 → Jan 2027)
+
+> **This is the current working plan and it's a rule.** Work that isn't in
+> this plan (or is listed under "Not in these 3 months") needs explicit
+> approval before starting. When the plan changes, update this file first.
+
+## Goal
+
+By **early January 2027**:
+- **All pharmacies, clinics/doctors and restaurants in Faqous (فاقوس)** are
+  in Hawaleak with data collected on site.
+- The app serves them well: open now, on-duty pharmacies, doctors by
+  specialty and schedule, restaurants that deliver, call/WhatsApp.
+- Place owners can update their own data from the app.
+- A closed beta with real users in Faqous is running.
+
+That sets up a public launch in Faqous before Ramadan (~early February
+2027).
+
+**Why Faqous:**
+- small enough to cover completely
+- online local information is thin there, so the value is obvious
+- the founder knows it
+
+It's the pilot that proves the loop (people search → find → contact →
+come back), not the revenue market. The expansion path is the neighbouring
+cities (Zagazig, Al-Husseiniya…).
+
+**Why these three types:** they're what people urgently look for and ask
+about in local Facebook groups:
+- which pharmacy is open or on duty tonight
+- when and where a doctor sees patients
+- which restaurant delivers and its number
+
+Cafés, gyms and barbershops come after.
+
+## Three apps, one codebase
+
+| Who | Where | What they do |
+| :--- | :--- | :--- |
+| **Users** | Mobile app (consumer mode) | Search, open now, on-duty pharmacies, doctors, restaurants, call/WhatsApp, directions |
+| **Founder & data entry** | **Same mobile app, staff mode** (ADMIN / DATA_ENTRY sign-in) | Field collection: add/edit a place on site with GPS, camera and structured hours in under a minute |
+| **Place owners** | **Same mobile app, owner mode** (PLACE_OWNER sign-in) | Claim their place, update hours, contacts, photos, "open/closed now", on-duty nights, doctor schedules |
+| Admin (web) | `apps/web/admin` | Review, QA and fix data; manage staff and owners (built) |
+| Owners (web) | `apps/web/dashboard` | Same as owner mode, on desktop; **lower priority**, after the app |
+
+**Decision:** one Expo app with role-based modes instead of separate apps,
+because a solo developer can't maintain three release pipelines. If owners
+later need their own store listing ("Hawaleak Business"), split it with an
+app variant from the same codebase.
+
+## Field collection standard (what "collected" means)
+
+Collect on site. You don't need to sell the place on Hawaleak to list it:
+public signage information is enough to start. Ask one quick question for
+hours.
+
+**Every place:**
+- name (AR, plus EN if on the sign)
+- type
+- GPS taken **at the door**
+- storefront photo
+- phone(s) and WhatsApp
+- opening hours per day, weekly closing day
+- does it deliver?
+- `collectedAt`, `collectedBy`
+
+| Type | Plus |
+| :--- | :--- |
+| **Pharmacy** | 24 h? · on-duty (نوبتجية) nights if known · services (blood pressure, sugar, injections) · delivery |
+| **Clinic / medical centre** | Every **doctor** practising there: name, title, specialty, consultation fee, days and hours, booking by phone? |
+| **Restaurant** | Cuisine · delivery (and area if known) · menu photo |
+
+**Rules:**
+- **Interior photos only with permission.** Signage numbers are public
+  business contacts.
+- **Don't copy data from Google Maps** (their terms forbid it). Facebook
+  pages can be a lead, never a source: confirm on site.
+- **No demo data in the Faqous environment.** Real data only, and the
+  Cairo demo seed is removed there.
+- Every fact gets a **freshness date**. Re-verify a sample by phone each
+  week (target ≥95% correct hours).
+
+## Data model work this plan needs
+
+These are **proposals** to approve (schema and API contract changes); see
+[`data-model.md`](./data-model.md):
+
+1. **Structured opening hours:** per-day intervals, past-midnight
+   closing, exceptions (Ramadan, holidays). "Open now" is evaluated
+   server-side in `Africa/Cairo`.
+2. **Doctors:** a `Doctor` entity (name, title, specialty, fee) with its own
+   weekly schedule, linked to a clinic or medical centre. It replaces the
+   single `doctorName` / `specialty` / `attendanceDays` text fields on
+   `Place`. One clinic → many doctors; search "doctors by specialty
+   available today".
+3. **Pharmacy on-duty:** on-duty dates/nights per pharmacy, plus
+   `isOpen24Hours` (exists).
+4. **Collection metadata:** `collectedAt`, `collectedBy`, `verifiedAt` per
+   place (freshness), and a **storefront photo upload** (today `coverImage`
+   is a URL only).
+5. **Owner access:** owners sign in to the app. Today `POST /auth/login` is
+   staff-only. Claiming works with a **claim code** printed on a card the
+   founder hands over on site (simpler and safer than open self-claiming).
+
+## Timeline: 2-week sprints
+
+Dates are targets; the order matters more than the dates.
+
+### Sprint 1 — Oct 8–21 · Foundation + field tool
+
+- Merge `feat/mobile-liquid-glass`, `feat/real-data` (finish the Saved tab)
+  and `docs/product-vision` into `dev`.
+- Schema: structured hours + collection metadata + photo upload
+  (proposals 1 and 4). Photo storage: a decision is needed (object
+  storage on the server vs. a hosted service).
+- **Staff mode in the app:**
+  - staff sign-in
+  - "Add place" quick form: GPS button, camera, type, name, phones, hours
+    editor, delivery
+  - edit "my recent entries"
+- Deploy staging. Faqous data goes to a real (non-demo) database.
+
+**Done when:** a pharmacy can be added on site in under 1 minute from the
+phone.
+
+### Sprint 2 — Oct 22–Nov 4 · Pharmacies
+
+- **Collect every pharmacy in Faqous.**
+- Consumer app:
+  - open now / closes at
+  - 24 h badge
+  - call and WhatsApp buttons
+  - "Pharmacies open now" view
+- On-duty model (proposal 3) and "on-duty tonight" (نوبتجية الليلة).
+- Admin QA view: missing hours or phone, unverified, stale.
+
+**Done when:** "which pharmacy is open now / on duty tonight in Faqous" is
+answered correctly.
+
+### Sprint 3 — Nov 5–18 · Restaurants + search v1
+
+- **Collect every restaurant in Faqous.**
+- Restaurants: delivers filter, menu photo, cuisine.
+- **Search v1:**
+  - full-screen search
+  - names, types and districts
+  - Arabic normalisation
+  - open-now filter
+
+  See [`search.md`](./search.md).
+
+**Done when:** "who delivers pizza now" works end to end.
+
+### Sprint 4 — Nov 19–Dec 2 · Clinics & doctors
+
+- `Doctor` model + schedules (proposal 2); staff form to add doctors to a
+  clinic.
+- **Collect every clinic and medical centre, with all their doctors.**
+- Consumer:
+  - doctors by specialty
+  - "seeing patients today" and their hours
+  - fee
+  - call to book
+
+**Done when:** "a paediatrician seeing patients today in Faqous" returns
+real answers.
+
+### Sprint 5 — Dec 3–16 · Owner mode
+
+- Owner sign-in + claim code (proposal 5).
+- Owner mode lets owners update:
+  - hours (with exceptions)
+  - "open/closed now" override
+  - phones and photos
+  - on-duty nights (pharmacies)
+  - doctor schedules (clinics)
+- Print claim cards; start handing them out on the next visits.
+
+**Done when:** an owner updates their hours from the app without help.
+
+### Sprint 6 — Dec 17–30 · Polish + closed beta
+
+- Design pass for the three types (cards, profiles, empty and error states,
+  light/dark, Android).
+- Closed beta: 50–100 Faqous users (TestFlight + Play internal testing),
+  with a WhatsApp feedback group.
+- Analytics: search, call, WhatsApp, directions, and owner updates.
+
+### Week 13 — Dec 31–Jan 7 · Review
+
+- Check against the targets below.
+- Decide the public launch date (before Ramadan) and what goes into the
+  next plan:
+  - cafés/gyms/barbers
+  - reviews
+  - Ask around
+  - nearby cities
+  - web dashboard
+
+## Targets (end of plan)
+
+| Measure | Target |
+| :--- | :--- |
+| Pharmacies, clinics/doctors and restaurants in Faqous collected on site | **~100% of what exists** (count established in Sprint 2) |
+| Places with verified hours + phone | ≥ 95% |
+| Hours accuracy (weekly phone sample) | ≥ 95% |
+| Owners who claimed their place | ≥ 30% of collected places |
+| Beta users | 50–100 |
+| Searches ending in call / WhatsApp / directions | measured; baseline for launch |
+
+## Not in these 3 months
+
+- Cafés, gyms, barbershops (data and features).
+- Reviews and comments; Ask around; compare.
+- Pharmacy medicine availability (needs legal review; it can start in
+  parallel without building).
+- Live crowd reports and loyalty points.
+- Owner web dashboard beyond what owner mode already covers.
+- Any city other than Faqous; marketing beyond the beta.
+
+## Weekly rhythm
+
+- **Sprint start:** pick the sprint's items from this file; nothing else.
+- **Field days:** a fixed number per week, with a target count of places.
+- **Weekly:** check coverage, accuracy and owner claims, and talk to ≥3
+  users or owners.
+- **Sprint end:** ship to the beta or staging and update this file's
+  status.

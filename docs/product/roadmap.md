@@ -4,6 +4,12 @@ Principle: **win one area completely before expanding** (see
 [`vision.md`](./vision.md#principles)). Each phase ships something a user
 can rely on end to end.
 
+> **Launch area: Faqous (فاقوس), Sharqia.** The next three months are
+> detailed in [`plan-3-months-faqous.md`](./plan-3-months-faqous.md). That
+> plan narrows Phase 1 to pharmacies, clinics/doctors and restaurants,
+> and pulls the owner app and the staff field-collection mode forward. The
+> phases below remain the longer-term order.
+
 ## Phase 0 — Foundation (mostly done)
 
 - Done:
@@ -25,8 +31,8 @@ can rely on end to end.
 - Search v1: names, categories and districts, Arabic normalisation,
   open-now filter (see [`search.md`](./search.md)).
 - Freshness shown on profiles.
-- Data entry covers **one launch area** densely (e.g. one district of New
-  Cairo or Maadi, all six types).
+- Data entry covers **one launch area** densely: Faqous, starting with
+  pharmacies, clinics/doctors and restaurants.
 - Owner claim plus editing of hours and contacts in the dashboard.
 
 **Exit:**

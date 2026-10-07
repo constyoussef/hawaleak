@@ -5,6 +5,7 @@ these docs describe the product those rules serve.
 
 | Doc | Read it for |
 | :--- | :--- |
+| [`plan-3-months-faqous.md`](./plan-3-months-faqous.md) | **The current working plan (a rule):** Faqous pilot, sprints, targets |
 | [`vision.md`](./vision.md) | The problem, the vision, who it's for, guardrails |
 | [`use-cases.md`](./use-cases.md) | The user journeys the product must nail |
 | [`features.md`](./features.md) | Feature specs, with built / planned status |

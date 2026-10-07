@@ -36,6 +36,20 @@ are in [`docs/product/`](../product/README.md). Many features there are
 **planned, not built**; check their status before assuming something
 exists.
 
+## Current plan (rule)
+
+Work follows [`docs/product/plan-3-months-faqous.md`](../product/plan-3-months-faqous.md)
+(Oct 2026 → Jan 2027): the **Faqous pilot**. All pharmacies,
+clinics/doctors and restaurants in Faqous are collected on site, and the
+one mobile app serves three modes: consumers, staff field collection, and
+place owners.
+
+- Pick work from the current sprint in that file.
+- Anything outside it, or listed there under "Not in these 3 months",
+  needs explicit approval before starting.
+- When a sprint finishes or the plan changes, update that file in the same
+  PR.
+
 | Directory | Package Name | Description |
 | :--- | :--- | :--- |
 | `apps/api` | `@hawaleak/api` | NestJS REST API (Prisma 7 + PostgreSQL) |
