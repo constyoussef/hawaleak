@@ -15,9 +15,20 @@ verification, the admin module, or direct database access.
   `SEED_ADMIN_PASSWORD`), and further staff accounts are created by an
   admin via `POST /users/staff`. Passwords are bcrypt-hashed; user queries
   select explicit fields and never return `password`.
-- **Tokens stay in memory** — Zustand on mobile, session on web. Never
-  `localStorage` or `sessionStorage`. Never expose `DATABASE_URL` or
-  `JWT_SECRET` to any client bundle.
+- **Where tokens live:**
+  - Mobile: memory plus the OS secure store (`expo-secure-store`: iOS
+    Keychain / Android Keystore), so staff stay signed in out in the field.
+    **Never AsyncStorage.**
+  - Web: the encrypted NextAuth session.
+  - Never `localStorage` or `sessionStorage`.
+  - Never expose `DATABASE_URL`, `JWT_SECRET` or R2 keys to any client
+    bundle.
+- **Staff field tool** (mobile `app/staff/*`): ADMIN / DATA_ENTRY only,
+  enforced by the API. The UI guard is UX. Collection metadata
+  (`source`, `collectedAt`, `collectedBy`) is set by the server from the
+  token, never accepted from the request body. `POST /uploads/presign` is
+  staff-only, accepts images only (jpeg/png/webp), and its URLs expire in
+  5 minutes.
 
 ## Crowd-report verification (the core trust boundary)
 

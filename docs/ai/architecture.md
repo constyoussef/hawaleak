@@ -24,6 +24,17 @@ schema, navigation structure, state management, or adds a new dependency.
 - **API responses**: success `{ data: T, message? }`, paginated
   `{ data: T[], total, page, pageSize }`; errors are the NestJS default
   exception filter shape. Never leak raw Prisma errors to clients.
+- **Opening hours**: `PlaceHours` (weekly intervals in minutes from Cairo
+  midnight; `closesMin <= opensMin` = past midnight; 0→1440 = all day) plus
+  `PlaceHoursException` (date ranges: closed or special hours).
+  - `openStatus()` (`modules/places/hours.ts`) evaluates open now /
+    closesAt / opensAt in `Africa/Cairo`, DST-safe, and is attached to
+    every public place response (`null` = no structured hours yet).
+  - `Place.openHours` (free text) is legacy display only.
+  - Staff replace a schedule with `PUT /places/:id/hours`.
+- **Uploads**: the client asks `POST /uploads/presign` (staff) for a
+  presigned R2 PUT URL, uploads directly to R2, then saves the returned
+  public URL on the place. Files never pass through the API.
 - **Public discovery API** (`modules/places`, no auth):
 
   | Endpoint | Purpose |
@@ -87,6 +98,13 @@ schema, navigation structure, state management, or adds a new dependency.
   the axios instance with a JWT interceptor — never `fetch()` directly.
   Request location permissions before using `expo-location`; handle denial
   gracefully. Never hardcode coordinates or place IDs.
+- **Staff field tool**: `app/staff/*` (guarded layout).
+  - Quick add (`components/staff/QuickAddForm.tsx`): GPS with accuracy,
+    camera photo, name, phones, structured hours (`HoursEditor`;
+    `lib/hoursForm.ts` converts to and from the API's weekly rows),
+    delivery, type extras, and a duplicate warning within 50 m.
+  - The draft persists (`useQuickAddDraft`) until a save succeeds.
+  - Sign-in at `app/login.tsx`; entry from the Account tab.
 - **Data layer**:
   - `src/lib/api.ts` is the axios client.
   - Hooks: `usePlaces` (nearby → falls back to trending without location),

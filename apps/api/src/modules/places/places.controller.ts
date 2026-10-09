@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Put,
   Delete,
   Body,
   Param,
@@ -20,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, STAFF_ROLES } from '../auth/roles.decorator';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import type { JwtPayload } from '../auth/jwt-payload';
+import { SetHoursDto } from './dto/hours.dto';
 import { NearbyQueryDto, ReelsQueryDto, ToggleDto, TrendingQueryDto } from './dto/public-query.dto';
 
 const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role);
@@ -48,6 +50,15 @@ export class PlacesController {
       search,
       staff,
     );
+  }
+
+  /** Staff field tool: places I collected recently (default: last 7 days). */
+  @Get('mine')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...STAFF_ROLES)
+  findMine(@Req() req: { user: JwtPayload }, @Query('since') since?: string) {
+    const date = since ? new Date(since) : undefined;
+    return this.placesService.findMine(req.user.sub, date && !isNaN(date.getTime()) ? date : undefined);
   }
 
   @Get('nearby')
@@ -95,8 +106,16 @@ export class PlacesController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  create(@Body() createPlaceDto: CreatePlaceDto) {
-    return this.placesService.create(createPlaceDto);
+  create(@Req() req: { user: JwtPayload }, @Body() createPlaceDto: CreatePlaceDto) {
+    return this.placesService.create(createPlaceDto, req.user);
+  }
+
+  /** Replace the structured opening hours (weekly + exceptions). */
+  @Put(':id/hours')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...STAFF_ROLES)
+  setHours(@Param('id') id: string, @Body() dto: SetHoursDto) {
+    return this.placesService.setHours(id, dto);
   }
 
   @Patch(':id')

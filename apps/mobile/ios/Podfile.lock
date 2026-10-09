@@ -33,11 +33,15 @@ PODS:
     - ExpoModulesCore
   - ExpoDomWebView (57.0.1):
     - ExpoModulesCore
-  - ExpoFileSystem (57.0.1):
+  - ExpoFileSystem (57.0.7):
     - ExpoModulesCore
   - ExpoFont (57.0.1):
     - ExpoModulesCore
   - ExpoGlassEffect (57.0.4):
+    - ExpoModulesCore
+  - ExpoImageManipulator (57.0.21):
+    - ExpoModulesCore
+  - ExpoImagePicker (57.0.20):
     - ExpoModulesCore
   - ExpoKeepAwake (57.0.1):
     - ExpoModulesCore
@@ -87,6 +91,8 @@ PODS:
   - ExpoRouter (57.0.8):
     - ExpoModulesCore
     - RNScreens
+  - ExpoSecureStore (57.0.4):
+    - ExpoModulesCore
   - ExpoSplashScreen (57.0.5):
     - ExpoModulesCore
   - ExpoSymbols (57.0.1):
@@ -2317,9 +2323,11 @@ DEPENDENCIES:
   - "ExpoAsset (from `../../../node_modules/.pnpm/expo-asset@57.0.7_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-native-comm_4293f2b2af34791b6f33c744e21474f4/node_modules/expo-asset/ios`)"
   - "ExpoBlur (from `../../../node_modules/.pnpm/expo-blur@57.0.3_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-native-commu_97eff0b41c512d09f9d31456ef80dafb/node_modules/expo-blur/ios`)"
   - "ExpoDomWebView (from `../../../node_modules/.pnpm/@expo+dom-webview@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-nati_bf5c334e63ea11518dc678f6909d68c1/node_modules/@expo/dom-webview/ios`)"
-  - "ExpoFileSystem (from `../../../node_modules/.pnpm/expo-file-system@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-nativ_d972dba90d5c04a1cb687ceaf303e18a/node_modules/expo-file-system/ios/ExpoFileSystem.podspec`)"
+  - "ExpoFileSystem (from `../../../node_modules/.pnpm/expo-file-system@57.0.7_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-nativ_c01ee4de01147109631edf07b639eb4c/node_modules/expo-file-system/ios/ExpoFileSystem.podspec`)"
   - "ExpoFont (from `../../../node_modules/.pnpm/expo-font@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-native-commu_0ad6d5a8822988e58ce506b2754b49c9/node_modules/expo-font/ios/ExpoFont.podspec`)"
   - "ExpoGlassEffect (from `../../../node_modules/.pnpm/expo-glass-effect@57.0.4_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-nati_61d50c02c05629a6852a415bdaddcf02/node_modules/expo-glass-effect/ios`)"
+  - "ExpoImageManipulator (from `../../../node_modules/.pnpm/expo-image-manipulator@57.0.21_expo@57.0.8/node_modules/expo-image-manipulator/ios/ExpoImageManipulator.podspec`)"
+  - "ExpoImagePicker (from `../../../node_modules/.pnpm/expo-image-picker@57.0.20_expo@57.0.8/node_modules/expo-image-picker/ios`)"
   - "ExpoKeepAwake (from `../../../node_modules/.pnpm/expo-keep-awake@57.0.1_expo@57.0.8_react@19.2.3/node_modules/expo-keep-awake/ios`)"
   - "ExpoLinearGradient (from `../../../node_modules/.pnpm/expo-linear-gradient@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-n_41cb69ca1206ea737150dad2ff966f58/node_modules/expo-linear-gradient/ios`)"
   - "ExpoLinking (from `../../../node_modules/.pnpm/expo-linking@57.0.4_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-native-co_b72ff90b6a0e3b01c59c1c64e51d0bc6/node_modules/expo-linking/ios`)"
@@ -2330,6 +2338,7 @@ DEPENDENCIES:
   - "ExpoModulesWorklets (from `../../../node_modules/.pnpm/expo-modules-core@57.0.7_react-native-worklets@0.10.0_@babel+core@7.29.7_@react-native+_a65d6245880658167df5f2823604ce64/node_modules/expo-modules-core/ExpoModulesWorklets.podspec`)"
   - "ExpoModulesWorkletsAdapter (from `../../../node_modules/.pnpm/expo-modules-core@57.0.7_react-native-worklets@0.10.0_@babel+core@7.29.7_@react-native+_a65d6245880658167df5f2823604ce64/node_modules/expo-modules-core`)"
   - "ExpoRouter (from `../../../node_modules/.pnpm/expo-router@57.0.8_648eee53dff337f06e33326ae09d32d7/node_modules/expo-router/ios`)"
+  - "ExpoSecureStore (from `../../../node_modules/.pnpm/expo-secure-store@57.0.4_expo@57.0.8/node_modules/expo-secure-store/ios`)"
   - "ExpoSplashScreen (from `../../../node_modules/.pnpm/expo-splash-screen@57.0.5_expo@57.0.8_typescript@6.0.3/node_modules/expo-splash-screen/ios`)"
   - "ExpoSymbols (from `../../../node_modules/.pnpm/expo-symbols@57.0.1_expo-font@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_85a03313f4e1ea7e2116d36174c50886/node_modules/expo-symbols/ios`)"
   - "ExpoUI (from `../../../node_modules/.pnpm/@expo+ui@57.0.7_@babel+core@7.29.7_@types+react-dom@19.2.3_@types+react@19.2.17__@types_d4276eaed6c0eb1eb0b2e20b2cedffaa/node_modules/@expo/ui/ios`)"
@@ -2438,11 +2447,15 @@ EXTERNAL SOURCES:
   ExpoDomWebView:
     :path: "../../../node_modules/.pnpm/@expo+dom-webview@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-nati_bf5c334e63ea11518dc678f6909d68c1/node_modules/@expo/dom-webview/ios"
   ExpoFileSystem:
-    :podspec: "../../../node_modules/.pnpm/expo-file-system@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-nativ_d972dba90d5c04a1cb687ceaf303e18a/node_modules/expo-file-system/ios/ExpoFileSystem.podspec"
+    :podspec: "../../../node_modules/.pnpm/expo-file-system@57.0.7_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-nativ_c01ee4de01147109631edf07b639eb4c/node_modules/expo-file-system/ios/ExpoFileSystem.podspec"
   ExpoFont:
     :podspec: "../../../node_modules/.pnpm/expo-font@57.0.1_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-native-commu_0ad6d5a8822988e58ce506b2754b49c9/node_modules/expo-font/ios/ExpoFont.podspec"
   ExpoGlassEffect:
     :path: "../../../node_modules/.pnpm/expo-glass-effect@57.0.4_expo@57.0.8_react-native@0.86.0_@babel+core@7.29.7_@react-nati_61d50c02c05629a6852a415bdaddcf02/node_modules/expo-glass-effect/ios"
+  ExpoImageManipulator:
+    :podspec: "../../../node_modules/.pnpm/expo-image-manipulator@57.0.21_expo@57.0.8/node_modules/expo-image-manipulator/ios/ExpoImageManipulator.podspec"
+  ExpoImagePicker:
+    :path: "../../../node_modules/.pnpm/expo-image-picker@57.0.20_expo@57.0.8/node_modules/expo-image-picker/ios"
   ExpoKeepAwake:
     :path: "../../../node_modules/.pnpm/expo-keep-awake@57.0.1_expo@57.0.8_react@19.2.3/node_modules/expo-keep-awake/ios"
   ExpoLinearGradient:
@@ -2463,6 +2476,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/expo-modules-core@57.0.7_react-native-worklets@0.10.0_@babel+core@7.29.7_@react-native+_a65d6245880658167df5f2823604ce64/node_modules/expo-modules-core"
   ExpoRouter:
     :path: "../../../node_modules/.pnpm/expo-router@57.0.8_648eee53dff337f06e33326ae09d32d7/node_modules/expo-router/ios"
+  ExpoSecureStore:
+    :path: "../../../node_modules/.pnpm/expo-secure-store@57.0.4_expo@57.0.8/node_modules/expo-secure-store/ios"
   ExpoSplashScreen:
     :path: "../../../node_modules/.pnpm/expo-splash-screen@57.0.5_expo@57.0.8_typescript@6.0.3/node_modules/expo-splash-screen/ios"
   ExpoSymbols:
@@ -2645,25 +2660,28 @@ SPEC CHECKSUMS:
   ExpoAsset: 98143758ff37e14c9ff2a4e7673097db00473011
   ExpoBlur: 975b78b65b3c8f475c44bd8f8b53948146b1ff9b
   ExpoDomWebView: beaec034e51bd028428b98bb1f2633ab79c6d095
-  ExpoFileSystem: e441dae0ae671fc451640517550973d9e024fdf0
+  ExpoFileSystem: 28778f942725170102f7c6cf4dee05a526ddacd0
   ExpoFont: 59e1faf66ba9bcd232ae1e2ce58d202a48b6f65e
   ExpoGlassEffect: 310dc75c8d862de1c4b3ff15a90439ba51a39798
+  ExpoImageManipulator: 9dc637d77a29941bbbff5ec9cfc6ef3d6772d875
+  ExpoImagePicker: 661e13a7616fbcea630cfb9409b7483094978e02
   ExpoKeepAwake: c26f14275017370cc8a4b7b43a0e23361f2053a5
   ExpoLinearGradient: 903b3f5fe566c666ff78b2599add51d094483613
   ExpoLinking: 5a796f9284535c0349537a844dd40680229b7fcb
   ExpoLocation: 187949911b868f72e34a8a6f8f487207ba86388a
   ExpoLogBox: 8a3cfa2897e088083cd49fc1ff7fdb2de4385547
-  ExpoModulesCore: 2828f819d49e303b25e787d93dcae7e2dd372b0f
+  ExpoModulesCore: ef821d94edf4618897b510ba9f8ac737d6655487
   ExpoModulesJSI: b20fefa4cdd9097e7e6b715466d1900b8c5d4711
   ExpoModulesWorklets: b21b8f233b5fd71ca74327217601fa4ead9ddaaf
   ExpoModulesWorkletsAdapter: e47370406c7442b9bb96d08786d4cca475e71a1b
   ExpoRouter: c086c97b2229152334ab68200ade40b64f75515b
+  ExpoSecureStore: ff1fd5e073957417ba8f9dec0bebcbd55a60e747
   ExpoSplashScreen: 247464c0fe484f766892db0d66c3fe54f92a624e
   ExpoSymbols: 7c7c7bd3c52f0b6dcbba6e8af4088b0dc1ea7d29
   ExpoUI: 19f2ca6e82d91240530ee9762dedccc31fc6f429
   ExpoVideo: b1d9a325ddcd4f3ed8ccb374c01b688e98bc6a04
   FBLazyVector: b3e7ad108f0d882e30445c5527d774e3fd432f3d
-  hermes-engine: 22b5ac7a396464982ff3369793186fe839e78fa3
+  hermes-engine: 14cb266172c33e9b61c7dc7c5c694c28db8ee8d6
   MapboxCommon: d006256c4643860a7b3046af45d1671569b6c5ac
   MapboxCoreMaps: de1a4461d0ab5d65d907f06e8d82fdbe06bb3213
   MapboxMaps: 22340ae0e0d47b2e4761019b1d6c569ab04e088d

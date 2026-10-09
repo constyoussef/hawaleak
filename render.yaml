@@ -1,0 +1,37 @@
+# Render Blueprint — free staging API for the Faqous pilot.
+# Database: Neon (free, separate "hawaleak-staging" project). Photos: Cloudflare R2.
+# Same Docker image as production; moving to the VPS later reuses it unchanged.
+# Secrets are set in the Render dashboard (sync: false) — never committed.
+services:
+  - type: web
+    name: hawaleak-api-staging
+    runtime: docker
+    plan: free
+    # Closest free region to Egypt; the Neon staging DB is in Frankfurt too.
+    region: frankfurt
+    branch: dev
+    autoDeploy: true
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    # Free instances have no pre-deploy step: migrate on start, then serve.
+    dockerCommand: sh -c "npx prisma migrate deploy && node dist/src/main"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: DATABASE_URL
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
+        sync: false

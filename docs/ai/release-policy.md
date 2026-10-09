@@ -28,6 +28,27 @@ change that's production-impacting more generally.
   `SSH_KEY`, `SSH_PORT`, `TARGET_DIR`, plus the GitHub `production`
   environment.
 
+## Staging (free tier, Faqous pilot)
+
+Until there's revenue for the VPS:
+
+| Piece | Where |
+| :--- | :--- |
+| API | Render free web service (`render.yaml`), the **same Docker image** as production, auto-deploying `dev` |
+| Database | Neon free project `hawaleak-staging` (separate from the dev database) |
+| Photos | Cloudflare R2 bucket |
+
+- **Migrations run on container start** (`prisma migrate deploy && node
+  dist/src/main`), because free instances have no pre-deploy step.
+- **Cold starts:** a free instance sleeps after 15 min idle and takes about
+  a minute to wake. The first request after a pause is slow; that's
+  expected.
+- **Real data only:** never run the demo seed here. Bootstrap the first
+  admin with `prisma db seed`.
+- **Moving to the VPS later:** run the same image with docker compose,
+  `pg_dump` from Neon then restore into the compose Postgres, and keep R2
+  for photos.
+
 ## Demo data
 
 - `pnpm --filter @hawaleak/api seed:demo` upserts 30 fictional places

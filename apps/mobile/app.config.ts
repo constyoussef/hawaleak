@@ -33,6 +33,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    'expo-secure-store',
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: 'حواليك بيستخدم الكاميرا لتصوير واجهة المكان وأنت بتضيفه.',
+        photosPermission: 'حواليك بيستخدم صورك لاختيار صورة واجهة المكان.',
+      },
+    ],
     [
       'expo-splash-screen',
       {

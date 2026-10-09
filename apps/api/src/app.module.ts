@@ -5,6 +5,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { PlacesModule } from './modules/places/places.module';
 import { CrowdModule } from './modules/crowd/crowd.module';
+import { UploadsModule } from './modules/uploads/uploads.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { CrowdModule } from './modules/crowd/crowd.module';
     UsersModule,
     PlacesModule,
     CrowdModule,
+    UploadsModule,
+    HealthModule,
   ],
 })
 export class AppModule {}
