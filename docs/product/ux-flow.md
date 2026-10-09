@@ -46,7 +46,7 @@ Clarity beats minimalism.
 7. **Literal and labelled.** Every icon has a word under it; icons are
    literal (a tooth for dentists, a baby for paediatrics); each category
    has its own colour.
-8. **Plain Egyptian Arabic.** "فاتح دلوقتي", "بيوصّل", "نوبتجية الليلة",
+8. **Plain Egyptian Arabic.** "فاتح دلوقتي", "بيوصّل", "24 ساعة",
    not formal or technical wording.
 9. **No account needed to use it.** Sign-in only when it's actually needed
    (owner, staff, later reviews). No tutorial: location permission is
