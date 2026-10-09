@@ -22,7 +22,7 @@ import { Roles, STAFF_ROLES } from '../auth/roles.decorator';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import type { JwtPayload } from '../auth/jwt-payload';
 import { SetHoursDto } from './dto/hours.dto';
-import { NearbyQueryDto, ReelsQueryDto, ToggleDto, TrendingQueryDto } from './dto/public-query.dto';
+import { BrowseQueryDto, NearbyQueryDto, QaQueryDto, ReelsQueryDto, ToggleDto, TrendingQueryDto } from './dto/public-query.dto';
 
 const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role);
 
@@ -76,6 +76,28 @@ export class PlacesController {
     return this.placesService.getReelsFeed(query);
   }
 
+  /** Category list: open first, then nearest (inside the area) or best rated. */
+  @Get('browse')
+  browse(@Query() query: BrowseQueryDto) {
+    return this.placesService.browse(query);
+  }
+
+  /** Staff: counts of data-quality problems. */
+  @Get('qa/summary')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...STAFF_ROLES)
+  getQaSummary() {
+    return this.placesService.getQaSummary();
+  }
+
+  /** Staff: places with one data-quality problem, oldest update first. */
+  @Get('qa')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...STAFF_ROLES)
+  getQaList(@Query() query: QaQueryDto) {
+    return this.placesService.getQaList(query);
+  }
+
   @Get('stats')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
@@ -108,6 +130,15 @@ export class PlacesController {
   @Roles(...STAFF_ROLES)
   create(@Req() req: { user: JwtPayload }, @Body() createPlaceDto: CreatePlaceDto) {
     return this.placesService.create(createPlaceDto, req.user);
+  }
+
+  /** Staff: mark a place as checked now. */
+  @Post(':id/verify')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(...STAFF_ROLES)
+  verify(@Param('id') id: string) {
+    return this.placesService.verify(id);
   }
 
   /** Replace the structured opening hours (weekly + exceptions). */

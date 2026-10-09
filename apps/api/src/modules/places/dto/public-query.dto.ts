@@ -1,5 +1,19 @@
-import { Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsLatitude,
+  IsLongitude,
+  IsNumber,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import { PlaceType } from '@prisma/client';
 
 /** Shared filters for the public discovery endpoints. */
@@ -71,4 +85,76 @@ export class ToggleDto {
   /** true = like/save, false = undo. */
   @IsBoolean()
   on!: boolean;
+}
+
+/** Query strings arrive as text: "true"/"false" must become real booleans. */
+const toBoolean = ({ value }: { value: unknown }) =>
+  value === 'true' ? true : value === 'false' ? false : value;
+
+export class BrowseQueryDto extends PlaceTypeFilter {
+  // lat and lng come together: if either is sent, both are validated (and required).
+  @ValidateIf((o: BrowseQueryDto) => o.lat !== undefined || o.lng !== undefined)
+  @Type(() => Number)
+  @IsLatitude()
+  lat?: number;
+
+  @ValidateIf((o: BrowseQueryDto) => o.lat !== undefined || o.lng !== undefined)
+  @Type(() => Number)
+  @IsLongitude()
+  lng?: number;
+
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  openNow?: boolean;
+
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  delivery?: boolean;
+
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  open24h?: boolean;
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(60)
+  q?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  pageSize: number = 20;
+}
+
+export const QA_ISSUES = ['missingHours', 'missingPhone', 'unverified', 'stale'] as const;
+export type QaIssue = (typeof QA_ISSUES)[number];
+
+export class QaQueryDto {
+  @IsIn(QA_ISSUES)
+  issue!: QaIssue;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize: number = 20;
 }

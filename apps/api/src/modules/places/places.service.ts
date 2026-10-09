@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma.service';
 import { CreatePlaceDto } from './dto/create-place.dto';
 import { UpdatePlaceDto } from './dto/update-place.dto';
@@ -6,11 +6,17 @@ import { EntryStatus, PlaceSource, PlaceType, Prisma } from '@prisma/client';
 import type { JwtPayload } from '../auth/jwt-payload';
 import { HoursExceptionDto, SetHoursDto } from './dto/hours.dto';
 import { HoursExceptionRow, HoursRow, openStatus } from './hours';
-import { NearbyQueryDto, ReelsQueryDto, TrendingQueryDto } from './dto/public-query.dto';
+import { BrowseQueryDto, NearbyQueryDto, QaQueryDto, ReelsQueryDto, TrendingQueryDto } from './dto/public-query.dto';
+import { AreaService } from '../area/area.service';
+import { EARTH_RADIUS_KM, haversineKm } from './geo';
+import { browsePlaces, isAlwaysOpen } from './browse';
 
 @Injectable()
 export class PlacesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly area: AreaService,
+  ) {}
 
   async findAll(
     page = 1,
@@ -174,6 +180,110 @@ export class PlacesService {
     return { items };
   }
 
+  /** How far outside the area a user's point may be and still count for distances. */
+  private static readonly AREA_MARGIN_KM = 5;
+  private static readonly BROWSE_CANDIDATE_CAP = 1000;
+
+  /** Category list for the pilot area: filtered, open first, nearest or best rated. */
+  async browse(q: BrowseQueryDto) {
+    if ((q.lat === undefined) !== (q.lng === undefined)) {
+      throw new BadRequestException('lat and lng must be sent together');
+    }
+    const area = this.area.getConfig();
+    const text = q.q?.trim();
+    // Bounding box keeps the 1000-row cap meaningful; the exact radius is checked below.
+    const dLat = area.radiusKm / 110.5;
+    const dLng = area.radiusKm / (111.3 * Math.cos((area.lat * Math.PI) / 180));
+    const where: Prisma.PlaceWhereInput = {
+      lat: { gte: area.lat - dLat, lte: area.lat + dLat },
+      lng: { gte: area.lng - dLng, lte: area.lng + dLng },
+      ...(q.type && { type: q.type }),
+      ...(q.delivery && { hasDelivery: true }),
+      ...(text && {
+        OR: [
+          { name: { contains: text, mode: 'insensitive' } },
+          { nameAr: { contains: text, mode: 'insensitive' } },
+        ],
+      }),
+    };
+    // Browse sorts in memory because open status is computed in code (not SQL),
+    // which is fine at pilot scale (hundreds of places).
+    const rows = await this.prisma.place.findMany({
+      where,
+      take: PlacesService.BROWSE_CANDIDATE_CAP,
+      omit: PUBLIC_OMIT,
+      include: hoursInclude(),
+    });
+    const candidates = rows
+      .filter((p) => haversineKm(area.lat, area.lng, p.lat, p.lng) <= area.radiusKm)
+      // Structured hours win; the legacy isOpen24Hours flag only counts without them.
+      .filter((p) => !q.open24h || (p.hours.length > 0 ? isAlwaysOpen(p.hours) : p.isOpen24Hours))
+      .map(withOpenStatus);
+
+    const usedLocation =
+      q.lat !== undefined &&
+      q.lng !== undefined &&
+      haversineKm(area.lat, area.lng, q.lat, q.lng) <= area.radiusKm + PlacesService.AREA_MARGIN_KM;
+    return browsePlaces(candidates, {
+      openNow: q.openNow,
+      user: usedLocation ? { lat: q.lat!, lng: q.lng! } : null,
+      page: q.page,
+      pageSize: q.pageSize,
+      distanceKm: haversineKm,
+    });
+  }
+
+  /** Data-quality filters. DEMO places are never part of QA. */
+  private qaWhere(issue?: QaQueryDto['issue']): Prisma.PlaceWhereInput {
+    const base: Prisma.PlaceWhereInput = { source: { not: PlaceSource.DEMO } };
+    switch (issue) {
+      case 'missingHours':
+        return { ...base, hours: { none: {} } };
+      case 'missingPhone':
+        return { ...base, OR: [{ phone: null }, { phone: '' }] };
+      case 'unverified':
+        return { ...base, verifiedAt: null };
+      case 'stale':
+        return { ...base, updatedAt: { lt: new Date(Date.now() - 30 * 86_400_000) } };
+      default:
+        return base;
+    }
+  }
+
+  async getQaSummary() {
+    const [missingHours, missingPhone, unverified, stale, total] = await Promise.all([
+      this.prisma.place.count({ where: this.qaWhere('missingHours') }),
+      this.prisma.place.count({ where: this.qaWhere('missingPhone') }),
+      this.prisma.place.count({ where: this.qaWhere('unverified') }),
+      this.prisma.place.count({ where: this.qaWhere('stale') }),
+      this.prisma.place.count({ where: this.qaWhere() }),
+    ]);
+    return { missingHours, missingPhone, unverified, stale, total };
+  }
+
+  async getQaList(q: QaQueryDto) {
+    const where = this.qaWhere(q.issue);
+    const [items, total] = await Promise.all([
+      this.prisma.place.findMany({
+        where,
+        skip: (q.page - 1) * q.pageSize,
+        take: q.pageSize,
+        orderBy: { updatedAt: 'asc' },
+        include: hoursInclude(),
+      }),
+      this.prisma.place.count({ where }),
+    ]);
+    return { items: items.map(withOpenStatus), total, page: q.page, pageSize: q.pageSize };
+  }
+
+  /** Staff checked this place just now. */
+  async verify(id: string) {
+    const exists = await this.prisma.place.findUnique({ where: { id }, select: { id: true } });
+    if (!exists) throw new NotFoundException(`Place ${id} not found`);
+    await this.prisma.place.update({ where: { id }, data: { verifiedAt: new Date() } });
+    return this.findOne(id);
+  }
+
   /** Most saved/liked places, best rated first among equals. */
   async findTrending(q: TrendingQueryDto) {
     const items = await this.prisma.place.findMany({
@@ -243,8 +353,6 @@ export class PlacesService {
   }
 }
 
-const EARTH_RADIUS_KM = 6371;
-
 /** Internal columns never sent to anonymous clients. */
 export const PUBLIC_OMIT = {
   notes: true,
@@ -281,10 +389,4 @@ const toExceptionData = (e: HoursExceptionDto) => ({
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
+export { haversineKm };
