@@ -10,6 +10,7 @@
     "settings": "Settings",
     "entryOverview": "Entry progress",
     "places": "Places",
+    "qa": "Data quality",
     "logout": "Log out",
     "switchLocale": "العربية"
   },
@@ -159,6 +160,37 @@
       "confirmDelete": "Delete this place permanently?",
       "saveError": "Couldn't save the changes. Try again.",
       "deleteError": "Couldn't delete the place. Try again."
+    },
+    "qa": {
+      "title": "Data quality",
+      "subtitle": "Quality checks on place data before it is shown to users: find places with missing or outdated information and fix or verify them.",
+      "total": "Total places: {total}",
+      "listCount": "{count, plural, =0 {No places need attention} one {# place needs attention} other {# places need attention}}",
+      "updated": "Last updated",
+      "markVerified": "Mark verified",
+      "verifying": "Verifying...",
+      "verifyError": "Couldn't mark this place as verified. Try again.",
+      "pageInfo": "Page {page} of {totalPages} ({total} places)",
+      "prev": "Previous",
+      "next": "Next",
+      "issues": {
+        "missingHours": {
+          "label": "Missing hours",
+          "empty": "No places are missing opening hours"
+        },
+        "missingPhone": {
+          "label": "Missing phone",
+          "empty": "No places are missing a phone number"
+        },
+        "unverified": {
+          "label": "Unverified",
+          "empty": "Every place has been verified"
+        },
+        "stale": {
+          "label": "Stale (over 30 days)",
+          "empty": "No places have gone more than 30 days without an update"
+        }
+      }
     }
   },
   "errors": {

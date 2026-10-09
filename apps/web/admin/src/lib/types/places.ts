@@ -26,3 +26,5 @@ export interface EntryStats {
   inProgress: number
   needsReview: number
 }
+
+export type { QaIssue, QaListResponse, QaSummary } from '@hawaleak/types'
