@@ -54,6 +54,12 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
     }
   })
 
+  it('category icons are visible on flat surfaces', () => {
+    for (const { fg } of Object.values(t.colors.category)) {
+      expect(contrastRatio(fg, t.colors.surface)).toBeGreaterThanOrEqual(AA_LARGE)
+    }
+  })
+
   it('brand buttons are readable', () => {
     expect(contrastRatio(t.colors.onBrand, t.colors.brand)).toBeGreaterThanOrEqual(AA_BODY)
   })

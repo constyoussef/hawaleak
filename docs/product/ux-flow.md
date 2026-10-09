@@ -85,7 +85,7 @@ section on a place's profile or on home when places actually have them.
 │  🏥        ☕        ✂️        │  (later types appear as added)
 │ عيادات   كافيهات   حلاقين    │
 ├──────────────────────────────┤
-│ 🌙 نوبتجية الليلة: صيدلية الشفاء  [📞] │ ← one contextual card,
+│ 🌙 صيدليات فاتحة دلوقتي: الشفاء [📞] │ ← one contextual card,
 ├──────────────────────────────┤      changes by time of day
 │ فاتح دلوقتي حواليك           │
 │ [كارت] [كارت] [كارت] →        │
@@ -98,7 +98,8 @@ section on a place's profile or on home when places actually have them.
 - **"Doctors" is its own tile,** separate from clinics. People search for
   a doctor, not a building.
 - **One contextual card**, time-aware like Grab's home:
-  - night: the on-duty pharmacy and restaurants that deliver now
+  - night: pharmacies open right now (Faqous has no duty rota, so this
+    is computed from hours, not a schedule)
   - morning: doctors seeing patients today
 
   Never a stack of banners.
@@ -110,7 +111,7 @@ section on a place's profile or on home when places actually have them.
 ```
 ┌──────────────────────────────┐
 │ ← صيدليات                     │
-│ [فاتح دلوقتي ✓] [نوبتجية] [24 ساعة] [بيوصّل] │ chips, defaults on
+│ [فاتح دلوقتي ✓] [24 ساعة] [بيوصّل]           │ chips, defaults on
 │                    قائمة | خريطة │
 ├──────────────────────────────┤
 │ 💊 صيدلية الشفاء              │
@@ -133,7 +134,7 @@ section on a place's profile or on home when places actually have them.
 Only the chips and that one attribute change per type.
 
 **Per type:**
-- **Pharmacies:** chips فاتح دلوقتي · نوبتجية · 24 ساعة · بيوصّل.
+- **Pharmacies:** chips فاتح دلوقتي · 24 ساعة · بيوصّل.
 - **Doctors:** a specialty grid first (literal icons: أسنان 🦷, أطفال 👶,
   عيون 👁, باطنة, نسا…), then doctors with "بيكشف النهارده 5–9 م ·
   الكشف 200ج".

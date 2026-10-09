@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Header } from '@/components/Header'
 import { WashBackground } from '@/components/glass'
-import { PlaceRow } from '@/components/places/PlaceRow'
+import { PlaceCard } from '@/components/places/PlaceCard'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states/ListStates'
 import { usePlacesByIds } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
@@ -41,7 +41,7 @@ export default function SavedScreen() {
             contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={styles.list}
             renderItem={({ item }) => (
-              <PlaceRow
+              <PlaceCard
                 place={item}
                 trailing={
                   <TouchableOpacity

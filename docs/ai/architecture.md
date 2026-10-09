@@ -42,8 +42,14 @@ schema, navigation structure, state management, or adds a new dependency.
   | `GET /places/nearby?lat&lng&type&radiusKm&limit` | Nearest first, with `distanceKm` |
   | `GET /places/trending?type&limit` | By saves, then likes, then rating |
   | `GET /places/reels?page&pageSize&lat&lng&type` | Places with a video, `{ items, page, pageSize, hasMore }` |
+  | `GET /area` | Pilot area from env (`PILOT_AREA_*`, default Faqous): `{ id, name, nameAr, lat, lng, radiusKm, types: [{ type, count }] }` |
+  | `GET /places/browse?type&lat&lng&openNow&delivery&open24h&q&page&pageSize` | Category list inside the pilot area, open first then nearest (when `lat`+`lng` are inside the area + 5 km) or best rated; `{ items, total, page, pageSize, hasMore, usedLocation }` |
   | `GET /places/:id` | One place |
   | `POST /places/:id/like` and `/save` `{ on }` | Counter up or down, never below 0 |
+
+  Staff-only (JWT + role) data-quality endpoints on the same controller:
+  `GET /places/qa/summary`, `GET /places/qa?issue=missingHours|missingPhone|unverified|stale&page&pageSize`
+  (DEMO places excluded) and `POST /places/:id/verify` (sets `verifiedAt`).
 
   Rules:
   - **The server returns data, never display strings.** Distance, crowd
@@ -98,6 +104,22 @@ schema, navigation structure, state management, or adds a new dependency.
   the axios instance with a JWT interceptor — never `fetch()` directly.
   Request location permissions before using `expo-location`; handle denial
   gracefully. Never hardcode coordinates or place IDs.
+- **Consumer app (Sprint 2)**: 4 tabs, الرئيسية · الخريطة · المحفوظات ·
+  حسابي (`app/(tabs)`). Reels is no longer a tab; `app/reels.tsx` is a
+  plain stack route kept for later.
+  - Routes: `app/(tabs)/index.tsx` (home: area name, search button,
+    category tiles from `useArea`, a night pharmacy card, "open now"
+    list), `app/category/[type].tsx` (chips + infinite list),
+    `app/search.tsx` (name-contains search), `app/place/[id].tsx`
+    (actions-first themed profile).
+  - **One list pattern**: `components/places/PlaceCard` (name,
+    `OpenStatusLine`, "distance · key attribute", call button) used by
+    home, category, search, Saved and staff recent. Status text comes from
+    `openStatusLabel` in `lib/format.ts` (Cairo time, never the device
+    zone); calling/WhatsApp go through `lib/contact.ts`.
+  - Data: `useArea()` (`GET /area`) and `useBrowse(params)` (infinite
+    `GET /places/browse`, waits for the location decision, sends booleans
+    only when on). Category accents live in `colors.category` tokens.
 - **Staff field tool**: `app/staff/*` (guarded layout).
   - Quick add (`components/staff/QuickAddForm.tsx`): GPS with accuracy,
     camera photo, name, phones, structured hours (`HoursEditor`;
@@ -139,7 +161,7 @@ schema, navigation structure, state management, or adds a new dependency.
     cards are flat `surface` (no live blur in scrolling lists). Never
     nest glass inside glass — use a flat `surface2` panel inside.
   - Primary actions are solid `brand`, never glass.
-  - Reels and the place screen are **always-dark media**: dark glass
+  - Reels is **always-dark media**: dark glass
     (`forceScheme="dark"`), `MEDIA` tokens and `useMediaStatusBar()`,
     in both themes.
   - Tabs are `NativeTabs` (`expo-router/unstable-native-tabs`): system
