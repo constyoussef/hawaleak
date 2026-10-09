@@ -3,6 +3,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   MapPin,
+  ShieldCheck,
   Settings,
   Users,
   type LucideIcon,
@@ -31,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/entry", key: "entryOverview", icon: ClipboardList },
       { href: "/entry/places", key: "places", icon: MapPin },
+      { href: "/entry/qa", key: "qa", icon: ShieldCheck },
     ],
   },
 ]

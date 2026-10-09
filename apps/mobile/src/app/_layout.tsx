@@ -24,8 +24,12 @@ function ThemedStack() {
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ contentStyle: { backgroundColor: colors.canvas } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* Full-bleed photo screen with its own glass header (PlaceHeader). */}
+        {/* Themed profile with its own floating back/save buttons over the cover. */}
         <Stack.Screen name="place/[id]" options={{ headerShown: false }} />
+        {/* Reels left the tab bar; the screen stays as an always-dark stack route. */}
+        <Stack.Screen name="reels" options={{ headerShown: false }} />
+        <Stack.Screen name="category/[type]" options={{ ...headerStyle }} />
+        <Stack.Screen name="search" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: "دخول فريق العمل", presentation: "modal", ...headerStyle }} />
         <Stack.Screen name="staff" options={{ headerShown: false }} />
       </Stack>

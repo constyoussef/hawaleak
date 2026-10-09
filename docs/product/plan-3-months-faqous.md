@@ -124,15 +124,47 @@ Dates are targets; the order matters more than the dates.
 **Done when:** a pharmacy can be added on site in under 1 minute from the
 phone.
 
+**Status (Oct 9):** code done on `feat/sprint-1-field-tool` (merges, CI
+fixed and green, schema, API, staff mode; unit tests pass and the API is
+verified live). **Moved to the end, after Sprint 2's development work**
+(founder's decision, Oct 9):
+- running the staff flow on a device
+- staging on Render + R2 (the Neon staging database exists and is
+  migrated)
+- installing the field build on the founder's phone
+- merging the branch into `dev`
+
+Until those are done, **on-site collection is blocked.**
+
 ### Sprint 2 — Oct 22–Nov 4 · Pharmacies
 
-- **Collect every pharmacy in Faqous.**
+> **Started early (Oct 9), development first.** Branch
+> `feat/sprint-2-pharmacies` is stacked on the Sprint 1 branch. The agreed
+> UX from [`ux-flow.md`](./ux-flow.md) is built here: 4 tabs, the new home,
+> the category list pattern and the actions-first profile.
+
+**Status (Oct 9):** development done on `feat/sprint-2-pharmacies`:
+- API: `GET /area`, `GET /places/browse` (open now / delivers / 24 h
+  filters, open-first sorting), staff QA endpoints
+- admin "Data quality" page
+- mobile: 4 tabs, new home, category lists, name search, actions-first
+  profile, call/WhatsApp
+
+API and admin are verified against a running server. **The mobile screens
+compile and pass unit tests but have not been run on a device yet.**
+
+**No on-duty model:** Faqous has no pharmacy rota (founder, Oct 9; desk
+research found none published in Egypt either), so "on duty tonight" is
+"open now", computed from stored hours.
+
+- **Collect every pharmacy in Faqous.** *(Blocked until Sprint 1's
+  remaining steps are done.)*
 - Consumer app:
   - open now / closes at
   - 24 h badge
   - call and WhatsApp buttons
   - "Pharmacies open now" view
-- On-duty model (proposal 3) and "on-duty tonight" (نوبتجية الليلة).
+- ~~On-duty model~~ → "pharmacies open now" at night (no rota in Faqous).
 - Admin QA view: missing hours or phone, unverified, stale.
 
 **Done when:** "which pharmacy is open now / on duty tonight in Faqous" is

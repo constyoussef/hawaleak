@@ -1,6 +1,6 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { PlaceRow } from '@/components/places/PlaceRow'
+import { PlaceCard } from '@/components/places/PlaceCard'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states/ListStates'
 import { useMyPlaces } from '@/hooks/useStaffPlaces'
 import { useThemedStyles, type Theme } from '@/theme'
@@ -25,7 +25,7 @@ export default function RecentEntriesScreen() {
       ListEmptyComponent={<EmptyState message="لسه مضفتش أماكن الأسبوع ده." icon="add-circle-outline" />}
       renderItem={({ item }) => (
         <View>
-          <PlaceRow place={item} onPress={() => router.push(`/staff/edit/${item.id}`)} />
+          <PlaceCard place={item} onPress={() => router.push(`/staff/edit/${item.id}`)} />
         </View>
       )}
     />

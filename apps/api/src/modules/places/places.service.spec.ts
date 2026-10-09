@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { PlaceType } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
 import { PlaceSource } from '@prisma/client';
+import { AreaService } from '../area/area.service';
 import { PUBLIC_OMIT, PlacesService, haversineKm } from './places.service';
 
 /** Rows as findMany returns them with hoursInclude() (no structured hours). */
@@ -26,10 +27,16 @@ describe('PlacesService (public discovery)', () => {
     },
   };
 
+  const area = { getConfig: jest.fn() };
+
   beforeEach(async () => {
     jest.resetAllMocks();
     const moduleRef = await Test.createTestingModule({
-      providers: [PlacesService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        PlacesService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: AreaService, useValue: area },
+      ],
     }).compile();
     service = moduleRef.get(PlacesService);
   });

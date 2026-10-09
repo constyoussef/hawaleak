@@ -9,6 +9,10 @@ export type SchemeName = 'light' | 'dark'
 export type Rgba = readonly [number, number, number, number]
 export type GlassLevel = 'thin' | 'regular' | 'thick'
 
+export type CategoryKey = 'PHARMACY' | 'RESTAURANT' | 'CLINIC' | 'CAFE' | 'BARBERSHOP' | 'GYM'
+/** One accent per category: `fg` for the icon, `bg` a soft tint behind it. */
+export type CategoryAccent = { fg: string; bg: string }
+
 export interface Palette {
   /** Page background under the wash. */
   canvas: string
@@ -30,6 +34,8 @@ export interface Palette {
   warning: string
   danger: string
   star: string
+  /** Category tile accents (home, search). */
+  category: Record<CategoryKey, CategoryAccent>
 }
 
 export interface GlassTokens {
@@ -68,6 +74,14 @@ export const LIGHT: Theme = {
     warning: '#B45309',
     danger: '#B91C1C',
     star: '#D97706',
+    category: {
+      PHARMACY: { fg: '#0F766E', bg: 'rgba(15, 118, 110, 0.12)' },
+      RESTAURANT: { fg: '#C2410C', bg: 'rgba(194, 65, 12, 0.12)' },
+      CLINIC: { fg: '#1D4ED8', bg: 'rgba(29, 78, 216, 0.12)' },
+      CAFE: { fg: '#8B5E3C', bg: 'rgba(139, 94, 60, 0.14)' },
+      BARBERSHOP: { fg: '#7E22CE', bg: 'rgba(126, 34, 206, 0.12)' },
+      GYM: { fg: '#4D7C0F', bg: 'rgba(77, 124, 15, 0.14)' },
+    },
   },
   glass: {
     tint: {
@@ -101,6 +115,14 @@ export const DARK: Theme = {
     warning: '#FBBF24',
     danger: '#F87171',
     star: '#FFC107',
+    category: {
+      PHARMACY: { fg: '#2DD4BF', bg: 'rgba(45, 212, 191, 0.16)' },
+      RESTAURANT: { fg: '#FB923C', bg: 'rgba(251, 146, 60, 0.16)' },
+      CLINIC: { fg: '#60A5FA', bg: 'rgba(96, 165, 250, 0.16)' },
+      CAFE: { fg: '#D6A47A', bg: 'rgba(214, 164, 122, 0.16)' },
+      BARBERSHOP: { fg: '#C084FC', bg: 'rgba(192, 132, 252, 0.16)' },
+      GYM: { fg: '#A3E635', bg: 'rgba(163, 230, 53, 0.16)' },
+    },
   },
   glass: {
     tint: {

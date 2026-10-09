@@ -46,7 +46,7 @@ Clarity beats minimalism.
 7. **Literal and labelled.** Every icon has a word under it; icons are
    literal (a tooth for dentists, a baby for paediatrics); each category
    has its own colour.
-8. **Plain Egyptian Arabic.** "فاتح دلوقتي", "بيوصّل", "نوبتجية الليلة",
+8. **Plain Egyptian Arabic.** "فاتح دلوقتي", "بيوصّل", "24 ساعة",
    not formal or technical wording.
 9. **No account needed to use it.** Sign-in only when it's actually needed
    (owner, staff, later reviews). No tutorial: location permission is
@@ -85,7 +85,7 @@ section on a place's profile or on home when places actually have them.
 │  🏥        ☕        ✂️        │  (later types appear as added)
 │ عيادات   كافيهات   حلاقين    │
 ├──────────────────────────────┤
-│ 🌙 نوبتجية الليلة: صيدلية الشفاء  [📞] │ ← one contextual card,
+│ 🌙 صيدليات فاتحة دلوقتي: الشفاء [📞] │ ← one contextual card,
 ├──────────────────────────────┤      changes by time of day
 │ فاتح دلوقتي حواليك           │
 │ [كارت] [كارت] [كارت] →        │
@@ -98,7 +98,8 @@ section on a place's profile or on home when places actually have them.
 - **"Doctors" is its own tile,** separate from clinics. People search for
   a doctor, not a building.
 - **One contextual card**, time-aware like Grab's home:
-  - night: the on-duty pharmacy and restaurants that deliver now
+  - night: pharmacies open right now (Faqous has no duty rota, so this
+    is computed from hours, not a schedule)
   - morning: doctors seeing patients today
 
   Never a stack of banners.
@@ -110,7 +111,7 @@ section on a place's profile or on home when places actually have them.
 ```
 ┌──────────────────────────────┐
 │ ← صيدليات                     │
-│ [فاتح دلوقتي ✓] [نوبتجية] [24 ساعة] [بيوصّل] │ chips, defaults on
+│ [فاتح دلوقتي ✓] [24 ساعة] [بيوصّل]           │ chips, defaults on
 │                    قائمة | خريطة │
 ├──────────────────────────────┤
 │ 💊 صيدلية الشفاء              │
@@ -133,7 +134,7 @@ section on a place's profile or on home when places actually have them.
 Only the chips and that one attribute change per type.
 
 **Per type:**
-- **Pharmacies:** chips فاتح دلوقتي · نوبتجية · 24 ساعة · بيوصّل.
+- **Pharmacies:** chips فاتح دلوقتي · 24 ساعة · بيوصّل.
 - **Doctors:** a specialty grid first (literal icons: أسنان 🦷, أطفال 👶,
   عيون 👁, باطنة, نسا…), then doctors with "بيكشف النهارده 5–9 م ·
   الكشف 200ج".

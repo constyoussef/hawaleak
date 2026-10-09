@@ -6,6 +6,7 @@ import { UsersModule } from './modules/users/users.module';
 import { PlacesModule } from './modules/places/places.module';
 import { CrowdModule } from './modules/crowd/crowd.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
+import { AreaModule } from './modules/area/area.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -17,6 +18,7 @@ import { HealthModule } from './modules/health/health.module';
     AuthModule,
     UsersModule,
     PlacesModule,
+    AreaModule,
     CrowdModule,
     UploadsModule,
     HealthModule,
