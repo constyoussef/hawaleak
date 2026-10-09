@@ -139,3 +139,60 @@ export interface ToggleCountResponse {
   on: boolean
   count: number
 }
+
+// ── Sprint 2: browse, pilot area, QA ────────────────────────────────────
+
+/** The area the app serves by default (server config; never hardcoded in clients). */
+export interface PilotArea {
+  id: string
+  name: string
+  nameAr: string
+  lat: number
+  lng: number
+  radiusKm: number
+  /** Place types that have at least one place in the area, with counts. */
+  types: { type: PlaceType; count: number }[]
+}
+
+/** GET /places/browse query. All optional. */
+export interface BrowseQuery {
+  type?: PlaceType
+  /** The user's position. Ignored (usedLocation=false) when outside the area. */
+  lat?: number
+  lng?: number
+  openNow?: boolean
+  delivery?: boolean
+  open24h?: boolean
+  /** Name contains (Arabic or English). Full search comes later. */
+  q?: string
+  page?: number
+  pageSize?: number
+}
+
+/**
+ * GET /places/browse. Sorted: open places first, then nearest (when the
+ * user's location is used) or best rated.
+ */
+export interface BrowseResponse {
+  items: PublicPlace[]
+  total: number
+  page: number
+  pageSize: number
+  hasMore: boolean
+  /** False when no position was sent or it was outside the area: no distances. */
+  usedLocation: boolean
+}
+
+/** Data-quality problems the admin QA view lists. */
+export type QaIssue = 'missingHours' | 'missingPhone' | 'unverified' | 'stale'
+
+/** GET /places/qa/summary (staff). */
+export type QaSummary = Record<QaIssue, number> & { total: number }
+
+/** GET /places/qa?issue=…&page=…&pageSize=… (staff); items are full place records. */
+export interface QaListResponse {
+  items: (PublicPlace & { source?: string; verifiedAt?: string | null; collectedAt?: string | null })[]
+  total: number
+  page: number
+  pageSize: number
+}
