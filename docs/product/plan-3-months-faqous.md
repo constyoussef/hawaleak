@@ -124,9 +124,27 @@ Dates are targets; the order matters more than the dates.
 **Done when:** a pharmacy can be added on site in under 1 minute from the
 phone.
 
+**Status (Oct 9):** code done on `feat/sprint-1-field-tool` (merges, CI
+fixed and green, schema, API, staff mode; unit tests pass and the API is
+verified live). **Moved to the end, after Sprint 2's development work**
+(founder's decision, Oct 9):
+- running the staff flow on a device
+- staging on Render + R2 (the Neon staging database exists and is
+  migrated)
+- installing the field build on the founder's phone
+- merging the branch into `dev`
+
+Until those are done, **on-site collection is blocked.**
+
 ### Sprint 2 — Oct 22–Nov 4 · Pharmacies
 
-- **Collect every pharmacy in Faqous.**
+> **Started early (Oct 9), development first.** Branch
+> `feat/sprint-2-pharmacies` is stacked on the Sprint 1 branch. The agreed
+> UX from [`ux-flow.md`](./ux-flow.md) is built here: 4 tabs, the new home,
+> the category list pattern and the actions-first profile.
+
+- **Collect every pharmacy in Faqous.** *(Blocked until Sprint 1's
+  remaining steps are done.)*
 - Consumer app:
   - open now / closes at
   - 24 h badge
