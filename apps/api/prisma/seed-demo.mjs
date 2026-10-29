@@ -3,6 +3,8 @@
 //
 //   pnpm --filter @hawaleak/api seed:demo            upsert all demo places
 //   pnpm --filter @hawaleak/api seed:demo --remove   delete every demo-* place
+//   pnpm --filter @hawaleak/api seed:demo:faqous     upsert ONLY the Faqous test set
+//                                                    (prisma/demo/faqous.json, with hours; dev only)
 //
 // Safe to re-run: places are upserted by their stable `demo-<type>-<n>` id.
 // Production (NODE_ENV=production) needs SEED_DEMO_ALLOW_PRODUCTION=true, and
@@ -17,7 +19,13 @@ import pg from 'pg';
 const { PrismaClient } = prismaClient;
 const DEMO_PREFIX = 'demo-';
 const remove = process.argv.includes('--remove');
+const faqous = process.argv.includes('--faqous');
 const isProduction = process.env.NODE_ENV === 'production';
+
+if (faqous && isProduction && !remove) {
+  console.error('Refusing --faqous in production: the Faqous fakes must never reach the pilot environment.');
+  process.exit(1);
+}
 
 if (isProduction && !remove && process.env.SEED_DEMO_ALLOW_PRODUCTION !== 'true') {
   console.error(
@@ -26,12 +34,26 @@ if (isProduction && !remove && process.env.SEED_DEMO_ALLOW_PRODUCTION !== 'true'
   process.exit(1);
 }
 
-const places = JSON.parse(readFileSync(new URL('./demo/places.json', import.meta.url), 'utf8'));
+const readJson = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
+const places = faqous ? readJson('./demo/faqous.json').places : readJson('./demo/places.json');
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
+const daysFromNow = (n) => new Date(Date.now() + n * 86_400_000);
+const toMin = (hhmm) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+/** Calendar date `n` days from today (UTC midnight, for @db.Date columns). */
+const dateFromNow = (n) => {
+  const d = new Date();
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + n));
+};
+
 /** Map one JSON entry to Place columns for this environment. */
-function toRow({ demo, ...place }) {
+function toRow({ demo, hours, exceptions, ...place }) {
+  const collectedAt = place.collectedAt === 'OLD' ? daysFromNow(-60) : place.collectedAt === 'NOW' ? new Date() : place.collectedAt;
+  if (collectedAt !== undefined) place = { ...place, collectedAt };
   const engagement = isProduction
     ? { likeCount: 0, saveCount: 0, crowdStatus: 'LOW', entryStatus: 'NEEDS_REVIEW' }
     : { ...demo, entryStatus: 'COMPLETE' };
@@ -59,8 +81,29 @@ try {
       // On re-run, refresh content but never overwrite counters real users produced.
       const { likeCount, saveCount, crowdStatus, entryStatus, ...content } = row;
       await prisma.place.upsert({ where: { id: row.id }, create: row, update: content });
+      if (faqous) {
+        // Replace structured hours and exceptions wholesale (idempotent).
+        const weekly = (entry.hours ?? []).flatMap(({ days, opens, closes }) =>
+          days.map((weekday) => ({ placeId: row.id, weekday, opensMin: toMin(opens), closesMin: toMin(closes) })),
+        );
+        const exc = (entry.exceptions ?? []).map((e) => ({
+          placeId: row.id,
+          startsOn: dateFromNow(e.startInDays),
+          endsOn: dateFromNow(e.startInDays + e.durationDays - 1),
+          closed: e.closed ?? false,
+          opensMin: e.opens ? toMin(e.opens) : null,
+          closesMin: e.closes ? toMin(e.closes) : null,
+          label: e.label ?? null,
+        }));
+        await prisma.$transaction([
+          prisma.placeHours.deleteMany({ where: { placeId: row.id } }),
+          prisma.placeHoursException.deleteMany({ where: { placeId: row.id } }),
+          prisma.placeHours.createMany({ data: weekly }),
+          prisma.placeHoursException.createMany({ data: exc }),
+        ]);
+      }
     }
-    console.log(`Seeded ${places.length} demo places (${isProduction ? 'production: no engagement data' : 'dev'}).`);
+    console.log(`Seeded ${places.length} ${faqous ? 'Faqous test' : 'demo'} places (${isProduction ? 'production: no engagement data' : 'dev'}).`);
   }
 } finally {
   await prisma.$disconnect();

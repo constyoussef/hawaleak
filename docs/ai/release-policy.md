@@ -55,6 +55,7 @@ Until there's revenue for the VPS:
   (`prisma/demo/places.json`, ids `demo-<type>-<n>`). It's re-runnable and
   never overwrites like/save/crowd counters on re-runs.
 - `seed:demo --remove` deletes every demo place and its related rows.
+- `seed:demo:faqous` seeds only the fictional Faqous test set (`prisma/demo/faqous.json`, in-area places with structured hours); dev only, always refuses production, removed by `seed:demo --remove`.
 - **Production:** refuses unless `SEED_DEMO_ALLOW_PRODUCTION=true`, and
   then seeds zero likes/saves, crowd LOW and `entryStatus NEEDS_REVIEW`.
   No invented popularity reaches real users.

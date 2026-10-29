@@ -12,13 +12,14 @@ import {
 import { useReels } from '@/hooks/useReels'
 import { ReelItem } from '@/components/reels/ReelItem'
 import { Ionicons } from '@expo/vector-icons'
-import { DARK, MEDIA } from '@/theme'
+import { DARK, FONT, MEDIA } from '@/theme'
 import { MediaStatusBar } from '@/components/layout/MediaStatusBar'
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window')
 
 export default function ReelsScreen() {
-  const { data, fetchNextPage, hasNextPage, isLoading, isError, refetch } = useReels()
+  const { data, fetchNextPage, hasNextPage, isLoading, isError, refetch } =
+    useReels()
   const [activeIndex, setActiveIndex] = useState(0)
 
   const reels = data?.pages.flatMap((page) => page.items) || []
@@ -49,10 +50,20 @@ export default function ReelsScreen() {
     return (
       <View style={styles.loadingContainer}>
         <MediaStatusBar />
-        <Ionicons name={isError ? 'cloud-offline-outline' : 'film-outline'} size={32} color={MEDIA.ink2} />
-        <Text style={styles.message}>{isError ? 'تعذر تحميل الريلز' : 'لا توجد ريلز بعد'}</Text>
+        <Ionicons
+          name={isError ? 'cloud-offline-outline' : 'film-outline'}
+          size={32}
+          color={MEDIA.ink2}
+        />
+        <Text style={styles.message}>
+          {isError ? 'تعذر تحميل الريلز' : 'لا توجد ريلز بعد'}
+        </Text>
         {isError && (
-          <TouchableOpacity style={styles.retry} onPress={() => refetch()} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.retry}
+            onPress={() => refetch()}
+            activeOpacity={0.8}
+          >
             <Text style={styles.retryText}>إعادة المحاولة</Text>
           </TouchableOpacity>
         )}
@@ -97,6 +108,8 @@ const styles = StyleSheet.create({
   },
   message: {
     color: MEDIA.ink2,
+    fontFamily: FONT.regular,
+    writingDirection: 'rtl',
     fontSize: 14,
     marginTop: 10,
   },
@@ -109,8 +122,9 @@ const styles = StyleSheet.create({
   },
   retryText: {
     color: DARK.colors.onBrand,
+    fontFamily: FONT.bold,
+    writingDirection: 'rtl',
     fontSize: 14,
-    fontWeight: '700',
   },
   loadingContainer: {
     flex: 1,

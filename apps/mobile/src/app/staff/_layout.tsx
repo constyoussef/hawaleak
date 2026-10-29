@@ -2,6 +2,7 @@ import { Redirect, Stack } from 'expo-router'
 import { LoadingState } from '@/components/states/ListStates'
 import { isStaff, useAuthStore } from '@/store/useAuthStore'
 import { useTheme } from '@/theme'
+import { AppHeader } from '@/components/navigation/AppHeader'
 
 /** Staff field tool. Only ADMIN / DATA_ENTRY; the API enforces it too. */
 export default function StaffLayout() {
@@ -15,9 +16,7 @@ export default function StaffLayout() {
   return (
     <Stack
       screenOptions={{
-        headerTintColor: colors.accent,
-        headerStyle: { backgroundColor: colors.canvas },
-        headerTitleStyle: { color: colors.ink },
+        header: (props) => <AppHeader {...props} />,
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >

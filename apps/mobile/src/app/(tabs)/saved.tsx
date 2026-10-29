@@ -1,15 +1,19 @@
 import { useMemo } from 'react'
-import { FlatList, StyleSheet, Text, TouchableOpacity } from 'react-native'
+import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Header } from '@/components/Header'
-import { WashBackground } from '@/components/glass'
+import { AppText } from '@/components/ui'
 import { PlaceCard } from '@/components/places/PlaceCard'
-import { EmptyState, ErrorState, LoadingState } from '@/components/states/ListStates'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/states/ListStates'
 import { usePlacesByIds } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** Places saved on this device (device-local until mobile accounts exist). */
 export default function SavedScreen() {
@@ -23,13 +27,18 @@ export default function SavedScreen() {
   const save = useSavePlace()
 
   return (
-    <WashBackground>
+    <View style={styles.screen}>
       <ScreenSafeArea style={styles.container}>
         <Header />
-        <Text style={styles.title}>المحفوظات</Text>
+        <AppText variant="title" style={styles.title}>
+          المحفوظات
+        </AppText>
 
         {savedIds.length === 0 ? (
-          <EmptyState message="لسه محفظتش أماكن. اضغط على علامة الحفظ في أي مكان." icon="bookmark-outline" />
+          <EmptyState
+            message="لسه محفظتش أماكن. اضغط على علامة الحفظ في أي مكان."
+            icon="bookmark-outline"
+          />
         ) : isLoading && places.length === 0 ? (
           <LoadingState />
         ) : isError ? (
@@ -57,25 +66,23 @@ export default function SavedScreen() {
           />
         )}
       </ScreenSafeArea>
-    </WashBackground>
+    </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.canvas },
     container: {
       flex: 1,
     },
     title: {
-      color: t.colors.ink,
-      fontSize: 22,
-      fontWeight: '800',
-      paddingHorizontal: 20,
-      marginBottom: 12,
+      paddingHorizontal: space.xl,
+      marginBottom: space.md,
     },
     list: {
-      paddingHorizontal: 16,
-      paddingBottom: 120,
-      gap: 10,
+      paddingHorizontal: space.lg,
+      paddingBottom: space.xxl,
+      gap: space.md,
     },
   })

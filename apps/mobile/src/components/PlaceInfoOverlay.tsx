@@ -1,36 +1,47 @@
 import { View, Text, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { Glass } from '@/components/glass'
 import type { PublicPlace } from '@hawaleak/types'
-import { DARK, MEDIA, crowdColor } from '@/theme'
-import { crowdLabel, displayName, formatDistance, placeTypeLabel } from '@/lib/format'
+import { DARK, FONT, MEDIA, crowdColor, radius, space } from '@/theme'
+import {
+  crowdLabel,
+  displayName,
+  formatDistance,
+  placeTypeLabel,
+} from '@/lib/format'
 
 interface PlaceInfoOverlayProps {
   place: PublicPlace
 }
 
 /** Title block over media. Laid out by the parent's footer row. */
-export const PlaceInfoOverlay: React.FC<PlaceInfoOverlayProps> = ({ place }) => {
+export const PlaceInfoOverlay: React.FC<PlaceInfoOverlayProps> = ({
+  place,
+}) => {
   const statusColor = crowdColor(DARK, place.crowdStatus)
   const statusText = crowdLabel(place.crowdStatus)
-  const tags = [placeTypeLabel(place.type), place.district].filter((t): t is string => !!t)
+  const tags = [placeTypeLabel(place.type), place.district].filter(
+    (t): t is string => !!t,
+  )
   const title = displayName(place)
   const rating = place.rating.toFixed(1)
-  const distanceText = place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
+  const distanceText =
+    place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
 
   return (
     <View style={styles.container}>
       {/* Category Tags Row (RTL) */}
       <View style={styles.tagsRow}>
-        <Glass level="thin" forceScheme="dark" radius={16} style={styles.badge}>
+        <View style={styles.badge}>
           <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-          <Text style={[styles.statusText, { color: statusColor }]}>{statusText}</Text>
-        </Glass>
+          <Text style={[styles.statusText, { color: statusColor }]}>
+            {statusText}
+          </Text>
+        </View>
 
         {tags.map((tag, idx) => (
-          <Glass key={idx} level="thin" forceScheme="dark" radius={16} style={styles.badge}>
+          <View key={idx} style={styles.badge}>
             <Text style={styles.tagText}>{tag}</Text>
-          </Glass>
+          </View>
         ))}
       </View>
 
@@ -71,8 +82,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   badge: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 1,
+    borderRadius: radius.pill,
+    backgroundColor: MEDIA.chip,
+    borderWidth: 1,
+    borderColor: MEDIA.chipBorder,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -83,19 +98,21 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   statusText: {
+    fontFamily: FONT.bold,
+    writingDirection: 'rtl',
     fontSize: 12,
-    fontWeight: '700',
   },
   tagText: {
     color: MEDIA.ink,
+    fontFamily: FONT.semibold,
+    writingDirection: 'rtl',
     fontSize: 12,
-    fontWeight: '600',
   },
   title: {
     color: MEDIA.ink,
+    fontFamily: FONT.bold,
+    writingDirection: 'rtl',
     fontSize: 32,
-    fontWeight: '900',
-    textAlign: 'right',
     textShadowColor: MEDIA.textShadow,
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 5,
@@ -112,11 +129,14 @@ const styles = StyleSheet.create({
   },
   ratingText: {
     color: MEDIA.ink,
+    fontFamily: FONT.bold,
+    writingDirection: 'rtl',
     fontSize: 15,
-    fontWeight: '800',
   },
   separator: {
     color: MEDIA.ink2,
+    fontFamily: FONT.regular,
+    writingDirection: 'rtl',
     fontSize: 14,
   },
   distanceBox: {
@@ -126,7 +146,8 @@ const styles = StyleSheet.create({
   },
   distanceText: {
     color: MEDIA.ink3,
+    fontFamily: FONT.medium,
+    writingDirection: 'rtl',
     fontSize: 13,
-    fontWeight: '500',
   },
 })

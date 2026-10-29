@@ -1,7 +1,14 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { Glass } from '@/components/glass'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import { Surface } from '@/components/ui'
+import {
+  radius,
+  space,
+  typeScale,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
 const OPTIONS: { value: ThemePreference; label: string; icon: string }[] = [
@@ -20,7 +27,7 @@ export function AppearancePicker() {
   return (
     <View style={styles.wrapper}>
       <Text style={styles.heading}>المظهر</Text>
-      <Glass level="regular" radius={18} style={styles.track}>
+      <Surface variant="sunken" radius={radius.lg} style={styles.track}>
         <View style={styles.row} accessibilityRole="radiogroup">
           {OPTIONS.map((o) => {
             const selected = preference === o.value
@@ -39,12 +46,14 @@ export function AppearancePicker() {
                   size={18}
                   color={selected ? colors.onBrand : colors.ink2}
                 />
-                <Text style={[styles.label, selected && styles.labelSelected]}>{o.label}</Text>
+                <Text style={[styles.label, selected && styles.labelSelected]}>
+                  {o.label}
+                </Text>
               </TouchableOpacity>
             )
           })}
         </View>
-      </Glass>
+      </Surface>
     </View>
   )
 }
@@ -56,39 +65,35 @@ const makeStyles = (t: Theme) =>
       gap: 8,
     },
     heading: {
+      ...typeScale.label,
       color: t.colors.ink2,
-      fontSize: 13,
-      fontWeight: '700',
-      textAlign: 'right',
     },
     track: {
-      padding: 4,
+      padding: space.xs,
     },
     row: {
       alignSelf: 'stretch',
       flexDirection: 'row',
-      gap: 4,
+      gap: space.xs,
     },
     segment: {
       flex: 1,
       minHeight: 44,
-      borderRadius: 14,
+      borderRadius: radius.md,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
+      gap: space.xs + 2,
     },
-    // Solid (not glass) inside the glass track — never nest glass.
     segmentSelected: {
       backgroundColor: t.colors.brand,
     },
     label: {
+      ...typeScale.label,
       color: t.colors.ink2,
-      fontSize: 14,
-      fontWeight: '600',
     },
     labelSelected: {
+      fontFamily: typeScale.headline.fontFamily,
       color: t.colors.onBrand,
-      fontWeight: '800',
     },
   })

@@ -1,9 +1,8 @@
-import React from "react"
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native"
-import { Ionicons } from "@expo/vector-icons"
-import { useRouter } from "expo-router"
-import { Glass, GlassGroup } from "@/components/glass"
-import { DARK, MEDIA } from "@/theme"
+import React from 'react'
+import { View, Text, StyleSheet } from 'react-native'
+import { useRouter } from 'expo-router'
+import { IconButton } from '@/components/ui'
+import { DARK, FONT, space } from '@/theme'
 
 export interface PlaceHeaderProps {
   hasVideo?: boolean
@@ -13,7 +12,7 @@ export interface PlaceHeaderProps {
   showBack?: boolean
 }
 
-/** Header over full-screen media — always dark glass, whatever the theme. */
+/** Header over full-screen media — dark media chips, whatever the theme. */
 export const PlaceHeader: React.FC<PlaceHeaderProps> = ({
   hasVideo,
   isMuted = true,
@@ -26,70 +25,64 @@ export const PlaceHeader: React.FC<PlaceHeaderProps> = ({
     <View style={styles.container}>
       {/* Right (RTL): back button or user profile avatar */}
       {showBack ? (
-        <TouchableOpacity activeOpacity={0.8} onPress={() => router.back()}>
-          <Glass level="thin" interactive forceScheme="dark" radius={20} style={styles.iconBtn}>
-            <Ionicons name="chevron-forward" size={22} color={MEDIA.ink} />
-          </Glass>
-        </TouchableOpacity>
+        <IconButton
+          variant="media"
+          icon="chevron-forward"
+          accessibilityLabel="رجوع"
+          onPress={() => router.back()}
+        />
       ) : (
-        <TouchableOpacity activeOpacity={0.8} onPress={() => router.push("/profile")}>
-          <Glass level="thin" interactive forceScheme="dark" radius={20} style={styles.iconBtn}>
-            <Ionicons name="person-outline" size={20} color={MEDIA.ink} />
-          </Glass>
-        </TouchableOpacity>
+        <IconButton
+          variant="media"
+          icon="person-outline"
+          accessibilityLabel="حسابي"
+          onPress={() => router.push('/profile')}
+        />
       )}
 
       {/* Center: Brand Logo */}
       <Text style={styles.logoText}>حواليك</Text>
 
       {/* Left (RTL): Action buttons for Notification & Sound toggle */}
-      <GlassGroup spacing={8} style={styles.leftActions}>
+      <View style={styles.leftActions}>
         {hasVideo && onSoundToggle && (
-          <TouchableOpacity onPress={onSoundToggle} activeOpacity={0.7}>
-            <Glass level="thin" interactive forceScheme="dark" radius={20} style={styles.iconBtn}>
-              <Ionicons
-                name={isMuted ? "volume-mute-outline" : "volume-high-outline"}
-                size={20}
-                color={MEDIA.ink}
-              />
-            </Glass>
-          </TouchableOpacity>
+          <IconButton
+            variant="media"
+            icon={isMuted ? 'volume-mute-outline' : 'volume-high-outline'}
+            accessibilityLabel={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+            onPress={onSoundToggle}
+          />
         )}
-        <TouchableOpacity activeOpacity={0.7}>
-          <Glass level="thin" interactive forceScheme="dark" radius={20} style={styles.iconBtn}>
-            <Ionicons name="notifications-outline" size={20} color={MEDIA.ink} />
-          </Glass>
-        </TouchableOpacity>
-      </GlassGroup>
+        <IconButton
+          variant="media"
+          icon="notifications-outline"
+          accessibilityLabel="الإشعارات"
+        />
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: "row", // System RTL layout
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
+    flexDirection: 'row', // System RTL layout
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.lg,
+    paddingTop: space.md - 2,
+    paddingBottom: space.md - 2,
     zIndex: 20,
   },
   logoText: {
     color: DARK.colors.accent,
+    fontFamily: FONT.bold,
+    writingDirection: 'rtl',
     fontSize: 24,
-    fontWeight: "900",
     letterSpacing: 1,
   },
   leftActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: "center",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
   },
 })

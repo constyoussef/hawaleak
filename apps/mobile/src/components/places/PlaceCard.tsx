@@ -2,7 +2,14 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import {
+  FONT,
+  radius,
+  space,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 import { displayName, formatDistance, keyAttribute } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
 import { OpenStatusLine } from './OpenStatusLine'
@@ -17,7 +24,7 @@ interface PlaceCardProps {
 
 /**
  * The one list card: name, open status, "distance · key attribute" and a
- * call button. Flat surface (content layer, no glass). Closed places are
+ * call button. Solid card with the `card` elevation. Closed places are
  * dimmed so open ones read first.
  */
 export function PlaceCard({ place, onPress, trailing }: PlaceCardProps) {
@@ -25,7 +32,10 @@ export function PlaceCard({ place, onPress, trailing }: PlaceCardProps) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const closed = place.openStatus?.openNow === false
-  const meta = [place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null, keyAttribute(place)]
+  const meta = [
+    place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null,
+    keyAttribute(place),
+  ]
     .filter(Boolean)
     .join(' · ')
   const name = displayName(place)
@@ -79,35 +89,41 @@ const makeStyles = (t: Theme) =>
     card: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      padding: 10,
+      gap: space.md - 2,
+      padding: space.md - 2,
       minHeight: 88,
-      borderRadius: 18,
+      borderRadius: radius.lg,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.hairline,
+      ...t.elevation.card,
     },
     main: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      gap: space.md,
     },
     dimmed: { opacity: 0.65 },
     thumb: {
       width: 64,
       height: 64,
-      borderRadius: 14,
+      borderRadius: radius.md,
       backgroundColor: t.colors.surface2,
     },
     thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
     info: { flex: 1, alignItems: 'flex-start', gap: 3 },
-    name: { color: t.colors.ink, fontSize: 16, fontWeight: '800' },
+    name: {
+      color: t.colors.ink,
+      fontFamily: FONT.bold,
+      writingDirection: 'rtl',
+      fontSize: 16,
+    },
     meta: { color: t.colors.ink2, fontSize: 12 },
     call: {
       width: 48,
       height: 48,
-      borderRadius: 24,
+      borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: t.colors.brand,

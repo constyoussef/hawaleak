@@ -1,7 +1,21 @@
-import { I18nManager, View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native'
+import {
+  I18nManager,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Dimensions,
+} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { PlaceType, type PublicPlace } from '@hawaleak/types'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import {
+  radius,
+  space,
+  typeScale,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 import { displayName } from '@/lib/format'
 import type { LatLng } from '@/hooks/useUserLocation'
 import { projectToBox } from './projection'
@@ -31,7 +45,8 @@ const TYPE_ICONS: Record<PlaceType, string> = {
  * from each place's real coordinates, fitted into the visible area. East is
  * always to the right, also under the app's forced RTL layout.
  */
-const physicalX = (x: number) => (I18nManager.isRTL ? { right: x } : { left: x })
+const physicalX = (x: number) =>
+  I18nManager.isRTL ? { right: x } : { left: x }
 
 interface InteractiveMapViewProps {
   places: PublicPlace[]
@@ -49,7 +64,10 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const points = places.map((p) => ({ lat: p.lat, lng: p.lng }))
-  const project = projectToBox(userLocation ? [...points, userLocation] : points, BOX)
+  const project = projectToBox(
+    userLocation ? [...points, userLocation] : points,
+    BOX,
+  )
 
   return (
     <View style={styles.container}>
@@ -64,10 +82,15 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
       </View>
 
       {/* The user's real position, when location is allowed */}
-      {userLocation && (() => {
-        const { x, y } = project(userLocation)
-        return <View style={[styles.dotMarker, { top: y - 8 }, physicalX(x - 8)]} />
-      })()}
+      {userLocation &&
+        (() => {
+          const { x, y } = project(userLocation)
+          return (
+            <View
+              style={[styles.dotMarker, { top: y - 8 }, physicalX(x - 8)]}
+            />
+          )
+        })()}
 
       {places.map((place) => {
         const isSelected = place.id === selectedPlaceId
@@ -75,11 +98,22 @@ export const InteractiveMapView: React.FC<InteractiveMapViewProps> = ({
         return (
           <TouchableOpacity
             key={place.id}
-            style={[styles.markerContainer, { top: y - MARKER / 2 }, physicalX(x - 60)]}
+            style={[
+              styles.markerContainer,
+              { top: y - MARKER / 2 },
+              physicalX(x - 60),
+            ]}
             onPress={() => onSelectPlace(place)}
             activeOpacity={0.85}
           >
-            <View style={[styles.markerCircle, isSelected ? styles.selectedMarkerCircle : styles.unselectedMarkerCircle]}>
+            <View
+              style={[
+                styles.markerCircle,
+                isSelected
+                  ? styles.selectedMarkerCircle
+                  : styles.unselectedMarkerCircle,
+              ]}
+            >
               <Ionicons
                 name={TYPE_ICONS[place.type] as any}
                 size={20}
@@ -126,15 +160,11 @@ const makeStyles = (t: Theme) =>
       position: 'absolute',
       width: 16,
       height: 16,
-      borderRadius: 8,
+      borderRadius: radius.pill,
       backgroundColor: t.colors.accent,
       borderWidth: 3,
       borderColor: t.colors.surface,
-      shadowColor: t.colors.accent,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.8,
-      shadowRadius: 6,
-      elevation: 6,
+      ...t.elevation.card,
     },
     markerContainer: {
       position: 'absolute',
@@ -145,40 +175,33 @@ const makeStyles = (t: Theme) =>
     markerCircle: {
       width: 50,
       height: 50,
-      borderRadius: 25,
+      borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      shadowOffset: { width: 0, height: 4 },
-      shadowRadius: 10,
-      elevation: 10,
     },
     selectedMarkerCircle: {
       backgroundColor: t.colors.brand,
-      shadowColor: t.colors.brand,
-      shadowOpacity: 0.7,
+      ...t.elevation.overlay,
       borderWidth: 2,
       borderColor: t.colors.onBrand,
     },
     unselectedMarkerCircle: {
       backgroundColor: t.colors.surface,
-      shadowColor: t.glass.shadow.color,
-      shadowOpacity: 0.5,
+      ...t.elevation.raised,
       borderWidth: 1,
       borderColor: t.colors.hairline,
     },
     labelTooltip: {
-      marginTop: 6,
+      marginTop: space.xs + 2,
       backgroundColor: t.colors.surface,
-      paddingHorizontal: 12,
-      paddingVertical: 5,
-      borderRadius: 14,
+      paddingHorizontal: space.md,
+      paddingVertical: space.xs,
+      borderRadius: radius.md,
       borderWidth: 1,
       borderColor: t.colors.hairline,
     },
     labelText: {
+      ...typeScale.caption,
       color: t.colors.ink,
-      fontSize: 12,
-      fontWeight: '700',
-      fontFamily: 'Cairo',
     },
   })

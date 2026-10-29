@@ -142,34 +142,43 @@ schema, navigation structure, state management, or adds a new dependency.
     **never invented data**.
 - **Maps/location**: Mapbox (`@rnmapbox/maps`) + `expo-location`.
 - **Theme (light + dark)**: all colors live in `src/theme/tokens.ts`
-  (Heritage palette, glass levels, wash, `MEDIA` for photo/video chrome).
-  Components never contain color literals — style with
+  (Heritage palette, `MEDIA` for photo/video chrome) next to the
+  `radius`, `space`, `elevation` and `typeScale` tokens. Components never
+  contain color literals — style with
   `const makeStyles = (t: Theme) => StyleSheet.create({...})` +
   `useThemedStyles(makeStyles)`. Appearance follows the system unless
   the user picks Light/Dark in Profile (`useThemeStore`, persisted).
-  `tokens.test.ts` checks WCAG contrast of text over every glass level —
-  run it whenever tokens change.
-- **Liquid Glass** (`src/components/glass`), modelled on loula-store's
-  web glass system:
-  - `<Glass level="thin|regular|thick">` — thin for chips, inputs and
-    small floating buttons; regular for bars and headers; thick for
-    panels with paragraphs (sheets, the map place card). It renders
-    native Liquid Glass on iOS 26, material blur on older iOS, a tinted
-    surface on Android, and an opaque surface under Reduce Transparency.
-    `<GlassGroup>` lets neighbouring glass merge/morph on iOS 26.
-  - Glass is for the **navigation/floating layer only**. Feed and list
-    cards are flat `surface` (no live blur in scrolling lists). Never
-    nest glass inside glass — use a flat `surface2` panel inside.
-  - Primary actions are solid `brand`, never glass.
-  - Reels is **always-dark media**: dark glass
-    (`forceScheme="dark"`), `MEDIA` tokens and `useMediaStatusBar()`,
-    in both themes.
-  - Tabs are `NativeTabs` (`expo-router/unstable-native-tabs`): system
-    glass tab bar. Content scrolls under it; anchor floating UI with
-    `<BottomOverlay>` (native bottom safe area includes the tab bar),
-    never with hard-coded `bottom:` offsets.
-  - `expo-glass-effect` / `expo-blur` are native modules — adding or
-    upgrading them needs a dev-client rebuild (`expo run:ios`).
+  `tokens.test.ts` checks WCAG contrast of ink, ink2 and accent over
+  canvas, surface and surface2 — run it whenever tokens change.
+- **Solid design system** (clean opaque cards; iOS and Android look the
+  same):
+  - Every surface is opaque: `canvas` page, `surface` cards, `surface2` for
+    pressed states and inner panels, `hairline` separators. Depth comes
+    from **elevation, not translucency**: `theme.elevation.card|raised|overlay`
+    are StyleSheet-ready shadow props plus Android `elevation`, spread
+    onto a view that has a non-transparent `backgroundColor`.
+  - Use the tokens, never literals: `radius` (sm 8 · md 12 · lg 16 ·
+    xl 24 · pill), `space` (4-point scale) and `typeScale`
+    (display / title / headline / body / label / caption).
+  - Primitives live in `src/components/ui`: `Surface`, `IconButton`
+    (`media` variant over photos and video), `Chip`, `SearchField`,
+    `AppText`. Press feedback is the same on both platforms (`surface2`
+    fill, or 0.7 opacity on media) — no `android_ripple`.
+  - Primary actions are solid `brand`.
+  - Reels is **always-dark media**: `MEDIA` tokens (`MEDIA.chip` chips),
+    `useMediaStatusBar()`, in both themes.
+  - Tabs are a custom JS bar (`components/navigation/TabBar.tsx` through
+    `expo-router/js-tabs`), not the system bar. Screens end above it, so
+    anchor floating UI with `<BottomOverlay>`, never with hard-coded
+    `bottom:` offsets. Tab order follows the forced RTL.
+  - Cairo is loaded at startup (`@expo-google-fonts/cairo` +
+    `expo-font` in `app/_layout.tsx`; the splash stays up until it is
+    ready). Each weight is its own family (`FONT.regular|medium|semibold|bold`,
+    used by `typeScale`) because Android can't pick weights from one
+    family name — don't use `fontWeight`.
+  - **No platform-only visual effects**: no blur, no native glass, no
+    Android-only ripple or iOS-only material. If it can't look the same on
+    both platforms, don't use it.
 
 ## Shared packages
 
