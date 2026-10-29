@@ -65,6 +65,8 @@ cd apps/api && set -a && source .env && set +a && \
 # Demo places (fictional; never in the Faqous pilot) — add / remove
 pnpm --filter @hawaleak/api seed:demo
 pnpm --filter @hawaleak/api seed:demo --remove
+# Faqous test set (dev only, in-area places with hours; refuses production)
+pnpm --filter @hawaleak/api seed:demo:faqous
 
 # Inspect the database
 pnpm --filter @hawaleak/api prisma studio

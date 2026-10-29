@@ -10,7 +10,8 @@
     "lint": "echo 'No lint for api'",
     "test": "jest",
     "prisma:generate": "prisma generate",
-    "seed:demo": "node prisma/seed-demo.mjs"
+    "seed:demo": "node prisma/seed-demo.mjs",
+    "seed:demo:faqous": "node prisma/seed-demo.mjs --faqous"
   },
   "jest": {
     "moduleFileExtensions": [
