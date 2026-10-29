@@ -8,12 +8,10 @@ import { I18nManager } from "react-native"
 import { ThemeProvider, useTheme } from "@/theme"
 import { useAuthStore } from "@/store/useAuthStore"
 
-// Force RTL layout globally for the entire app (Arabic)
+// Native startup (AppDelegate / MainApplication) makes the first launch RTL; this is only a fallback for Expo Go or a stale native build.
 if (!I18nManager.isRTL) {
   I18nManager.allowRTL(true)
   I18nManager.forceRTL(true)
-  // On iOS/Android the change takes effect after a reload
-  // expo-updates or dev reload will apply it
 }
 
 function ThemedStack() {

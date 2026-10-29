@@ -16,6 +16,9 @@ export default function TabLayout() {
   return (
     <NativeTabs
       minimizeBehavior="onScrollDown"
+      // iOS decides the tab bar direction from the app language, ignoring forceRTL,
+      // so on an English device it would stay left-to-right without this.
+      unstable_nativeProps={{ direction: 'rtl' }}
       tintColor={colors.accent}
       iconColor={colors.ink3}
       labelStyle={{ fontFamily: 'Cairo', fontSize: 11, fontWeight: '600' }}
