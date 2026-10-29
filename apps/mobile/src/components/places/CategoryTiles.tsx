@@ -1,11 +1,24 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { PlaceType } from '@hawaleak/types'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import {
+  FONT,
+  radius,
+  space,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 import { CATEGORY_META, categoryKey } from '@/lib/categories'
 
 /** Big category tiles: literal icon + word, one accent colour each. */
-export function CategoryTiles({ types, onPress }: { types: PlaceType[]; onPress: (type: PlaceType) => void }) {
+export function CategoryTiles({
+  types,
+  onPress,
+}: {
+  types: PlaceType[]
+  onPress: (type: PlaceType) => void
+}) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   return (
@@ -35,20 +48,32 @@ export function CategoryTiles({ types, onPress }: { types: PlaceType[]; onPress:
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md - 2 },
     tile: {
       flexBasis: '30%',
       flexGrow: 1,
       minHeight: 104,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
-      paddingVertical: 12,
-      borderRadius: 20,
+      gap: space.sm,
+      paddingVertical: space.md,
+      borderRadius: radius.lg,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.hairline,
+      ...t.elevation.card,
     },
-    iconWrap: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-    label: { color: t.colors.ink, fontSize: 15, fontWeight: '800' },
+    iconWrap: {
+      width: 56,
+      height: 56,
+      borderRadius: radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    label: {
+      color: t.colors.ink,
+      fontFamily: FONT.bold,
+      writingDirection: 'rtl',
+      fontSize: 15,
+    },
   })

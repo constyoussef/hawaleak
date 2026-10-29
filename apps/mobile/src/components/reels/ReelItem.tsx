@@ -27,7 +27,11 @@ interface ReelItemProps {
   height: number
 }
 
-export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) => {
+export const ReelItem: React.FC<ReelItemProps> = ({
+  item,
+  isActive,
+  height,
+}) => {
   const router = useRouter()
   const [showHeartAnim, setShowHeartAnim] = useState(false)
   const [lastTap, setLastTap] = useState<number>(0)
@@ -112,7 +116,7 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
 
         {/* Veil + always-dark media chrome */}
         <View style={styles.veil}>
-          {/* Native safe area: the bottom inset includes the glass tab bar. */}
+          {/* Native safe area: keeps the footer clear of the home indicator. */}
           <ScreenSafeArea bottom style={styles.safeArea}>
             {/* Top Bar Header with integrated Sound Toggle & Notification Bell */}
             <PlaceHeader
@@ -134,7 +138,11 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
                 <PlaceInfoOverlay place={item} />
 
                 {/* Floating Action Rail (left in RTL) */}
-                <FloatingActionsOverlay place={item} onSharePress={handleShare} onMapPress={handleMapPress} />
+                <FloatingActionsOverlay
+                  place={item}
+                  onSharePress={handleShare}
+                  onMapPress={handleMapPress}
+                />
               </View>
 
               {/* Primary Bottom Action Bar */}

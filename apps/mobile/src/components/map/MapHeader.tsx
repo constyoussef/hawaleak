@@ -1,7 +1,7 @@
-import { TextInput, StyleSheet, TouchableOpacity } from "react-native"
-import { Ionicons } from "@expo/vector-icons"
-import { Glass, GlassGroup } from "@/components/glass"
-import { useTheme, useThemedStyles, type Theme } from "@/theme"
+import { StyleSheet, TouchableOpacity, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { IconButton, SearchField } from '@/components/ui'
+import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 interface MapHeaderProps {
   searchQuery: string
@@ -20,77 +20,53 @@ export const MapHeader: React.FC<MapHeaderProps> = ({
   const styles = useThemedStyles(makeStyles)
 
   return (
-    // Grouped so the three glass shapes merge and morph together on iOS 26.
-    <GlassGroup spacing={10} style={styles.container}>
+    <View style={styles.container}>
       {/* Right Side: Menu Drawer Button (RTL Start) */}
-      <TouchableOpacity onPress={onMenuPress} activeOpacity={0.8}>
-        <Glass level="regular" interactive radius={22} style={styles.iconButton}>
-          <Ionicons name="menu-outline" size={22} color={colors.ink} />
-        </Glass>
-      </TouchableOpacity>
+      <IconButton
+        icon="menu-outline"
+        accessibilityLabel="القائمة"
+        onPress={onMenuPress}
+        style={styles.raised}
+      />
 
       {/* Center: Search Input Bar */}
-      <Glass level="regular" radius={23} style={styles.searchBar}>
-        <Ionicons name="search-outline" size={20} color={colors.ink2} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="ابحث عن مكان أو د..."
-          placeholderTextColor={colors.ink3}
-          value={searchQuery}
-          onChangeText={onSearchChange}
-          textAlign="right"
-        />
-        <TouchableOpacity activeOpacity={0.7} style={styles.micButton}>
-          <Ionicons name="mic-outline" size={20} color={colors.ink2} />
-        </TouchableOpacity>
-      </Glass>
+      <SearchField
+        placeholder="ابحث عن مكان أو د..."
+        value={searchQuery}
+        onChangeText={onSearchChange}
+        style={styles.search}
+        trailing={
+          <TouchableOpacity
+            activeOpacity={0.7}
+            accessibilityLabel="بحث صوتي"
+            hitSlop={8}
+          >
+            <Ionicons name="mic-outline" size={20} color={colors.ink2} />
+          </TouchableOpacity>
+        }
+      />
 
       {/* Left Side: Notification Bell Button (RTL End) */}
-      <TouchableOpacity onPress={onNotificationPress} activeOpacity={0.8}>
-        <Glass level="regular" interactive radius={22} style={styles.iconButton}>
-          <Ionicons name="notifications-outline" size={22} color={colors.ink} />
-        </Glass>
-      </TouchableOpacity>
-    </GlassGroup>
+      <IconButton
+        icon="notifications-outline"
+        accessibilityLabel="الإشعارات"
+        onPress={onNotificationPress}
+        style={styles.raised}
+      />
+    </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     container: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 8,
-      gap: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: space.lg,
+      paddingTop: space.md,
+      paddingBottom: space.sm,
+      gap: space.md - 2,
     },
-    iconButton: {
-      width: 44,
-      height: 44,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    searchBar: {
-      flex: 1,
-      height: 46,
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 14,
-    },
-    searchIcon: {
-      marginStart: 4,
-    },
-    searchInput: {
-      flex: 1,
-      color: t.colors.ink,
-      fontSize: 14,
-      fontWeight: "500",
-      paddingVertical: 0,
-      paddingHorizontal: 8,
-      fontFamily: "Cairo",
-    },
-    micButton: {
-      padding: 4,
-    },
+    raised: t.elevation.raised,
+    search: { flex: 1, minHeight: 46 },
   })

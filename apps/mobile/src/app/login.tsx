@@ -1,11 +1,26 @@
 import { useState } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import { useRouter } from 'expo-router'
 import { isAxiosError } from 'axios'
-import { WashBackground, Glass } from '@/components/glass'
+import { AppText, Surface } from '@/components/ui'
 import { api } from '@/lib/api'
 import { isStaff, useAuthStore, type AuthUser } from '@/store/useAuthStore'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import {
+  radius,
+  space,
+  typeScale,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 
 type LoginResponse = { data: { accessToken: string; user: AuthUser } }
 
@@ -24,7 +39,10 @@ export default function LoginScreen() {
     setBusy(true)
     setError(null)
     try {
-      const { data } = await api.post<LoginResponse>('/auth/login', { email: email.trim(), password })
+      const { data } = await api.post<LoginResponse>('/auth/login', {
+        email: email.trim(),
+        password,
+      })
       if (!isStaff(data.data.user)) throw new Error('not-staff')
       await setSession(data.data.accessToken, data.data.user)
       router.replace('/staff/add')
@@ -41,12 +59,17 @@ export default function LoginScreen() {
   }
 
   return (
-    <WashBackground>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.center}>
-        <Glass level="thick" radius={24} style={styles.card}>
+    <View style={styles.screen}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.center}
+      >
+        <Surface variant="raised" radius={radius.xl}>
           <View style={styles.inner}>
-            <Text style={styles.title}>دخول فريق العمل</Text>
-            <Text style={styles.hint}>لإضافة الأماكن وتعديلها من الشارع.</Text>
+            <AppText variant="title">دخول فريق العمل</AppText>
+            <AppText variant="caption" color="ink2">
+              لإضافة الأماكن وتعديلها من الشارع.
+            </AppText>
             <TextInput
               style={styles.input}
               placeholder="البريد الإلكتروني"
@@ -68,49 +91,58 @@ export default function LoginScreen() {
               onChangeText={setPassword}
               onSubmitEditing={submit}
             />
-            {error && <Text style={styles.error}>{error}</Text>}
+            {error && (
+              <AppText variant="caption" color="danger">
+                {error}
+              </AppText>
+            )}
             <TouchableOpacity
-              style={[styles.button, (!email || !password || busy) && styles.buttonDisabled]}
+              style={[
+                styles.button,
+                (!email || !password || busy) && styles.buttonDisabled,
+              ]}
               disabled={!email || !password || busy}
               onPress={submit}
               activeOpacity={0.85}
             >
-              {busy ? <ActivityIndicator color={colors.onBrand} /> : <Text style={styles.buttonText}>دخول</Text>}
+              {busy ? (
+                <ActivityIndicator color={colors.onBrand} />
+              ) : (
+                <AppText variant="headline" color="onBrand">
+                  دخول
+                </AppText>
+              )}
             </TouchableOpacity>
           </View>
-        </Glass>
+        </Surface>
       </KeyboardAvoidingView>
-    </WashBackground>
+    </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    center: { flex: 1, justifyContent: 'center', padding: 20 },
-    card: {},
-    inner: { padding: 20, gap: 12 },
-    title: { color: t.colors.ink, fontSize: 22, fontWeight: '800' },
-    hint: { color: t.colors.ink2, fontSize: 13 },
+    screen: { flex: 1, backgroundColor: t.colors.canvas },
+    center: { flex: 1, justifyContent: 'center', padding: space.xl },
+    inner: { padding: space.xl, gap: space.md },
     input: {
+      ...typeScale.body,
       height: 50,
-      borderRadius: 14,
-      paddingHorizontal: 14,
-      backgroundColor: t.colors.surface,
+      borderRadius: radius.md,
+      paddingHorizontal: space.lg,
+      backgroundColor: t.colors.surface2,
       borderWidth: 1,
       borderColor: t.colors.hairline,
       color: t.colors.ink,
-      fontSize: 16,
       textAlign: 'right',
     },
-    error: { color: t.colors.danger, fontSize: 13 },
     button: {
       height: 52,
-      borderRadius: 26,
+      borderRadius: radius.pill,
       backgroundColor: t.colors.brand,
       alignItems: 'center',
       justifyContent: 'center',
-      marginTop: 4,
+      marginTop: space.xs,
     },
     buttonDisabled: { opacity: 0.5 },
-    buttonText: { color: t.colors.onBrand, fontSize: 17, fontWeight: '800' },
   })

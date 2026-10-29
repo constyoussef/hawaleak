@@ -29,8 +29,6 @@ PODS:
     - Yoga
   - ExpoAsset (57.0.19):
     - ExpoModulesCore
-  - ExpoBlur (57.0.3):
-    - ExpoModulesCore
   - ExpoDomWebView (57.0.1):
     - ExpoModulesCore
   - ExpoFileSystem (57.0.7):
@@ -2321,7 +2319,6 @@ DEPENDENCIES:
   - "EXConstants (from `../../../node_modules/.pnpm/expo-constants@57.0.21_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-nativ_0eee6d3c234ea493986f80e6180d5b25/node_modules/expo-constants/ios`)"
   - "Expo (from `../../../node_modules/.pnpm/expo@57.0.27_@babel+core@7.29.7_@expo+dom-webview@57.0.1_@expo+metro-runtime@57.0.16_ex_bbe051503e26ad4c7613acf26b425582/node_modules/expo`)"
   - "ExpoAsset (from `../../../node_modules/.pnpm/expo-asset@57.0.19_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-native-co_f43bd564a2ce1dd805c939f8a79575e6/node_modules/expo-asset/ios`)"
-  - "ExpoBlur (from `../../../node_modules/.pnpm/expo-blur@57.0.3_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-native-comm_f0b247e66fb157dcea9b8160e28e68ac/node_modules/expo-blur/ios`)"
   - "ExpoDomWebView (from `../../../node_modules/.pnpm/@expo+dom-webview@57.0.1_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-nat_d9080e7b31eda357bde13a9679c10b9c/node_modules/@expo/dom-webview/ios`)"
   - "ExpoFileSystem (from `../../../node_modules/.pnpm/expo-file-system@57.0.7_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-nati_8e6b617a2fc155b35279290c859f3e41/node_modules/expo-file-system/ios/ExpoFileSystem.podspec`)"
   - "ExpoFont (from `../../../node_modules/.pnpm/expo-font@57.0.4_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-native-comm_6aff0209d2efdc015ae55b40a3d4e633/node_modules/expo-font/ios/ExpoFont.podspec`)"
@@ -2442,8 +2439,6 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/expo@57.0.27_@babel+core@7.29.7_@expo+dom-webview@57.0.1_@expo+metro-runtime@57.0.16_ex_bbe051503e26ad4c7613acf26b425582/node_modules/expo"
   ExpoAsset:
     :path: "../../../node_modules/.pnpm/expo-asset@57.0.19_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-native-co_f43bd564a2ce1dd805c939f8a79575e6/node_modules/expo-asset/ios"
-  ExpoBlur:
-    :path: "../../../node_modules/.pnpm/expo-blur@57.0.3_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-native-comm_f0b247e66fb157dcea9b8160e28e68ac/node_modules/expo-blur/ios"
   ExpoDomWebView:
     :path: "../../../node_modules/.pnpm/@expo+dom-webview@57.0.1_expo@57.0.27_react-native@0.86.3_@babel+core@7.29.7_@react-nat_d9080e7b31eda357bde13a9679c10b9c/node_modules/@expo/dom-webview/ios"
   ExpoFileSystem:
@@ -2658,7 +2653,6 @@ SPEC CHECKSUMS:
   EXConstants: b4e9051547ee9b8337155565fbdbe66036865120
   Expo: ad082d060a56d674d482aa528689e7eda8d8480f
   ExpoAsset: 78dbecc7bc9f60d839fb37ba8b10317b64779685
-  ExpoBlur: 975b78b65b3c8f475c44bd8f8b53948146b1ff9b
   ExpoDomWebView: beaec034e51bd028428b98bb1f2633ab79c6d095
   ExpoFileSystem: 28778f942725170102f7c6cf4dee05a526ddacd0
   ExpoFont: f8198a952ba2ff53c9b393b5269ea435f232cfc3

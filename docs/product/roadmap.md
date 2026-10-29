@@ -17,7 +17,7 @@ can rely on end to end.
   - admin and data-entry panel
   - place profiles with type-specific attributes
   - public discovery API
-  - mobile app (discovery, map, reels, liquid glass theme, light/dark)
+  - mobile app (discovery, map, reels, light/dark)
   - demo seed
 - Remaining: remove mock data from the remaining screens (Saved tab), and
   docs.

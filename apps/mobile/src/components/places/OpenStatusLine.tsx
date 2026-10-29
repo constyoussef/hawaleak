@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { OpenStatus } from '@hawaleak/types'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import { FONT, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { openStatusLabel, type OpenTone } from '@/lib/format'
 
 const ICONS: Record<OpenTone, keyof typeof Ionicons.glyphMap> = {
@@ -12,17 +12,32 @@ const ICONS: Record<OpenTone, keyof typeof Ionicons.glyphMap> = {
 }
 
 /** "فاتح · يقفل 2:00 ص" — icon + text, never colour alone. */
-export function OpenStatusLine({ status, large = false }: { status: OpenStatus | null | undefined; large?: boolean }) {
+export function OpenStatusLine({
+  status,
+  large = false,
+}: {
+  status: OpenStatus | null | undefined
+  large?: boolean
+}) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const { text, tone } = openStatusLabel(status)
   const color =
-    tone === 'open' ? colors.success : tone === 'closingSoon' ? colors.warning : tone === 'closed' ? colors.ink2 : colors.ink3
+    tone === 'open'
+      ? colors.success
+      : tone === 'closingSoon'
+        ? colors.warning
+        : tone === 'closed'
+          ? colors.ink2
+          : colors.ink3
 
   return (
     <View style={styles.row}>
       <Ionicons name={ICONS[tone]} size={large ? 18 : 14} color={color} />
-      <Text style={[styles.text, large && styles.large, { color }]} numberOfLines={1}>
+      <Text
+        style={[styles.text, large && styles.large, { color }]}
+        numberOfLines={1}
+      >
         {text}
       </Text>
     </View>
@@ -32,6 +47,11 @@ export function OpenStatusLine({ status, large = false }: { status: OpenStatus |
 const makeStyles = (_t: Theme) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    text: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
+    text: {
+      fontFamily: FONT.bold,
+      writingDirection: 'rtl',
+      fontSize: 13,
+      flexShrink: 1,
+    },
     large: { fontSize: 15 },
   })

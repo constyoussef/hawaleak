@@ -213,6 +213,11 @@ real answers.
 
 ### Sprint 6 — Dec 17–30 · Polish + closed beta
 
+**Status (Oct 30):** the solid-UI pass was pulled forward from this sprint
+(founder's decision, Oct 30): Liquid Glass is gone, replaced by opaque
+cards, a custom tab bar and Cairo, identical on iOS and Android. This
+sprint keeps the empty and error states, the Android polish and the beta.
+
 - Design pass for the three types (cards, profiles, empty and error states,
   light/dark, Android).
 - Closed beta: 50–100 Faqous users (TestFlight + Play internal testing),

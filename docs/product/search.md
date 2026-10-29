@@ -49,7 +49,7 @@ the map opens it. Both entry points open the same screen.
 
 ```
 ┌──────────────────────────────┐
-│ ←  [🔍 ابحث عن مكان أو حاجة 🎤] │  glass search bar
+│ ←  [🔍 ابحث عن مكان أو حاجة 🎤] │  search pill
 ├──────────────────────────────┤
 │ [فاتح دلوقتي] [قريب مني]      │  quick intents
 │ [هادي دلوقتي] [واي فاي للشغل] │
@@ -82,7 +82,7 @@ the map opens it. Both entry points open the same screen.
   call/WhatsApp.
 - **List ⇄ map** over the same results. On the map tab, results are pins
   with a bottom sheet holding the list.
-- **Filters** live in a thick-glass bottom sheet and change by category:
+- **Filters** live in a bottom sheet and change by category:
   - cafe: Wi-Fi, work-friendly, noise
   - pharmacy: 24 h
   - clinic: specialty, online booking
@@ -95,4 +95,4 @@ the map opens it. Both entry points open the same screen.
 - **No results:** offer to widen the radius or drop a filter, plus **Ask
   around**. Never an empty screen.
 - **Voice search** from the mic button (already in the map header).
-- Follows the mobile theme and glass rules in `docs/ai/architecture.md`.
+- Follows the mobile theme and solid design system rules in `docs/ai/architecture.md`.

@@ -1,8 +1,7 @@
-import { Text, StyleSheet, TouchableOpacity } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { Glass, GlassGroup } from '@/components/glass'
+import { Text, StyleSheet, View } from 'react-native'
+import { IconButton } from '@/components/ui'
 import type { PublicPlace } from '@hawaleak/types'
-import { DARK, MEDIA } from '@/theme'
+import { DARK, FONT, MEDIA, space } from '@/theme'
 import { useLikePlace, useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
 
@@ -33,6 +32,7 @@ export const FloatingActionsOverlay: React.FC<FloatingActionsOverlayProps> = ({
       icon: isLiked ? 'heart' : 'heart-outline',
       color: isLiked ? MEDIA.heart : MEDIA.ink,
       label: String(place.likeCount),
+      a11y: 'إعجاب',
       onPress: () => like.mutate({ id: place.id, on: !isLiked }),
     },
     {
@@ -40,45 +40,61 @@ export const FloatingActionsOverlay: React.FC<FloatingActionsOverlayProps> = ({
       icon: isSaved ? 'bookmark' : 'bookmark-outline',
       color: isSaved ? DARK.colors.accent : MEDIA.ink,
       label: String(place.saveCount),
+      a11y: 'حفظ',
       onPress: () => save.mutate({ id: place.id, on: !isSaved }),
     },
-    { key: 'share', icon: 'share-social-outline', color: MEDIA.ink, label: 'مشاركة', onPress: onSharePress },
-    { key: 'map', icon: 'map-outline', color: MEDIA.ink, label: 'الخريطة', onPress: onMapPress },
+    {
+      key: 'share',
+      icon: 'share-social-outline',
+      color: MEDIA.ink,
+      label: 'مشاركة',
+      a11y: 'مشاركة',
+      onPress: onSharePress,
+    },
+    {
+      key: 'map',
+      icon: 'map-outline',
+      color: MEDIA.ink,
+      label: 'الخريطة',
+      a11y: 'الخريطة',
+      onPress: onMapPress,
+    },
   ] as const
 
   return (
-    <GlassGroup spacing={16} style={styles.container}>
+    <View style={styles.container}>
       {actions.map((a) => (
-        <TouchableOpacity key={a.key} style={styles.actionBtn} onPress={a.onPress} activeOpacity={0.8}>
-          <Glass level="thin" interactive forceScheme="dark" radius={24} style={styles.circle}>
-            <Ionicons name={a.icon} size={26} color={a.color} />
-          </Glass>
+        <View key={a.key} style={styles.actionBtn}>
+          <IconButton
+            variant="media"
+            icon={a.icon}
+            size={48}
+            iconSize={26}
+            color={a.color}
+            accessibilityLabel={a.a11y}
+            onPress={a.onPress}
+          />
           <Text style={styles.actionLabel}>{a.label}</Text>
-        </TouchableOpacity>
+        </View>
       ))}
-    </GlassGroup>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    gap: 14,
+    gap: space.md + 2,
   },
   actionBtn: {
     alignItems: 'center',
-    gap: 4,
-  },
-  circle: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: space.xs,
   },
   actionLabel: {
     color: MEDIA.ink,
+    fontFamily: FONT.semibold,
+    writingDirection: 'rtl',
     fontSize: 11,
-    fontWeight: '600',
     textShadowColor: MEDIA.textShadow,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,

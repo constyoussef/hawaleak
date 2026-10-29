@@ -15,7 +15,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     bundleIdentifier: 'com.hawaleak.app',
     infoPlist: {
+      // Arabic-only: iOS then lays out the whole app (text alignment, inputs,
+      // system UI) right-to-left even on an English device.
       CFBundleDevelopmentRegion: 'ar',
+      CFBundleLocalizations: ['ar'],
     },
   },
   android: {

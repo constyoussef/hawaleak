@@ -3,7 +3,14 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { PlaceType } from '@hawaleak/types'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import {
+  FONT,
+  radius,
+  space,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { displayName, isNightInCairo } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
@@ -18,7 +25,10 @@ export function NightPharmacyCard() {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
-  const { data } = useBrowse({ type: PlaceType.PHARMACY, openNow: true, pageSize: 1 }, { enabled: night })
+  const { data } = useBrowse(
+    { type: PlaceType.PHARMACY, openNow: true, pageSize: 1 },
+    { enabled: night },
+  )
   const place = useMemo(() => flattenBrowse(data).items[0], [data])
 
   if (!night || !place) return null
@@ -69,24 +79,49 @@ export function NightPharmacyCard() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     card: {
-      padding: 14,
-      gap: 10,
-      borderRadius: 20,
+      padding: space.lg,
+      gap: space.md - 2,
+      borderRadius: radius.lg,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.hairline,
+      ...t.elevation.card,
     },
-    head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    title: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    titleText: { color: t.colors.ink, fontSize: 15, fontWeight: '800' },
-    link: { color: t.colors.accent, fontSize: 13, fontWeight: '700' },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    title: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+    titleText: {
+      color: t.colors.ink,
+      fontFamily: FONT.bold,
+      writingDirection: 'rtl',
+      fontSize: 15,
+    },
+    link: {
+      color: t.colors.accent,
+      fontFamily: FONT.bold,
+      writingDirection: 'rtl',
+      fontSize: 13,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md - 2,
+      minHeight: 48,
+    },
     info: { flex: 1, alignItems: 'flex-start', gap: 3 },
-    name: { color: t.colors.ink, fontSize: 16, fontWeight: '800' },
+    name: {
+      color: t.colors.ink,
+      fontFamily: FONT.bold,
+      writingDirection: 'rtl',
+      fontSize: 16,
+    },
     call: {
       width: 48,
       height: 48,
-      borderRadius: 24,
+      borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: t.colors.brand,

@@ -25,7 +25,8 @@ export default function MapScreen() {
   const saved = useSavedStore((s) => s.saved)
 
   const selectedPlace = places.find((p) => p.id === selectedId) ?? places[0]
-  const handleToggleBookmark = (p: PublicPlace) => save.mutate({ id: p.id, on: !saved[p.id] })
+  const handleToggleBookmark = (p: PublicPlace) =>
+    save.mutate({ id: p.id, on: !saved[p.id] })
   const handleDirections = (p: PublicPlace) => openDirections(p)
   const handleDetails = (p: PublicPlace) => router.push(`/place/${p.id}`)
 
@@ -40,21 +41,32 @@ export default function MapScreen() {
       />
 
       {/* Floating Top Controls Header & Filters */}
-      {/* Top padding from root insets: correct on both platforms inside native tabs. */}
+      {/* Top padding from root insets: same on both platforms. */}
       <View
         pointerEvents="box-none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30, paddingTop: insets.top }}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 30,
+          paddingTop: insets.top,
+        }}
       >
         <MapHeader
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onMenuPress={() => Alert.alert('القائمة', 'قائمة الخيارات')}
-          onNotificationPress={() => Alert.alert('الإشعارات', 'لا توجد إشعارات جديدة')}
+          onNotificationPress={() =>
+            Alert.alert('الإشعارات', 'لا توجد إشعارات جديدة')
+          }
         />
-        <MapFilterBar onFilterPress={() => Alert.alert('الفلاتر', 'خيارات التصفية')} />
+        <MapFilterBar
+          onFilterPress={() => Alert.alert('الفلاتر', 'خيارات التصفية')}
+        />
       </View>
 
-      {/* Bottom Floating Place Card, kept above the glass tab bar */}
+      {/* Bottom Floating Place Card; the JS tab bar already sits below this screen */}
       {selectedPlace && (
         <BottomOverlay style={{ zIndex: 40 }}>
           <MapPlaceCard

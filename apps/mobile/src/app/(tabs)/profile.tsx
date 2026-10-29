@@ -1,31 +1,34 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Header } from '@/components/Header'
-import { WashBackground } from '@/components/glass'
+import { AppText } from '@/components/ui'
 import { AppearancePicker } from '@/components/profile/AppearancePicker'
 import { StaffEntry } from '@/components/profile/StaffEntry'
-import { useThemedStyles, type Theme } from '@/theme'
+import { space, useThemedStyles, type Theme } from '@/theme'
 
 export default function ProfileScreen() {
   const styles = useThemedStyles(makeStyles)
 
   return (
-    <WashBackground>
+    <View style={styles.screen}>
       <ScreenSafeArea bottom style={styles.container}>
         <Header />
         <View style={styles.content}>
-          <Text style={styles.title}>حسابي</Text>
-          <Text style={styles.subtitle}>إعدادات الحساب والملف الشخصي</Text>
+          <AppText variant="title">حسابي</AppText>
+          <AppText variant="label" color="ink2" style={styles.subtitle}>
+            إعدادات الحساب والملف الشخصي
+          </AppText>
           <AppearancePicker />
           <StaffEntry />
         </View>
       </ScreenSafeArea>
-    </WashBackground>
+    </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.canvas },
     container: {
       flex: 1,
     },
@@ -33,18 +36,11 @@ const makeStyles = (t: Theme) =>
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      padding: 20,
-      gap: 8,
-    },
-    title: {
-      color: t.colors.ink,
-      fontSize: 22,
-      fontWeight: '800',
+      padding: space.xl,
+      gap: space.sm,
     },
     subtitle: {
-      color: t.colors.ink2,
-      fontSize: 14,
       textAlign: 'center',
-      marginBottom: 24,
+      marginBottom: space.xxl,
     },
   })

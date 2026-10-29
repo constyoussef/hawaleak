@@ -1,17 +1,21 @@
 import { useMemo, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
-import { Glass, WashBackground } from '@/components/glass'
+import { AppText, SearchField } from '@/components/ui'
 import { CategoryTiles } from '@/components/places/CategoryTiles'
 import { NightPharmacyCard } from '@/components/places/NightPharmacyCard'
 import { PlaceCard } from '@/components/places/PlaceCard'
-import { EmptyState, ErrorState, LoadingState } from '@/components/states/ListStates'
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+} from '@/components/states/ListStates'
 import { useArea } from '@/hooks/useArea'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** Home: where am I, what do I need, what is open now. */
 export default function HomeScreen() {
@@ -32,50 +36,61 @@ export default function HomeScreen() {
   }
 
   return (
-    <WashBackground>
+    <View style={styles.screen}>
       <ScreenSafeArea>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={colors.accent}
+            />
+          }
         >
           {area.data ? (
             <View style={styles.location}>
               <Ionicons name="location" size={18} color={colors.accent} />
-              <Text style={styles.locationText}>{area.data.nameAr}</Text>
+              <AppText variant="headline">{area.data.nameAr}</AppText>
             </View>
           ) : null}
 
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => router.push('/search')}
-            accessibilityRole="search"
+          <SearchField
+            placeholder="محتاج إيه؟ دوا، أكل…"
             accessibilityLabel="ابحث"
-          >
-            <Glass level="thin" interactive radius={28} style={styles.search}>
-              <Ionicons name="search" size={22} color={colors.ink2} />
-              <Text style={styles.searchText}>محتاج إيه؟ دوا، أكل…</Text>
-            </Glass>
-          </TouchableOpacity>
+            onPress={() => router.push('/search')}
+          />
 
           {area.isPending ? (
             <LoadingState />
           ) : area.isError ? (
             <ErrorState onRetry={area.refetch} />
           ) : types.length === 0 ? (
-            <EmptyState message="لسه مفيش أماكن في المنطقة دي." icon="storefront-outline" />
+            <EmptyState
+              message="لسه مفيش أماكن في المنطقة دي."
+              icon="storefront-outline"
+            />
           ) : (
             <>
-              <CategoryTiles types={types} onPress={(type) => router.push(`/category/${type}`)} />
+              <CategoryTiles
+                types={types}
+                onPress={(type) => router.push(`/category/${type}`)}
+              />
               <NightPharmacyCard />
-              <Text style={styles.section}>فاتح دلوقتي حواليك</Text>
+              <AppText variant="headline" style={styles.section}>
+                فاتح دلوقتي حواليك
+              </AppText>
               {openNow.isPending ? (
                 <LoadingState />
               ) : openNow.isError ? (
                 <ErrorState onRetry={openNow.refetch} />
               ) : open.length === 0 ? (
-                <EmptyState message="مفيش أماكن فاتحة دلوقتي." icon="moon-outline" />
+                <EmptyState
+                  message="مفيش أماكن فاتحة دلوقتي."
+                  icon="moon-outline"
+                />
               ) : (
                 <View style={styles.list}>
                   {open.map((p) => (
@@ -87,17 +102,20 @@ export default function HomeScreen() {
           )}
         </ScrollView>
       </ScreenSafeArea>
-    </WashBackground>
+    </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 120, gap: 16 },
-    location: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    locationText: { color: t.colors.ink, fontSize: 17, fontWeight: '800' },
-    search: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, minHeight: 56 },
-    searchText: { color: t.colors.ink2, fontSize: 16, flex: 1 },
-    section: { color: t.colors.ink, fontSize: 18, fontWeight: '800', marginTop: 4 },
-    list: { gap: 10 },
+    screen: { flex: 1, backgroundColor: t.colors.canvas },
+    content: {
+      paddingHorizontal: space.lg,
+      paddingTop: space.md,
+      paddingBottom: space.xxl,
+      gap: space.lg,
+    },
+    location: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+    section: { marginTop: space.xs },
+    list: { gap: space.md },
   })

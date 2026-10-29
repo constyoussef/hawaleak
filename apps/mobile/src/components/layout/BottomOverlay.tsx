@@ -3,9 +3,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 /**
  * Full-screen, touch-transparent layer whose bottom edge sits above the
- * tab bar / home indicator. The native SafeAreaView measures the real
- * inset (it includes the system tab bar), so floating buttons and cards
- * anchored to its bottom never hide under the glass bar.
+ * home indicator. The JS tab bar is laid out below the screen, so floating
+ * buttons and cards anchored to this bottom edge never hide under it.
  */
 export function BottomOverlay({ style, ...props }: ViewProps) {
   return (
