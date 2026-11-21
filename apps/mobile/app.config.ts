@@ -19,6 +19,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // system UI) right-to-left even on an English device.
       CFBundleDevelopmentRegion: 'ar',
       CFBundleLocalizations: ['ar'],
+      // Only HTTPS and the Keychain (Apple's own encryption, exempt): skips
+      // App Store Connect's export-compliance question on every build.
+      ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
