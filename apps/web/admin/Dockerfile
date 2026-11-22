@@ -35,8 +35,8 @@ COPY --from=build /app/apps/web/admin/public ./apps/web/admin/public
 COPY --from=build /app/apps/web/admin/.next/standalone ./
 COPY --from=build /app/apps/web/admin/.next/static ./apps/web/admin/.next/static
 
-EXPOSE 3002
-ENV PORT=3002
+EXPOSE 4702
+ENV PORT=4702
 
 # Next.js standalone runner runs server.js at root level of standalone output
 CMD ["node", "apps/web/admin/server.js"]

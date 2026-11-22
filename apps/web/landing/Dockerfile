@@ -35,8 +35,8 @@ COPY --from=build /app/apps/web/landing/public ./apps/web/landing/public
 COPY --from=build /app/apps/web/landing/.next/standalone ./
 COPY --from=build /app/apps/web/landing/.next/static ./apps/web/landing/.next/static
 
-EXPOSE 3001
-ENV PORT=3001
+EXPOSE 4701
+ENV PORT=4701
 
 # Next.js standalone runner runs server.js at root level of standalone output
 CMD ["node", "apps/web/landing/server.js"]

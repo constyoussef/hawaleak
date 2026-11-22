@@ -42,6 +42,7 @@ COPY --from=build /app/packages ./packages
 # Run from within the api package so Node resolves modules via apps/api/node_modules
 WORKDIR /app/apps/api
 
-EXPOSE 8000
+EXPOSE 4700
+ENV PORT=4700
 
 CMD ["node", "dist/src/main"]

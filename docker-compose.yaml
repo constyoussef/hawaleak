@@ -1,6 +1,13 @@
+# Project name keeps containers, networks and volumes unique on a shared host.
+name: hawaleak
+
 services:
+  # Bundled reverse proxy + certificates: only for a server dedicated to
+  # Hawaleak (`docker compose --profile proxy up -d`). On a shared server the
+  # host's existing reverse proxy forwards to the loopback ports below.
   nginx:
     image: nginx:alpine
+    profiles: ["proxy"]
     restart: always
     ports: ["80:80", "443:443"]
     volumes:
@@ -12,7 +19,8 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    expose: ["8000"]
+    # Loopback only: the host's reverse proxy reaches it, the internet doesn't.
+    ports: ["127.0.0.1:4700:4700"]
     env_file:
       - ./apps/api/.env
     restart: always
@@ -46,6 +54,7 @@ services:
 
   certbot:
     image: certbot/certbot
+    profiles: ["proxy"]
     volumes:
       - ./certbot/conf:/etc/letsencrypt
       - ./certbot/www:/var/www/certbot
@@ -55,14 +64,14 @@ services:
     build:
       context: .
       dockerfile: apps/web/landing/Dockerfile
-    expose: ["3001"]
+    ports: ["127.0.0.1:4701:4701"]
     restart: always
 
   web-admin:
     build:
       context: .
       dockerfile: apps/web/admin/Dockerfile
-    expose: ["3002"]
+    ports: ["127.0.0.1:4702:4702"]
     env_file:
       - ./apps/web/admin/.env
     restart: always
@@ -71,7 +80,7 @@ services:
     build:
       context: .
       dockerfile: apps/web/dashboard/Dockerfile
-    expose: ["3003"]
+    ports: ["127.0.0.1:4703:4703"]
     restart: always
 
 volumes:

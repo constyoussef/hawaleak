@@ -25,8 +25,8 @@ pnpm --filter @hawaleak/api dev
 # Mobile App (Expo)
 pnpm --filter @hawaleak/mobile dev
 
-# One web app — dev ports match Docker: landing 3001, admin 3002,
-# dashboard 3003 (the API owns 3000)
+# One web app — dev ports match Docker: landing 4701, admin 4702,
+# dashboard 4703 (the API owns 4700)
 pnpm --filter @hawaleak/landing dev
 ```
 
