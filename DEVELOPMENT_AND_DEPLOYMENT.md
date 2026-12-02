@@ -104,10 +104,15 @@ To deploy:
    - `docker compose run --rm api npx prisma migrate deploy`
    - `docker compose up -d` + `docker system prune -f`
 
+### Ports
+
+Unique so the stack can share a server with other compose projects: API **4700**, landing **4701**, admin **4702**, dashboard **4703** (dev and Docker alike). The compose project is named `hawaleak`. Each service is published on the host's **loopback only** (`127.0.0.1:47xx`), so a host reverse proxy can reach it and the internet can't. Postgres is never published.
+
 ### First-time server setup
-1. Clone the repo on the server; create `apps/api/.env` and `.env.postgres` (see `.env.postgres.example`).
-2. Edit the domains in `init-letsencrypt.sh`, then run it to issue Let's Encrypt certificates (dummy certs → nginx → real certs).
-3. Copy `nginx/conf.d/hawaleak.example.conf.disabled` to real `<domain>.conf` files per portal.
+1. Clone the repo on the server; create `.env.postgres`, `apps/api/.env`, `apps/web/admin/.env`, `apps/web/dashboard/.env`, and root `.env` (for build-time `NEXT_PUBLIC_MAPBOX_TOKEN`). See the full step-by-step VPS guide in [`deploy/vps/RUNBOOK.md`](./deploy/vps/RUNBOOK.md).
+2. Reverse proxy, one of:
+   - **Shared server** (another site already owns ports 80/443): point the host's existing reverse proxy at `127.0.0.1:4700` (api), `:4701` (landing), `:4702` (admin), `:4703` (dashboard) using [`deploy/vps/nginx/hawaleak.com.conf`](./deploy/vps/nginx/hawaleak.com.conf). The bundled nginx/certbot stay off.
+   - **Dedicated server:** edit the domains in `init-letsencrypt.sh` and run it (it enables the compose `proxy` profile: dummy certs → nginx → real certs), copy `nginx/conf.d/hawaleak.example.conf.disabled` to real `<domain>.conf` files per portal, and run the stack with `docker compose --profile proxy up -d`.
 
 ---
 

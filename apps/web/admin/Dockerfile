@@ -22,6 +22,8 @@ COPY apps/web/admin ./apps/web/admin
 # Build workspace deps that ship compiled dist (types, utils) first —
 # turbo does ^build locally, Docker must do it explicitly. ui is
 # transpiled from source by Next (main: src/index.ts) and needs no build.
+ARG NEXT_PUBLIC_MAPBOX_TOKEN=""
+ENV NEXT_PUBLIC_MAPBOX_TOKEN=$NEXT_PUBLIC_MAPBOX_TOKEN
 RUN pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/utils build \
   && pnpm --filter @hawaleak/admin build && mkdir -p apps/web/admin/public
 
@@ -35,8 +37,8 @@ COPY --from=build /app/apps/web/admin/public ./apps/web/admin/public
 COPY --from=build /app/apps/web/admin/.next/standalone ./
 COPY --from=build /app/apps/web/admin/.next/static ./apps/web/admin/.next/static
 
-EXPOSE 3002
-ENV PORT=3002
+EXPOSE 4702
+ENV PORT=4702
 
 # Next.js standalone runner runs server.js at root level of standalone output
 CMD ["node", "apps/web/admin/server.js"]

@@ -4,10 +4,10 @@ import { useAuthStore } from '@/store/useAuthStore'
 /**
  * The one HTTP client (architecture.md: never call fetch directly).
  * Local dev: the iOS simulator reaches the host at localhost; the Android
- * emulator needs http://10.0.2.2:3000 (or `adb reverse tcp:3000 tcp:3000`).
+ * emulator needs http://10.0.2.2:4700 (or `adb reverse tcp:4700 tcp:4700`).
  */
 export const api = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000',
+  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4700',
   timeout: 15_000,
 })
 

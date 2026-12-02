@@ -35,8 +35,8 @@ COPY --from=build /app/apps/web/dashboard/public ./apps/web/dashboard/public
 COPY --from=build /app/apps/web/dashboard/.next/standalone ./
 COPY --from=build /app/apps/web/dashboard/.next/static ./apps/web/dashboard/.next/static
 
-EXPOSE 3003
-ENV PORT=3003
+EXPOSE 4703
+ENV PORT=4703
 
 # Next.js standalone runner runs server.js at root level of standalone output
 CMD ["node", "apps/web/dashboard/server.js"]

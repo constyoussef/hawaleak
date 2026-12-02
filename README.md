@@ -98,7 +98,7 @@ Create environment variables for the API and apps:
 # In apps/api/.env
 DATABASE_URL="postgresql://user:password@localhost:5432/hawaleak?schema=public"
 JWT_SECRET="your-super-secret-jwt-key"
-PORT=3000
+PORT=4700
 ```
 
 ### 3. Database Migration

@@ -4,6 +4,10 @@
 # EDIT the domains list below to your real domains before running, then:
 #   chmod +x init-letsencrypt.sh && ./init-letsencrypt.sh
 # Set staging=1 while testing to avoid hitting Let's Encrypt rate limits.
+# Only for a server dedicated to Hawaleak: nginx and certbot live in the
+# compose "proxy" profile. On a shared server, use the host's reverse proxy.
+
+export COMPOSE_PROFILES=proxy
 
 if ! [ -x "$(command -v docker)" ]; then
   echo 'Error: docker is not installed.' >&2
