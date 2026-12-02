@@ -71,6 +71,8 @@ services:
     build:
       context: .
       dockerfile: apps/web/admin/Dockerfile
+      args:
+        NEXT_PUBLIC_MAPBOX_TOKEN: "${NEXT_PUBLIC_MAPBOX_TOKEN:-}"
     ports: ["127.0.0.1:4702:4702"]
     env_file:
       - ./apps/web/admin/.env
@@ -81,6 +83,8 @@ services:
       context: .
       dockerfile: apps/web/dashboard/Dockerfile
     ports: ["127.0.0.1:4703:4703"]
+    env_file:
+      - ./apps/web/dashboard/.env
     restart: always
 
 volumes:
