@@ -107,7 +107,7 @@ const FUZZY_MIN_LENGTH = 4;
 const FUZZY_THRESHOLD = 0.4;
 
 /** One query word against a field's words: substring (prefix-friendly) or fuzzy. */
-function wordMatches(queryWord: string, fieldWords: string[]): boolean {
+export function wordMatches(queryWord: string, fieldWords: string[]): boolean {
   return fieldWords.some(
     (w) =>
       w.includes(queryWord) ||

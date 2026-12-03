@@ -48,7 +48,41 @@ time). It allows several intervals a day and past-midnight closing
 - Migration: keep `openHours` as display text until data entry fills the
   structured hours, then drop it.
 
-### Offerings
+### Doctors — **Approved, building** (Sprint 4, Dec 2026)
+
+People look for a doctor, not a building, and one doctor often works at
+several clinics. So the person and the place are separate:
+
+- **`Doctor`**: name/nameAr, `title` (`DoctorTitle`: DOCTOR, PROFESSOR,
+  CONSULTANT, SPECIALIST), `specialty` (`Specialty`: PEDIATRICS,
+  DENTISTRY, INTERNAL, OBGYN, OPHTHALMOLOGY, ENT, DERMATOLOGY,
+  ORTHOPEDICS, CARDIOLOGY, NEUROLOGY, PSYCHIATRY, UROLOGY, SURGERY, CHEST,
+  GENERAL), internal `notes`, and the same collection metadata as places
+  (`source`, `collectedAt`, `collectedBy`, `verifiedAt`). Both enums live
+  in `@hawaleak/types`; the columns are strings, labels are on the
+  clients.
+- **`DoctorPractice`**: the doctor at one clinic (`CLINIC` place):
+  **fee per clinic** (whole EGP), `bookingByPhone`, `bookingPhone` when it
+  differs from the clinic's. Unique per doctor + clinic.
+- **`PracticeHours`**: weekly sessions per practice, same semantics as
+  `PlaceHours` (Cairo minutes, past midnight allowed). The server computes
+  "seeing patients now", the next session and today's sessions.
+- A doctor without hours is still listed, flagged `hoursMissing`
+  ("المواعيد مش متسجلة"), so collection isn't blocked by missing times.
+- API: `GET /doctors` (pilot area; specialty, today, `q`, `placeId`;
+  ordered seeing now → later today → other days → no hours), `GET
+  /doctors/:id`, and staff create/edit/practice endpoints.
+- **Replaces** the single-doctor text columns on `Place` (`doctorName`,
+  `doctorTitle`, `specialty`, `consultationFee`, `attendanceDays`,
+  `hasMultipleDoctors`). They stop being used in Sprint 4's app/admin PR
+  and are dropped in a later migration. Production had no clinics when
+  this was approved, so there is no data to move.
+
+### Offerings — **v1 built as free text** (Sprint 3)
+
+Built: `Place.offerings`, free text ("بيتزا، كريب"), searched together with
+cuisine and menu item names. The structured model below is still the
+target when ranking or owner editing need it.
 
 `Offering`: a canonical item or service with an Arabic and English name,
 a category and synonyms. `PlaceOffering` links a place to an offering,

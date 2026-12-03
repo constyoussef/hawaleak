@@ -44,15 +44,16 @@ enum EntryStatus {
 }
 
 model User {
-  id              String        @id @default(cuid())
-  email           String        @unique
-  password        String
-  role            UserRole      @default(USER)
-  loyaltyPoints   Int           @default(0)
-  crowdUpdates    CrowdUpdate[]
-  collectedPlaces Place[]       @relation("CollectedBy")
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id               String        @id @default(cuid())
+  email            String        @unique
+  password         String
+  role             UserRole      @default(USER)
+  loyaltyPoints    Int           @default(0)
+  crowdUpdates     CrowdUpdate[]
+  collectedPlaces  Place[]       @relation("CollectedBy")
+  collectedDoctors Doctor[]      @relation("DoctorCollectedBy")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 }
 
 model Place {
@@ -152,6 +153,9 @@ model Place {
   subscriptionSystems String?
   monthlyPriceRange   String?
 
+  // Doctors practising here (clinics / medical centres)
+  practices DoctorPractice[]
+
   // Opening hours (structured; `openHours` above is legacy display text)
   hours           PlaceHours[]
   hoursExceptions PlaceHoursException[]
@@ -234,4 +238,63 @@ model Product {
   nameAr  String?
   price   Float
   stock   Int     @default(0)
+}
+
+/// A doctor (the person). Where and when they see patients is in
+/// DoctorPractice — one doctor can practise at several clinics.
+model Doctor {
+  id        String           @id @default(cuid())
+  name      String
+  nameAr    String?
+  /// A @hawaleak/types DoctorTitle value (DOCTOR, PROFESSOR, CONSULTANT, SPECIALIST).
+  title     String           @default("DOCTOR")
+  /// A @hawaleak/types Specialty value (e.g. PEDIATRICS); labels live on the clients.
+  specialty String
+  notes     String?
+  practices DoctorPractice[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  // Collection metadata — set by the server, never by the client
+  source        PlaceSource @default(ADMIN)
+  collectedAt   DateTime?
+  collectedById String?
+  collectedBy   User?       @relation("DoctorCollectedBy", fields: [collectedById], references: [id], onDelete: SetNull)
+  verifiedAt    DateTime?
+
+  @@index([specialty])
+}
+
+/// A doctor at one clinic: the fee and booking there, plus weekly hours.
+model DoctorPractice {
+  id             String          @id @default(cuid())
+  doctorId       String
+  doctor         Doctor          @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  placeId        String
+  place          Place           @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  /// Consultation fee at this clinic, whole EGP.
+  fee            Int?
+  bookingByPhone Boolean         @default(false)
+  /// Only when it differs from the clinic's phone.
+  bookingPhone   String?
+  hours          PracticeHours[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([doctorId, placeId])
+  @@index([placeId])
+}
+
+/// When a doctor sees patients at a practice: same shape and semantics as
+/// PlaceHours (minutes from Cairo midnight; closesMin <= opensMin = past
+/// midnight).
+model PracticeHours {
+  id         String         @id @default(cuid())
+  practiceId String
+  practice   DoctorPractice @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  weekday    Int
+  opensMin   Int
+  closesMin  Int
+
+  @@index([practiceId])
 }

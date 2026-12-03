@@ -213,6 +213,11 @@ with the database copy must be removed (`seed-demo.mjs --remove`).
 **Done when:** "a paediatrician seeing patients today in Faqous" returns
 real answers.
 
+**Status (Dec 3):** design approved (fee per clinic; doctors listed even
+before their hours are entered). PR 1 on `feat/sprint-4-doctors`: the
+`Doctor` / `DoctorPractice` / `PracticeHours` model and the doctors API.
+PR 2 (app + admin) next.
+
 ### Sprint 5 — Dec 3–16 · Owner mode
 
 - Owner sign-in + claim code (proposal 5).
