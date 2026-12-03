@@ -77,3 +77,12 @@ export interface OwnerHoursInput {
   weekly: PlaceHoursRow[]
   exceptions?: PlaceHoursException[]
 }
+
+/** GET /places/:id/owners (ADMIN) — the phone is always masked. */
+export interface PlaceOwnerSummary {
+  userId: string
+  /** e.g. "+20 10•••••678" */
+  phoneMasked: string
+  /** ISO */
+  claimedAt: string
+}

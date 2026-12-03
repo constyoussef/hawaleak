@@ -61,7 +61,7 @@ model User {
   crowdUpdates      CrowdUpdate[]
   collectedPlaces   Place[]       @relation("CollectedBy")
   collectedDoctors  Doctor[]      @relation("DoctorCollectedBy")
-  ownedPlaces       Place[]       @relation("PlaceOwner")
+  placeOwnerships   PlaceOwner[]  @relation("PlaceOwnerUser")
   createdClaimCodes ClaimCode[]   @relation("ClaimCodeCreatedBy")
   usedClaimCodes    ClaimCode[]   @relation("ClaimCodeUsedBy")
   createdAt         DateTime      @default(now())
@@ -79,8 +79,6 @@ model Place {
   addressAr    String?
   district     String?
   crowdStatus  CrowdStatus   @default(LOW)
-  ownerId      String?
-  owner        User?         @relation("PlaceOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   crowdUpdates CrowdUpdate[]
   menuItems    MenuItem[]
   appointments Appointment[]
@@ -174,6 +172,7 @@ model Place {
   statusOverride StatusOverride?
   overrideUntil  DateTime?
   claimCodes     ClaimCode[]
+  owners         PlaceOwner[]  @relation("PlaceOwnerPlace")
 
   // Opening hours (structured; `openHours` above is legacy display text)
   hours           PlaceHours[]
@@ -334,6 +333,23 @@ model ClaimCode {
   usedById    String?
   usedBy      User?     @relation("ClaimCodeUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
   revokedAt   DateTime?
+  placeOwner  PlaceOwner? @relation("PlaceOwnerClaimCode")
 
   @@index([placeId])
+}
+
+/// A place has up to 3 owner accounts with equal rights (ADR-012). A row is
+/// created when a claim card is redeemed; ADMIN can remove one.
+model PlaceOwner {
+  id          String     @id @default(cuid())
+  placeId     String
+  place       Place      @relation("PlaceOwnerPlace", fields: [placeId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User       @relation("PlaceOwnerUser", fields: [userId], references: [id], onDelete: Cascade)
+  claimCodeId String?    @unique
+  claimCode   ClaimCode? @relation("PlaceOwnerClaimCode", fields: [claimCodeId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+
+  @@unique([placeId, userId])
+  @@index([userId])
 }

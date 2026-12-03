@@ -3,6 +3,14 @@
 > **This is the current working plan and it's a rule.** Work that isn't in
 > this plan (or is listed under "Not in these 3 months") needs explicit
 > approval before starting. When the plan changes, update this file first.
+>
+> **Next stage (Dec 2026):** the product strategy for what follows the
+> pilot is approved in [`strategy-next-stage.md`](./strategy-next-stage.md)
+> (ADRs in [`docs/decisions/`](../decisions/README.md)). It becomes the
+> working plan once its implementation plan is approved; until then this
+> plan stays the rule. Two decisions already affect pilot work: up to ~3
+> co-owners per place (ADR-012) and retiring the owner web dashboard
+> (ADR-010).
 
 ## Goal
 

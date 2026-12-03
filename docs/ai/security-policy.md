@@ -43,8 +43,13 @@ verification, the admin module, or direct database access.
 - **One-time, 30-day expiry, revocable.** Issuing a new code revokes the
   place's earlier unused ones. Redeeming runs in one transaction with an
   `updateMany` guarded on `usedAt: null, revokedAt: null, expiresAt > now`
-  and requires `count === 1` (race-safe), and sets `Place.ownerId` there.
-  A new claim replaces a previous owner.
+  and requires `count === 1` (race-safe). The same transaction first locks
+  the place row (`FOR UPDATE`), then refuses with a 409 **without consuming
+  the code** if the user already owns the place (`Already an owner of this
+  place`) or it already has 3 owners (`This place already has the maximum
+  number of owners`), and finally inserts the `PlaceOwner` row. A 409 rolls
+  back a just-created account. A claim adds a co-owner; it never replaces
+  one, and issuing a new code never affects existing owners.
 - `POST /auth/owner/claim {code, phone, password}`: a new phone creates a
   `PLACE_OWNER` (bcrypt); an existing phone must be a `PLACE_OWNER` with
   the right password (else 401). Staff accounts can never be claimed into.
@@ -62,8 +67,13 @@ verification, the admin module, or direct database access.
 
 ## Owner role scope
 
-- `PLACE_OWNER` may only touch **their own places** (`Place.ownerId` =
-  token `sub`), enforced server-side by one helper in `OwnerService`.
+- A place has 0–3 owners with equal rights (`PlaceOwner` rows). `PLACE_OWNER`
+  may only touch **places they are an owner of** (a `PlaceOwner` row for
+  the token `sub`), enforced server-side by one helper in `OwnerService`.
+  Only `ADMIN` can list a place's owners (phone **masked**, e.g.
+  `+20 10•••••678`) or remove one; owners never see each other's phones and
+  no public response includes owners. A removed owner gets 404 on their
+  next call.
   Other owners' or missing places both return **404**, never 403.
 - Editable by an owner: `phone`, `whatsapp`, `coverImage`, `images` (max
   10 URLs), `menuUrl`, `offerings` (max 300), `hasDelivery`; weekly hours
@@ -108,9 +118,10 @@ replaced) by the admin UI:
 | `GET /places/stats`, `POST /places`, `PATCH /places/:id` | — | ✅ | ✅ |
 | `DELETE /places/:id` | — | — | ✅ |
 | `GET /users`, `POST /users/staff` | — | — | ✅ |
+| `GET /places/:id/owners`, `DELETE /places/:id/owners/:userId` | — | — | ✅ |
 
 Owner and claim endpoints (`PLACE_OWNER` = the owner role; "own" means
-`Place.ownerId` matches the token):
+the token's user is in the place's owner list):
 
 | Endpoint | Public | Staff | `PLACE_OWNER` |
 | :--- | :---: | :---: | :---: |
