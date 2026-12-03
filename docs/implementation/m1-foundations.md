@@ -1,0 +1,231 @@
+# M1 — Foundations
+
+Status: **planned, not started** (needs the founder's go-ahead after M0).
+Goal: the data foundations every later milestone needs — categories as
+data, managed areas, the change log, compatibility, operations — with no
+regression for installed apps.
+Decisions: ADR-010, 015, 016, 022, 026, 031, 032, 034.
+
+Order inside M1 (each item is its own PR): **M1.1 → M1.2 → M1.3 → M1.4
+→ M1.5 → M1.6 → M1.7.** M1.1 (the update screen) ships first so it is on
+phones before any change that might need it.
+
+---
+
+## M1.1 Minimum-version gate (ADR-034)
+
+**Scope.** The app identifies its version; the API can require a minimum;
+the app shows an update screen.
+
+**Functional requirements**
+1. The app sends `X-App-Version: <native version>+<js build>` on every
+   request (native version from the build; a `JS_BUILD` integer constant
+   bumped on every OTA release).
+2. The API reads `MIN_APP_JS_BUILD` (env, default 0). A request with a
+   lower JS build → **426** `{ code: 'UPDATE_REQUIRED' }`. Requests
+   without the header (old installs, web, admin) pass.
+3. On 426 the app shows a full-screen "فيه تحديث جديد لازم" with a store
+   button (iOS/Android URL from config) and, if an OTA is available,
+   "حدّث دلوقتي" (reload).
+
+**Edge cases.** Offline: no gate. The gate must never block `/health`.
+OTA already downloaded but not applied: the screen offers reload.
+**Tests.** API middleware spec (above/below/missing header, health
+exempt); app interceptor + screen helper spec.
+**Acceptance.** Setting `MIN_APP_JS_BUILD` above the current build on dev
+shows the screen; resetting it restores the app.
+**Deployment.** API first (default 0 → no effect), then OTA.
+
+## M1.2 Categories as data (ADR-026)
+
+**Scope.** Replace the `PlaceType` enum and per-type columns with
+`Category` + `AttributeDefinition` + `Place.attributes` (JSONB), keeping
+old app versions working.
+
+**Data**
+- `Category { id, slug (unique, latin), nameAr, nameEn, pluralAr,
+  pluralEn, icon (Ionicons name), colorKey (one of a fixed token set),
+  sort, active, supportsDoctors (bool), keywords (text[]: search
+  synonyms, Arabic + English), legacyType (PlaceType?, unique) }`
+- `AttributeDefinition { id, categoryId, key (unique per category),
+  type (BOOL | CHOICE | MULTI_CHOICE | NUMBER | TEXT), labelAr, labelEn,
+  options (JSON: [{ value, labelAr, labelEn, keywords[] }]), unit?,
+  filterable, showOnCard, sort, active }`
+- `Place.categoryId` (FK, required after migration), `Place.attributes`
+  (JSONB, default `{}`), GIN index on `attributes`.
+- `Place.type` becomes **nullable** and is kept in sync for the six legacy
+  categories (compat); new categories leave it null.
+
+**Migration (one PR, data-only steps idempotent)**
+1. Create the six categories with `legacyType` set and definitions for
+   their current type-specific columns (e.g. restaurant: `cuisine`
+   CHOICE from admin OPTIONS, `avgMealPrice` CHOICE, `tableReservation`
+   BOOL, `outdoorSeating` BOOL; pharmacy: `bloodPressure`, `bloodSugar`,
+   `labTests`, `cosmetics`, `insurance` …).
+2. Copy column values into `attributes`; set `categoryId` from `type`.
+3. Keep the old columns (read-only) until M3 ends; a later destructive
+   PR drops them.
+
+**API**
+| Method | Path | Roles | Notes |
+| :--- | :--- | :--- | :--- |
+| GET | `/categories` | public | active categories + definitions + options |
+| POST/PATCH | `/categories`, `/categories/:id` | ADMIN | |
+| POST/PATCH | `/categories/:id/attributes`, `…/:attrId` | ADMIN | key and type immutable once used |
+| GET | `/places/browse?category=<slug>&attr.<key>=<v>` | public | `type=` still accepted (mapped via `legacyType`) |
+| POST/PATCH | `/places`, `/owner/places/:id` | as today | accept `categoryId` + `attributes`; still accept legacy fields and map them |
+
+- **Validation:** `attributes` checked against the category's active
+  definitions: unknown keys rejected; BOOL boolean; CHOICE one of the
+  options; MULTI_CHOICE subset; NUMBER finite within 0–1e6; TEXT ≤ 200.
+- **Responses (compat):** every place carries `category` (slug, names,
+  icon, colorKey), `attributes`, **and** the legacy `type` + legacy
+  columns (derived from attributes for legacy categories) until the old
+  columns are dropped.
+- **Search:** `TYPE_WORDS` and `CUISINE_WORDS` move into
+  `Category.keywords` and option `keywords`; matching includes choice
+  labels.
+- **Doctors:** "is a clinic" becomes `category.supportsDoctors`.
+
+**Admin.** Categories module (list, edit, attributes with drag order,
+options editor, preview of the form); the place form renders the
+category's attribute fields from definitions, replacing
+`RestaurantForm`/`PharmacyForm`/… (shared fields stay).
+**Mobile.** Categories and icons from `/categories` (cached, with the six
+built-ins as offline fallback); `colorKey` maps to existing category
+accent tokens; staff quick add and owner screens render attribute inputs
+from definitions; list filter chips from `filterable` definitions;
+`PlaceCard` key attribute from `showOnCard`.
+
+**Edge cases.** A definition deactivated with data present → hidden, data
+kept. An option removed → existing values shown as-is to staff, hidden
+from public. A place moved to another category → attributes not valid for
+the new one are dropped (with a confirm in the admin). Old app filters by
+`type` on a new category → returns nothing (acceptable; new categories
+appear only in new app versions).
+
+**Tests.** Migration on a dev copy (counts and sampled values equal);
+attribute validator (every type, unknown keys, inactive defs); browse by
+`category` and `attr.*`; legacy `type=` mapping; search keywords; compat
+fields present in responses; admin form rendering (typecheck/build);
+mobile helpers for dynamic fields.
+
+**Acceptance.** Installed app (build 3 + current OTA) works unchanged
+against the new API; a new category with two attributes can be created
+in the admin and a place added to it from the new app version without a
+deploy; search finds places by an option keyword.
+
+**Deployment.** API + migration → admin → OTA. Old columns dropped only
+in a later PR after M3.
+
+## M1.3 Managed areas (ADR-015, 016, 032)
+
+**Data.** `Area { id, slug (latin, unique), slugAr (unique), nameAr,
+nameEn, lat, lng, radiusKm, status (COLLECTING | LIVE), launchedAt,
+sort }`; `Place.areaId` (FK; backfilled; required for new places).
+
+**Rules.** On create, `areaId` = the area whose radius contains the point
+(nearest centre if several); if none: ADMIN may still save with an
+explicit area, others get 400 `Outside every area`. Staff can change it.
+
+**API**
+| Method | Path | Roles | Notes |
+| :--- | :--- | :--- | :--- |
+| GET | `/areas` | public → LIVE only; staff → all | with category counts |
+| GET | `/areas/resolve?lat&lng` | public | containing LIVE area, else nearest LIVE with distance, else `{ area: null }` |
+| POST/PATCH | `/areas`, `/areas/:id` | ADMIN | status change logged |
+| GET | `/areas/:id/coverage` | ADMIN | per category: places, verified, hours present, phone present |
+| GET | `/area` (legacy) | public | returns the default live area (Faqous) for old apps |
+| GET | `/places/browse?area=<slug>` | public | defaults to the legacy area when absent; non-LIVE areas only for staff |
+
+**Public visibility.** All public lists, search, nearby and doctors only
+return places in LIVE areas; staff tokens see collecting areas.
+**Mobile.** Area store (persisted selection); resolve on launch from GPS
+(or picker when denied); area switcher on home; "حواليك لسه مش في
+منطقتك" screen with the live-area list. (Full consumer polish in M3.)
+**Admin.** Areas module: list, create/edit, map preview of centre +
+radius, status toggle with a coverage summary and confirm.
+
+**Edge cases.** A place exactly between two areas → nearest centre. An
+area switched back to COLLECTING → its places disappear from public
+results (and, in M4, pages return 410/redirect). GPS far outside → nearest
+live area offered with its distance.
+**Tests.** Resolve (inside, overlap, outside, no live areas); backfill;
+visibility by status and role; browse default area for old apps.
+**Acceptance.** Faqous exists as LIVE with every place assigned; a second
+area created as COLLECTING is invisible to the public app and visible to
+staff.
+**Deployment.** Migration with backfill (all current places → Faqous) →
+API → admin → OTA. `PILOT_AREA_*` env kept only as the legacy default
+until removed in M3.
+
+## M1.4 Change log (ADR-022)
+
+**Data.** `PlaceChange { id, placeId, actorId?, actorRole, source
+(OWNER | STAFF | COLLECTOR | SYSTEM), field, oldValue JSONB, newValue
+JSONB, createdAt, revertedAt?, revertedById?, needsReview (bool) }`,
+indexed by `(placeId, createdAt)` and `(needsReview, createdAt)`.
+
+**Requirements.** Every write path (staff create/update, owner PATCH,
+hours, status override, attributes, doctors practice, photos) records one
+row per changed field inside the same transaction. `phone`/`whatsapp`
+changes by owners set `needsReview`. ADMIN can revert a change (writes a
+new change row with source SYSTEM; refuses if the field changed again
+since — 409). Override toggles are logged but not reviewable.
+
+**API.** `GET /places/:id/changes` (ADMIN, REVIEWER read),
+`GET /changes?needsReview=true` (ADMIN), `POST /changes/:id/revert`
+(ADMIN), `POST /changes/:id/ack` (ADMIN).
+**Admin.** Place page "History" tab; a "Phone changes to review" list
+with ack/revert.
+**Edge cases.** Bulk hours replace → one change row with old/new
+schedules. Creation → one "created" row with the creator's source. Large values
+(images arrays) stored as-is.
+**Tests.** Each write path logs; revert happy path and conflict; owner
+phone change flagged.
+**Acceptance.** Editing a place from the owner app shows up in the admin
+history with old → new, and revert restores it.
+
+## M1.5 Ops baseline (ADR-031)
+
+- **Sentry** in API (`@sentry/nestjs`), admin and website
+  (`@sentry/nextjs`); environment and release tags; a `beforeSend` that
+  strips `password`, `code`, phone numbers and auth headers. (App Sentry
+  waits for M5's native build.)
+- **Uptime:** external monitors on `https://api.hawaleak.com/health`
+  (1-minute interval) and `https://hawaleak.com`, alerting the founder's
+  phone.
+- **Backups:** a nightly job copies the newest `postgres-backup` dump to a
+  **private** R2 bucket (separate credentials, write-only for the VPS if
+  possible), keeping 30 daily + 12 monthly; a **monthly restore test**
+  into a throwaway container, documented in the runbook with the last
+  test date.
+- **Acceptance.** A deliberate test error appears in Sentry with no PII;
+  stopping the API triggers a phone alert; a backup restored from R2 has
+  the same `Place` count as production.
+
+## M1.6 Retire the owner web dashboard (ADR-010)
+
+Remove `apps/web/dashboard`, its Docker service and Dockerfile, the
+`dashboard.hawaleak.com` nginx server block and DNS record, CI steps, and
+references in CLAUDE.md / AGENTS.md / `docs/ai/*` / product docs. One PR;
+**Acceptance:** `docker compose config` valid, CI green, no remaining
+references.
+
+## M1.7 Docs and policy
+
+Update `docs/ai/architecture.md` (categories, areas, change log,
+compatibility), `docs/ai/security-policy.md` (category/area admin
+endpoints, change-log access, version gate), `docs/product/data-model.md`
+(built statuses), and the application docs' statuses.
+
+## M1 exit criteria
+- Installed apps work unchanged; the update screen is on phones.
+- Six categories migrated with values intact; a new category needs no
+  deploy.
+- Faqous is a LIVE area; every place has an `areaId`; collecting areas are
+  invisible to the public.
+- Every edit is logged and revertable.
+- Errors reach Sentry, downtime reaches the founder's phone, and a backup
+  has been restored successfully.
+- The owner web dashboard is gone.
