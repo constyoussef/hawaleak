@@ -11,7 +11,7 @@ export const api = axios.create({
   timeout: 15_000,
 })
 
-// Attach the signed-in token (staff today; owners later).
+// Attach the signed-in token (staff or owner).
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token
   if (token) config.headers.Authorization = `Bearer ${token}`
@@ -22,7 +22,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error?.response?.status === 401 && useAuthStore.getState().token) {
+    // A wrong password on a sign-in/claim call (even while signed in) is not an expired session.
+    const url: string = error?.config?.url ?? ''
+    if (
+      error?.response?.status === 401 &&
+      !url.startsWith('/auth/') &&
+      useAuthStore.getState().token
+    ) {
       useAuthStore.getState().signOut()
     }
     return Promise.reject(error)

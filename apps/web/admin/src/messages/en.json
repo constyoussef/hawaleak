@@ -504,5 +504,33 @@
       "5": "Friday",
       "6": "Saturday"
     }
+  },
+  "claim": {
+    "title": "Owner",
+    "claimed": "Claimed by an owner",
+    "unclaimed": "Not claimed yet",
+    "print": "Print claim card",
+    "printNew": "Print a new claim card",
+    "warning": "This lets someone else take over the place and cancels all earlier unused cards.",
+    "confirmNew": "Issue a new card? Earlier unused cards will stop working.",
+    "issuing": "Issuing...",
+    "error": "Couldn't issue the claim card",
+    "printNow": "Print",
+    "dismiss": "Hide card",
+    "card": {
+      "brand": "Hawaleak / حواليك",
+      "english": "Claim your place on Hawaleak: use this code in the app (Account > I own a place > I have a card).",
+      "codeLabel": "كود التفعيل",
+      "expires": "صالح لحد",
+      "stepsTitle": "خطوات التفعيل",
+      "step1": "Download the Hawaleak app",
+      "step2": "Go to Account > I own a place > I have a card",
+      "step3": "Enter the code, your mobile number and choose a password",
+      "step4": "From My Place you can change hours and mark open or closed",
+      "oneUse": "The code can be used once",
+      "lost": "If the card is lost, contact the Hawaleak team"
+    },
+    "oneTimeNoteEn": "This code is shown only now. Print it before leaving this page.",
+    "oneTimeNoteAr": "الكود ده بيظهر دلوقتي بس. اطبعه قبل ما تسيب الصفحة."
   }
 }

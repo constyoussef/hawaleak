@@ -161,6 +161,16 @@ schema, navigation structure, state management, or adds a new dependency.
   pharmacy card 22:00–06:00; one card at a time). Staff add and edit a
   clinic's doctors from the clinic's edit screen (`app/staff/doctor.tsx`;
   one session per day in the app, more in the admin).
+- **Owner mode (Sprint 5)**: حسابي → "أنا صاحب مكان" →
+  `app/owner/start.tsx` (claim with the card's code, or sign in with
+  phone + password; errors mapped by `lib/ownerAuth.ts`). `app/owner/*`
+  is guarded for `PLACE_OWNER` (start is exempt). "مكاني"
+  (`owner/[id]/index.tsx`): the big open/closed-now toggle (presets via
+  `lib/ownerStatus.ts`, capped below 24 h) and "رجّع للمواعيد العادية",
+  then hours + exceptions, contact, photos (storefront, menu), offerings +
+  delivery, and doctors' fees/hours for clinics. Data via
+  `hooks/useOwner.ts` (mutations also invalidate the public queries). A
+  401 from `/auth/*` never signs the user out; other 401s do.
 - **Staff field tool**: `app/staff/*` (guarded layout).
   - Quick add (`components/staff/QuickAddForm.tsx`): GPS with accuracy,
     camera photo, name, phones, structured hours (`HoursEditor`;

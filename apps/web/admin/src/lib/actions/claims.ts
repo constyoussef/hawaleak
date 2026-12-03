@@ -1,0 +1,27 @@
+"use server"
+
+import { ApiError, apiFetch } from "@/lib/api"
+
+export type ClaimCodeResult =
+  | { ok: true; code: string; expiresAt: string }
+  | { ok: false; error: string }
+
+/**
+ * Issue a one-time claim code. The plain code goes straight back to the
+ * calling client component and is never stored, logged or cached here.
+ */
+export async function issueClaimCode(placeId: string): Promise<ClaimCodeResult> {
+  try {
+    const res = await apiFetch<{ data: { code: string; expiresAt: string } }>(
+      `/places/${encodeURIComponent(placeId)}/claim-code`,
+      { method: "POST" },
+    )
+    // Deliberately no revalidatePath: it would re-render the page with the
+    // code still in client state, which is fine, but nothing server-side
+    // changes until the owner redeems the card.
+    return { ok: true, code: res.data.code, expiresAt: res.data.expiresAt }
+  } catch (err) {
+    if (err instanceof ApiError) return { ok: false, error: `HTTP ${err.status}` }
+    return { ok: false, error: "Unexpected error" }
+  }
+}

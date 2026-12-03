@@ -1,8 +1,8 @@
 import * as SecureStore from 'expo-secure-store'
 import { create } from 'zustand'
-import { UserRole, type User } from '@hawaleak/types'
+import { UserRole, type AuthUser } from '@hawaleak/types'
 
-export type AuthUser = Pick<User, 'id' | 'email' | 'role'>
+export type { AuthUser }
 
 const TOKEN_KEY = 'hawaleak.auth.token'
 const USER_KEY = 'hawaleak.auth.user'
@@ -32,7 +32,20 @@ export const useAuthStore = create<AuthState>((set) => ({
         SecureStore.getItemAsync(TOKEN_KEY),
         SecureStore.getItemAsync(USER_KEY),
       ])
-      set({ token, user: token && user ? (JSON.parse(user) as AuthUser) : null, hydrated: true })
+      // Sessions stored before owner mode have no `phone`.
+      const parsed =
+        token && user ? (JSON.parse(user) as Partial<AuthUser>) : null
+      set({
+        token,
+        user: parsed
+          ? ({
+              ...parsed,
+              email: parsed.email ?? null,
+              phone: parsed.phone ?? null,
+            } as AuthUser)
+          : null,
+        hydrated: true,
+      })
     } catch {
       set({ token: null, user: null, hydrated: true })
     }
@@ -45,10 +58,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ token, user })
   },
   signOut: async () => {
-    await Promise.all([SecureStore.deleteItemAsync(TOKEN_KEY), SecureStore.deleteItemAsync(USER_KEY)])
+    await Promise.all([
+      SecureStore.deleteItemAsync(TOKEN_KEY),
+      SecureStore.deleteItemAsync(USER_KEY),
+    ])
     set({ token: null, user: null })
   },
 }))
 
 export const isStaff = (user: AuthUser | null) =>
   !!user && (user.role === UserRole.ADMIN || user.role === UserRole.DATA_ENTRY)
+
+export const isOwner = (user: AuthUser | null) =>
+  !!user && user.role === UserRole.PLACE_OWNER
