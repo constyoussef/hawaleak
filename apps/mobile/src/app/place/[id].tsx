@@ -16,6 +16,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { PlaceType, type PublicPlace } from '@hawaleak/types'
 import { IconButton } from '@/components/ui'
 import { OpenStatusLine } from '@/components/places/OpenStatusLine'
+import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { usePlace } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
@@ -30,7 +31,7 @@ import {
   placeTypeLabel,
   relativeUpdateLabel,
 } from '@/lib/format'
-import { WEEK, timeLabel } from '@/lib/hoursForm'
+import { WEEK, dayHoursLabel } from '@/lib/hoursForm'
 import { isImageUrl } from '@/lib/media'
 import {
   DARK,
@@ -243,6 +244,10 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
 
         <HoursCard place={place} />
 
+        {place.type === PlaceType.CLINIC ? (
+          <PlaceDoctors placeId={place.id} />
+        ) : null}
+
         <View style={styles.card}>
           {address ? (
             <View style={styles.addressRow}>
@@ -277,18 +282,6 @@ function typeChips(place: PublicPlace): string[] {
   return []
 }
 
-function dayLabel(rows: PublicPlace['hours'], weekday: number): string {
-  const day = rows
-    .filter((r) => r.weekday === weekday)
-    .sort((a, b) => a.opensMin - b.opensMin)
-  if (day.length === 0) return 'إجازة'
-  if (day.some((r) => r.opensMin === 0 && r.closesMin === 1440))
-    return '24 ساعة'
-  return day
-    .map((r) => `${timeLabel(r.opensMin)} - ${timeLabel(r.closesMin)}`)
-    .join(' ، ')
-}
-
 function HoursCard({ place }: { place: PublicPlace }) {
   const styles = useThemedStyles(makeStyles)
   const today = cairoDay(new Date()).weekday
@@ -312,7 +305,7 @@ function HoursCard({ place }: { place: PublicPlace }) {
               {label}
             </Text>
             <Text style={[styles.dayHours, day === today && styles.todayText]}>
-              {dayLabel(place.hours, day)}
+              {dayHoursLabel(place.hours, day)}
             </Text>
           </View>
         ))

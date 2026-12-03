@@ -8,10 +8,13 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
+import type { PublicDoctor, PublicPlace } from '@hawaleak/types'
 import { AppText, Chip, IconButton, SearchField } from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { CategoryTiles } from '@/components/places/CategoryTiles'
 import { PlaceCard } from '@/components/places/PlaceCard'
+import { DoctorCard } from '@/components/doctors/DoctorCard'
+import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import {
   EmptyState,
   ErrorState,
@@ -20,7 +23,11 @@ import {
 import { useArea } from '@/hooks/useArea'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
-import { groupSearchResults } from '@/lib/search'
+import {
+  groupSearchResults,
+  withDoctorsSection,
+  type AnySearchSection,
+} from '@/lib/search'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** Search by name, type, offering or district; results grouped by match kind. */
@@ -42,7 +49,14 @@ export default function SearchScreen() {
   const types = useMemo(() => visibleCategories(area.data?.types), [area.data])
   const query = useBrowse({ q, openNow, delivery }, { enabled: q.length > 0 })
   const items = useMemo(() => flattenBrowse(query.data).items, [query.data])
-  const sections = useMemo(() => groupSearchResults(items), [items])
+  const doctorsQuery = useDoctors(
+    { q, pageSize: 6 },
+    { enabled: q.length > 0 },
+  )
+  const sections = useMemo(() => {
+    const d = flattenDoctors(doctorsQuery.data)
+    return withDoctorsSection(groupSearchResults(items), d.items, d.total)
+  }, [items, doctorsQuery.data])
   const searching = text.trim().length > 0
 
   return (
@@ -101,12 +115,12 @@ export default function SearchScreen() {
               />
             ) : null}
           </View>
-        ) : query.isPending || q !== text.trim() ? (
+        ) : query.isPending || doctorsQuery.isPending || q !== text.trim() ? (
           <LoadingState />
         ) : query.isError ? (
           <ErrorState onRetry={query.refetch} />
         ) : (
-          <SectionList
+          <SectionList<PublicPlace | PublicDoctor, AnySearchSection>
             sections={sections}
             keyExtractor={(p) => p.id}
             keyboardShouldPersistTaps="handled"
@@ -117,21 +131,45 @@ export default function SearchScreen() {
                 {section.title}
               </AppText>
             )}
-            renderItem={({ item }) => (
+            renderSectionFooter={({ section }) =>
+              section.key === 'doctors' && section.more ? (
+                <TouchableOpacity
+                  style={styles.clear}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/doctors/list',
+                      params: { q, today: '0' },
+                    })
+                  }
+                  accessibilityRole="link"
+                >
+                  <AppText variant="label" color="accent">
+                    كل النتايج
+                  </AppText>
+                </TouchableOpacity>
+              ) : null
+            }
+            renderItem={({ item, section }) =>
+              section.key === 'doctors' ? (
+                <View style={styles.row}>
+                  <DoctorCard doctor={item as PublicDoctor} />
+                </View>
+              ) : (
               <View style={styles.row}>
-                <PlaceCard place={item} />
-                {item.match === 'offering' && item.offerings ? (
+                <PlaceCard place={item as PublicPlace} />
+                {(item as PublicPlace).match === 'offering' && (item as PublicPlace).offerings ? (
                   <AppText
                     variant="caption"
                     color="ink2"
                     numberOfLines={1}
                     style={styles.offerings}
                   >
-                    بيقدّم: {item.offerings}
+                    بيقدّم: {(item as PublicPlace).offerings}
                   </AppText>
                 ) : null}
               </View>
-            )}
+              )
+            }
             onEndReachedThreshold={0.5}
             onEndReached={() => {
               if (query.hasNextPage && !query.isFetchingNextPage)

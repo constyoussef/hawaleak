@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
+import { PlaceType } from '@hawaleak/types'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { AppText, SearchField } from '@/components/ui'
 import { CategoryTiles } from '@/components/places/CategoryTiles'
 import { NightPharmacyCard } from '@/components/places/NightPharmacyCard'
+import { DoctorsTodayCard } from '@/components/doctors/DoctorsTodayCard'
 import { PlaceCard } from '@/components/places/PlaceCard'
 import {
   EmptyState,
@@ -15,6 +17,7 @@ import {
 import { useArea } from '@/hooks/useArea'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
+import { isDoctorsCardHours } from '@/lib/doctors'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** Home: where am I, what do I need, what is open now. */
@@ -77,8 +80,18 @@ export default function HomeScreen() {
               <CategoryTiles
                 types={types}
                 onPress={(type) => router.push(`/category/${type}`)}
+                onDoctorsPress={
+                  types.includes(PlaceType.CLINIC)
+                    ? () => router.push('/doctors')
+                    : undefined
+                }
               />
-              <NightPharmacyCard />
+              {/* One contextual card at a time: doctors by day, pharmacies at night. */}
+              {isDoctorsCardHours() ? (
+                <DoctorsTodayCard />
+              ) : (
+                <NightPharmacyCard />
+              )}
               <AppText variant="headline" style={styles.section}>
                 فاتح دلوقتي حواليك
               </AppText>

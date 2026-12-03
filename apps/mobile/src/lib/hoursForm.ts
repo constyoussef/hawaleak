@@ -77,3 +77,15 @@ export const pastMidnight = (i: Interval) => i.closes <= i.opens && !(i.opens ==
 
 /** Half-hour slots for the time picker. */
 export const TIME_SLOTS = Array.from({ length: 48 }, (_, k) => k * 30)
+
+/** One weekday of a weekly schedule: "إجازة", "24 ساعة" or "9:00 ص - 2:00 م ، 5:00 م - 9:00 م". */
+export function dayHoursLabel(rows: PlaceHoursRow[], weekday: number): string {
+  const day = rows
+    .filter((r) => r.weekday === weekday)
+    .sort((a, b) => a.opensMin - b.opensMin)
+  if (day.length === 0) return 'إجازة'
+  if (day.some((r) => r.opensMin === 0 && r.closesMin === 1440)) return '24 ساعة'
+  return day
+    .map((r) => `${timeLabel(r.opensMin)} - ${timeLabel(r.closesMin)}`)
+    .join(' ، ')
+}

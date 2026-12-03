@@ -45,6 +45,8 @@ interface QuickAddFormProps {
   submitLabel: string
   /** Edit mode: the place's own id is not a duplicate of itself. */
   editingId?: string
+  /** Rendered after the form fields (e.g. a clinic's doctors). */
+  extra?: React.ReactNode
 }
 
 export function QuickAddForm({
@@ -53,6 +55,7 @@ export function QuickAddForm({
   onSubmit,
   submitLabel,
   editingId,
+  extra,
 }: QuickAddFormProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
@@ -396,6 +399,7 @@ export function QuickAddForm({
           value={draft.offerings ?? ''}
           onChangeText={(offerings) => update({ offerings })}
         />
+        {extra}
         {error && <Text style={styles.error}>{error}</Text>}
       </ScrollView>
 

@@ -241,15 +241,9 @@
       "hasLabTests": "تحاليل طبية 🔬",
       "hasCosmeticsSection": "قسم مستحضرات تجميل والعناية 💄",
       "acceptsInsurance": "تعاقدات تأمين صحي 📋",
-      "specialty": "التخصص الطبي",
-      "doctorName": "اسم الطبيب",
-      "doctorTitle": "اللقب العلمي",
-      "consultationFee": "سعر الكشف (بالجنيه)",
-      "attendanceDays": "أيام الحضور والعمل",
       "clinicInsuranceTypes": "تأمين العيادة",
       "hasOnlineBooking": "إمكانية الحجز أونلاين 📅",
       "acceptsClinicInsurance": "تقبل التأمين الطبي 🏥",
-      "hasMultipleDoctors": "مركز طبي تخصصي (أكثر من طبيب) 👨‍⚕️👩‍⚕️",
       "barbershopType": "نوع الصالون",
       "chairCount": "عدد الكراسي",
       "avgWaitTime": "متوسط وقت الانتظار",
@@ -286,9 +280,6 @@
       "menuUrl": "https://...",
       "pharmacistName": "د. أحمد محمود",
       "insuranceTypes": "مثال: الأهلي، ميتلايف، بوبا",
-      "doctorName": "د. محمد الشراكي",
-      "consultationFee": "٣٥٠ج",
-      "attendanceDays": "السبت والاثنين والاربعاء من ٤ لـ ٨",
       "clinicInsuranceTypes": "أكسا، ميتلايف...",
       "chairCount": "مثال: ٥ كراسي"
     },
@@ -339,23 +330,6 @@
         "quiet": "هادي 🙂",
         "moderate": "متوسط 💬",
         "loud": "صاخب 🔊"
-      },
-      "specialty": {
-        "ophthalmology": "عيون",
-        "dentistry": "أسنان",
-        "internal": "باطنة",
-        "dermatology": "جلدية",
-        "pediatrics": "أطفال",
-        "obgyn": "نساء وتوليد",
-        "orthopedics": "عظام",
-        "cardiology": "قلب",
-        "ent": "أنف وأذن وحنجرة",
-        "neurology": "مخ وأعصاب"
-      },
-      "doctorTitle": {
-        "doctor": "دكتور",
-        "professor": "أستاذ دكتور",
-        "consultant": "استشاري"
       },
       "barbershopType": {
         "men": "رجالي",
@@ -447,5 +421,88 @@
     "saving": "جاري الحفظ...",
     "choose": "اختر...",
     "noClosingDay": "لا يوجد إغلاق"
+  },
+  "doctors": {
+    "title": "الأطباء",
+    "add": "إضافة دكتور",
+    "addTitle": "إضافة دكتور للعيادة دي",
+    "editTitle": "تعديل الدكتور",
+    "edit": "تعديل",
+    "verify": "تأكيد",
+    "verified": "تم التأكد",
+    "remove": "إزالة من العيادة",
+    "delete": "حذف الدكتور",
+    "empty": "مفيش أطباء مسجلين في العيادة دي لسه.",
+    "noHours": "المواعيد مش متسجلة",
+    "noSessionToday": "مفيش كشف النهاردة",
+    "today": "النهاردة: {sessions}",
+    "feeValue": "{fee} ج",
+    "noFee": "السعر مش متسجل",
+    "confirmRemove": "إزالة {name} من العيادة دي؟ بيانات الدكتور هتفضل موجودة.",
+    "confirmDelete": "حذف {name} نهائياً من كل العيادات؟ مش هينفع ترجع تاني.",
+    "actionError": "تعذر تنفيذ العملية",
+    "saveError": "تعذر حفظ الدكتور",
+    "save": "حفظ الدكتور",
+    "saving": "جاري الحفظ...",
+    "cancel": "إلغاء",
+    "fields": {
+      "name": "الاسم (إنجليزي)",
+      "nameAr": "الاسم (عربي)",
+      "title": "اللقب",
+      "specialty": "التخصص",
+      "notes": "ملاحظات",
+      "fee": "سعر الكشف في العيادة دي (جنيه صحيح)",
+      "bookingByPhone": "الحجز بالتليفون",
+      "bookingPhone": "تليفون الحجز (لو مختلف عن العيادة)",
+      "hours": "المواعيد الأسبوعية في العيادة دي"
+    },
+    "hints": {
+      "bookingPhone": "سيبه فاضي لاستخدام تليفون العيادة.",
+      "hours": "صف لكل فترة. لو وقت النهاية قبل البداية يبقى بعد نص الليل."
+    },
+    "hoursAdd": "إضافة فترة",
+    "hoursRemove": "حذف الفترة",
+    "hoursDay": "اليوم",
+    "hoursFrom": "من",
+    "hoursTo": "إلى",
+    "errors": {
+      "required": "هذا الحقل مطلوب.",
+      "tooLong": "النص طويل جداً.",
+      "invalidFee": "اكتب رقم صحيح من 0 إلى 100000.",
+      "tooManyHours": "الحد الأقصى 42 فترة.",
+      "invalid": "هذه القيمة غير صحيحة."
+    },
+    "specialties": {
+      "PEDIATRICS": "أطفال",
+      "DENTISTRY": "أسنان",
+      "INTERNAL": "باطنة",
+      "OBGYN": "نسا وتوليد",
+      "OPHTHALMOLOGY": "عيون",
+      "ENT": "أنف وأذن",
+      "DERMATOLOGY": "جلدية",
+      "ORTHOPEDICS": "عظام",
+      "CARDIOLOGY": "قلب",
+      "NEUROLOGY": "مخ وأعصاب",
+      "PSYCHIATRY": "نفسية",
+      "UROLOGY": "مسالك",
+      "SURGERY": "جراحة",
+      "CHEST": "صدر",
+      "GENERAL": "ممارس عام"
+    },
+    "titles": {
+      "DOCTOR": "دكتور",
+      "PROFESSOR": "أستاذ دكتور",
+      "CONSULTANT": "استشاري",
+      "SPECIALIST": "أخصائي"
+    },
+    "days": {
+      "0": "الأحد",
+      "1": "الاثنين",
+      "2": "الثلاثاء",
+      "3": "الأربعاء",
+      "4": "الخميس",
+      "5": "الجمعة",
+      "6": "السبت"
+    }
   }
 }

@@ -23,6 +23,7 @@ export default function StaffLayout() {
       <Stack.Screen name="add" options={{ title: 'إضافة سريعة' }} />
       <Stack.Screen name="recent" options={{ title: 'إضافاتي' }} />
       <Stack.Screen name="edit/[id]" options={{ title: 'تعديل مكان' }} />
+      <Stack.Screen name="doctor" options={{ title: 'دكتور' }} />
     </Stack>
   )
 }

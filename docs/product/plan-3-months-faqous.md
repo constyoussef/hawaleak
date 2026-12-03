@@ -216,7 +216,12 @@ real answers.
 **Status (Dec 3):** design approved (fee per clinic; doctors listed even
 before their hours are entered). PR 1 on `feat/sprint-4-doctors`: the
 `Doctor` / `DoctorPractice` / `PracticeHours` model and the doctors API.
-PR 2 (app + admin) next.
+PR 1 merged (#14). PR 2 on `feat/sprint-4-doctors-ui`: doctors tile,
+specialty grid, doctor list and profile, clinic doctors, search group,
+daytime "seeing patients today" card, staff add/edit; admin doctors
+section on the clinic page; the old single-doctor clinic fields are gone
+from the admin form. **Collect every clinic and its doctors** once this
+ships.
 
 ### Sprint 5 — Dec 3–16 · Owner mode
 
