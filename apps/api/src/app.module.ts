@@ -8,6 +8,7 @@ import { CrowdModule } from './modules/crowd/crowd.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { AreaModule } from './modules/area/area.module';
 import { HealthModule } from './modules/health/health.module';
+import { DoctorsModule } from './modules/doctors/doctors.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { HealthModule } from './modules/health/health.module';
     CrowdModule,
     UploadsModule,
     HealthModule,
+    DoctorsModule,
   ],
 })
 export class AppModule {}

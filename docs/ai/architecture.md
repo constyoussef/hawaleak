@@ -67,6 +67,25 @@ schema, navigation structure, state management, or adds a new dependency.
   - Anonymous responses omit internal columns (`PUBLIC_OMIT`: notes, Wi-Fi
     SSID, entry status, owner); staff tokens get the full record.
   - **No mock fallbacks anywhere.** An empty database returns empty lists.
+- **Doctors** (`modules/doctors`, Sprint 4): `Doctor` (the person:
+  title, specialty as `@hawaleak/types` enum values) → `DoctorPractice`
+  (one clinic: fee per clinic, booking) → `PracticeHours` (same semantics
+  as `PlaceHours`). `doctor-status.ts` is pure: today's sessions, status,
+  tiers and `q` matching (`SPECIALTY_WORDS`; "دكتور" matches every doctor).
+
+  | Endpoint | Purpose |
+  | :--- | :--- |
+  | `GET /doctors?specialty&today&q&placeId&lat&lng&page&pageSize` | Doctors with a practice in the pilot area (out-of-area practices dropped), ordered seeing now → later today → other days → no hours, then nearest or name; `{ items, total, page, pageSize, hasMore, usedLocation }` |
+  | `GET /doctors/:id` | One doctor, every practice |
+  | `POST /doctors` (staff) | Create, optionally with a first practice; `fieldCollected` records collector from the token |
+  | `PATCH /doctors/:id`, `POST /doctors/:id/verify` (staff) | Edit, mark verified |
+  | `PUT` / `DELETE /doctors/:id/practices/:placeId` (staff) | Upsert a practice (place must be a `CLINIC`; `hours` replaces the schedule) / remove it |
+  | `DELETE /doctors/:id` (admin) | Delete |
+
+  Anonymous responses omit `notes`, `source`, `collectedById`,
+  `collectedAt`. The old single-doctor text columns on `Place` are
+  deprecated (see `docs/product/data-model.md`).
+
 - **Testing**: Jest v29 + `ts-jest` (config in `package.json`). Every
   constructor-injected dependency in a `.spec.ts` needs a matching mock
   provider — see [`testing-policy.md`](./testing-policy.md).
