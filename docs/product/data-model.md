@@ -31,7 +31,7 @@ work starts (see `docs/ai/context.md`).
 | Reviews | Profiles, ranking | No review model; `rating` is a default |
 | Questions | Ask around, pharmacy (UC2, UC4) | No model |
 | Freshness | Trust ("updated 2 h ago") | No per-fact timestamps |
-| Ownership | Owner dashboard (UC6) | `ownerId` exists, no claim/verify flow |
+| Ownership | Owner dashboard (UC6) | Claim cards + owner mode (Sprint 5, see below) |
 
 ## Proposals
 
@@ -48,7 +48,7 @@ time). It allows several intervals a day and past-midnight closing
 - Migration: keep `openHours` as display text until data entry fills the
   structured hours, then drop it.
 
-### Doctors — **Approved, building** (Sprint 4, Dec 2026)
+### Doctors — **Built** (Sprint 4, Dec 2026)
 
 People look for a doctor, not a building, and one doctor often works at
 several clinics. So the person and the place are separate:
@@ -77,6 +77,30 @@ several clinics. So the person and the place are separate:
   `hasMultipleDoctors`). They stop being used in Sprint 4's app/admin PR
   and are dropped in a later migration. Production had no clinics when
   this was approved, so there is no data to move.
+
+### Owner mode — **Approved, building** (Sprint 5, Dec 2026)
+
+Owners keep their own place current from the app ("مكاني"), without SMS:
+
+- **Claim card:** staff generate a one-time `ClaimCode` for a place in the
+  admin and print it (8 characters from an unambiguous alphabet, shown as
+  `XXXX-XXXX`, valid 30 days). Only a SHA-256 hash is stored; a new code
+  revokes the place's earlier ones.
+- **Account:** in the app the owner enters the code, their phone and a
+  password. A new phone creates a `PLACE_OWNER` user (`User.phone`
+  unique; `User.email` is now optional, staff keep email). A phone that
+  already owns a place adds this one after the password matches. Redeeming
+  sets `Place.ownerId` (now a real relation) in the same transaction that
+  marks the code used. Forgotten password = staff print a new card.
+- **Sign-in:** phone + password. Claim and login are rate-limited.
+- **What owners change** (only their own places): a temporary
+  **open/closed-now override** (`Place.statusOverride` OPEN/CLOSED +
+  `overrideUntil`, at most 24 h ahead; open status respects it), weekly
+  hours and exceptions, phones/WhatsApp, photos (presign opens to owners),
+  offerings, delivery, and their clinic's doctors' fees and schedules.
+  Name, type and location stay staff-only.
+- Not in Sprint 5: on-duty nights (Faqous has no rota) and owner stats
+  (need Sprint 6 analytics).
 
 ### Offerings — **v1 built as free text** (Sprint 3)
 

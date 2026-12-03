@@ -29,6 +29,12 @@ enum CrowdStatus {
 }
 
 /// Where a place's data came from.
+/// Owner's temporary override of the computed open status.
+enum StatusOverride {
+  OPEN
+  CLOSED
+}
+
 enum PlaceSource {
   FIELD // collected on site with the staff app
   ADMIN // entered in the admin panel
@@ -44,16 +50,22 @@ enum EntryStatus {
 }
 
 model User {
-  id               String        @id @default(cuid())
-  email            String        @unique
-  password         String
-  role             UserRole      @default(USER)
-  loyaltyPoints    Int           @default(0)
-  crowdUpdates     CrowdUpdate[]
-  collectedPlaces  Place[]       @relation("CollectedBy")
-  collectedDoctors Doctor[]      @relation("DoctorCollectedBy")
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id                String        @id @default(cuid())
+  /// Staff sign in with email; place owners have none (they use phone).
+  email             String?       @unique
+  /// Place owners sign in with phone (digits, normalised by the API).
+  phone             String?       @unique
+  password          String
+  role              UserRole      @default(USER)
+  loyaltyPoints     Int           @default(0)
+  crowdUpdates      CrowdUpdate[]
+  collectedPlaces   Place[]       @relation("CollectedBy")
+  collectedDoctors  Doctor[]      @relation("DoctorCollectedBy")
+  ownedPlaces       Place[]       @relation("PlaceOwner")
+  createdClaimCodes ClaimCode[]   @relation("ClaimCodeCreatedBy")
+  usedClaimCodes    ClaimCode[]   @relation("ClaimCodeUsedBy")
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 }
 
 model Place {
@@ -68,6 +80,7 @@ model Place {
   district     String?
   crowdStatus  CrowdStatus   @default(LOW)
   ownerId      String?
+  owner        User?         @relation("PlaceOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   crowdUpdates CrowdUpdate[]
   menuItems    MenuItem[]
   appointments Appointment[]
@@ -155,6 +168,12 @@ model Place {
 
   // Doctors practising here (clinics / medical centres)
   practices DoctorPractice[]
+
+  // Owner mode: "I'm open / closed right now" until a time (≤ 24 h ahead),
+  // set by the owner; open status respects it while it lasts.
+  statusOverride StatusOverride?
+  overrideUntil  DateTime?
+  claimCodes     ClaimCode[]
 
   // Opening hours (structured; `openHours` above is legacy display text)
   hours           PlaceHours[]
@@ -297,4 +316,24 @@ model PracticeHours {
   closesMin  Int
 
   @@index([practiceId])
+}
+
+/// One-time code printed on a claim card: an owner redeems it in the app to
+/// create their account and become the place's owner. Only a hash is
+/// stored; a new code for the place revokes the previous ones.
+model ClaimCode {
+  id          String    @id @default(cuid())
+  codeHash    String    @unique
+  placeId     String
+  place       Place     @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   User?     @relation("ClaimCodeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
+  usedById    String?
+  usedBy      User?     @relation("ClaimCodeUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
+  revokedAt   DateTime?
+
+  @@index([placeId])
 }

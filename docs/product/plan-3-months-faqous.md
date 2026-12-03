@@ -236,6 +236,14 @@ ships.
 
 **Done when:** an owner updates their hours from the app without help.
 
+**Status (Dec 3):** design approved — claim card + phone/password (no
+SMS), owners edit only their own places (open/closed-now override up to
+24 h, hours + exceptions, phones, photos, offerings, delivery, their
+clinic's doctors' schedules; name/type/location stay staff-only).
+On-duty nights are dropped (no rota in Faqous); owner stats wait for
+Sprint 6 analytics. PR 1 (API) on `feat/sprint-5-owner-api`; PR 2 (admin
+claim cards + app owner mode) next.
+
 ### Sprint 6 — Dec 17–30 · Polish + closed beta
 
 **Status (Oct 30):** the solid-UI pass was pulled forward from this sprint

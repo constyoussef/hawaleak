@@ -1,14 +1,27 @@
 import {
+  BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { Prisma, UserRole } from '@prisma/client';
+import type { AuthResponse, AuthUser } from '@hawaleak/types';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma.service';
+import { hashClaimCode, normalizeClaimCode } from '../claims/claim-code';
+import { ClaimDto } from './dto/claim.dto';
 import { LoginDto } from './dto/login.dto';
+import { OwnerLoginDto } from './dto/owner-login.dto';
 import { JwtPayload } from './jwt-payload';
+import { normalizePhone } from './phone';
 import { STAFF_ROLES } from './roles.decorator';
+
+/** Compared against when the account is missing, so timing doesn't reveal it. */
+const DUMMY_HASH = bcrypt.hashSync('hawaleak-dummy-password', 10);
+
+type AccountRow = { id: string; role: UserRole; email: string | null; phone: string | null };
 
 @Injectable()
 export class AuthService {
@@ -17,7 +30,18 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  /** Staff-only login for the admin panel. Mobile user auth is not wired yet. */
+  private async respond(user: AccountRow, claims: Pick<JwtPayload, 'email' | 'phone'>): Promise<AuthResponse> {
+    const payload: JwtPayload = { sub: user.id, role: user.role, ...claims };
+    return {
+      data: {
+        accessToken: await this.jwt.signAsync(payload),
+        // Prisma's and @hawaleak/types' UserRole are the same string union.
+        user: { id: user.id, role: user.role as unknown as AuthUser['role'], email: user.email ?? null, phone: user.phone ?? null },
+      },
+    };
+  }
+
+  /** Staff-only login for the admin panel and the staff field tool. */
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
@@ -29,17 +53,75 @@ export class AuthService {
     if (!STAFF_ROLES.includes(user.role)) {
       throw new ForbiddenException('Not allowed to access the admin panel');
     }
+    return this.respond(user, { email: user.email });
+  }
 
-    const payload: JwtPayload = {
-      sub: user.id,
-      role: user.role,
-      email: user.email,
-    };
-    return {
-      data: {
-        accessToken: await this.jwt.signAsync(payload),
-        user: { id: user.id, email: user.email, role: user.role },
-      },
-    };
+  /** Place-owner login by phone. */
+  async ownerLogin(dto: OwnerLoginDto) {
+    const phone = normalizePhone(dto.phone);
+    const user = await this.prisma.user.findUnique({ where: { phone } });
+    const ok = await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH);
+    if (!user || !ok) throw new UnauthorizedException('Invalid credentials');
+    if (user.role !== UserRole.PLACE_OWNER) {
+      throw new ForbiddenException('Not an owner account');
+    }
+    return this.respond(user, { phone: user.phone });
+  }
+
+  /**
+   * Redeem a claim card: a new phone creates the owner account, an existing
+   * owner's phone (with the right password) gains the place. The code is
+   * consumed in the same transaction that assigns the place.
+   */
+  async claim(dto: ClaimDto) {
+    const code = normalizeClaimCode(dto.code);
+    if (!code) throw new BadRequestException('Invalid code');
+    const phone = normalizePhone(dto.phone);
+
+    // One message for unknown / used / revoked / expired — don't leak which.
+    const invalid = () => new BadRequestException('Invalid or expired code');
+    const now = new Date();
+    const claimCode = await this.prisma.claimCode.findUnique({ where: { codeHash: hashClaimCode(code) } });
+    if (!claimCode || claimCode.usedAt || claimCode.revokedAt || claimCode.expiresAt <= now) throw invalid();
+
+    const existing = await this.prisma.user.findUnique({ where: { phone } });
+    let passwordHash: string | null = null;
+    if (existing) {
+      const ok = await bcrypt.compare(dto.password, existing.password);
+      // Staff (or any non-owner) accounts can never be claimed into.
+      if (!ok || existing.role !== UserRole.PLACE_OWNER) throw new UnauthorizedException('Invalid credentials');
+    } else {
+      passwordHash = await bcrypt.hash(dto.password, 10);
+    }
+
+    // Two first-time claims racing on the same new phone: the unique index
+    // stops the second account; answer cleanly instead of with a 500.
+    const user = await (async () => {
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          const owner =
+            existing ??
+            (await tx.user.create({
+              data: { phone, password: passwordHash!, role: UserRole.PLACE_OWNER },
+              select: { id: true, role: true, email: true, phone: true },
+            }));
+          // Race-safe single use: only one concurrent redeemer gets count === 1.
+          const claimed = await tx.claimCode.updateMany({
+            where: { id: claimCode.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
+            data: { usedAt: now, usedById: owner.id },
+          });
+          if (claimed.count !== 1) throw invalid();
+          // A new claim replaces any previous owner of the place.
+          await tx.place.update({ where: { id: claimCode.placeId }, data: { ownerId: owner.id } });
+          return owner;
+        });
+      } catch (e) {
+        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+          throw new ConflictException('This phone was just registered; sign in, then claim again');
+        }
+        throw e;
+      }
+    })();
+    return this.respond(user, { phone: user.phone });
   }
 }
