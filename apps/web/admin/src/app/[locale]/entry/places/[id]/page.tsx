@@ -1,12 +1,14 @@
 import { ArrowLeft } from "lucide-react"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
-import { PlaceType, UserRole, type DoctorListResponse } from "@hawaleak/types"
+import { PlaceType, UserRole, type DoctorListResponse, type PlaceOwnerSummary } from "@hawaleak/types"
 import { auth } from "@/auth"
 import { Link } from "@/i18n/navigation"
 import { isPlaceType } from "@/components/forms/formMap"
 import { ApiError, apiFetch } from "@/lib/api"
+import { ClaimCardSection } from "@/components/claims/ClaimCardSection"
 import { DoctorsSection } from "@/components/doctors/DoctorsSection"
+import arMessages from "@/messages/ar.json"
 import { EditPlaceForm } from "./EditPlaceForm"
 
 /** The API stores these as comma-separated strings; the forms want arrays. */
@@ -28,6 +30,16 @@ async function getDoctors(placeId: string) {
   return res.items
 }
 
+async function getOwners(placeId: string): Promise<PlaceOwnerSummary[] | null> {
+  // A failure here must not take down the whole place page; the section then
+  // shows the neutral "unknown" state.
+  try {
+    return await apiFetch<PlaceOwnerSummary[]>(`/places/${encodeURIComponent(placeId)}/owners`)
+  } catch {
+    return null
+  }
+}
+
 export default async function EditPlacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const [place, session, t] = await Promise.all([
@@ -36,6 +48,10 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
     getTranslations("entry.edit"),
   ])
   if (!place || !isPlaceType(place.type)) notFound()
+  // The owners endpoint is ADMIN-only; other staff would get a 403.
+  const isAdmin = session?.user.role === UserRole.ADMIN
+  const owners = isAdmin ? await getOwners(id) : null
+  const placeName = String(place.nameAr || place.name)
   const doctors = place.type === PlaceType.CLINIC ? await getDoctors(id) : null
 
   // The API returns null for unset columns; the forms treat "unset" as absent.
@@ -65,11 +81,18 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
         </div>
       </div>
 
+      <ClaimCardSection
+        placeId={id}
+        placeName={placeName}
+        owners={owners}
+        card={arMessages.claim.card}
+      />
+
       {doctors && (
         <DoctorsSection
           placeId={id}
           doctors={doctors}
-          canDelete={session?.user.role === UserRole.ADMIN}
+          canDelete={isAdmin}
         />
       )}
 
@@ -77,7 +100,7 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
         id={id}
         type={place.type}
         place={place}
-        canDelete={session?.user.role === UserRole.ADMIN}
+        canDelete={isAdmin}
       />
     </div>
   )

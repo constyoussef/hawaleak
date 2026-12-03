@@ -52,6 +52,7 @@ function ThemedStack() {
           }}
         />
         <Stack.Screen name="staff" options={{ headerShown: false }} />
+        <Stack.Screen name="owner" options={{ headerShown: false }} />
       </Stack>
     </>
   )

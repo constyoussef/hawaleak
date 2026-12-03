@@ -35,3 +35,24 @@
     --radius: 0.75rem;
   }
 }
+
+/* Claim card printing: show only the card, hide all admin chrome. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #claim-card-root,
+  #claim-card-root * {
+    visibility: visible;
+  }
+  #claim-card-root {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    width: 100%;
+  }
+  @page {
+    size: A6;
+    margin: 8mm;
+  }
+}

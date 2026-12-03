@@ -78,6 +78,9 @@ export interface OwnerHoursInput {
   exceptions?: PlaceHoursException[]
 }
 
+/** Max co-owners per place (ADR-012). Mirrors MAX_PLACE_OWNERS in apps/api auth.service.ts. */
+export const MAX_PLACE_OWNERS = 3
+
 /** GET /places/:id/owners (ADMIN) — the phone is always masked. */
 export interface PlaceOwnerSummary {
   userId: string

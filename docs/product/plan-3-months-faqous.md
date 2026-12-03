@@ -249,8 +249,10 @@ SMS), owners edit only their own places (open/closed-now override up to
 24 h, hours + exceptions, phones, photos, offerings, delivery, their
 clinic's doctors' schedules; name/type/location stay staff-only).
 On-duty nights are dropped (no rota in Faqous); owner stats wait for
-Sprint 6 analytics. PR 1 (API) on `feat/sprint-5-owner-api`; PR 2 (admin
-claim cards + app owner mode) next.
+Sprint 6 analytics. PR 1 (API) merged (#17). PR 2 on
+`feat/sprint-5-owner-ui`: admin claim cards (shown once, printed on an
+A6 card) and the app's owner mode ("أنا صاحب مكان", "مكاني"). Then:
+**print claim cards and hand them out on the next visits.**
 
 ### Sprint 6 — Dec 17–30 · Polish + closed beta
 

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import { isStaff, useAuthStore } from '@/store/useAuthStore'
+import { isOwner, isStaff, useAuthStore } from '@/store/useAuthStore'
 import { FONT, radius, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** Account tab entry to the staff field tool (not in the consumer navigation). */
@@ -13,6 +13,7 @@ export function StaffEntry() {
   const signOut = useAuthStore((s) => s.signOut)
 
   if (!isStaff(user)) {
+    if (isOwner(user)) return null
     return (
       <TouchableOpacity
         style={styles.link}
