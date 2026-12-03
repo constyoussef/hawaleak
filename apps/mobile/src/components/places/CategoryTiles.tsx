@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import type { PlaceType } from '@hawaleak/types'
+import { PlaceType } from '@hawaleak/types'
 import {
   FONT,
   radius,
@@ -15,18 +15,21 @@ import { CATEGORY_META, categoryKey } from '@/lib/categories'
 export function CategoryTiles({
   types,
   onPress,
+  onDoctorsPress,
 }: {
   types: PlaceType[]
   onPress: (type: PlaceType) => void
+  /** When set, a doctors tile follows the clinics tile. */
+  onDoctorsPress?: () => void
 }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   return (
     <View style={styles.grid}>
-      {types.map((type) => {
+      {types.flatMap((type) => {
         const accent = colors.category[categoryKey(type)]
         const meta = CATEGORY_META[type]
-        return (
+        const tile = (
           <TouchableOpacity
             key={type}
             style={styles.tile}
@@ -41,6 +44,23 @@ export function CategoryTiles({
             <Text style={styles.label}>{meta.label}</Text>
           </TouchableOpacity>
         )
+        if (type !== PlaceType.CLINIC || !onDoctorsPress) return [tile]
+        return [
+          tile,
+          <TouchableOpacity
+            key="doctors"
+            style={styles.tile}
+            activeOpacity={0.85}
+            onPress={onDoctorsPress}
+            accessibilityRole="button"
+            accessibilityLabel="دكاترة"
+          >
+            <View style={[styles.iconWrap, { backgroundColor: accent.bg }]}>
+              <Ionicons name="people" size={30} color={accent.fg} />
+            </View>
+            <Text style={styles.label}>دكاترة</Text>
+          </TouchableOpacity>,
+        ]
       })}
     </View>
   )

@@ -36,17 +36,33 @@ export function placeTypeLabel(type: PlaceType): string {
 }
 
 /** Arabic name when available, else the default name. */
-export function displayName(place: { name: string; nameAr: string | null }): string {
+export function displayName(place: {
+  name: string
+  nameAr: string | null
+}): string {
   return place.nameAr || place.name
 }
 
 // ── Open status (Cairo time, never the device time zone) ─────────────────
 
 const CAIRO = 'Africa/Cairo'
-const AR_WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+export const AR_WEEKDAYS = [
+  'الأحد',
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+]
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: CAIRO, hour: 'numeric', minute: '2-digit', hour12: true })
+const timeFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: CAIRO,
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+})
 const dateFmt = new Intl.DateTimeFormat('en-US', {
   timeZone: CAIRO,
   year: 'numeric',
@@ -54,7 +70,11 @@ const dateFmt = new Intl.DateTimeFormat('en-US', {
   day: '2-digit',
   weekday: 'short',
 })
-const hourFmt = new Intl.DateTimeFormat('en-US', { timeZone: CAIRO, hour: 'numeric', hourCycle: 'h23' })
+const hourFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: CAIRO,
+  hour: 'numeric',
+  hourCycle: 'h23',
+})
 
 /** "2:00 ص" for an instant, in Cairo time. */
 export function cairoTimeLabel(date: Date): string {
@@ -68,12 +88,17 @@ export function cairoTimeLabel(date: Date): string {
 export function cairoDay(date: Date): { key: string; weekday: number } {
   const parts = dateFmt.formatToParts(date)
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
-  return { key: `${get('year')}-${get('month')}-${get('day')}`, weekday: EN_WEEKDAYS.indexOf(get('weekday')) }
+  return {
+    key: `${get('year')}-${get('month')}-${get('day')}`,
+    weekday: EN_WEEKDAYS.indexOf(get('weekday')),
+  }
 }
 
 /** Hour of day (0-23) in Cairo. */
 export function cairoHour(date: Date): number {
-  const h = Number(hourFmt.formatToParts(date).find((p) => p.type === 'hour')?.value ?? 0)
+  const h = Number(
+    hourFmt.formatToParts(date).find((p) => p.type === 'hour')?.value ?? 0,
+  )
   return h === 24 ? 0 : h
 }
 
@@ -96,7 +121,8 @@ export function openStatusLabel(
     if (!status.closesAt) return { text: 'فاتح 24 ساعة', tone: 'open' }
     const closes = new Date(status.closesAt)
     const minutes = Math.ceil((closes.getTime() - now.getTime()) / 60_000)
-    if (minutes > 0 && minutes <= 60) return { text: `هيقفل بعد ${minutes} دقيقة`, tone: 'closingSoon' }
+    if (minutes > 0 && minutes <= 60)
+      return { text: `هيقفل بعد ${minutes} دقيقة`, tone: 'closingSoon' }
     return { text: `فاتح · يقفل ${cairoTimeLabel(closes)}`, tone: 'open' }
   }
 
@@ -104,12 +130,17 @@ export function openStatusLabel(
   const opens = new Date(status.opensAt)
   const opensDay = cairoDay(opens)
   const sameDay = opensDay.key === cairoDay(now).key
-  const when = sameDay ? cairoTimeLabel(opens) : `${AR_WEEKDAYS[opensDay.weekday]} ${cairoTimeLabel(opens)}`
+  const when = sameDay
+    ? cairoTimeLabel(opens)
+    : `${AR_WEEKDAYS[opensDay.weekday]} ${cairoTimeLabel(opens)}`
   return { text: `مقفول · يفتح ${when}`, tone: 'closed' }
 }
 
 /** Type-specific columns aren't in `PublicPlace`; read them defensively. */
-export function extraField<T = unknown>(place: object, key: string): T | undefined {
+export function extraField<T = unknown>(
+  place: object,
+  key: string,
+): T | undefined {
   const v = (place as Record<string, unknown>)[key]
   return v === null || v === undefined || v === '' ? undefined : (v as T)
 }
@@ -126,7 +157,11 @@ export function keyAttribute(place: {
   }
   if (place.type === PlaceType.RESTAURANT) {
     const cuisine = extraField<string>(place, 'cuisineType')
-    return [cuisine, place.hasDelivery ? 'بيوصّل' : null].filter(Boolean).join(' · ') || null
+    return (
+      [cuisine, place.hasDelivery ? 'بيوصّل' : null]
+        .filter(Boolean)
+        .join(' · ') || null
+    )
   }
   return place.district
 }
@@ -137,7 +172,10 @@ export function relativeUpdateLabel(iso: string, now = new Date()): string {
     const [y, m, d] = key.split('-').map(Number)
     return Date.UTC(y, m - 1, d) / 86_400_000
   }
-  const days = Math.max(0, toDay(cairoDay(now).key) - toDay(cairoDay(new Date(iso)).key))
+  const days = Math.max(
+    0,
+    toDay(cairoDay(now).key) - toDay(cairoDay(new Date(iso)).key),
+  )
   if (days === 0) return 'النهارده'
   if (days === 1) return 'امبارح'
   if (days < 30) return `من ${days} يوم`

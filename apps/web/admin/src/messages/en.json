@@ -241,15 +241,9 @@
       "hasLabTests": "Lab tests 🔬",
       "hasCosmeticsSection": "Cosmetics & personal care section 💄",
       "acceptsInsurance": "Health insurance contracts 📋",
-      "specialty": "Medical specialty",
-      "doctorName": "Doctor's name",
-      "doctorTitle": "Academic title",
-      "consultationFee": "Consultation fee (EGP)",
-      "attendanceDays": "Working days & hours",
       "clinicInsuranceTypes": "Clinic insurance",
       "hasOnlineBooking": "Online booking 📅",
       "acceptsClinicInsurance": "Accepts medical insurance 🏥",
-      "hasMultipleDoctors": "Medical center (multiple doctors) 👨‍⚕️👩‍⚕️",
       "barbershopType": "Salon type",
       "chairCount": "Number of chairs",
       "avgWaitTime": "Average wait time",
@@ -286,9 +280,6 @@
       "menuUrl": "https://...",
       "pharmacistName": "e.g. Dr. Ahmed Mahmoud",
       "insuranceTypes": "e.g. Al Ahly, MetLife, Bupa",
-      "doctorName": "e.g. Dr. Mohamed El Sharaky",
-      "consultationFee": "e.g. 350 EGP",
-      "attendanceDays": "e.g. Sat, Mon, Wed 4–8 pm",
       "clinicInsuranceTypes": "e.g. AXA, MetLife...",
       "chairCount": "e.g. 5 chairs"
     },
@@ -339,23 +330,6 @@
         "quiet": "Quiet 🙂",
         "moderate": "Moderate 💬",
         "loud": "Loud 🔊"
-      },
-      "specialty": {
-        "ophthalmology": "Ophthalmology",
-        "dentistry": "Dentistry",
-        "internal": "Internal medicine",
-        "dermatology": "Dermatology",
-        "pediatrics": "Pediatrics",
-        "obgyn": "Obstetrics & gynecology",
-        "orthopedics": "Orthopedics",
-        "cardiology": "Cardiology",
-        "ent": "ENT",
-        "neurology": "Neurology"
-      },
-      "doctorTitle": {
-        "doctor": "Doctor",
-        "professor": "Professor",
-        "consultant": "Consultant"
       },
       "barbershopType": {
         "men": "Men",
@@ -447,5 +421,88 @@
     "saving": "Saving...",
     "choose": "Choose...",
     "noClosingDay": "No closing day"
+  },
+  "doctors": {
+    "title": "Doctors",
+    "add": "Add doctor",
+    "addTitle": "Add a doctor to this clinic",
+    "editTitle": "Edit doctor",
+    "edit": "Edit",
+    "verify": "Verify",
+    "verified": "Verified",
+    "remove": "Remove from clinic",
+    "delete": "Delete doctor",
+    "empty": "No doctors at this clinic yet.",
+    "noHours": "No hours yet",
+    "noSessionToday": "No session today",
+    "today": "Today: {sessions}",
+    "feeValue": "{fee} EGP",
+    "noFee": "No fee",
+    "confirmRemove": "Remove {name} from this clinic? The doctor record stays.",
+    "confirmDelete": "Delete {name} entirely, including all clinics? This cannot be undone.",
+    "actionError": "Couldn't complete the action",
+    "saveError": "Couldn't save the doctor",
+    "save": "Save doctor",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "fields": {
+      "name": "Name (English)",
+      "nameAr": "Name (Arabic)",
+      "title": "Title",
+      "specialty": "Specialty",
+      "notes": "Notes",
+      "fee": "Consultation fee at this clinic (whole EGP)",
+      "bookingByPhone": "Booking by phone",
+      "bookingPhone": "Booking phone (only if different from the clinic)",
+      "hours": "Weekly hours at this clinic"
+    },
+    "hints": {
+      "bookingPhone": "Leave empty to use the clinic's phone.",
+      "hours": "One row per session. An end time earlier than the start runs past midnight."
+    },
+    "hoursAdd": "Add session",
+    "hoursRemove": "Remove session",
+    "hoursDay": "Day",
+    "hoursFrom": "From",
+    "hoursTo": "To",
+    "errors": {
+      "required": "This field is required.",
+      "tooLong": "This is too long.",
+      "invalidFee": "Enter a whole number from 0 to 100000.",
+      "tooManyHours": "At most 42 sessions.",
+      "invalid": "This value isn't valid."
+    },
+    "specialties": {
+      "PEDIATRICS": "Pediatrics",
+      "DENTISTRY": "Dentistry",
+      "INTERNAL": "Internal medicine",
+      "OBGYN": "Obstetrics & gynecology",
+      "OPHTHALMOLOGY": "Ophthalmology",
+      "ENT": "ENT",
+      "DERMATOLOGY": "Dermatology",
+      "ORTHOPEDICS": "Orthopedics",
+      "CARDIOLOGY": "Cardiology",
+      "NEUROLOGY": "Neurology",
+      "PSYCHIATRY": "Psychiatry",
+      "UROLOGY": "Urology",
+      "SURGERY": "Surgery",
+      "CHEST": "Chest",
+      "GENERAL": "General practice"
+    },
+    "titles": {
+      "DOCTOR": "Doctor",
+      "PROFESSOR": "Professor",
+      "CONSULTANT": "Consultant",
+      "SPECIALIST": "Specialist"
+    },
+    "days": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    }
   }
 }

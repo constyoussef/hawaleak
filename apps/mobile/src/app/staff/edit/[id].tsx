@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Alert } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { PlaceType } from '@hawaleak/types'
+import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
 import { QuickAddForm } from '@/components/staff/QuickAddForm'
 import { ErrorState, LoadingState } from '@/components/states/ListStates'
 import { usePlace } from '@/hooks/usePlaces'
@@ -47,6 +49,11 @@ export default function EditPlaceScreen() {
     <QuickAddForm
       draft={draft}
       editingId={id}
+      extra={
+        place?.type === PlaceType.CLINIC ? (
+          <PlaceDoctors placeId={id} staff />
+        ) : null
+      }
       update={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))}
       submitLabel="حفظ التعديلات"
       onSubmit={async (input) => {

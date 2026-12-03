@@ -1,11 +1,12 @@
 import { ArrowLeft } from "lucide-react"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
-import { UserRole } from "@hawaleak/types"
+import { PlaceType, UserRole, type DoctorListResponse } from "@hawaleak/types"
 import { auth } from "@/auth"
 import { Link } from "@/i18n/navigation"
 import { isPlaceType } from "@/components/forms/formMap"
 import { ApiError, apiFetch } from "@/lib/api"
+import { DoctorsSection } from "@/components/doctors/DoctorsSection"
 import { EditPlaceForm } from "./EditPlaceForm"
 
 /** The API stores these as comma-separated strings; the forms want arrays. */
@@ -20,6 +21,13 @@ async function getPlace(id: string) {
   }
 }
 
+async function getDoctors(placeId: string) {
+  const res = await apiFetch<DoctorListResponse>(
+    `/doctors?placeId=${encodeURIComponent(placeId)}&pageSize=50`,
+  )
+  return res.items
+}
+
 export default async function EditPlacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const [place, session, t] = await Promise.all([
@@ -28,6 +36,7 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
     getTranslations("entry.edit"),
   ])
   if (!place || !isPlaceType(place.type)) notFound()
+  const doctors = place.type === PlaceType.CLINIC ? await getDoctors(id) : null
 
   // The API returns null for unset columns; the forms treat "unset" as absent.
   for (const [key, value] of Object.entries(place)) {
@@ -55,6 +64,14 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
       </div>
+
+      {doctors && (
+        <DoctorsSection
+          placeId={id}
+          doctors={doctors}
+          canDelete={session?.user.role === UserRole.ADMIN}
+        />
+      )}
 
       <EditPlaceForm
         id={id}

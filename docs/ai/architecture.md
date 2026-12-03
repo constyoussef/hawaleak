@@ -149,6 +149,18 @@ schema, navigation structure, state management, or adds a new dependency.
   - Data: `useArea()` (`GET /area`) and `useBrowse(params)` (infinite
     `GET /places/browse`, waits for the location decision, sends booleans
     only when on). Category accents live in `colors.category` tokens.
+- **Doctors (Sprint 4)**: a "دكاترة" tile (shown when the area has
+  clinics) → `app/doctors/index.tsx` (specialty grid) →
+  `app/doctors/list.tsx?specialty&today&q` ("بيكشف النهارده" on by default
+  before 18:00 Cairo) → `app/doctor/[id].tsx` (one card per clinic: today
+  line, fee, booking, call/WhatsApp/directions, weekly schedule).
+  `components/doctors/DoctorCard` follows the PlaceCard pattern; display
+  strings in `lib/doctors.ts`; data via `hooks/useDoctors.ts`. Clinic
+  profiles list their doctors (`PlaceDoctors`), search has a "دكاترة"
+  group, and home shows `DoctorsTodayCard` 06:00–18:00 Cairo (the night
+  pharmacy card 22:00–06:00; one card at a time). Staff add and edit a
+  clinic's doctors from the clinic's edit screen (`app/staff/doctor.tsx`;
+  one session per day in the app, more in the admin).
 - **Staff field tool**: `app/staff/*` (guarded layout).
   - Quick add (`components/staff/QuickAddForm.tsx`): GPS with accuracy,
     camera photo, name, phones, structured hours (`HoursEditor`;

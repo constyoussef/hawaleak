@@ -1,10 +1,22 @@
-import type { PublicPlace } from '@hawaleak/types'
+import type { PublicDoctor, PublicPlace } from '@hawaleak/types'
 
 export interface SearchSection {
   key: 'places' | 'offerings'
   title: string
   data: PublicPlace[]
 }
+
+/** The doctors block of a search: a short preview, with a link when there are more. */
+export interface DoctorSection {
+  key: 'doctors'
+  title: string
+  data: PublicDoctor[]
+  more: boolean
+}
+
+export type AnySearchSection = SearchSection | DoctorSection
+
+export const SEARCH_DOCTORS_PREVIEW = 5
 
 /**
  * Split flattened browse results into "places" (name / category / district
@@ -28,4 +40,27 @@ export function groupSearchResults(items: PublicPlace[]): SearchSection[] {
       data: offerings,
     })
   return sections
+}
+
+/**
+ * Slot a "دكاترة" section between "أماكن" and "أماكن بتقدّمها". Shows up to
+ * `max` doctors; `more` is true when the server has more than shown.
+ */
+export function withDoctorsSection(
+  sections: SearchSection[],
+  doctors: PublicDoctor[],
+  total: number,
+  max = SEARCH_DOCTORS_PREVIEW,
+): AnySearchSection[] {
+  if (doctors.length === 0) return sections
+  const section: DoctorSection = {
+    key: 'doctors',
+    title: 'دكاترة',
+    data: doctors.slice(0, max),
+    more: total > max || doctors.length > max,
+  }
+  const at = sections.findIndex((x) => x.key === 'offerings')
+  const out: AnySearchSection[] = [...sections]
+  out.splice(at === -1 ? out.length : at, 0, section)
+  return out
 }
