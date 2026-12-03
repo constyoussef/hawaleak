@@ -1,0 +1,136 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
+import type { OwnerPlace } from '@hawaleak/types';
+import { PrismaService } from '../../prisma.service';
+import { DoctorsService } from '../doctors/doctors.service';
+import { PracticeInputDto } from '../doctors/dto/doctor.dto';
+import { SetHoursDto } from '../places/dto/hours.dto';
+import { PUBLIC_OMIT, PlacesService, hoursInclude, withOpenStatus } from '../places/places.service';
+import { OwnerUpdatePlaceDto, StatusOverrideDto } from './dto/owner.dto';
+
+const MAX_OVERRIDE_MS = 24 * 3_600_000;
+
+@Injectable()
+export class OwnerService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly places: PlacesService,
+    private readonly doctors: DoctorsService,
+    private readonly config: ConfigService,
+  ) {}
+
+  /**
+   * The single ownership check. A place that is missing or belongs to someone
+   * else gives the same 404, so non-owners can't tell which ids exist.
+   */
+  async assertOwns(placeId: string, userId: string) {
+    const place = await this.prisma.place.findUnique({
+      where: { id: placeId },
+      select: { ownerId: true },
+    });
+    if (!place || place.ownerId !== userId) throw new NotFoundException(`Place ${placeId} not found`);
+  }
+
+  private toOwnerPlace(row: Parameters<typeof withOpenStatus>[0] & Record<string, any>): OwnerPlace {
+    return {
+      ...withOpenStatus(row),
+      statusOverride: row.statusOverride ?? null,
+      overrideUntil: row.overrideUntil ? row.overrideUntil.toISOString() : null,
+    } as unknown as OwnerPlace;
+  }
+
+  async list(userId: string) {
+    const rows = await this.prisma.place.findMany({
+      where: { ownerId: userId },
+      orderBy: { createdAt: 'asc' },
+      omit: PUBLIC_OMIT,
+      include: hoursInclude(),
+    });
+    return { items: rows.map((r) => this.toOwnerPlace(r)) };
+  }
+
+  /** Load an owned place (callers have already passed assertOwns). */
+  private async load(placeId: string) {
+    const row = await this.prisma.place.findUniqueOrThrow({
+      where: { id: placeId },
+      omit: PUBLIC_OMIT,
+      include: hoursInclude(),
+    });
+    return this.toOwnerPlace(row);
+  }
+
+  async findOne(placeId: string, userId: string) {
+    await this.assertOwns(placeId, userId);
+    return this.load(placeId);
+  }
+
+  /** Writes only the fields an owner may change, copied one by one. */
+  async update(placeId: string, userId: string, dto: OwnerUpdatePlaceDto) {
+    await this.assertOwns(placeId, userId);
+    const data: Prisma.PlaceUncheckedUpdateInput = {};
+    if (dto.phone !== undefined) data.phone = dto.phone;
+    if (dto.whatsapp !== undefined) data.whatsapp = dto.whatsapp;
+    if (dto.coverImage !== undefined) data.coverImage = this.ownPhoto(dto.coverImage);
+    if (dto.images !== undefined) data.images = dto.images.map((u) => this.ownPhoto(u)!);
+    if (dto.menuUrl !== undefined) data.menuUrl = dto.menuUrl;
+    if (dto.offerings !== undefined) data.offerings = dto.offerings;
+    if (dto.hasDelivery !== undefined) data.hasDelivery = dto.hasDelivery;
+    await this.prisma.place.update({ where: { id: placeId }, data });
+    return this.load(placeId);
+  }
+
+  /**
+   * Photos an owner sets must be our own uploads (POST /uploads/presign →
+   * `<R2_PUBLIC_BASE_URL>/places/…`), never arbitrary URLs on a public
+   * profile. The menu link may point elsewhere (e.g. a Facebook menu).
+   */
+  private ownPhoto(url: string | null): string | null {
+    if (url === null) return null;
+    const base = this.config.get<string>('R2_PUBLIC_BASE_URL')?.replace(/\/$/, '');
+    if (!base || !url.startsWith(`${base}/places/`)) {
+      throw new BadRequestException('Photos must be uploaded through the app');
+    }
+    return url;
+  }
+
+  async setHours(placeId: string, userId: string, dto: SetHoursDto) {
+    await this.assertOwns(placeId, userId);
+    await this.places.setHours(placeId, dto); // its return is the staff view; not sent to owners
+    return this.load(placeId);
+  }
+
+  async setStatus(placeId: string, userId: string, dto: StatusOverrideDto, now = new Date()) {
+    await this.assertOwns(placeId, userId);
+    let data: {
+      statusOverride: StatusOverrideDto['status'];
+      overrideUntil: Date | null;
+    };
+    if (dto.status === null) {
+      data = { statusOverride: null, overrideUntil: null };
+    } else {
+      if (!dto.until) throw new BadRequestException('until is required with a status');
+      const until = new Date(dto.until);
+      if (isNaN(until.getTime())) throw new BadRequestException('until is not a valid date');
+      if (until.getTime() <= now.getTime()) throw new BadRequestException('until must be in the future');
+      if (until.getTime() > now.getTime() + MAX_OVERRIDE_MS) {
+        throw new BadRequestException('until must be at most 24 hours ahead');
+      }
+      data = { statusOverride: dto.status, overrideUntil: until };
+    }
+    await this.prisma.place.update({ where: { id: placeId }, data });
+    return this.load(placeId);
+  }
+
+  /** Update a doctor's practice at an owned clinic; owners can't add doctors or practices. */
+  async setPractice(placeId: string, doctorId: string, userId: string, dto: PracticeInputDto) {
+    await this.assertOwns(placeId, userId);
+    const practice = await this.prisma.doctorPractice.findUnique({
+      where: { doctorId_placeId: { doctorId, placeId } },
+      select: { id: true },
+    });
+    if (!practice) throw new NotFoundException(`Doctor ${doctorId} has no practice at place ${placeId}`);
+    await this.doctors.upsertPractice(doctorId, placeId, dto);
+    return this.doctors.findOne(doctorId, false);
+  }
+}

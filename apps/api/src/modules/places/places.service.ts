@@ -5,7 +5,7 @@ import { UpdatePlaceDto } from './dto/update-place.dto';
 import { EntryStatus, PlaceSource, PlaceType, Prisma } from '@prisma/client';
 import type { JwtPayload } from '../auth/jwt-payload';
 import { HoursExceptionDto, SetHoursDto } from './dto/hours.dto';
-import { HoursExceptionRow, HoursRow, openStatus } from './hours';
+import { applyOverride, HoursExceptionRow, HoursRow, openStatus } from './hours';
 import { BrowseQueryDto, NearbyQueryDto, QaQueryDto, ReelsQueryDto, TrendingQueryDto } from './dto/public-query.dto';
 import { AreaService } from '../area/area.service';
 import { EARTH_RADIUS_KM, haversineKm } from './geo';
@@ -379,9 +379,25 @@ export const hoursInclude = () =>
     },
   }) satisfies Prisma.PlaceInclude;
 
-/** Attach the computed open status (null when no structured hours). */
-export function withOpenStatus<T extends { hours: HoursRow[]; hoursExceptions: HoursExceptionRow[] }>(place: T) {
-  return { ...place, openStatus: openStatus(place.hours, place.hoursExceptions) };
+/**
+ * Attach the computed open status (null when no structured hours), with the
+ * owner's temporary override applied. The override fields themselves are
+ * stripped: public clients only see their effect in `openStatus`.
+ */
+export function withOpenStatus<
+  T extends {
+    hours: HoursRow[];
+    hoursExceptions: HoursExceptionRow[];
+    statusOverride?: 'OPEN' | 'CLOSED' | null;
+    overrideUntil?: Date | null;
+  },
+>(place: T) {
+  const { statusOverride, overrideUntil, ...rest } = place;
+  const computed = openStatus(place.hours, place.hoursExceptions);
+  return {
+    ...rest,
+    openStatus: applyOverride(computed, statusOverride, overrideUntil, place.hours, place.hoursExceptions),
+  };
 }
 
 const toExceptionData = (e: HoursExceptionDto) => ({

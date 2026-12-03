@@ -128,3 +128,23 @@ export function openStatus(
   const next = segs.find(([s]) => s > minute);
   return next ? { openNow: false, opensAt: at(next[0]) } : { openNow: false };
 }
+
+/**
+ * Apply an owner's temporary override (valid until `until`) to the computed
+ * status. No override, or one that has expired, leaves `computed` unchanged.
+ */
+export function applyOverride(
+  computed: OpenStatus | null,
+  override: 'OPEN' | 'CLOSED' | null | undefined,
+  until: Date | null | undefined,
+  weekly: HoursRow[],
+  exceptions: HoursExceptionRow[],
+  now: Date = new Date(),
+): OpenStatus | null {
+  if (!override || !until || until.getTime() <= now.getTime()) return computed;
+  if (override === 'OPEN') return { openNow: true, closesAt: until.toISOString() };
+  // CLOSED: reopens at `until` if the regular schedule is open then, else at its next opening.
+  const after = openStatus(weekly, exceptions, until);
+  if (after?.openNow) return { openNow: false, opensAt: until.toISOString() };
+  return after?.opensAt ? { openNow: false, opensAt: after.opensAt } : { openNow: false };
+}

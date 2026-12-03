@@ -14,6 +14,7 @@ describe('AuthService.login', () => {
   const userWith = async (role: UserRole) => ({
     id: 'u1',
     email: 'staff@hawaleak.com',
+    phone: null,
     password: await bcrypt.hash('correct-password', 4),
     role,
   });
@@ -74,7 +75,7 @@ describe('AuthService.login', () => {
       });
       expect(res.data).toEqual({
         accessToken: 'signed-token',
-        user: { id: 'u1', email: 'staff@hawaleak.com', role },
+        user: { id: 'u1', email: 'staff@hawaleak.com', phone: null, role },
       });
     },
   );
