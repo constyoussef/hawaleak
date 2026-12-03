@@ -65,7 +65,8 @@ schema, navigation structure, state management, or adds a new dependency.
   - **The server returns data, never display strings.** Distance, crowd
     and type labels are formatted on the client.
   - Anonymous responses omit internal columns (`PUBLIC_OMIT`: notes, Wi-Fi
-    SSID, entry status, owner); staff tokens get the full record.
+    SSID, entry status, collector); owners live in `PlaceOwner` and are never
+    included; staff tokens get the full record.
   - **No mock fallbacks anywhere.** An empty database returns empty lists.
 - **Doctors** (`modules/doctors`, Sprint 4): `Doctor` (the person:
   title, specialty as `@hawaleak/types` enum values) → `DoctorPractice`

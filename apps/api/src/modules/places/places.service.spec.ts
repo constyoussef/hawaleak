@@ -153,12 +153,11 @@ describe('PlacesService (public discovery)', () => {
       );
     });
 
-    it('never exposes team notes, Wi-Fi SSID, entry status, owner or collector publicly', () => {
+    it('never exposes team notes, Wi-Fi SSID, entry status or collector publicly (owners are a relation, never included)', () => {
       expect(PUBLIC_OMIT).toEqual({
         notes: true,
         wifiSsid: true,
         entryStatus: true,
-        ownerId: true,
         collectedById: true,
         source: true,
       });

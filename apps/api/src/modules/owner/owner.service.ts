@@ -25,11 +25,11 @@ export class OwnerService {
    * else gives the same 404, so non-owners can't tell which ids exist.
    */
   async assertOwns(placeId: string, userId: string) {
-    const place = await this.prisma.place.findUnique({
-      where: { id: placeId },
-      select: { ownerId: true },
+    const membership = await this.prisma.placeOwner.findUnique({
+      where: { placeId_userId: { placeId, userId } },
+      select: { id: true },
     });
-    if (!place || place.ownerId !== userId) throw new NotFoundException(`Place ${placeId} not found`);
+    if (!membership) throw new NotFoundException(`Place ${placeId} not found`);
   }
 
   private toOwnerPlace(row: Parameters<typeof withOpenStatus>[0] & Record<string, any>): OwnerPlace {
@@ -42,7 +42,7 @@ export class OwnerService {
 
   async list(userId: string) {
     const rows = await this.prisma.place.findMany({
-      where: { ownerId: userId },
+      where: { owners: { some: { userId } } },
       orderBy: { createdAt: 'asc' },
       omit: PUBLIC_OMIT,
       include: hoursInclude(),
