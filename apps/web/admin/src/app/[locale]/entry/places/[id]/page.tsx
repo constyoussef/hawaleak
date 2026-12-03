@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
-import { PlaceType, UserRole, type DoctorListResponse } from "@hawaleak/types"
+import { PlaceType, UserRole, type DoctorListResponse, type PlaceOwnerSummary } from "@hawaleak/types"
 import { auth } from "@/auth"
 import { Link } from "@/i18n/navigation"
 import { isPlaceType } from "@/components/forms/formMap"
@@ -30,6 +30,10 @@ async function getDoctors(placeId: string) {
   return res.items
 }
 
+async function getOwners(placeId: string) {
+  return apiFetch<PlaceOwnerSummary[]>(`/places/${encodeURIComponent(placeId)}/owners`)
+}
+
 export default async function EditPlacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const [place, session, t] = await Promise.all([
@@ -38,7 +42,9 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
     getTranslations("entry.edit"),
   ])
   if (!place || !isPlaceType(place.type)) notFound()
-  const ownerId = place.ownerId
+  // The owners endpoint is ADMIN-only; other staff would get a 403.
+  const isAdmin = session?.user.role === UserRole.ADMIN
+  const owners = isAdmin ? await getOwners(id) : null
   const placeName = String(place.nameAr || place.name)
   const doctors = place.type === PlaceType.CLINIC ? await getDoctors(id) : null
 
@@ -72,7 +78,7 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
       <ClaimCardSection
         placeId={id}
         placeName={placeName}
-        claimed={Boolean(ownerId)}
+        owners={owners}
         card={arMessages.claim.card}
       />
 
@@ -80,7 +86,7 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
         <DoctorsSection
           placeId={id}
           doctors={doctors}
-          canDelete={session?.user.role === UserRole.ADMIN}
+          canDelete={isAdmin}
         />
       )}
 
@@ -88,7 +94,7 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
         id={id}
         type={place.type}
         place={place}
-        canDelete={session?.user.role === UserRole.ADMIN}
+        canDelete={isAdmin}
       />
     </div>
   )

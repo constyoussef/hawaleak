@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react"
 import { KeyRound, Printer } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { issueClaimCode } from "@/lib/actions/claims"
+import { MAX_PLACE_OWNERS, type PlaceOwnerSummary } from "@hawaleak/types"
+import { issueClaimCode, removePlaceOwner } from "@/lib/actions/claims"
 
 /** Arabic card text, passed from the server page (always Arabic, any admin locale). */
 export type ClaimCardMessages = Record<string, string>
@@ -11,7 +12,8 @@ export type ClaimCardMessages = Record<string, string>
 interface ClaimCardSectionProps {
   placeId: string
   placeName: string
-  claimed: boolean
+  /** The owners list; null when the viewer is not an ADMIN (the endpoint is ADMIN-only). */
+  owners: PlaceOwnerSummary[] | null
   card: ClaimCardMessages
 }
 
@@ -22,12 +24,28 @@ function formatDate(iso: string) {
   return `${dd}/${mm}/${d.getFullYear()}`
 }
 
-export function ClaimCardSection({ placeId, placeName, claimed, card }: ClaimCardSectionProps) {
+export function ClaimCardSection({ placeId, placeName, owners: initialOwners, card }: ClaimCardSectionProps) {
   const t = useTranslations("claim")
   // In memory only: never persisted, gone when the user leaves the page.
   const [issued, setIssued] = useState<{ code: string; expiresAt: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const [owners, setOwners] = useState(initialOwners)
+  const [removeError, setRemoveError] = useState<string | null>(null)
+
+  // Unknown (null) for non-ADMIN staff: don't claim a status we can't see.
+  const claimed = owners !== null && owners.length > 0
+  const full = owners !== null && owners.length >= MAX_PLACE_OWNERS
+
+  const remove = (userId: string) => {
+    if (!window.confirm(t("confirmRemove"))) return
+    setRemoveError(null)
+    startTransition(async () => {
+      const res = await removePlaceOwner(placeId, userId)
+      if (res.ok) setOwners(res.owners)
+      else setRemoveError(`${t("removeError")} (${res.error})`)
+    })
+  }
 
   const issue = () => {
     if (claimed && !window.confirm(t("confirmNew"))) return
@@ -49,19 +67,50 @@ export function ClaimCardSection({ placeId, placeName, claimed, card }: ClaimCar
               {t("title")}
             </h3>
             <p className="text-sm text-muted-foreground">
-              {claimed ? t("claimed") : t("unclaimed")}
+              {owners === null ? t("ownersUnknown") : claimed ? t("claimed") : t("unclaimed")}
             </p>
           </div>
           <button
             type="button"
             onClick={issue}
-            disabled={pending}
+            disabled={pending || full}
             className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
           >
             {pending ? t("issuing") : claimed ? t("printNew") : t("print")}
           </button>
         </div>
-        {claimed && <p className="text-xs text-destructive">{t("warning")}</p>}
+        {owners !== null && (
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium text-foreground">
+              {t("ownersTitle", { count: owners.length, max: MAX_PLACE_OWNERS })}
+            </h4>
+            {owners.length > 0 && (
+              <ul className="divide-y divide-border rounded-lg border border-border">
+                {owners.map((o) => (
+                  <li key={o.userId} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                    <span className="text-foreground">
+                      <span dir="ltr">{o.phoneMasked}</span>
+                      <span className="ms-3 text-xs text-muted-foreground">
+                        {t("claimedOn")} <span dir="ltr">{formatDate(o.claimedAt)}</span>
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => remove(o.userId)}
+                      disabled={pending}
+                      className="rounded-lg border border-border px-2 py-1 text-xs text-destructive hover:bg-accent disabled:opacity-50"
+                    >
+                      {t("remove")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {removeError && <p className="text-sm text-destructive">{removeError}</p>}
+            {full && <p className="text-xs text-muted-foreground">{t("maxReached")}</p>}
+          </div>
+        )}
+        {claimed && !full && <p className="text-xs text-destructive">{t("warning")}</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         {issued && (

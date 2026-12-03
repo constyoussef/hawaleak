@@ -15,7 +15,7 @@ work starts (see `docs/ai/context.md`).
   - counters: `likeCount`, `saveCount`
   - `rating` (**schema default 4.5, not real**)
   - type-specific columns (cuisineType, gymType, specialty, …)
-  - internal fields: notes, wifiSsid, entryStatus, ownerId
+  - internal fields: notes, wifiSsid, entryStatus
 - **`User`:** email, password hash, role (USER, PLACE_OWNER, ADMIN,
   DATA_ENTRY), loyaltyPoints.
 - **`CrowdUpdate`:** place, user, status, verificationMethod. The model
@@ -90,8 +90,8 @@ Owners keep their own place current from the app ("مكاني"), without SMS:
   password. A new phone creates a `PLACE_OWNER` user (`User.phone`
   unique; `User.email` is now optional, staff keep email). A phone that
   already owns a place adds this one after the password matches. Redeeming
-  sets `Place.ownerId` (now a real relation) in the same transaction that
-  marks the code used. Forgotten password = staff print a new card.
+  adds a `PlaceOwner` row (up to 3 co-owners per place, ADR-012) in the
+  same transaction that marks the code used. Forgotten password = staff print a new card.
 - **Sign-in:** phone + password. Claim and login are rate-limited.
 - **What owners change** (only their own places): a temporary
   **open/closed-now override** (`Place.statusOverride` OPEN/CLOSED +

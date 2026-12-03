@@ -171,7 +171,9 @@ schema, navigation structure, state management, or adds a new dependency.
   then hours + exceptions, contact, photos (storefront, menu), offerings +
   delivery, and doctors' fees/hours for clinics. Data via
   `hooks/useOwner.ts` (mutations also invalidate the public queries). A
-  401 from `/auth/*` never signs the user out; other 401s do.
+  401 from `/auth/*` never signs the user out; other 401s do. A card adds
+  a co-owner (max 3, ADR-012); the admin place page lists owners (masked
+  phones, ADMIN only) with a Remove action.
 - **Staff field tool**: `app/staff/*` (guarded layout).
   - Quick add (`components/staff/QuickAddForm.tsx`): GPS with accuracy,
     camera photo, name, phones, structured hours (`HoursEditor`;

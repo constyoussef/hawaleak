@@ -49,6 +49,9 @@ export function ownerAuthError(err: unknown): string {
     case 403:
       return 'الحساب ده مش حساب صاحب مكان'
     case 409:
+      if (/already an owner/i.test(message)) return 'انت أصلاً صاحب المكان ده'
+      if (/maximum number of owners/i.test(message))
+        return 'المكان ده عليه أصحاب كتير — كلم فريق حواليك'
       return 'الرقم اتسجل لسه — ادخل بحسابك وبعدين استخدم الكارت'
     case 429:
       return 'محاولات كتير — استنى دقيقة وجرب تاني'

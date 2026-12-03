@@ -33,6 +33,17 @@ describe('ownerAuthError', () => {
     expect(ownerAuthError(http(409))).toMatch(/الرقم اتسجل لسه/)
     expect(ownerAuthError(http(429))).toMatch(/محاولات كتير/)
   })
+  it('maps the co-owner 409s', () => {
+    expect(ownerAuthError(http(409, 'Already an owner of this place'))).toBe(
+      'انت أصلاً صاحب المكان ده',
+    )
+    expect(
+      ownerAuthError(http(409, 'This place already has the maximum number of owners')),
+    ).toBe('المكان ده عليه أصحاب كتير — كلم فريق حواليك')
+    expect(
+      ownerAuthError(http(409, 'This phone was just registered; sign in, then claim again')),
+    ).toMatch(/الرقم اتسجل لسه/)
+  })
   it('handles validation message arrays', () => {
     expect(ownerAuthError(http(400, ['password must be longer']))).toMatch(/بيانات مش مظبوطة/)
   })
