@@ -10,6 +10,7 @@ import { BrowseQueryDto, NearbyQueryDto, QaQueryDto, ReelsQueryDto, TrendingQuer
 import { AreaService } from '../area/area.service';
 import { EARTH_RADIUS_KM, haversineKm } from './geo';
 import { browsePlaces, isAlwaysOpen } from './browse';
+import { matchPlace, type SearchMatch } from './search';
 
 @Injectable()
 export class PlacesService {
@@ -199,12 +200,6 @@ export class PlacesService {
       lng: { gte: area.lng - dLng, lte: area.lng + dLng },
       ...(q.type && { type: q.type }),
       ...(q.delivery && { hasDelivery: true }),
-      ...(text && {
-        OR: [
-          { name: { contains: text, mode: 'insensitive' } },
-          { nameAr: { contains: text, mode: 'insensitive' } },
-        ],
-      }),
     };
     // Browse sorts in memory because open status is computed in code (not SQL),
     // which is fine at pilot scale (hundreds of places).
@@ -212,13 +207,24 @@ export class PlacesService {
       where,
       take: PlacesService.BROWSE_CANDIDATE_CAP,
       omit: PUBLIC_OMIT,
-      include: hoursInclude(),
+      include: {
+        ...hoursInclude(),
+        // Menu item names are searched, never returned by browse.
+        ...(text && { menuItems: { select: { name: true, nameAr: true } } }),
+      },
     });
-    const candidates = rows
+    const inArea = rows
       .filter((p) => haversineKm(area.lat, area.lng, p.lat, p.lng) <= area.radiusKm)
       // Structured hours win; the legacy isOpen24Hours flag only counts without them.
-      .filter((p) => !q.open24h || (p.hours.length > 0 ? isAlwaysOpen(p.hours) : p.isOpen24Hours))
-      .map(withOpenStatus);
+      .filter((p) => !q.open24h || (p.hours.length > 0 ? isAlwaysOpen(p.hours) : p.isOpen24Hours));
+    // Search v1 (search.ts): Arabic-normalised, typo-tolerant, over names,
+    // type words, cuisine/offerings/menu and district.
+    const candidates = inArea.flatMap(({ menuItems, ...p }) => {
+      const place: ReturnType<typeof withOpenStatus<typeof p>> & { match?: SearchMatch } = withOpenStatus(p);
+      if (!text) return [place];
+      const match = matchPlace({ ...p, menuItems }, text);
+      return match ? [{ ...place, match }] : [];
+    });
 
     const usedLocation =
       q.lat !== undefined &&

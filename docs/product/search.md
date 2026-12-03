@@ -1,7 +1,14 @@
 # Search
 
-Status: **Planned.** Today the mobile app has search inputs (home, map) that
-don't search yet, and the API has a name-only `search` on the admin list.
+Status: **v1 built (Sprint 3, Dec 2026).** `GET /places/browse?q=` matches
+names, type words and synonyms, cuisine/`offerings`/menu items and
+districts, with Arabic normalisation and typo tolerance; the app groups
+results into places and "places that offer it", with open-now and delivery
+chips. Done in code rather than Postgres (see the proposal below): browse
+already works in memory at pilot scale. **Not yet:** transliteration
+("Sukoon" ↔ "سكون", Franco-Arabic), synonyms in data, distance-weighted
+relevance, recent searches, quick intents, voice, list ⇄ map, per-category
+filter sheets, compare, Ask around.
 
 ## What search covers
 

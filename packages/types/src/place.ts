@@ -65,7 +65,18 @@ export interface PublicPlace {
   hoursExceptions: PlaceHoursException[]
   hasDelivery: boolean
   isOpen24Hours: boolean
+  /** What the place sells or does, free text ("بيتزا، كريب"). */
+  offerings?: string | null
+  /** Restaurants: a stored cuisine value (admin OPTIONS.cuisineType). */
+  cuisineType?: string | null
+  /** Restaurants: menu photo (or link). */
+  menuUrl?: string | null
+  /** Browse with `q` only: how the place matched, strongest first. */
+  match?: SearchMatch
 }
+
+/** How a search result matched: its name, its type, what it offers, or its district. */
+export type SearchMatch = "name" | "category" | "offering" | "district"
 
 /** One weekly opening interval, minutes from local (Cairo) midnight. */
 export interface PlaceHoursRow {
@@ -110,6 +121,10 @@ export interface FieldPlaceInput {
   hasBloodPressure?: boolean
   hasBloodSugar?: boolean
   cuisineType?: string
+  /** Free text: what the place sells or does. */
+  offerings?: string
+  /** Restaurants: uploaded menu photo URL. */
+  menuUrl?: string
   hours?: { weekly: PlaceHoursRow[]; exceptions?: PlaceHoursException[] }
   /** Asks the server to record source/collector from the token. */
   fieldCollected?: boolean
@@ -163,7 +178,11 @@ export interface BrowseQuery {
   openNow?: boolean
   delivery?: boolean
   open24h?: boolean
-  /** Name contains (Arabic or English). Full search comes later. */
+  /**
+   * Search v1: names, type words, cuisine/offerings/menu and district,
+   * Arabic-normalised and typo-tolerant. Results then carry `match` and
+   * are ordered by match strength first.
+   */
   q?: string
   page?: number
   pageSize?: number

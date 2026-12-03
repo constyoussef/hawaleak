@@ -22,6 +22,10 @@ export interface QuickAddDraft {
   hasBloodPressure: boolean
   hasBloodSugar: boolean
   cuisineType?: string
+  offerings: string
+  /** Restaurant menu photo: local uri not yet uploaded, or the uploaded URL. */
+  menuUri?: string
+  menuUrl?: string
 }
 
 export const EMPTY_DRAFT: QuickAddDraft = {
@@ -34,6 +38,7 @@ export const EMPTY_DRAFT: QuickAddDraft = {
   hasDelivery: false,
   hasBloodPressure: false,
   hasBloodSugar: false,
+  offerings: '',
 }
 
 interface DraftState {

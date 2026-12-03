@@ -219,6 +219,7 @@
       "crowdStatus": "Current crowd level",
       "acceptsCards": "Accepts card payments 💳",
       "coverImage": "Cover image URL",
+      "offerings": "What it offers",
       "notes": "Internal / team notes",
       "cuisineType": "Cuisine",
       "avgMealPrice": "Average meal price",
@@ -280,6 +281,7 @@
       "openHours": "e.g. Sat–Thu, 12 pm to midnight",
       "wifiSsid": "e.g. Sukoon_Guest_WiFi",
       "coverImage": "https://images.unsplash.com/...",
+      "offerings": "e.g. pizza, crepes, shawarma",
       "notes": "Anything the team should know about entry or review...",
       "menuUrl": "https://...",
       "pharmacistName": "e.g. Dr. Ahmed Mahmoud",
@@ -291,6 +293,7 @@
       "chairCount": "e.g. 5 chairs"
     },
     "hints": {
+      "offerings": "Searched by the app: dishes, services or products, comma-separated.",
       "wifiSsid": "Used to verify automatically that a user is inside the place."
     },
     "options": {
@@ -429,6 +432,7 @@
     },
     "errors": {
       "required": "This field is required.",
+      "tooLong": "Keep it under 300 characters.",
       "invalidUrl": "Enter a full URL starting with https://",
       "invalidLat": "Latitude must be between -90 and 90.",
       "invalidLng": "Longitude must be between -180 and 180.",

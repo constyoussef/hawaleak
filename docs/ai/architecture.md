@@ -43,13 +43,23 @@ schema, navigation structure, state management, or adds a new dependency.
   | `GET /places/trending?type&limit` | By saves, then likes, then rating |
   | `GET /places/reels?page&pageSize&lat&lng&type` | Places with a video, `{ items, page, pageSize, hasMore }` |
   | `GET /area` | Pilot area from env (`PILOT_AREA_*`, default Faqous): `{ id, name, nameAr, lat, lng, radiusKm, types: [{ type, count }] }` |
-  | `GET /places/browse?type&lat&lng&openNow&delivery&open24h&q&page&pageSize` | Category list inside the pilot area, open first then nearest (when `lat`+`lng` are inside the area + 5 km) or best rated; `{ items, total, page, pageSize, hasMore, usedLocation }` |
+  | `GET /places/browse?type&lat&lng&openNow&delivery&open24h&q&page&pageSize` | Category list inside the pilot area, open first then nearest (when `lat`+`lng` are inside the area + 5 km) or best rated; `{ items, total, page, pageSize, hasMore, usedLocation }`. With `q` it is **search v1** (`search.ts`): every item carries `match` (`name` / `category` / `offering` / `district`) and stronger matches sort first |
   | `GET /places/:id` | One place |
   | `POST /places/:id/like` and `/save` `{ on }` | Counter up or down, never below 0 |
 
   Staff-only (JWT + role) data-quality endpoints on the same controller:
   `GET /places/qa/summary`, `GET /places/qa?issue=missingHours|missingPhone|unverified|stale&page&pageSize`
   (DEMO places excluded) and `POST /places/:id/verify` (sets `verifiedAt`).
+
+  **Search v1** (`modules/places/search.ts`, pure): matching runs in code
+  over the area's candidates, like the rest of browse (no `pg_trgm` at
+  pilot scale). Text is normalised (أ/إ/آ→ا, ة→ه, ى→ي, ؤ→و, ئ→ي,
+  diacritics and tatweel stripped, Arabic digits, "ال" dropped from longer
+  words), every query word must match a field, and words of 4+ letters
+  tolerate typos (trigram similarity ≥ 0.4). Fields: names; type words and
+  synonyms (`TYPE_WORDS`); cuisine plus the dishes it implies
+  (`CUISINE_WORDS`), `offerings` (free text) and menu item names; district.
+  Synonyms live in code for v1; search.md wants them in data later.
 
   Rules:
   - **The server returns data, never display strings.** Distance, crowd
@@ -110,7 +120,7 @@ schema, navigation structure, state management, or adds a new dependency.
   - Routes: `app/(tabs)/index.tsx` (home: area name, search button,
     category tiles from `useArea`, a night pharmacy card, "open now"
     list), `app/category/[type].tsx` (chips + infinite list),
-    `app/search.tsx` (name-contains search), `app/place/[id].tsx`
+    `app/search.tsx` (search v1: results grouped by `match`, open-now and delivery chips), `app/place/[id].tsx`
     (actions-first themed profile).
   - **One list pattern**: `components/places/PlaceCard` (name,
     `OpenStatusLine`, "distance · key attribute", call button) used by

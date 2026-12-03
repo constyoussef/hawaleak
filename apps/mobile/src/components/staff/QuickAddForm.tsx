@@ -15,6 +15,7 @@ import * as Location from 'expo-location'
 import { PlaceType, type FieldPlaceInput } from '@hawaleak/types'
 import { FONT, radius, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { displayName, formatDistance } from '@/lib/format'
+import { fieldExtras } from '@/lib/fieldExtras'
 import { toWeekly } from '@/lib/hoursForm'
 import { captureStorefront, uploadPlacePhoto } from '@/lib/photos'
 import { useNearbyDuplicates } from '@/hooks/useStaffPlaces'
@@ -89,6 +90,11 @@ export function QuickAddForm({
     if (uri) update({ photoUri: uri, photoUrl: undefined })
   }
 
+  const takeMenuPhoto = async () => {
+    const uri = await captureStorefront()
+    if (uri) update({ menuUri: uri, menuUrl: undefined })
+  }
+
   const ready =
     !!draft.type &&
     draft.nameAr.trim().length > 0 &&
@@ -112,6 +118,11 @@ export function QuickAddForm({
         photoUrl = await uploadPlacePhoto(draft.photoUri)
         update({ photoUrl })
       }
+      let menuUrl = draft.menuUrl
+      if (draft.type === PlaceType.RESTAURANT && draft.menuUri && !menuUrl) {
+        menuUrl = await uploadPlacePhoto(draft.menuUri)
+        update({ menuUrl })
+      }
       const weekly = toWeekly(draft.hours)
       await onSubmit({
         type: draft.type,
@@ -133,6 +144,10 @@ export function QuickAddForm({
         }),
         ...(draft.type === PlaceType.RESTAURANT &&
           draft.cuisineType && { cuisineType: draft.cuisineType }),
+        ...fieldExtras(
+          draft,
+          draft.type === PlaceType.RESTAURANT ? menuUrl : undefined,
+        ),
         hours: { weekly },
       })
     } catch (e) {
@@ -355,8 +370,32 @@ export function QuickAddForm({
                 </TouchableOpacity>
               ))}
             </View>
+            <Text style={styles.label}>صورة المنيو</Text>
+            <TouchableOpacity style={styles.photo} onPress={takeMenuPhoto}>
+              {draft.menuUri || draft.menuUrl ? (
+                <Image
+                  source={{ uri: draft.menuUri ?? draft.menuUrl }}
+                  style={styles.photoImg}
+                />
+              ) : (
+                <>
+                  <Ionicons name="camera" size={28} color={colors.ink2} />
+                  <Text style={styles.note}>صوّر المنيو</Text>
+                </>
+              )}
+            </TouchableOpacity>
           </>
         )}
+        <Text style={styles.label}>بيقدّم إيه؟</Text>
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          placeholder="مثلاً: بيتزا، كريب، شاورما"
+          placeholderTextColor={colors.ink3}
+          multiline
+          maxLength={300}
+          value={draft.offerings ?? ''}
+          onChangeText={(offerings) => update({ offerings })}
+        />
         {error && <Text style={styles.error}>{error}</Text>}
       </ScrollView>
 
@@ -481,6 +520,7 @@ const makeStyles = (t: Theme) =>
       fontSize: 16,
       textAlign: 'right',
     },
+    multiline: { minHeight: 80, paddingTop: 12, textAlignVertical: 'top' },
     switchRow: {
       minHeight: 48,
       flexDirection: 'row',

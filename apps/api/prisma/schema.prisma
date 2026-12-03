@@ -89,6 +89,8 @@ model Place {
   closingDay   String?
   wifiSsid     String?
   acceptsCards Boolean     @default(false)
+  /// What the place sells or does, free text ("بيتزا، كريب، شاورما"); searched.
+  offerings    String?
   entryStatus  EntryStatus @default(NOT_STARTED)
   notes        String?
 

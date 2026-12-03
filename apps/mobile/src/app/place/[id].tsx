@@ -1,7 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   Image,
+  Linking,
+  Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -28,6 +31,7 @@ import {
   relativeUpdateLabel,
 } from '@/lib/format'
 import { WEEK, timeLabel } from '@/lib/hoursForm'
+import { isImageUrl } from '@/lib/media'
 import {
   DARK,
   radius,
@@ -87,6 +91,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
   const accent = colors.category[categoryKey(place.type)]
   const whatsappNumber = place.whatsapp || place.phone
   const chips = useMemo(() => typeChips(place), [place])
+  const [menuOpen, setMenuOpen] = useState(false)
   const address = place.addressAr || place.address || place.district
 
   return (
@@ -176,6 +181,63 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
                 </View>
               ))}
             </View>
+          </View>
+        ) : null}
+
+        {place.offerings?.trim() ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>بيقدّم</Text>
+            <Text style={styles.bodyText}>{place.offerings.trim()}</Text>
+          </View>
+        ) : null}
+
+        {place.menuUrl ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>المنيو</Text>
+            {isImageUrl(place.menuUrl) ? (
+              <>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => setMenuOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="فتح المنيو"
+                >
+                  <Image
+                    source={{ uri: place.menuUrl }}
+                    style={styles.menuThumb}
+                    resizeMode="cover"
+                  />
+                </TouchableOpacity>
+                <Modal
+                  visible={menuOpen}
+                  transparent
+                  animationType="fade"
+                  onRequestClose={() => setMenuOpen(false)}
+                >
+                  <Pressable
+                    style={styles.menuBackdrop}
+                    onPress={() => setMenuOpen(false)}
+                    accessibilityLabel="إغلاق"
+                  >
+                    <Image
+                      source={{ uri: place.menuUrl }}
+                      style={styles.menuFull}
+                      resizeMode="contain"
+                    />
+                  </Pressable>
+                </Modal>
+              </>
+            ) : (
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => Linking.openURL(place.menuUrl!)}
+                accessibilityRole="link"
+                style={styles.menuLink}
+              >
+                <Ionicons name="open-outline" size={18} color={colors.brand} />
+                <Text style={styles.menuLinkText}>افتح المنيو</Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : null}
 
@@ -376,6 +438,34 @@ const makeStyles = (t: Theme) =>
       ...typeScale.caption,
       fontFamily: typeScale.label.fontFamily,
       color: t.colors.accent,
+    },
+    bodyText: {
+      ...typeScale.label,
+      fontFamily: typeScale.body.fontFamily,
+      color: t.colors.ink,
+    },
+    menuThumb: {
+      width: '100%',
+      height: 200,
+      borderRadius: radius.md,
+      backgroundColor: t.colors.surface2,
+    },
+    menuBackdrop: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: DARK.colors.canvas,
+    },
+    menuFull: { width: '100%', height: '100%' },
+    menuLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      paddingVertical: space.sm,
+    },
+    menuLinkText: {
+      ...typeScale.label,
+      color: t.colors.brand,
     },
     muted: {
       ...typeScale.label,
