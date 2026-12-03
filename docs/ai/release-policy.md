@@ -85,9 +85,20 @@ Until there's revenue for the VPS:
 ## Mobile releases (EAS)
 
 - `apps/mobile` builds via EAS (`eas.json`). Treat version bumps
-  deliberately: update `app.config.ts`'s `version` (the authoritative
-  version for runtime/OTA compatibility — not `package.json`'s) when a
-  change warrants a user-facing version change.
-- If an OTA/EAS publish path is ever added, it must neutralize local `.env`
-  overrides before bundling — a publish that leaks a
-  `localhost` API URL to production is the classic failure mode.
+  deliberately: update `app.config.ts`'s `APP_VERSION` (used for both
+  `version` and `runtimeVersion` — not `package.json`'s) when a change
+  warrants a user-facing or native runtime version change.
+- **OTA updates (EAS Update):** Publish JS/asset-only production updates via:
+  - `pnpm --filter @hawaleak/mobile ota:production -- --message "..."`
+  - Add `--dry-run` to export locally and verify the bundle contains
+    `https://api.hawaleak.com` with no `localhost:4700` leak before publishing.
+  - `apps/mobile/scripts/ota-publish.mjs` builds `@hawaleak/types` first,
+    sets `EXPO_NO_DOTENV=1` to neutralize local `.env` overrides, and
+    injects `EXPO_PUBLIC_API_URL=https://api.hawaleak.com`.
+- **When a native rebuild is required:** Because `apps/mobile/ios/` and
+  `apps/mobile/android/` are committed, changes to native dependencies,
+  permissions, or native config cannot ship over OTA. Bump `APP_VERSION`
+  in `app.config.ts` along with the native version (`CFBundleShortVersionString`
+  / `versionName`) and `EXUpdatesRuntimeVersion` (`Expo.plist`) /
+  `EXPO_RUNTIME_VERSION` (`AndroidManifest.xml`), then run a new
+  `eas build`.

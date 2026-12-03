@@ -1,11 +1,17 @@
 import type { ExpoConfig, ConfigContext } from 'expo/config'
 
+const APP_VERSION = '1.0.0'
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Hawaleak',
   slug: 'youssef-el-sayed',
   owner: 'constyoussef_dev',
-  version: '1.0.0',
+  version: APP_VERSION,
+  runtimeVersion: APP_VERSION,
+  updates: {
+    url: 'https://u.expo.dev/55b0af6c-3913-46bd-979e-bb22ee6cf528',
+  },
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',

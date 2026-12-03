@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "echo 'No lint for mobile'",
     "test": "jest",
-    "eas-build-post-install": "pnpm --filter @hawaleak/types build"
+    "eas-build-post-install": "pnpm --filter @hawaleak/types build",
+    "ota:production": "node scripts/ota-publish.mjs production"
   },
   "dependencies": {
     "@expo-google-fonts/cairo": "^0.4.2",
@@ -36,6 +37,7 @@
     "expo-secure-store": "~57.0.4",
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",
+    "expo-updates": "~57.0.29",
     "expo-video": "~57.0.5",
     "nativewind": "^4.1.23",
     "postcss": "^8.4.49",
