@@ -78,6 +78,7 @@ export function SharedPlaceFields({ type }: { type: PlaceType }) {
 
       <FormSection title={t("sections.operations")} icon="⚙️">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <TextareaField name="offerings" rows={2} placeholder hint />
           <TextareaField name="openHours" placeholder />
           <SelectField
             name="closingDay"

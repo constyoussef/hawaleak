@@ -189,7 +189,12 @@ Wait a few seconds for Postgres to become ready (`docker compose logs postgres`)
    ```
 
 > [!CAUTION]
-> Never run `seed:demo` in production.
+> Never run `seed:demo` in production. A database copied from a dev or
+> staging database can carry fictional `demo-*` places: remove them right
+> after the restore (real places are untouched):
+> ```bash
+> docker compose run --rm api node prisma/seed-demo.mjs --remove
+> ```
 
 ### Option B: Start with an empty database
 

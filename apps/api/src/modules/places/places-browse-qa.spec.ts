@@ -39,8 +39,34 @@ describe('PlacesService browse and QA', () => {
       expect(arg.where).toMatchObject({
         type: 'PHARMACY',
         hasDelivery: true,
-        OR: [{ name: { contains: 'ab', mode: 'insensitive' } }, { nameAr: { contains: 'ab', mode: 'insensitive' } }],
       });
+      // Text matching happens in code (search.ts), so it needs the menu names.
+      expect(arg.where.OR).toBeUndefined();
+      expect(arg.include.menuItems).toEqual({ select: { name: true, nameAr: true } });
+    });
+
+    it('without q, menu items are not loaded', async () => {
+      prisma.place.findMany.mockResolvedValue([]);
+      await service.browse(q);
+      expect(prisma.place.findMany.mock.calls[0][0].include.menuItems).toBeUndefined();
+    });
+
+    it('q: keeps matches only, strongest match first, tags match, never returns menu items', async () => {
+      const base = { nameAr: null, district: null, cuisineType: null, offerings: null, menuItems: [] };
+      prisma.place.findMany.mockResolvedValue([
+        row({ ...base, id: 'offer', name: 'Mat3am El Sarayah', type: 'RESTAURANT', offerings: 'بيتزا، مشويات' }),
+        row({ ...base, id: 'none', name: 'Koshary Hend', type: 'RESTAURANT' }),
+        row({ ...base, id: 'name', name: 'Pizza King', type: 'RESTAURANT' }),
+        row({ ...base, id: 'menu', name: 'Zad', type: 'RESTAURANT', menuItems: [{ name: 'Pizza Margherita', nameAr: null }] }),
+      ]);
+      const res = await service.browse({ ...q, q: 'pizza' });
+      expect(res.items.map((p) => [p.id, p.match])).toEqual([
+        ['name', 'name'],
+        ['menu', 'offering'],
+      ]);
+      const ar = await service.browse({ ...q, q: 'بيتزا' });
+      expect(ar.items.map((p) => p.id)).toEqual(['offer']);
+      expect(ar.items[0]).not.toHaveProperty('menuItems');
     });
 
     it('excludes places outside the area radius', async () => {

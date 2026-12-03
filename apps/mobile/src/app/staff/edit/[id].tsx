@@ -34,6 +34,8 @@ export default function EditPlaceScreen() {
       hasDelivery: place.hasDelivery,
       hasBloodPressure: p.hasBloodPressure === true,
       hasBloodSugar: p.hasBloodSugar === true,
+      offerings: place.offerings ?? '',
+      menuUrl: place.menuUrl ?? undefined,
       cuisineType: typeof p.cuisineType === 'string' ? p.cuisineType : undefined,
     })
   }, [place, draft])

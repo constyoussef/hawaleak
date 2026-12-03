@@ -184,6 +184,21 @@ answered correctly.
 
 **Done when:** "who delivers pizza now" works end to end.
 
+**Status (Dec 3):** development on `feat/sprint-3-search`:
+- search v1 in the API (`browse?q=`): Arabic normalisation, typo
+  tolerance, type synonyms, cuisine → dishes, a new free-text `offerings`
+  field and menu item names; results carry how they matched
+- app: grouped search results with open-now and delivery chips; staff
+  form gets "what it offers" for every type and a menu photo for
+  restaurants; the profile shows both
+- admin form: `offerings`
+
+Sprint 1's remaining steps are done: production runs on the VPS
+(`api.hawaleak.com`, `hawaleak.com`), the app is on TestFlight, and
+on-site collection has started (first restaurant Dec 3). **Restaurant
+collection continues;** the Faqous test places that reached production
+with the database copy must be removed (`seed-demo.mjs --remove`).
+
 ### Sprint 4 — Nov 19–Dec 2 · Clinics & doctors
 
 - `Doctor` model + schedules (proposal 2); staff form to add doctors to a

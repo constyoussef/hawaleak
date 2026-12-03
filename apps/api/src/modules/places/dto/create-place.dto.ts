@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsNumber,
   IsBoolean,
+  MaxLength,
 } from 'class-validator';
 
 import { SetHoursDto } from './hours.dto';
@@ -48,6 +49,8 @@ export class CreatePlaceDto {
   @IsOptional() @IsString() closingDay?: string;
   @IsOptional() @IsString() wifiSsid?: string;
   @IsOptional() @IsBoolean() acceptsCards?: boolean;
+  /** What the place sells or does, free text; searched (search.ts). */
+  @IsOptional() @IsString() @MaxLength(300) offerings?: string;
   @IsOptional() @IsString() entryStatus?: string;
   @IsOptional() @IsString() crowdStatus?: string;
   @IsOptional() @IsString() notes?: string;

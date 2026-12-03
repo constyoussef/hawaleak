@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
-  FlatList,
+  SectionList,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import { IconButton, SearchField } from '@/components/ui'
+import { AppText, Chip, IconButton, SearchField } from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { CategoryTiles } from '@/components/places/CategoryTiles'
 import { PlaceCard } from '@/components/places/PlaceCard'
@@ -20,15 +20,18 @@ import {
 import { useArea } from '@/hooks/useArea'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
+import { groupSearchResults } from '@/lib/search'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-/** Minimal search: name contains. (Search by need comes in a later sprint.) */
+/** Search by name, type, offering or district; results grouped by match kind. */
 export default function SearchScreen() {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
+  const [openNow, setOpenNow] = useState(false)
+  const [delivery, setDelivery] = useState(false)
 
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim()), 300)
@@ -37,8 +40,9 @@ export default function SearchScreen() {
 
   const area = useArea()
   const types = useMemo(() => visibleCategories(area.data?.types), [area.data])
-  const query = useBrowse({ q }, { enabled: q.length > 0 })
+  const query = useBrowse({ q, openNow, delivery }, { enabled: q.length > 0 })
   const items = useMemo(() => flattenBrowse(query.data).items, [query.data])
+  const sections = useMemo(() => groupSearchResults(items), [items])
   const searching = text.trim().length > 0
 
   return (
@@ -55,7 +59,7 @@ export default function SearchScreen() {
             autoFocus
             value={text}
             onChangeText={setText}
-            placeholder="محتاج إيه؟ دوا، أكل…"
+            placeholder="ابحث عن مكان أو حاجة…"
             returnKeyType="search"
             autoCorrect={false}
             style={styles.field}
@@ -73,6 +77,21 @@ export default function SearchScreen() {
           />
         </View>
 
+        {searching ? (
+          <View style={styles.chips}>
+            <Chip
+              label="فاتح دلوقتي"
+              selected={openNow}
+              onPress={() => setOpenNow((v) => !v)}
+            />
+            <Chip
+              label="بيوصّل"
+              selected={delivery}
+              onPress={() => setDelivery((v) => !v)}
+            />
+          </View>
+        ) : null}
+
         {!searching ? (
           <View style={styles.shortcuts}>
             {types.length > 0 ? (
@@ -87,19 +106,58 @@ export default function SearchScreen() {
         ) : query.isError ? (
           <ErrorState onRetry={query.refetch} />
         ) : (
-          <FlatList
-            data={items}
+          <SectionList
+            sections={sections}
             keyExtractor={(p) => p.id}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}
-            renderItem={({ item }) => <PlaceCard place={item} />}
+            stickySectionHeadersEnabled={false}
+            renderSectionHeader={({ section }) => (
+              <AppText variant="headline" style={styles.sectionTitle}>
+                {section.title}
+              </AppText>
+            )}
+            renderItem={({ item }) => (
+              <View style={styles.row}>
+                <PlaceCard place={item} />
+                {item.match === 'offering' && item.offerings ? (
+                  <AppText
+                    variant="caption"
+                    color="ink2"
+                    numberOfLines={1}
+                    style={styles.offerings}
+                  >
+                    بيقدّم: {item.offerings}
+                  </AppText>
+                ) : null}
+              </View>
+            )}
             onEndReachedThreshold={0.5}
             onEndReached={() => {
               if (query.hasNextPage && !query.isFetchingNextPage)
                 query.fetchNextPage()
             }}
             ListEmptyComponent={
-              <EmptyState message="مفيش نتايج للبحث ده" icon="search-outline" />
+              <View>
+                <EmptyState
+                  message={`مفيش نتايج لـ "${q}"`}
+                  icon="search-outline"
+                />
+                {openNow || delivery ? (
+                  <TouchableOpacity
+                    style={styles.clear}
+                    onPress={() => {
+                      setOpenNow(false)
+                      setDelivery(false)
+                    }}
+                    accessibilityRole="button"
+                  >
+                    <AppText variant="label" color="accent">
+                      شيل الفلاتر
+                    </AppText>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             }
             ListFooterComponent={
               query.isFetchingNextPage ? (
@@ -125,9 +183,18 @@ const makeStyles = (t: Theme) =>
     },
     field: { flex: 1 },
     shortcuts: { paddingHorizontal: space.lg, paddingTop: space.sm },
+    chips: {
+      flexDirection: 'row',
+      gap: space.sm,
+      paddingHorizontal: space.lg,
+      paddingBottom: space.sm,
+    },
     list: {
       paddingHorizontal: space.lg,
       paddingBottom: space.xxxl,
-      gap: space.md,
     },
+    sectionTitle: { paddingTop: space.md, paddingBottom: space.sm },
+    row: { marginBottom: space.md, gap: space.xs },
+    offerings: { paddingHorizontal: space.sm },
+    clear: { alignItems: 'center', paddingVertical: space.md },
   })
