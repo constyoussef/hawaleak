@@ -136,7 +136,9 @@ if (dryRun) {
   )
   execFileSync(
     'eas',
-    ['update', '--channel', channel, '--message', message, '--non-interactive'],
+    // eas-cli requires --environment with --non-interactive; the EAS
+    // environment holds no EXPO_PUBLIC_* values, so the URL injected above wins.
+    ['update', '--channel', channel, '--environment', channel, '--message', message, '--non-interactive'],
     {
       cwd: mobileDir,
       env: sanitizedEnv,
