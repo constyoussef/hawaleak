@@ -30,8 +30,14 @@ async function getDoctors(placeId: string) {
   return res.items
 }
 
-async function getOwners(placeId: string) {
-  return apiFetch<PlaceOwnerSummary[]>(`/places/${encodeURIComponent(placeId)}/owners`)
+async function getOwners(placeId: string): Promise<PlaceOwnerSummary[] | null> {
+  // A failure here must not take down the whole place page; the section then
+  // shows the neutral "unknown" state.
+  try {
+    return await apiFetch<PlaceOwnerSummary[]>(`/places/${encodeURIComponent(placeId)}/owners`)
+  } catch {
+    return null
+  }
 }
 
 export default async function EditPlacePage({ params }: { params: Promise<{ id: string }> }) {
