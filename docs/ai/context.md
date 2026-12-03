@@ -72,6 +72,7 @@ Read extra docs only when relevant — don't load all of them for every task:
 - **Code review tasks** → [`code-review.md`](./code-review.md)
 - **Unclear domain terms** → [`glossary.md`](./glossary.md)
 - **Product scope, features, priorities, "should we build X?"** → [`docs/product/`](../product/README.md) (vision, use cases, feature status, search spec, data-model proposals, market, roadmap)
+- **Approved product/architecture decisions (ADRs)** → [`docs/decisions/`](../decisions/README.md) — a decision there changes only through a new ADR that supersedes it
 
 ## Rules that apply to every task, regardless of category
 
