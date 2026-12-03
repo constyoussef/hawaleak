@@ -16,7 +16,8 @@ describe('AuthService owner flows', () => {
   const tx = {
     user: { create: jest.fn() },
     claimCode: { updateMany: jest.fn() },
-    place: { update: jest.fn() },
+    placeOwner: { findUnique: jest.fn(), count: jest.fn(), create: jest.fn() },
+    $executeRaw: jest.fn(),
   };
   const prisma = {
     user: { findUnique: jest.fn() },
@@ -51,6 +52,10 @@ describe('AuthService owner flows', () => {
     jest.clearAllMocks();
     prisma.$transaction.mockImplementation((fn) => fn(tx));
     tx.claimCode.updateMany.mockResolvedValue({ count: 1 });
+    tx.placeOwner.findUnique.mockResolvedValue(null);
+    tx.placeOwner.count.mockResolvedValue(0);
+    tx.placeOwner.create.mockResolvedValue({});
+    tx.$executeRaw.mockResolvedValue(1);
     tx.user.create.mockResolvedValue({ id: 'new1', role: UserRole.PLACE_OWNER, email: null, phone: PHONE });
     const moduleRef = await Test.createTestingModule({
       providers: [AuthService, { provide: PrismaService, useValue: prisma }, { provide: JwtService, useValue: jwt }],
@@ -92,7 +97,7 @@ describe('AuthService owner flows', () => {
   });
 
   describe('claim', () => {
-    it('creates an owner for a new phone, consuming the code and assigning the place in one transaction', async () => {
+    it('creates an owner for a new phone, consuming the code and adding the owner in one transaction', async () => {
       prisma.claimCode.findUnique.mockResolvedValue(validCode());
       prisma.user.findUnique.mockResolvedValue(null);
 
@@ -108,17 +113,17 @@ describe('AuthService owner flows', () => {
       expect(upd.where).toMatchObject({ id: 'c1', usedAt: null, revokedAt: null });
       expect(upd.where.expiresAt.gt).toBeInstanceOf(Date);
       expect(upd.data).toMatchObject({ usedById: 'new1' });
-      expect(tx.place.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { ownerId: 'new1' } });
+      expect(tx.placeOwner.create).toHaveBeenCalledWith({ data: { placeId: 'p1', userId: 'new1', claimCodeId: 'c1' } });
       expect(res.data.accessToken).toBe('signed-token');
       expect(jwt.signAsync).toHaveBeenCalledWith({ sub: 'new1', role: UserRole.PLACE_OWNER, phone: PHONE });
     });
 
-    it('adds the place to an existing owner who proves the password', async () => {
+    it('adds this place to an existing owner of another place who proves the password', async () => {
       prisma.claimCode.findUnique.mockResolvedValue(validCode());
       prisma.user.findUnique.mockResolvedValue(owner());
       await service.claim(dto);
       expect(tx.user.create).not.toHaveBeenCalled();
-      expect(tx.place.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { ownerId: 'o1' } });
+      expect(tx.placeOwner.create).toHaveBeenCalledWith({ data: { placeId: 'p1', userId: 'o1', claimCodeId: 'c1' } });
     });
 
     it('401s on a wrong password for an existing owner, without burning the code', async () => {
@@ -151,7 +156,64 @@ describe('AuthService owner flows', () => {
       prisma.user.findUnique.mockResolvedValue(null);
       tx.claimCode.updateMany.mockResolvedValue({ count: 0 });
       await expect(service.claim(dto)).rejects.toThrow('Invalid or expired code');
-      expect(tx.place.update).not.toHaveBeenCalled();
+      expect(tx.placeOwner.create).not.toHaveBeenCalled();
+      expect(jwt.signAsync).not.toHaveBeenCalled();
+    });
+
+    it('409s without consuming the code when the user already owns the place', async () => {
+      prisma.claimCode.findUnique.mockResolvedValue(validCode());
+      prisma.user.findUnique.mockResolvedValue(owner());
+      tx.placeOwner.findUnique.mockResolvedValue({ id: 'po1' });
+      await expect(service.claim(dto)).rejects.toThrow(new ConflictException('Already an owner of this place'));
+      expect(tx.placeOwner.findUnique).toHaveBeenCalledWith({
+        where: { placeId_userId: { placeId: 'p1', userId: 'o1' } },
+        select: { id: true },
+      });
+      expect(tx.claimCode.updateMany).not.toHaveBeenCalled();
+      expect(tx.placeOwner.create).not.toHaveBeenCalled();
+      expect(jwt.signAsync).not.toHaveBeenCalled();
+    });
+
+    it('409s without consuming the code when the place already has 3 owners', async () => {
+      prisma.claimCode.findUnique.mockResolvedValue(validCode());
+      prisma.user.findUnique.mockResolvedValue(null);
+      tx.placeOwner.count.mockResolvedValue(3);
+      await expect(service.claim(dto)).rejects.toThrow(
+        new ConflictException('This place already has the maximum number of owners'),
+      );
+      expect(tx.placeOwner.count).toHaveBeenCalledWith({ where: { placeId: 'p1' } });
+      expect(tx.claimCode.updateMany).not.toHaveBeenCalled();
+      expect(tx.placeOwner.create).not.toHaveBeenCalled();
+    });
+
+    it('accepts the third owner (2 existing)', async () => {
+      prisma.claimCode.findUnique.mockResolvedValue(validCode());
+      prisma.user.findUnique.mockResolvedValue(null);
+      tx.placeOwner.count.mockResolvedValue(2);
+      await service.claim(dto);
+      expect(tx.placeOwner.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('locks the place row before counting owners, and consumes the code only after the checks', async () => {
+      prisma.claimCode.findUnique.mockResolvedValue(validCode());
+      prisma.user.findUnique.mockResolvedValue(null);
+      await service.claim(dto);
+      const lock = tx.$executeRaw.mock.invocationCallOrder[0];
+      const strings = tx.$executeRaw.mock.calls[0][0] as string[];
+      expect(strings.join('?')).toMatch(/FROM "Place" WHERE id = \? FOR UPDATE/);
+      expect(tx.$executeRaw.mock.calls[0][1]).toBe('p1');
+      expect(lock).toBeLessThan(tx.placeOwner.count.mock.invocationCallOrder[0]);
+      expect(tx.placeOwner.count.mock.invocationCallOrder[0]).toBeLessThan(tx.claimCode.updateMany.mock.invocationCallOrder[0]);
+      expect(tx.claimCode.updateMany.mock.invocationCallOrder[0]).toBeLessThan(tx.placeOwner.create.mock.invocationCallOrder[0]);
+    });
+
+    it('409s already-owner when the unique (placeId, userId) index catches a duplicate', async () => {
+      prisma.claimCode.findUnique.mockResolvedValue(validCode());
+      prisma.user.findUnique.mockResolvedValue(owner());
+      tx.placeOwner.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: 'test' }),
+      );
+      await expect(service.claim(dto)).rejects.toThrow(new ConflictException('Already an owner of this place'));
       expect(jwt.signAsync).not.toHaveBeenCalled();
     });
 

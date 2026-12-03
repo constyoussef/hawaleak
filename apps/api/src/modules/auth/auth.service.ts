@@ -21,6 +21,9 @@ import { STAFF_ROLES } from './roles.decorator';
 /** Compared against when the account is missing, so timing doesn't reveal it. */
 const DUMMY_HASH = bcrypt.hashSync('hawaleak-dummy-password', 10);
 
+/** Owner accounts per place (ADR-012). */
+export const MAX_PLACE_OWNERS = 3;
+
 type AccountRow = { id: string; role: UserRole; email: string | null; phone: string | null };
 
 @Injectable()
@@ -70,8 +73,8 @@ export class AuthService {
 
   /**
    * Redeem a claim card: a new phone creates the owner account, an existing
-   * owner's phone (with the right password) gains the place. The code is
-   * consumed in the same transaction that assigns the place.
+   * owner's phone (with the right password) gains the place as a co-owner
+   * (max 3, no duplicates). The code is consumed in the same transaction.
    */
   async claim(dto: ClaimDto) {
     const code = normalizeClaimCode(dto.code);
@@ -105,14 +108,36 @@ export class AuthService {
               data: { phone, password: passwordHash!, role: UserRole.PLACE_OWNER },
               select: { id: true, role: true, email: true, phone: true },
             }));
+          const placeId = claimCode.placeId;
+          // Serialise concurrent claims on this place so the max-owners check
+          // and the insert below cannot interleave.
+          await tx.$executeRaw`SELECT id FROM "Place" WHERE id = ${placeId} FOR UPDATE`;
+          // Both refusals happen before the code is consumed; the throw rolls
+          // the transaction back (including a just-created account).
+          const already = await tx.placeOwner.findUnique({
+            where: { placeId_userId: { placeId, userId: owner.id } },
+            select: { id: true },
+          });
+          if (already) throw new ConflictException('Already an owner of this place');
+          const count = await tx.placeOwner.count({ where: { placeId } });
+          if (count >= MAX_PLACE_OWNERS) {
+            throw new ConflictException('This place already has the maximum number of owners');
+          }
           // Race-safe single use: only one concurrent redeemer gets count === 1.
           const claimed = await tx.claimCode.updateMany({
             where: { id: claimCode.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
             data: { usedAt: now, usedById: owner.id },
           });
           if (claimed.count !== 1) throw invalid();
-          // A new claim replaces any previous owner of the place.
-          await tx.place.update({ where: { id: claimCode.placeId }, data: { ownerId: owner.id } });
+          try {
+            await tx.placeOwner.create({ data: { placeId, userId: owner.id, claimCodeId: claimCode.id } });
+          } catch (e) {
+            // The unique (placeId, userId) index caught a duplicate the check missed.
+            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+              throw new ConflictException('Already an owner of this place');
+            }
+            throw e;
+          }
           return owner;
         });
       } catch (e) {

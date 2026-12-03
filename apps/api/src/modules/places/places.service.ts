@@ -364,7 +364,6 @@ export const PUBLIC_OMIT = {
   notes: true,
   wifiSsid: true,
   entryStatus: true,
-  ownerId: true,
   collectedById: true,
   source: true,
 } as const;

@@ -24,6 +24,7 @@ describe('OwnerService', () => {
       findUniqueOrThrow: jest.fn(),
       update: jest.fn(),
     },
+    placeOwner: { findUnique: jest.fn() },
     doctorPractice: { findUnique: jest.fn() },
   };
   const places = { setHours: jest.fn() };
@@ -45,15 +46,23 @@ describe('OwnerService', () => {
     service = moduleRef.get(OwnerService);
   });
 
-  const owns = () => prisma.place.findUnique.mockResolvedValue({ ownerId: 'me' });
+  const owns = () => prisma.placeOwner.findUnique.mockResolvedValue({ id: 'po1' });
 
   describe('ownership', () => {
+    it('checks membership of the owner list, by (placeId, userId)', async () => {
+      owns();
+      await service.assertOwns('p1', 'me');
+      expect(prisma.placeOwner.findUnique).toHaveBeenCalledWith({
+        where: { placeId_userId: { placeId: 'p1', userId: 'me' } },
+        select: { id: true },
+      });
+    });
+
     it.each([
-      ['another owner', { ownerId: 'someone-else' }],
-      ['an unowned place', { ownerId: null }],
+      ['a non-owner (or a removed owner)', null],
       ['a missing place', null],
     ])('404s for %s on every route', async (_n, found) => {
-      prisma.place.findUnique.mockResolvedValue(found);
+      prisma.placeOwner.findUnique.mockResolvedValue(found);
       const calls = [
         service.findOne('p1', 'me'),
         service.update('p1', 'me', { phone: '1' }),
@@ -70,7 +79,7 @@ describe('OwnerService', () => {
     it("lists only the caller's places", async () => {
       prisma.place.findMany.mockResolvedValue([row]);
       const res = await service.list('me');
-      expect(prisma.place.findMany.mock.calls[0][0].where).toEqual({ ownerId: 'me' });
+      expect(prisma.place.findMany.mock.calls[0][0].where).toEqual({ owners: { some: { userId: 'me' } } });
       expect(res.items[0]).toMatchObject({ id: 'p1', statusOverride: null, overrideUntil: null, openStatus: null });
     });
   });
