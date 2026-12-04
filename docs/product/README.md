@@ -16,6 +16,8 @@ these docs describe the product those rules serve.
 | [`data-model.md`](./data-model.md) | Data the features need — today vs. proposed |
 | [`market.md`](./market.md) | Market, competitors, strengths, weaknesses, risks |
 | [`roadmap.md`](./roadmap.md) | Phases, launch plan, success metrics |
+| [`beta-kit.md`](./beta-kit.md) | Closed beta (M0.4): store listing texts, Play data safety answers, TestFlight notes, feedback group |
+| [`usability-test-faqous.md`](./usability-test-faqous.md) | Usability test (M0.5): script, record sheet, decision rule, results |
 
 **Status labels** used throughout: **Built** (in the code today) ·
 **Partial** (some of it exists) · **Planned** (agreed, not built) ·
