@@ -116,7 +116,8 @@ Review); 50–100 beta users from Faqous; a WhatsApp feedback group.
 short description, privacy policy URL — a minimal privacy page on
 hawaleak.com is needed now, full one in M4); data-safety form (location
 used for nearby results, not collected; no accounts for consumers);
-TestFlight beta description and feedback email.
+TestFlight beta description and feedback email. Texts and answers:
+[`beta-kit.md`](../product/beta-kit.md).
 
 **Edge cases.** Android builds have never run: expect RTL, fonts,
 permissions and Mapbox issues — budget time for fixes (OTA where
@@ -130,7 +131,8 @@ feedback group is active.
 - Finish collecting **all** pharmacies, clinics (with doctors) and
   restaurants in Faqous (pilot target: ~100% of what exists).
 - Print claim cards for collected places; hand them out on visits.
-- Usability test with 5 people from Faqous (ux-flow tasks: open
+- Usability test with 5 people from Faqous
+  ([kit](../product/usability-test-faqous.md)) (ux-flow tasks: open
   pharmacy + call; paediatrician today; restaurant delivering now; owner
   changes today's closing time). Any task failing for 2+ of 5 gets a fix
   before M3's consumer work.
