@@ -54,7 +54,7 @@ function ThemedStack() {
         <Stack.Screen name="staff" options={{ headerShown: false }} />
         <Stack.Screen name="owner" options={{ headerShown: false }} />
         {/* Dev-only primitives gallery; redirects home in production. */}
-        <Stack.Screen name="_gallery" options={{ title: 'Gallery' }} />
+        <Stack.Screen name="dev-gallery" options={{ title: 'Gallery' }} />
       </Stack>
     </>
   )

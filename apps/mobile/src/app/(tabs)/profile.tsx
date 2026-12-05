@@ -28,7 +28,7 @@ export default function ProfileScreen() {
             <Button
               variant="plain"
               label="Design gallery (dev)"
-              onPress={() => router.push('/_gallery')}
+              onPress={() => router.push('/dev-gallery')}
             />
           ) : null}
         </View>
