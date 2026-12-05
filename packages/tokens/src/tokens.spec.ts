@@ -7,8 +7,8 @@ const AA = 4.5
  * on surface2. Remove an entry once the colour is adjusted.
  */
 const BELOW_AA_ON_SURFACE2: Record<SchemeName, (keyof PaletteTokens)[]> = {
-  light: ['open', 'closingSoon'],
-  dark: ['brandText'],
+  light: [],
+  dark: [],
 }
 const KNOWN_FLOOR = 4.0
 

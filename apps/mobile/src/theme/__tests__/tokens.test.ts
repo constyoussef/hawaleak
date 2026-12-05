@@ -3,10 +3,10 @@ import { DARK, LIGHT, THEMES, contrastRatio, typeScale, type SchemeName } from '
 const AA_BODY = 4.5
 const AA_LARGE = 3
 // Approved values that sit just under 4.5:1 on surface2 (see @hawaleak/tokens spec).
-const KNOWN_BELOW_AA_ON_SURFACE2 = {
-  light: ['open', 'closingSoon'],
-  dark: ['brandText', 'accent'],
-} as const
+const KNOWN_BELOW_AA_ON_SURFACE2: Record<SchemeName, readonly string[]> = {
+  light: [],
+  dark: [],
+}
 const KNOWN_FLOOR = 4.0
 
 const SCHEMES: SchemeName[] = ['light', 'dark']
