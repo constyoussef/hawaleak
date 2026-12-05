@@ -16,7 +16,7 @@ import {
   useThemedStyles,
   type Theme,
 } from '@/theme'
-import { AppText } from './AppText'
+import { Text } from './Text'
 import { usePress } from './usePress'
 
 interface BaseProps {
@@ -54,9 +54,9 @@ export function SearchField(props: SearchFieldProps) {
         style={[styles.pill, pressed && styles.pressed, style]}
       >
         <Ionicons name="search" size={22} color={colors.ink2} />
-        <AppText variant="body" color="ink2" style={styles.flex}>
+        <Text variant="body" color="ink2" style={styles.flex}>
           {placeholder}
-        </AppText>
+        </Text>
       </Pressable>
     )
   }
@@ -88,7 +88,7 @@ const makeStyles = (t: Theme) =>
       borderRadius: radius.pill,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
-      borderColor: t.colors.hairline,
+      borderColor: t.colors.separator,
       ...t.elevation.raised,
     },
     pressed: { backgroundColor: t.colors.surface2 },

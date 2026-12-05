@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { Surface } from '@/components/ui'
+import { Surface, type IconName } from '@/components/ui'
 import {
   radius,
   space,
@@ -11,7 +11,7 @@ import {
 } from '@/theme'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
-const OPTIONS: { value: ThemePreference; label: string; icon: string }[] = [
+const OPTIONS: { value: ThemePreference; label: string; icon: IconName }[] = [
   { value: 'system', label: 'تلقائي', icon: 'phone-portrait-outline' },
   { value: 'light', label: 'فاتح', icon: 'sunny-outline' },
   { value: 'dark', label: 'داكن', icon: 'moon-outline' },
@@ -42,7 +42,7 @@ export function AppearancePicker() {
                 style={[styles.segment, selected && styles.segmentSelected]}
               >
                 <Ionicons
-                  name={o.icon as any}
+                  name={o.icon}
                   size={18}
                   color={selected ? colors.onBrand : colors.ink2}
                 />

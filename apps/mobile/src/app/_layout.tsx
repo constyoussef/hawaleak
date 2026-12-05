@@ -14,6 +14,7 @@ import {
 import { I18nManager } from 'react-native'
 import { ThemeProvider, useTheme } from '@/theme'
 import { useAuthStore } from '@/store/useAuthStore'
+import { ToastProvider } from '@/components/ui'
 import { AppHeader } from '@/components/navigation/AppHeader'
 
 // Native startup (AppDelegate / MainApplication) makes the first launch RTL; this is only a fallback for Expo Go or a stale native build.
@@ -52,6 +53,8 @@ function ThemedStack() {
         />
         <Stack.Screen name="staff" options={{ headerShown: false }} />
         <Stack.Screen name="owner" options={{ headerShown: false }} />
+        {/* Dev-only primitives gallery; redirects home in production. */}
+        <Stack.Screen name="dev-gallery" options={{ title: 'Gallery' }} />
       </Stack>
     </>
   )
@@ -80,7 +83,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <ThemedStack />
+          <ToastProvider>
+            <ThemedStack />
+          </ToastProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
