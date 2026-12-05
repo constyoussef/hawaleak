@@ -34,7 +34,7 @@ jobs:
       - name: Build shared packages
         # @hawaleak/types and @hawaleak/utils ship compiled dist/ (their
         # package "main"); apps can't resolve them until they're built.
-        run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/utils build
+        run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/utils build
 
       - name: Build web applications
         run: pnpm --filter "./apps/web/*" build
@@ -67,7 +67,7 @@ jobs:
       - name: Build shared packages
         # @hawaleak/types and @hawaleak/utils ship compiled dist/ (their
         # package "main"); apps can't resolve them until they're built.
-        run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/utils build
+        run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/utils build
 
       - name: Run API Unit Tests
         run: pnpm --filter @hawaleak/api test --passWithNoTests
@@ -99,7 +99,7 @@ jobs:
       - name: Build shared packages
         # @hawaleak/types and @hawaleak/utils ship compiled dist/ (their
         # package "main"); apps can't resolve them until they're built.
-        run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/utils build
+        run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/utils build
 
       - name: Run Mobile Tests
         run: pnpm --filter @hawaleak/mobile test --passWithNoTests

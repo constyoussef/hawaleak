@@ -7,7 +7,7 @@ import { openStatusLabel, type OpenTone } from '@/lib/format'
 const ICONS: Record<OpenTone, keyof typeof Ionicons.glyphMap> = {
   open: 'checkmark-circle',
   closingSoon: 'time',
-  closed: 'close-circle',
+  closed: 'close-circle-outline',
   unknown: 'help-circle-outline',
 }
 
@@ -24,11 +24,11 @@ export function OpenStatusLine({
   const { text, tone } = openStatusLabel(status)
   const color =
     tone === 'open'
-      ? colors.success
+      ? colors.open
       : tone === 'closingSoon'
-        ? colors.warning
+        ? colors.closingSoon
         : tone === 'closed'
-          ? colors.ink2
+          ? colors.closed
           : colors.ink3
 
   return (

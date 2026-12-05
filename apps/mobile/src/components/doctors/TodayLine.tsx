@@ -24,7 +24,7 @@ export function TodayLine({
   const { text, tone } = todayLine(practice)
   const color =
     tone === 'now'
-      ? colors.success
+      ? colors.open
       : tone === 'today'
         ? colors.accent
         : tone === 'other'

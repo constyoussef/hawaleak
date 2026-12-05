@@ -100,10 +100,13 @@ schema, navigation structure, state management, or adds a new dependency.
 - **i18n**: `next-intl` with `messages/en.json` + `messages/ar.json` per
   app. Arabic sets `dir="rtl"` on `<html>`. Use Tailwind **logical**
   properties (`ms-`, `me-`, `ps-`, `pe-`) — never `ml-`/`mr-`/`pl-`/`pr-`.
-- **UI**: Shadcn/ui + Tailwind via `@hawaleak/ui`, following the
-  **Premium Heritage Dark** design system: Primary Crimson `#B4232A`,
-  Secondary Warm Beige `#F5F5DC`, Tertiary Soft Ivory `#FFFDD0`, Neutral
-  Obsidian `#1A1A1A`, Cairo font for EN + AR.
+- **UI**: Shadcn/ui + Tailwind (v3) via `@hawaleak/ui`, following the
+  **Quiet Heritage** design system. `@hawaleak/tokens` is the source of
+  truth: apps import `@hawaleak/tokens/dist/tokens.css` (CSS variables,
+  light by default, dark via `.dark` or the device's
+  `prefers-color-scheme`) and the Tailwind preset. Admin maps its
+  shadcn-style variables (`--background`, `--primary`…) to those tokens.
+  Font: IBM Plex Sans Arabic (`next/font/google`, `--font-plex`).
 - **Dashboard gating**: the place-owner dashboard adapts its sidebar and
   routes to the logged-in owner's `place.type`. Never render a route that
   doesn't belong to the place type — guard both the sidebar link and the
@@ -127,7 +130,7 @@ schema, navigation structure, state management, or adds a new dependency.
 ## Mobile (`apps/mobile`)
 
 - **Framework**: Expo (SDK 57) + expo-router (file-based routing under
-  `src/app/`), New Architecture, NativeWind.
+  `src/app/`), New Architecture. No NativeWind or Tailwind: styling is `StyleSheet` + tokens.
 - **Layout**: screens in `src/app/`, components in `src/components/`,
   global state (auth/user) in Zustand stores under `src/store/`, server
   state through TanStack Query hooks under `src/hooks/`. HTTP goes through
@@ -202,8 +205,12 @@ schema, navigation structure, state management, or adds a new dependency.
   `const makeStyles = (t: Theme) => StyleSheet.create({...})` +
   `useThemedStyles(makeStyles)`. Appearance follows the system unless
   the user picks Light/Dark in Profile (`useThemeStore`, persisted).
-  `tokens.test.ts` checks WCAG contrast of ink, ink2 and accent over
-  canvas, surface and surface2 — run it whenever tokens change.
+  `src/theme/tokens.ts` derives from `@hawaleak/tokens` ("Quiet Heritage",
+  the source of truth for colour, space, radius and type; change values
+  there, not here) and keeps the old names as aliases (`accent`,
+  `success`, `warning`, `hairline`). Its spec checks WCAG AA of text and
+  status colours over canvas, surface and surface2 — run it whenever
+  tokens change.
 - **Solid design system** (clean opaque cards; iOS and Android look the
   same):
   - Every surface is opaque: `canvas` page, `surface` cards, `surface2` for
@@ -211,9 +218,13 @@ schema, navigation structure, state management, or adds a new dependency.
     from **elevation, not translucency**: `theme.elevation.card|raised|overlay`
     are StyleSheet-ready shadow props plus Android `elevation`, spread
     onto a view that has a non-transparent `backgroundColor`.
-  - Use the tokens, never literals: `radius` (sm 8 · md 12 · lg 16 ·
-    xl 24 · pill), `space` (4-point scale) and `typeScale`
-    (display / title / headline / body / label / caption).
+  - Use the tokens, never literals: `radius` (xs 6 · sm 10 · md 14 ·
+    lg 20 · pill), `space` (4-point scale) and `typeScale`
+    (largeTitle / title1 / title2 / headline / body / callout / label /
+    caption / micro; `display` and `title` are old aliases).
+  - Status colours: `open` green, `closingSoon` amber, **`closed` is
+    grey (never red)**. `danger` red is for errors and destructive
+    actions only.
   - Primitives live in `src/components/ui`: `Surface`, `IconButton`
     (`media` variant over photos and video), `Chip`, `SearchField`,
     `AppText`. Press feedback is the same on both platforms (`surface2`
@@ -225,7 +236,7 @@ schema, navigation structure, state management, or adds a new dependency.
     `expo-router/js-tabs`), not the system bar. Screens end above it, so
     anchor floating UI with `<BottomOverlay>`, never with hard-coded
     `bottom:` offsets. Tab order follows the forced RTL.
-  - Cairo is loaded at startup (`@expo-google-fonts/cairo` +
+  - IBM Plex Sans Arabic is loaded at startup (`@expo-google-fonts/ibm-plex-sans-arabic` +
     `expo-font` in `app/_layout.tsx`; the splash stays up until it is
     ready). Each weight is its own family (`FONT.regular|medium|semibold|bold`,
     used by `typeScale`) because Android can't pick weights from one
