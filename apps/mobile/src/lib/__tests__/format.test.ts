@@ -1,5 +1,5 @@
 import { PlaceType } from '@hawaleak/types'
-import { crowdLabel, displayName, formatDistance, isNightInCairo, openStatusLabel, relativeUpdateLabel, placeTypeLabel } from '../format'
+import { crowdLabel, displayName, formatDistance, isNightInCairo, openStatusLabel, relativeUpdateLabel, placeTypeLabel, statusHeadline } from '../format'
 
 describe('formatDistance', () => {
   it('shows metres under 1 km, rounded to 10 m', () => {
@@ -102,5 +102,31 @@ describe('relativeUpdateLabel', () => {
     expect(relativeUpdateLabel('2027-03-14T12:00:00Z', now)).toBe('امبارح')
     expect(relativeUpdateLabel('2027-03-10T12:00:00Z', now)).toBe('من 5 يوم')
     expect(relativeUpdateLabel('2027-01-10T12:00:00Z', now)).toBe('من 2 شهر')
+  })
+})
+
+describe('statusHeadline', () => {
+  const now = new Date('2026-12-05T10:00:00Z')
+  it('open with a close time: headline + until-when caption', () => {
+    const r = statusHeadline(
+      { openNow: true, closesAt: '2026-12-05T20:00:00Z' },
+      now,
+    )
+    expect(r.headline).toBe('فاتح دلوقتي')
+    expect(r.caption).toMatch(/^يقفل /)
+    expect(r.tone).toBe('open')
+  })
+  it('closed: headline مقفول and the opening time', () => {
+    const r = statusHeadline(
+      { openNow: false, opensAt: '2026-12-06T07:00:00Z' },
+      now,
+    )
+    expect(r.headline).toBe('مقفول')
+    expect(r.caption).toMatch(/^يفتح /)
+  })
+  it('no hours: unknown, nothing invented', () => {
+    const r = statusHeadline(null, now)
+    expect(r.tone).toBe('unknown')
+    expect(r.caption).toBeNull()
   })
 })

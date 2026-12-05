@@ -181,3 +181,31 @@ export function relativeUpdateLabel(iso: string, now = new Date()): string {
   if (days < 30) return `من ${days} يوم`
   return `من ${Math.floor(days / 30)} شهر`
 }
+
+/**
+ * The profile's status block: a short answer ("فاتح دلوقتي") and, when we
+ * know it, the "until when" caption ("يقفل 2:00 ص"). Same data as
+ * `openStatusLabel`, split in two lines; nothing is invented.
+ */
+export function statusHeadline(
+  status: OpenStatus | null | undefined,
+  now = new Date(),
+): { headline: string; caption: string | null; tone: OpenTone } {
+  const { text, tone } = openStatusLabel(status, now)
+  const [first, ...rest] = text.split(' · ')
+  const after = rest.length > 0 ? rest.join(' · ') : null
+  switch (tone) {
+    case 'open':
+      return {
+        headline: 'فاتح دلوقتي',
+        caption: after ?? (first === 'فاتح 24 ساعة' ? '24 ساعة' : null),
+        tone,
+      }
+    case 'closingSoon':
+      return { headline: 'فاتح دلوقتي', caption: text, tone }
+    case 'closed':
+      return { headline: 'مقفول', caption: after, tone }
+    default:
+      return { headline: text, caption: null, tone }
+  }
+}

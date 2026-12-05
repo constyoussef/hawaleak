@@ -1,5 +1,5 @@
 import { PlaceType } from '@hawaleak/types'
-import type { CategoryKey } from '@/theme'
+import { CATEGORY_COLOR, type CategoryKey } from '@/theme'
 import type { Ionicons } from '@expo/vector-icons'
 
 type Meta = { label: string; icon: keyof typeof Ionicons.glyphMap }
@@ -34,3 +34,6 @@ export function visibleCategories(types: { type: PlaceType; count: number }[] | 
 export function isPlaceType(v: unknown): v is PlaceType {
   return typeof v === 'string' && (Object.values(PlaceType) as string[]).includes(v)
 }
+
+/** The `colorKey` (teal, indigo…) that tints this type's `CategoryIcon`. */
+export const categoryColorKey = (type: PlaceType) => CATEGORY_COLOR[categoryKey(type)]

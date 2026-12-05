@@ -1,25 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
+  Pressable,
   SectionList,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { PublicDoctor, PublicPlace } from '@hawaleak/types'
-import { AppText, Chip, IconButton, SearchField } from '@/components/ui'
+import {
+  AppText,
+  Chip,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  ListSection,
+  SearchField,
+  SkeletonRow,
+} from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { CategoryTiles } from '@/components/places/CategoryTiles'
+import { GroupedItem } from '@/components/places/GroupedItem'
 import { PlaceCard } from '@/components/places/PlaceCard'
 import { DoctorCard } from '@/components/doctors/DoctorCard'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from '@/components/states/ListStates'
 import { useArea } from '@/hooks/useArea'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
@@ -28,7 +33,7 @@ import {
   withDoctorsSection,
   type AnySearchSection,
 } from '@/lib/search'
-import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** Search by name, type, offering or district; results grouped by match kind. */
 export default function SearchScreen() {
@@ -79,13 +84,14 @@ export default function SearchScreen() {
             style={styles.field}
             trailing={
               text ? (
-                <TouchableOpacity
+                <Pressable
                   onPress={() => setText('')}
-                  hitSlop={10}
+                  style={styles.clearBtn}
+                  accessibilityRole="button"
                   accessibilityLabel="مسح"
                 >
                   <Ionicons name="close-circle" size={20} color={colors.ink3} />
-                </TouchableOpacity>
+                </Pressable>
               ) : null
             }
           />
@@ -116,9 +122,17 @@ export default function SearchScreen() {
             ) : null}
           </View>
         ) : query.isPending || doctorsQuery.isPending || q !== text.trim() ? (
-          <LoadingState />
+          <View testID="search-skeleton" style={styles.pad}>
+            <ListSection>
+              <SkeletonRow />
+              <SkeletonRow />
+              <SkeletonRow />
+            </ListSection>
+          </View>
         ) : query.isError ? (
-          <ErrorState onRetry={query.refetch} />
+          <View style={styles.pad}>
+            <ErrorState onRetry={query.refetch} />
+          </View>
         ) : (
           <SectionList<PublicPlace | PublicDoctor, AnySearchSection>
             sections={sections}
@@ -127,13 +141,13 @@ export default function SearchScreen() {
             contentContainerStyle={styles.list}
             stickySectionHeadersEnabled={false}
             renderSectionHeader={({ section }) => (
-              <AppText variant="headline" style={styles.sectionTitle}>
+              <AppText variant="title2" accessibilityRole="header" style={styles.sectionTitle}>
                 {section.title}
               </AppText>
             )}
             renderSectionFooter={({ section }) =>
               section.key === 'doctors' && section.more ? (
-                <TouchableOpacity
+                <Pressable
                   style={styles.clear}
                   onPress={() =>
                     router.push({
@@ -143,31 +157,32 @@ export default function SearchScreen() {
                   }
                   accessibilityRole="link"
                 >
-                  <AppText variant="label" color="accent">
+                  <AppText variant="label" color="brandText">
                     كل النتايج
                   </AppText>
-                </TouchableOpacity>
+                </Pressable>
               ) : null
             }
-            renderItem={({ item, section }) =>
+            renderItem={({ item, index, section }) =>
               section.key === 'doctors' ? (
                 <View style={styles.row}>
                   <DoctorCard doctor={item as PublicDoctor} />
                 </View>
               ) : (
-              <View style={styles.row}>
-                <PlaceCard place={item as PublicPlace} />
-                {(item as PublicPlace).match === 'offering' && (item as PublicPlace).offerings ? (
-                  <AppText
-                    variant="caption"
-                    color="ink2"
-                    numberOfLines={1}
-                    style={styles.offerings}
-                  >
-                    بيقدّم: {(item as PublicPlace).offerings}
-                  </AppText>
-                ) : null}
-              </View>
+                <GroupedItem index={index} count={section.data.length}>
+                  <PlaceCard place={item as PublicPlace} />
+                  {(item as PublicPlace).match === 'offering' &&
+                  (item as PublicPlace).offerings ? (
+                    <AppText
+                      variant="caption"
+                      color="ink2"
+                      numberOfLines={1}
+                      style={styles.offerings}
+                    >
+                      بيقدّم: {(item as PublicPlace).offerings}
+                    </AppText>
+                  ) : null}
+                </GroupedItem>
               )
             }
             onEndReachedThreshold={0.5}
@@ -176,26 +191,26 @@ export default function SearchScreen() {
                 query.fetchNextPage()
             }}
             ListEmptyComponent={
-              <View>
-                <EmptyState
-                  message={`مفيش نتايج لـ "${q}"`}
-                  icon="search-outline"
-                />
-                {openNow || delivery ? (
-                  <TouchableOpacity
-                    style={styles.clear}
-                    onPress={() => {
-                      setOpenNow(false)
-                      setDelivery(false)
-                    }}
-                    accessibilityRole="button"
-                  >
-                    <AppText variant="label" color="accent">
-                      شيل الفلاتر
-                    </AppText>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
+              <EmptyState
+                title={`مفيش نتايج لـ "${q}"`}
+                helper={
+                  openNow || delivery
+                    ? 'جرّب تشيل الفلاتر أو تكتب كلمة تانية.'
+                    : 'جرّب كلمة تانية أو اسم النوع، زي صيدلية أو دكتور.'
+                }
+                icon="search-outline"
+                action={
+                  openNow || delivery
+                    ? {
+                        label: 'شيل الفلاتر',
+                        onPress: () => {
+                          setOpenNow(false)
+                          setDelivery(false)
+                        },
+                      }
+                    : { label: 'امسح البحث', onPress: () => setText('') }
+                }
+              />
             }
             ListFooterComponent={
               query.isFetchingNextPage ? (
@@ -219,7 +234,20 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.lg,
       paddingVertical: space.md,
     },
-    field: { flex: 1 },
+    field: {
+      flex: 1,
+      minHeight: 52,
+      borderRadius: radius.md,
+      shadowOpacity: 0,
+      elevation: 0,
+    },
+    clearBtn: {
+      minWidth: 44,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pad: { paddingHorizontal: space.lg },
     shortcuts: { paddingHorizontal: space.lg, paddingTop: space.sm },
     chips: {
       flexDirection: 'row',
@@ -231,8 +259,11 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.lg,
       paddingBottom: space.xxxl,
     },
-    sectionTitle: { paddingTop: space.md, paddingBottom: space.sm },
-    row: { marginBottom: space.md, gap: space.xs },
-    offerings: { paddingHorizontal: space.sm },
+    sectionTitle: { paddingTop: space.lg, paddingBottom: space.sm },
+    row: { marginBottom: space.md },
+    offerings: {
+      paddingHorizontal: space.lg,
+      paddingBottom: space.md,
+    },
     clear: { alignItems: 'center', paddingVertical: space.md },
   })

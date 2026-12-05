@@ -21,12 +21,12 @@ export interface ListRowProps {
   trailing?: ReactNode
   onPress?: () => void
   dimmed?: boolean
-  /** Place rows: 76 minimum instead of 64. */
+  /** Place rows: 84 minimum instead of 64. */
   tall?: boolean
   accessibilityLabel?: string
 }
 
-/** One row of a ListSection: min 64 (place rows 76). Pressable only when `onPress` is given. */
+/** One row of a ListSection: min 64 (place rows 84). Pressable only when `onPress` is given. */
 export function ListRow({
   title,
   subtitle,
@@ -151,8 +151,8 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.lg,
       paddingVertical: space.md,
     },
-    tall: { minHeight: 76 },
-    dimmed: { opacity: 0.5 },
+    tall: { minHeight: 84 },
+    dimmed: { opacity: 0.6 },
     pressed: { backgroundColor: t.colors.surface2 },
     texts: { flex: 1, gap: space.hair },
     value: { flexShrink: 1, maxWidth: '45%' },
