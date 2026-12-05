@@ -1,4 +1,53 @@
 {
-  "nav": { "home": "Home", "explore": "Explore", "about": "About Us" },
-  "hero": { "title": "Discover Places Near You", "subtitle": "Real-time crowd status for cafes, restaurants, and more.", "cta": "Get Started" }
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "about": "About Us"
+  },
+  "hero": {
+    "title": "Discover Places Near You",
+    "subtitle": "Real-time crowd status for cafes, restaurants, and more.",
+    "cta": "Get Started"
+  },
+  "privacy": {
+    "metaTitle": "Privacy Policy — Hawaleak",
+    "metaDescription": "What the Hawaleak app collects, what it does not, and how to reach us about your data.",
+    "title": "Privacy Policy",
+    "updated": "Last updated: 3 December 2026",
+    "intro": "Hawaleak (\"we\", \"the app\") helps you find places near you in Egypt. This page explains in plain language what the app does with your information. We do not sell your data and we do not show ads.",
+    "sections": {
+      "location": {
+        "title": "Your location",
+        "body": "The app asks for your device location only to show places near you and distances to them. It is optional: if you say no, the app still works, without distances. When you allow it, your coordinates are sent to our server together with the request that finds nearby places (for example, the nearby, browse and map lists) so the server can work out which places are close. We do not save your coordinates in our database."
+      },
+      "consumers": {
+        "title": "If you just browse (no account)",
+        "body": "You do not need an account or to sign in to use the app, and we do not ask for your name, phone number or email. Places you like or save are remembered on your device only; our server keeps just a total count per place, not who liked or saved it. The app has no analytics, advertising or crash-reporting tools and does not collect advertising or device identifiers. As with any online service, our server receives your device's IP address when the app connects to it, which it uses to deliver responses and to limit abuse."
+      },
+      "owners": {
+        "title": "Place owners",
+        "body": "Place owners sign in with a mobile number and a password. We store the mobile number and a hashed version of the password (we cannot read your password). The owner's mobile number is never shown publicly. Signed-in owners can edit their place's opening hours, open or closed status, details and photos."
+      },
+      "staff": {
+        "title": "Hawaleak staff and collectors",
+        "body": "Accounts for Hawaleak staff and field collectors are created by Hawaleak. They sign in with an email address and a password (stored hashed), and are used to add and update place information. If the app asks for camera or photo access, it is used only to take or choose a place photo."
+      },
+      "public": {
+        "title": "What is shown publicly",
+        "body": "The information shown to everyone in the app is about businesses, not individuals: the place name, address, location on the map, opening hours, category, and the business's contact number. We do not publish personal phone numbers or the account details of owners or staff."
+      },
+      "photos": {
+        "title": "Photos",
+        "body": "Photos uploaded by owners and staff are stored with our storage provider, Cloudflare R2, and are shown publicly as part of the place's page."
+      },
+      "hosting": {
+        "title": "Hosting and sharing",
+        "body": "Our data is kept on our own server. We do not sell or rent your data to anyone and we do not show ads. Photos are stored with Cloudflare R2, as described above."
+      },
+      "contact": {
+        "title": "Contact and deletion requests",
+        "body": "To ask a question about your data, or to ask us to delete an owner account, write to privacy@hawaleak.com. If we change how the app handles data, we will update this page and its date."
+      }
+    }
+  }
 }
