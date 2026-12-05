@@ -27,7 +27,7 @@ export function Surface({
       : {
           backgroundColor: colors.surface,
           borderWidth: 1,
-          borderColor: colors.hairline,
+          borderColor: colors.separator,
           ...elevation[variant === 'raised' ? 'raised' : 'card'],
         }
   return <View style={[{ borderRadius: radius }, look, style]} {...props} />

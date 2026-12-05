@@ -65,7 +65,7 @@ const makeStyles = (t: Theme) =>
     plain: {
       backgroundColor: t.colors.surface,
       borderWidth: 1,
-      borderColor: t.colors.hairline,
+      borderColor: t.colors.separator,
       ...t.elevation.card,
     },
     plainPressed: { backgroundColor: t.colors.surface2 },

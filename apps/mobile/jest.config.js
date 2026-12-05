@@ -5,5 +5,6 @@ module.exports = {
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   testMatch: ['**/?(*.)+(spec|test).[jt]s?(x)'],
+  setupFiles: ['<rootDir>/jest.setup.js'],
   testTimeout: 15000,
 };

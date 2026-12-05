@@ -1,0 +1,113 @@
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { Text, type TextColor } from './Text'
+import { usePress } from './usePress'
+
+export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
+
+export interface ButtonProps {
+  label: string
+  onPress?: () => void
+  variant?: ButtonVariant
+  /** md is 48 high, lg is 56. */
+  size?: 'md' | 'lg'
+  loading?: boolean
+  disabled?: boolean
+  /** Optional leading icon. */
+  icon?: keyof typeof Ionicons.glyphMap
+  fullWidth?: boolean
+  accessibilityLabel?: string
+  style?: StyleProp<ViewStyle>
+}
+
+const LABEL_COLOR: Record<ButtonVariant, TextColor> = {
+  primary: 'onBrand',
+  secondary: 'ink',
+  plain: 'accent',
+  destructive: 'danger',
+}
+
+/** Crimson fill is for the one primary action on a screen; everything else is secondary, plain or destructive. */
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  size = 'md',
+  loading = false,
+  disabled = false,
+  icon,
+  fullWidth = false,
+  accessibilityLabel,
+  style,
+}: ButtonProps) {
+  const { colors } = useTheme()
+  const styles = useThemedStyles(makeStyles)
+  const { pressed, handlers } = usePress()
+  const inactive = disabled || loading
+  const fg = colors[LABEL_COLOR[variant]]
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
+      onPress={onPress}
+      {...handlers}
+      style={[
+        styles.base,
+        size === 'lg' ? styles.lg : styles.md,
+        styles[variant],
+        pressed && !inactive && styles[`${variant}Pressed`],
+        fullWidth && styles.full,
+        disabled && styles.disabled,
+        style,
+      ]}
+    >
+      <View style={styles.content}>
+        {loading ? (
+          <ActivityIndicator
+            testID="button-spinner"
+            size="small"
+            color={fg}
+          />
+        ) : icon ? (
+          <Ionicons name={icon} size={20} color={fg} />
+        ) : null}
+        <Text variant="headline" color={LABEL_COLOR[variant]} dense>
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  )
+}
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    base: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.md,
+      paddingHorizontal: space.xl,
+    },
+    md: { minHeight: 48 },
+    lg: { minHeight: 56 },
+    full: { alignSelf: 'stretch' },
+    content: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    disabled: { opacity: 0.45 },
+    primary: { backgroundColor: t.colors.brand },
+    primaryPressed: { backgroundColor: t.colors.brandPressed },
+    secondary: { backgroundColor: t.colors.surface2 },
+    secondaryPressed: { backgroundColor: t.colors.surface3 },
+    plain: { backgroundColor: 'transparent' },
+    plainPressed: { backgroundColor: t.colors.brandSoft },
+    destructive: { backgroundColor: t.colors.dangerSoft },
+    destructivePressed: { backgroundColor: t.colors.surface3 },
+  })

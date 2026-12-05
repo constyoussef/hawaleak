@@ -18,8 +18,12 @@ import {
   type SchemeName,
 } from '@hawaleak/tokens'
 
-export type { SchemeName }
-export { contrastRatio }
+export type { SchemeName, ColorKey }
+export { colorKeys, contrastRatio }
+
+/** The opposite scheme's palette: ink-coloured surfaces (toasts) read against it. */
+export const inversePalette = (scheme: SchemeName): PaletteTokens =>
+  palettes[scheme === 'light' ? 'dark' : 'light']
 
 /** Business categories that get a tile accent on home and search. */
 export type CategoryKey =
