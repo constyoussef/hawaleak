@@ -48,7 +48,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
 
       <BigButton
         label={isOpen ? 'أنا مقفول دلوقتي' : 'أنا فاتح دلوقتي'}
-        tone={isOpen ? 'danger' : 'brand'}
+        tone={isOpen ? 'soft' : 'brand'}
         onPress={() => setSheet(true)}
       />
 

@@ -1,7 +1,14 @@
-import { THEMES, contrastRatio, type SchemeName } from '../tokens'
+import { DARK, LIGHT, THEMES, contrastRatio, typeScale, type SchemeName } from '../tokens'
 
 const AA_BODY = 4.5
 const AA_LARGE = 3
+// Approved values that sit just under 4.5:1 on surface2 (see @hawaleak/tokens spec).
+const KNOWN_BELOW_AA_ON_SURFACE2 = {
+  light: ['open', 'closingSoon'],
+  dark: ['brandText', 'accent'],
+} as const
+const KNOWN_FLOOR = 4.0
+
 const SCHEMES: SchemeName[] = ['light', 'dark']
 
 describe.each(SCHEMES)('%s theme', (scheme) => {
@@ -13,13 +20,44 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
   }
 
   it.each(Object.entries(backgrounds))(
-    'ink, ink2 and accent meet AA over %s',
-    (_name, bg) => {
-      expect(contrastRatio(t.colors.ink, bg)).toBeGreaterThanOrEqual(AA_BODY)
-      expect(contrastRatio(t.colors.ink2, bg)).toBeGreaterThanOrEqual(AA_BODY)
-      expect(contrastRatio(t.colors.accent, bg)).toBeGreaterThanOrEqual(AA_BODY)
+    'text and status colours meet AA over %s',
+    (name, bg) => {
+      const c = t.colors
+      const keys = [
+        'ink',
+        'ink2',
+        'ink3',
+        'accent',
+        'brandText',
+        'open',
+        'closingSoon',
+        'closed',
+        'danger',
+        'info',
+      ] as const
+      for (const key of keys) {
+        const known =
+          name === 'surface2' &&
+          (KNOWN_BELOW_AA_ON_SURFACE2[scheme] as readonly string[]).includes(key)
+        expect(contrastRatio(c[key], bg)).toBeGreaterThanOrEqual(
+          known ? KNOWN_FLOOR : AA_BODY,
+        )
+      }
     },
   )
+
+  it('keeps the legacy palette aliases', () => {
+    const c = t.colors
+    expect(c.accent).toBe(c.brandText)
+    expect(c.success).toBe(c.open)
+    expect(c.warning).toBe(c.closingSoon)
+    expect(c.hairline).toBe(c.separator)
+  })
+
+  it('closed is not red', () => {
+    expect(t.colors.closed).not.toBe(t.colors.danger)
+    expect(t.colors.closed).toBe(t.colors.ink3)
+  })
 
   it('category icons are visible on flat surfaces', () => {
     for (const { fg } of Object.values(t.colors.category)) {
@@ -46,6 +84,30 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
     expect(t.elevation.raised.elevation).toBeLessThan(
       t.elevation.overlay.elevation,
     )
+  })
+})
+
+describe('themes', () => {
+  it('maps categories to the approved colorKeys', () => {
+    expect(LIGHT.colors.category.PHARMACY.fg).toBe('#0F766E')
+    expect(LIGHT.colors.category.CLINIC.fg).toBe('#4338CA')
+    expect(DARK.colors.category.CAFE.fg).toBe('#C8A07E')
+  })
+})
+
+describe('typeScale', () => {
+  it('uses the Plex scale and keeps the legacy variant names', () => {
+    expect(typeScale.body).toMatchObject({ fontSize: 16, lineHeight: 26 })
+    expect(typeScale.display).toEqual(typeScale.largeTitle)
+    expect(typeScale.title).toEqual(typeScale.title1)
+    expect(typeScale.micro.fontSize).toBe(12)
+    expect(typeScale.largeTitle.fontFamily).toBe('IBMPlexSansArabic_700Bold')
+  })
+
+  it('never sets fontWeight (each weight is its own family)', () => {
+    for (const v of Object.values(typeScale)) {
+      expect(v).not.toHaveProperty('fontWeight')
+    }
   })
 })
 

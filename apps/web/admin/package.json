@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@hawaleak/tokens": "workspace:*",
     "@hawaleak/types": "workspace:*",
     "@hawaleak/ui": "workspace:*",
     "@hawaleak/utils": "workspace:*",

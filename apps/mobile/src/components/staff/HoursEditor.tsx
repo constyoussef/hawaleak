@@ -76,7 +76,7 @@ export function HoursEditor({
                   key={day}
                   style={[
                     styles.day,
-                    off && { backgroundColor: colors.danger },
+                    off && { backgroundColor: colors.closed },
                   ]}
                   onPress={() =>
                     onChange({
@@ -88,7 +88,7 @@ export function HoursEditor({
                   }
                 >
                   <Text
-                    style={[styles.dayText, off && { color: colors.onBrand }]}
+                    style={[styles.dayText, off && { color: colors.canvas }]}
                   >
                     {label}
                   </Text>
@@ -107,7 +107,7 @@ export function HoursEditor({
               <TouchableOpacity
                 style={[
                   styles.dayLabel,
-                  !interval && { backgroundColor: colors.danger },
+                  !interval && { backgroundColor: colors.closed },
                 ]}
                 onPress={() =>
                   onChange({
@@ -124,7 +124,7 @@ export function HoursEditor({
                 <Text
                   style={[
                     styles.dayText,
-                    !interval && { color: colors.onBrand },
+                    !interval && { color: colors.canvas },
                   ]}
                 >
                   {label}
@@ -132,7 +132,7 @@ export function HoursEditor({
                 <Text
                   style={[
                     styles.dayHint,
-                    !interval && { color: colors.onBrand },
+                    !interval && { color: colors.canvas },
                   ]}
                 >
                   {interval ? 'فاتح' : 'إجازة'}

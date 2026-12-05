@@ -32,7 +32,7 @@ export function AppearancePicker() {
           {OPTIONS.map((o) => {
             const selected = preference === o.value
             return (
-              // Static styles: NativeWind's css-interop drops Pressable's style function.
+              // Static styles: avoid Pressable's style function.
               <TouchableOpacity
                 key={o.value}
                 onPress={() => setPreference(o.value)}
