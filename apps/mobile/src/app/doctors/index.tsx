@@ -1,117 +1,90 @@
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { PlaceType } from '@hawaleak/types'
 import { Stack, useRouter } from 'expo-router'
-import {
-  FONT,
-  radius,
-  space,
-  useTheme,
-  useThemedStyles,
-  type Theme,
-} from '@/theme'
+import { CategoryIcon, ListRow, ListSection, Text } from '@/components/ui'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
+import { ScreenTitle } from '@/components/navigation/ScreenTitle'
+import { categoryColorKey } from '@/lib/categories'
 import { SPECIALTIES, SPECIALTY_META } from '@/lib/doctors'
+import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 /** Pick a specialty (or everyone); the list lives at /doctors/list. */
 export default function DoctorsHomeScreen() {
-  const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
-  const accent = colors.category.CLINIC
+  const colorKey = categoryColorKey(PlaceType.CLINIC)
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <Stack.Screen options={{ title: 'دكاترة' }} />
-      <TouchableOpacity
-        style={styles.all}
-        activeOpacity={0.85}
-        onPress={() => router.push('/doctors/list')}
-        accessibilityRole="button"
-      >
-        <Ionicons name="people" size={24} color={colors.onBrand} />
-        <Text style={styles.allText}>كل الدكاترة</Text>
-      </TouchableOpacity>
-      <View style={styles.grid}>
-        {SPECIALTIES.map((s) => (
-          <TouchableOpacity
-            key={s}
-            style={styles.tile}
-            activeOpacity={0.85}
-            onPress={() => router.push(`/doctors/list?specialty=${s}`)}
-            accessibilityRole="button"
-            accessibilityLabel={SPECIALTY_META[s].label}
-          >
-            <View style={[styles.iconWrap, { backgroundColor: accent.bg }]}>
-              <Ionicons
-                name={SPECIALTY_META[s].icon}
-                size={26}
-                color={accent.fg}
-              />
-            </View>
-            <Text style={styles.label} numberOfLines={1}>
-              {SPECIALTY_META[s].label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-    </ScrollView>
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScreenSafeArea>
+        <ScreenTitle title="دكاترة" onBack={() => router.back()} />
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <ListSection>
+            <ListRow
+              icon="people"
+              colorKey={colorKey}
+              title="كل الدكاترة"
+              chevron
+              onPress={() => router.push('/doctors/list')}
+            />
+          </ListSection>
+          <View style={styles.grid}>
+            {SPECIALTIES.map((s) => (
+              <Pressable
+                key={s}
+                style={styles.tile}
+                onPress={() => router.push(`/doctors/list?specialty=${s}`)}
+                accessibilityRole="button"
+                accessibilityLabel={SPECIALTY_META[s].label}
+              >
+                <CategoryIcon
+                  icon={SPECIALTY_META[s].icon}
+                  colorKey={colorKey}
+                  size={48}
+                />
+                <Text
+                  variant="label"
+                  dense
+                  numberOfLines={1}
+                  style={styles.label}
+                >
+                  {SPECIALTY_META[s].label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+      </ScreenSafeArea>
+    </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxxl },
-    all: {
-      minHeight: 56,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: space.sm,
-      borderRadius: radius.lg,
-      backgroundColor: t.colors.brand,
+    content: {
+      paddingHorizontal: space.lg,
+      paddingBottom: space.xxxl,
+      gap: space.xxl,
     },
-    allText: {
-      color: t.colors.onBrand,
-      fontFamily: FONT.bold,
-      writingDirection: 'rtl',
-      fontSize: 16,
-    },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md - 2 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     tile: {
-      flexBasis: '30%',
+      flexBasis: '31%',
       flexGrow: 1,
       minHeight: 96,
       alignItems: 'center',
       justifyContent: 'center',
       gap: space.sm,
       paddingVertical: space.md,
-      borderRadius: radius.lg,
+      paddingHorizontal: space.xs,
+      borderRadius: radius.md,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
-      borderColor: t.colors.hairline,
-      ...t.elevation.card,
+      borderColor: t.colors.separator,
     },
-    iconWrap: {
-      width: 48,
-      height: 48,
-      borderRadius: radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    label: {
-      color: t.colors.ink,
-      fontFamily: FONT.bold,
-      writingDirection: 'rtl',
-      fontSize: 14,
-    },
+    label: { textAlign: 'center' },
   })

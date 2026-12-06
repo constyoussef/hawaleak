@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { DoctorPracticeInfo } from '@hawaleak/types'
-import { FONT, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { Text, type TextColor } from '@/components/ui'
+import { space, useTheme } from '@/theme'
 import { todayLine, type TodayTone } from '@/lib/doctors'
 
 const ICONS: Record<TodayTone, keyof typeof Ionicons.glyphMap> = {
@@ -9,6 +10,14 @@ const ICONS: Record<TodayTone, keyof typeof Ionicons.glyphMap> = {
   today: 'time',
   other: 'calendar-outline',
   unknown: 'help-circle-outline',
+}
+
+/** Open / neutral / closed (grey, never red): the doctor's answer for today. */
+const TONE_COLOR: Record<TodayTone, TextColor> = {
+  now: 'open',
+  today: 'ink',
+  other: 'closed',
+  unknown: 'closed',
 }
 
 /** "بيكشف دلوقتي · لحد 9 م": icon + text, never colour alone. */
@@ -20,22 +29,20 @@ export function TodayLine({
   large?: boolean
 }) {
   const { colors } = useTheme()
-  const styles = useThemedStyles(makeStyles)
   const { text, tone } = todayLine(practice)
-  const color =
-    tone === 'now'
-      ? colors.open
-      : tone === 'today'
-        ? colors.accent
-        : tone === 'other'
-          ? colors.ink2
-          : colors.ink3
+  const color = TONE_COLOR[tone]
   return (
     <View style={styles.row}>
-      <Ionicons name={ICONS[tone]} size={large ? 18 : 14} color={color} />
+      <Ionicons
+        name={ICONS[tone]}
+        size={large ? 18 : 16}
+        color={colors[color]}
+      />
       <Text
-        style={[styles.text, large && styles.large, { color }]}
+        variant={large ? 'headline' : 'label'}
+        color={color}
         numberOfLines={large ? 2 : 1}
+        style={styles.text}
       >
         {text}
       </Text>
@@ -43,14 +50,7 @@ export function TodayLine({
   )
 }
 
-const makeStyles = (_t: Theme) =>
-  StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    text: {
-      fontFamily: FONT.bold,
-      writingDirection: 'rtl',
-      fontSize: 13,
-      flexShrink: 1,
-    },
-    large: { fontSize: 15 },
-  })
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  text: { flexShrink: 1 },
+})
