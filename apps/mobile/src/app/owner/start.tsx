@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { AppText } from '@/components/ui'
-import { BigButton, Field } from '@/components/owner/OwnerUI'
+import { AppText, Banner, Button, SegmentedControl, TextField } from '@/components/ui'
 import { api } from '@/lib/api'
 import {
   MIN_PASSWORD,
@@ -12,9 +11,14 @@ import {
 } from '@/lib/ownerAuth'
 import { isOwner, useAuthStore } from '@/store/useAuthStore'
 import type { AuthResponse, ClaimInput, OwnerLoginInput } from '@hawaleak/types'
-import { radius, space, useThemedStyles, type Theme } from '@/theme'
+import { space, useThemedStyles, type Theme } from '@/theme'
 
 type Mode = 'claim' | 'login'
+
+const MODES = [
+  { value: 'claim', label: 'عندي كارت' },
+  { value: 'login', label: 'عندي حساب' },
+] as const
 
 /** Owner entry: redeem a claim card, or sign in to an existing owner account. */
 export default function OwnerStartScreen() {
@@ -72,32 +76,14 @@ export default function OwnerStartScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.segments}>
-          {(
-            [
-              ['claim', 'عندي كارت'],
-              ['login', 'عندي حساب'],
-            ] as const
-          ).map(([m, label]) => (
-            <TouchableOpacity
-              key={m}
-              style={[styles.segment, mode === m && styles.segmentOn]}
-              onPress={() => switchMode(m)}
-              accessibilityRole="button"
-            >
-              <AppText variant="label" color={mode === m ? 'onBrand' : 'ink2'}>
-                {label}
-              </AppText>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <SegmentedControl options={MODES} value={mode} onChange={switchMode} />
 
         {claim ? (
           <>
-            <AppText variant="body" color="ink2">
+            <AppText variant="callout" color="ink2">
               الكود مكتوب على الكارت اللي فريق حواليك إداهولك.
             </AppText>
-            <Field
+            <TextField
               label="الكود"
               placeholder="ABCD-2345"
               autoCapitalize="characters"
@@ -105,63 +91,64 @@ export default function OwnerStartScreen() {
               autoComplete="off"
               keyboardType="default"
               maxLength={9}
+              ltr
               value={code}
               onChangeText={(t) => setCode(normalizeClaimCodeInput(t))}
-              style={styles.codeInput}
             />
           </>
         ) : (
-          <AppText variant="body" color="ink2">
+          <AppText variant="callout" color="ink2">
             ادخل برقم موبايلك وكلمة السر اللي عملتها قبل كده.
           </AppText>
         )}
 
-        <Field
+        <TextField
           label="رقم الموبايل"
           placeholder="01012345678"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
+          ltr
           value={phone}
           onChangeText={setPhone}
         />
-        <Field
+        <TextField
           label="كلمة السر"
-          hint={claim ? `${MIN_PASSWORD} حروف أو أرقام على الأقل. لو عندك حساب قبل كده اكتب نفس كلمة السر.` : undefined}
+          helper={
+            claim
+              ? `${MIN_PASSWORD} حروف أو أرقام على الأقل. لو عندك حساب قبل كده اكتب نفس كلمة السر.`
+              : undefined
+          }
           secureTextEntry
           autoCapitalize="none"
           textContentType={claim ? 'newPassword' : 'password'}
+          ltr
           value={password}
           onChangeText={setPassword}
           onSubmitEditing={claim ? undefined : submit}
         />
         {claim ? (
-          <Field
+          <TextField
             label="اكتب كلمة السر تاني"
+            error={mismatch ? 'كلمتين السر مش زي بعض' : undefined}
             secureTextEntry
             autoCapitalize="none"
             textContentType="newPassword"
+            ltr
             value={confirm}
             onChangeText={setConfirm}
             onSubmitEditing={submit}
           />
         ) : null}
 
-        {mismatch ? (
-          <AppText variant="caption" color="danger">
-            كلمتين السر مش زي بعض
-          </AppText>
-        ) : null}
-        {error ? (
-          <AppText variant="label" color="danger">
-            {error}
-          </AppText>
-        ) : null}
+        {error ? <Banner variant="warning" message={error} /> : null}
 
-        <BigButton
+        <Button
           label={claim ? (isOwner(user) ? 'ضيف المكان' : 'سجّل مكاني') : 'دخول'}
+          size="lg"
+          fullWidth
           onPress={submit}
-          busy={busy}
+          loading={busy}
           disabled={!ready}
         />
       </ScrollView>
@@ -172,18 +159,5 @@ export default function OwnerStartScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    content: { padding: space.xl, gap: space.lg },
-    segments: { flexDirection: 'row', gap: space.sm },
-    segment: {
-      flex: 1,
-      minHeight: 48,
-      borderRadius: radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-    },
-    segmentOn: { backgroundColor: t.colors.brand, borderColor: t.colors.brand },
-    codeInput: { textAlign: 'center', letterSpacing: 3 },
+    content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxxl },
   })
