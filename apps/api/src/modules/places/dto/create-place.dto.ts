@@ -1,12 +1,29 @@
+import { Type } from 'class-transformer';
 import {
+  ValidateNested,
   IsEnum,
   IsString,
   IsOptional,
   IsNumber,
   IsBoolean,
+  MaxLength,
 } from 'class-validator';
 
+import { SetHoursDto } from './hours.dto';
+
 export class CreatePlaceDto {
+  /** Structured hours, saved with the place (quick add from the field). */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SetHoursDto)
+  hours?: SetHoursDto;
+
+  /**
+   * Set by the staff field tool. The server then records source = FIELD,
+   * collectedAt and collectedBy from the token — never from the body.
+   */
+  @IsOptional() @IsBoolean() fieldCollected?: boolean;
+
   @IsString()
   name!: string;
 
@@ -32,6 +49,8 @@ export class CreatePlaceDto {
   @IsOptional() @IsString() closingDay?: string;
   @IsOptional() @IsString() wifiSsid?: string;
   @IsOptional() @IsBoolean() acceptsCards?: boolean;
+  /** What the place sells or does, free text; searched (search.ts). */
+  @IsOptional() @IsString() @MaxLength(300) offerings?: string;
   @IsOptional() @IsString() entryStatus?: string;
   @IsOptional() @IsString() crowdStatus?: string;
   @IsOptional() @IsString() notes?: string;

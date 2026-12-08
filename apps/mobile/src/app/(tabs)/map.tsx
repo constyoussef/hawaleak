@@ -1,70 +1,220 @@
-import { useState } from 'react'
-import { View, Alert } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { MapHeader } from '@/components/map/MapHeader'
-import { MapFilterBar } from '@/components/map/MapFilterBar'
-import { InteractiveMapView } from '@/components/map/InteractiveMapView'
-import { MapPlaceCard } from '@/components/map/MapPlaceCard'
-import { BottomOverlay } from '@/components/layout/BottomOverlay'
+import { useMemo, useRef, useState } from 'react'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { PublicPlace } from '@hawaleak/types'
+import {
+  AppText,
+  Banner,
+  EmptyState,
+  ErrorState,
+  ListSection,
+  SkeletonRow,
+} from '@/components/ui'
+import { BottomOverlay } from '@/components/layout/BottomOverlay'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
+import { GroupedItem } from '@/components/places/GroupedItem'
+import { PlaceCard } from '@/components/places/PlaceCard'
+import { MapFilterBar } from '@/components/map/MapFilterBar'
+import { MapHeader } from '@/components/map/MapHeader'
+import { MapPlaceCard } from '@/components/map/MapPlaceCard'
+import { PlacesMap, type PlacesMapHandle } from '@/components/map/PlacesMap'
+import {
+  DEFAULT_MAP_FILTERS,
+  filterMapPlaces,
+  type MapFilters,
+} from '@/components/map/mapFeatures'
 import { useNearbyPlaces } from '@/hooks/usePlaces'
-import { useUserLocation } from '@/hooks/useUserLocation'
 import { useSavePlace } from '@/hooks/usePlaceActions'
-import { useSavedStore } from '@/store/useSavedStore'
+import { useUserLocation } from '@/hooks/useUserLocation'
+import { CATEGORY_ORDER } from '@/lib/categories'
 import { openDirections } from '@/lib/directions'
+import { loadMapbox } from '@/lib/mapbox'
+import { useSavedStore } from '@/store/useSavedStore'
+import { radius, space, useThemedStyles, type Theme } from '@/theme'
+
+/** Room the floating header + chips and the place card take over the map. */
+const HEADER_H = 132
+const CARD_H = 200
 
 export default function MapScreen() {
-  const insets = useSafeAreaInsets()
   const router = useRouter()
-  const [searchQuery, setSearchQuery] = useState<string>('')
+  const insets = useSafeAreaInsets()
+  const styles = useThemedStyles(makeStyles)
+  const map = useRef<PlacesMapHandle>(null)
+  const [filters, setFilters] = useState<MapFilters>(DEFAULT_MAP_FILTERS)
   const [selectedId, setSelectedId] = useState<string>()
   const { location } = useUserLocation()
-  const { places } = useNearbyPlaces({ limit: 30, radiusKm: 25 })
+  const nearby = useNearbyPlaces({ limit: 30, radiusKm: 25 })
   const save = useSavePlace()
   const saved = useSavedStore((s) => s.saved)
+  const hasMap = loadMapbox() !== null
 
-  const selectedPlace = places.find((p) => p.id === selectedId) ?? places[0]
-  const handleToggleBookmark = (p: PublicPlace) => save.mutate({ id: p.id, on: !saved[p.id] })
-  const handleDirections = (p: PublicPlace) => openDirections(p)
-  const handleDetails = (p: PublicPlace) => router.push(`/place/${p.id}`)
+  const places = useMemo(
+    () => filterMapPlaces(nearby.places, filters),
+    [nearby.places, filters],
+  )
+  const types = useMemo(
+    () => CATEGORY_ORDER.filter((t) => nearby.places.some((p) => p.type === t)),
+    [nearby.places],
+  )
+  const selected = places.find((p) => p.id === selectedId)
+  const filtered = filters.openNow || filters.type !== null
+
+  const goSearch = () => router.push('/search')
+  const goDetails = (p: PublicPlace) => router.push(`/place/${p.id}`)
+  const toggleSaved = (p: PublicPlace) =>
+    save.mutate({ id: p.id, on: !saved[p.id] })
+  const clearFilters = () => setFilters(DEFAULT_MAP_FILTERS)
+
+  const header = (
+    <>
+      <MapHeader
+        onSearchPress={goSearch}
+        onRecenter={
+          hasMap && location ? () => map.current?.recenter(location) : undefined
+        }
+      />
+      <MapFilterBar
+        filters={filters}
+        onChange={(next) => {
+          setFilters(next)
+          setSelectedId(undefined)
+        }}
+        types={types}
+        floating={hasMap}
+      />
+    </>
+  )
+
+  // No token or no native module in this build: the same places as a list.
+  if (!hasMap) {
+    return (
+      <View style={styles.screen}>
+        <ScreenSafeArea>
+          {header}
+          {nearby.isLoading ? (
+            <View testID="map-list-skeleton" style={styles.pad}>
+              <ListSection>
+                <SkeletonRow />
+                <SkeletonRow />
+                <SkeletonRow />
+              </ListSection>
+            </View>
+          ) : nearby.isError && places.length === 0 ? (
+            <View style={styles.pad}>
+              <ErrorState onRetry={nearby.refetch} />
+            </View>
+          ) : (
+            <FlatList
+              testID="map-list"
+              data={places}
+              keyExtractor={(p) => p.id}
+              contentContainerStyle={styles.list}
+              renderItem={({ item, index }) => (
+                <GroupedItem index={index} count={places.length}>
+                  <PlaceCard place={item} />
+                </GroupedItem>
+              )}
+              ListEmptyComponent={
+                <EmptyState
+                  title="مفيش أماكن مطابقة"
+                  icon="funnel-outline"
+                  helper={
+                    filtered
+                      ? 'جرّب تشيل فلتر علشان تشوف أماكن أكتر.'
+                      : 'جرّب تدوّر باسم المكان.'
+                  }
+                  action={
+                    filtered
+                      ? { label: 'شيل الفلاتر', onPress: clearFilters }
+                      : { label: 'ابحث', onPress: goSearch }
+                  }
+                />
+              }
+            />
+          )}
+        </ScreenSafeArea>
+      </View>
+    )
+  }
 
   return (
-    <View style={{ flex: 1 }}>
-      {/* Map Layer */}
-      <InteractiveMapView
+    <View style={styles.screen}>
+      <PlacesMap
+        ref={map}
         places={places}
-        selectedPlaceId={selectedPlace?.id}
-        onSelectPlace={(place) => setSelectedId(place.id)}
+        selectedId={selected?.id}
+        onSelect={setSelectedId}
+        onMapPress={() => setSelectedId(undefined)}
         userLocation={location}
+        padding={{
+          top: insets.top + HEADER_H,
+          bottom: selected ? CARD_H : 0,
+        }}
       />
 
-      {/* Floating Top Controls Header & Filters */}
-      {/* Top padding from root insets: correct on both platforms inside native tabs. */}
       <View
         pointerEvents="box-none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30, paddingTop: insets.top }}
+        style={[styles.top, { paddingTop: insets.top }]}
       >
-        <MapHeader
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onMenuPress={() => Alert.alert('القائمة', 'قائمة الخيارات')}
-          onNotificationPress={() => Alert.alert('الإشعارات', 'لا توجد إشعارات جديدة')}
-        />
-        <MapFilterBar onFilterPress={() => Alert.alert('الفلاتر', 'خيارات التصفية')} />
+        {header}
+        {nearby.isError && nearby.places.length === 0 ? (
+          <View style={styles.pad}>
+            <Banner
+              variant="warning"
+              message="مقدرناش نجيب الأماكن."
+              action={{ label: 'إعادة المحاولة', onPress: () => nearby.refetch() }}
+            />
+          </View>
+        ) : !nearby.isLoading && places.length === 0 && filtered ? (
+          <View style={styles.pad}>
+            <Banner
+              variant="info"
+              message="مفيش أماكن مطابقة على الخريطة."
+              action={{ label: 'شيل الفلاتر', onPress: clearFilters }}
+            />
+          </View>
+        ) : null}
       </View>
 
-      {/* Bottom Floating Place Card, kept above the glass tab bar */}
-      {selectedPlace && (
-        <BottomOverlay style={{ zIndex: 40 }}>
+      {selected ? (
+        <BottomOverlay style={styles.overlay}>
           <MapPlaceCard
-            place={selectedPlace}
-            onPressDirections={handleDirections}
-            onPressDetails={handleDetails}
-            onToggleBookmark={handleToggleBookmark}
+            place={selected}
+            onDirections={openDirections}
+            onDetails={goDetails}
+            onToggleSaved={toggleSaved}
+            onClose={() => setSelectedId(undefined)}
           />
         </BottomOverlay>
-      )}
+      ) : nearby.isLoading ? (
+        <BottomOverlay style={styles.overlay}>
+          <View style={styles.loading}>
+            <AppText variant="caption" color="ink2">
+              بندوّر على الأماكن اللي حواليك…
+            </AppText>
+          </View>
+        </BottomOverlay>
+      ) : null}
     </View>
   )
 }
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.canvas },
+    top: { position: 'absolute', top: 0, start: 0, end: 0, gap: space.sm },
+    pad: { paddingHorizontal: space.lg },
+    list: { paddingHorizontal: space.lg, paddingBottom: space.xxxl },
+    overlay: { zIndex: 40 },
+    loading: {
+      alignSelf: 'center',
+      marginBottom: space.lg,
+      paddingHorizontal: space.lg,
+      paddingVertical: space.sm,
+      borderRadius: radius.pill,
+      backgroundColor: t.colors.surface,
+      ...t.elevation.raised,
+    },
+  })

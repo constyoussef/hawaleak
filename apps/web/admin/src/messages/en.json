@@ -10,6 +10,7 @@
     "settings": "Settings",
     "entryOverview": "Entry progress",
     "places": "Places",
+    "qa": "Data quality",
     "logout": "Log out",
     "switchLocale": "العربية"
   },
@@ -159,6 +160,37 @@
       "confirmDelete": "Delete this place permanently?",
       "saveError": "Couldn't save the changes. Try again.",
       "deleteError": "Couldn't delete the place. Try again."
+    },
+    "qa": {
+      "title": "Data quality",
+      "subtitle": "Quality checks on place data before it is shown to users: find places with missing or outdated information and fix or verify them.",
+      "total": "Total places: {total}",
+      "listCount": "{count, plural, =0 {No places need attention} one {# place needs attention} other {# places need attention}}",
+      "updated": "Last updated",
+      "markVerified": "Mark verified",
+      "verifying": "Verifying...",
+      "verifyError": "Couldn't mark this place as verified. Try again.",
+      "pageInfo": "Page {page} of {totalPages} ({total} places)",
+      "prev": "Previous",
+      "next": "Next",
+      "issues": {
+        "missingHours": {
+          "label": "Missing hours",
+          "empty": "No places are missing opening hours"
+        },
+        "missingPhone": {
+          "label": "Missing phone",
+          "empty": "No places are missing a phone number"
+        },
+        "unverified": {
+          "label": "Unverified",
+          "empty": "Every place has been verified"
+        },
+        "stale": {
+          "label": "Stale (over 30 days)",
+          "empty": "No places have gone more than 30 days without an update"
+        }
+      }
     }
   },
   "errors": {
@@ -187,6 +219,7 @@
       "crowdStatus": "Current crowd level",
       "acceptsCards": "Accepts card payments 💳",
       "coverImage": "Cover image URL",
+      "offerings": "What it offers",
       "notes": "Internal / team notes",
       "cuisineType": "Cuisine",
       "avgMealPrice": "Average meal price",
@@ -208,15 +241,9 @@
       "hasLabTests": "Lab tests 🔬",
       "hasCosmeticsSection": "Cosmetics & personal care section 💄",
       "acceptsInsurance": "Health insurance contracts 📋",
-      "specialty": "Medical specialty",
-      "doctorName": "Doctor's name",
-      "doctorTitle": "Academic title",
-      "consultationFee": "Consultation fee (EGP)",
-      "attendanceDays": "Working days & hours",
       "clinicInsuranceTypes": "Clinic insurance",
       "hasOnlineBooking": "Online booking 📅",
       "acceptsClinicInsurance": "Accepts medical insurance 🏥",
-      "hasMultipleDoctors": "Medical center (multiple doctors) 👨‍⚕️👩‍⚕️",
       "barbershopType": "Salon type",
       "chairCount": "Number of chairs",
       "avgWaitTime": "Average wait time",
@@ -248,17 +275,16 @@
       "openHours": "e.g. Sat–Thu, 12 pm to midnight",
       "wifiSsid": "e.g. Sukoon_Guest_WiFi",
       "coverImage": "https://images.unsplash.com/...",
+      "offerings": "e.g. pizza, crepes, shawarma",
       "notes": "Anything the team should know about entry or review...",
       "menuUrl": "https://...",
       "pharmacistName": "e.g. Dr. Ahmed Mahmoud",
       "insuranceTypes": "e.g. Al Ahly, MetLife, Bupa",
-      "doctorName": "e.g. Dr. Mohamed El Sharaky",
-      "consultationFee": "e.g. 350 EGP",
-      "attendanceDays": "e.g. Sat, Mon, Wed 4–8 pm",
       "clinicInsuranceTypes": "e.g. AXA, MetLife...",
       "chairCount": "e.g. 5 chairs"
     },
     "hints": {
+      "offerings": "Searched by the app: dishes, services or products, comma-separated.",
       "wifiSsid": "Used to verify automatically that a user is inside the place."
     },
     "options": {
@@ -304,23 +330,6 @@
         "quiet": "Quiet 🙂",
         "moderate": "Moderate 💬",
         "loud": "Loud 🔊"
-      },
-      "specialty": {
-        "ophthalmology": "Ophthalmology",
-        "dentistry": "Dentistry",
-        "internal": "Internal medicine",
-        "dermatology": "Dermatology",
-        "pediatrics": "Pediatrics",
-        "obgyn": "Obstetrics & gynecology",
-        "orthopedics": "Orthopedics",
-        "cardiology": "Cardiology",
-        "ent": "ENT",
-        "neurology": "Neurology"
-      },
-      "doctorTitle": {
-        "doctor": "Doctor",
-        "professor": "Professor",
-        "consultant": "Consultant"
       },
       "barbershopType": {
         "men": "Men",
@@ -397,6 +406,7 @@
     },
     "errors": {
       "required": "This field is required.",
+      "tooLong": "Keep it under 300 characters.",
       "invalidUrl": "Enter a full URL starting with https://",
       "invalidLat": "Latitude must be between -90 and 90.",
       "invalidLng": "Longitude must be between -180 and 180.",
@@ -411,5 +421,123 @@
     "saving": "Saving...",
     "choose": "Choose...",
     "noClosingDay": "No closing day"
+  },
+  "doctors": {
+    "title": "Doctors",
+    "add": "Add doctor",
+    "addTitle": "Add a doctor to this clinic",
+    "editTitle": "Edit doctor",
+    "edit": "Edit",
+    "verify": "Verify",
+    "verified": "Verified",
+    "remove": "Remove from clinic",
+    "delete": "Delete doctor",
+    "empty": "No doctors at this clinic yet.",
+    "noHours": "No hours yet",
+    "noSessionToday": "No session today",
+    "today": "Today: {sessions}",
+    "feeValue": "{fee} EGP",
+    "noFee": "No fee",
+    "confirmRemove": "Remove {name} from this clinic? The doctor record stays.",
+    "confirmDelete": "Delete {name} entirely, including all clinics? This cannot be undone.",
+    "actionError": "Couldn't complete the action",
+    "saveError": "Couldn't save the doctor",
+    "save": "Save doctor",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "fields": {
+      "name": "Name (English)",
+      "nameAr": "Name (Arabic)",
+      "title": "Title",
+      "specialty": "Specialty",
+      "notes": "Notes",
+      "fee": "Consultation fee at this clinic (whole EGP)",
+      "bookingByPhone": "Booking by phone",
+      "bookingPhone": "Booking phone (only if different from the clinic)",
+      "hours": "Weekly hours at this clinic"
+    },
+    "hints": {
+      "bookingPhone": "Leave empty to use the clinic's phone.",
+      "hours": "One row per session. An end time earlier than the start runs past midnight."
+    },
+    "hoursAdd": "Add session",
+    "hoursRemove": "Remove session",
+    "hoursDay": "Day",
+    "hoursFrom": "From",
+    "hoursTo": "To",
+    "errors": {
+      "required": "This field is required.",
+      "tooLong": "This is too long.",
+      "invalidFee": "Enter a whole number from 0 to 100000.",
+      "tooManyHours": "At most 42 sessions.",
+      "invalid": "This value isn't valid."
+    },
+    "specialties": {
+      "PEDIATRICS": "Pediatrics",
+      "DENTISTRY": "Dentistry",
+      "INTERNAL": "Internal medicine",
+      "OBGYN": "Obstetrics & gynecology",
+      "OPHTHALMOLOGY": "Ophthalmology",
+      "ENT": "ENT",
+      "DERMATOLOGY": "Dermatology",
+      "ORTHOPEDICS": "Orthopedics",
+      "CARDIOLOGY": "Cardiology",
+      "NEUROLOGY": "Neurology",
+      "PSYCHIATRY": "Psychiatry",
+      "UROLOGY": "Urology",
+      "SURGERY": "Surgery",
+      "CHEST": "Chest",
+      "GENERAL": "General practice"
+    },
+    "titles": {
+      "DOCTOR": "Doctor",
+      "PROFESSOR": "Professor",
+      "CONSULTANT": "Consultant",
+      "SPECIALIST": "Specialist"
+    },
+    "days": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    }
+  },
+  "claim": {
+    "title": "Owner",
+    "claimed": "Claimed by an owner",
+    "unclaimed": "Not claimed yet",
+    "print": "Print claim card",
+    "printNew": "Print a new claim card",
+    "warning": "A new card adds a co-owner (max 3) and cancels earlier unused cards.",
+    "confirmNew": "Issue a new card? It adds a co-owner (max 3) and earlier unused cards will stop working.",
+    "ownersUnknown": "Owner details are visible to admins only",
+    "ownersTitle": "Owners ({count}/{max})",
+    "claimedOn": "Claimed",
+    "remove": "Remove",
+    "confirmRemove": "Remove this owner? They will lose access to the place.",
+    "removeError": "Couldn't remove the owner",
+    "maxReached": "This place has the maximum number of owners. Remove one before issuing a new card.",
+    "issuing": "Issuing...",
+    "error": "Couldn't issue the claim card",
+    "printNow": "Print",
+    "dismiss": "Hide card",
+    "card": {
+      "brand": "Hawaleak / حواليك",
+      "english": "Claim your place on Hawaleak: use this code in the app (Account > I own a place > I have a card).",
+      "codeLabel": "كود التفعيل",
+      "expires": "صالح لحد",
+      "stepsTitle": "خطوات التفعيل",
+      "step1": "Download the Hawaleak app",
+      "step2": "Go to Account > I own a place > I have a card",
+      "step3": "Enter the code, your mobile number and choose a password",
+      "step4": "From My Place you can change hours and mark open or closed",
+      "oneUse": "The code can be used once",
+      "lost": "If the card is lost, contact the Hawaleak team"
+    },
+    "oneTimeNoteEn": "This code is shown only now. Print it before leaving this page.",
+    "oneTimeNoteAr": "الكود ده بيظهر دلوقتي بس. اطبعه قبل ما تسيب الصفحة."
   }
 }

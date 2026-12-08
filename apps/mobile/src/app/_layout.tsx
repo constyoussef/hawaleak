@@ -1,29 +1,60 @@
-import "../../global.css"
-import { Stack } from "expo-router"
-import { StatusBar } from "expo-status-bar"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { SafeAreaProvider } from "react-native-safe-area-context"
-import { useState } from "react"
-import { I18nManager } from "react-native"
-import { ThemeProvider, useTheme } from "@/theme"
+import { Stack } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { useEffect, useState } from 'react'
+import * as SplashScreen from 'expo-splash-screen'
+import { useFonts } from 'expo-font'
+import {
+  IBMPlexSansArabic_400Regular,
+  IBMPlexSansArabic_500Medium,
+  IBMPlexSansArabic_600SemiBold,
+  IBMPlexSansArabic_700Bold,
+} from '@expo-google-fonts/ibm-plex-sans-arabic'
+import { I18nManager } from 'react-native'
+import { ThemeProvider, useTheme } from '@/theme'
+import { useAuthStore } from '@/store/useAuthStore'
+import { ToastProvider } from '@/components/ui'
+import { AppHeader } from '@/components/navigation/AppHeader'
 
-// Force RTL layout globally for the entire app (Arabic)
+// Native startup (AppDelegate / MainApplication) makes the first launch RTL; this is only a fallback for Expo Go or a stale native build.
 if (!I18nManager.isRTL) {
   I18nManager.allowRTL(true)
   I18nManager.forceRTL(true)
-  // On iOS/Android the change takes effect after a reload
-  // expo-updates or dev reload will apply it
 }
+
+SplashScreen.preventAutoHideAsync().catch(() => {})
 
 function ThemedStack() {
   const { scheme, colors } = useTheme()
   return (
     <>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-      <Stack screenOptions={{ contentStyle: { backgroundColor: colors.canvas } }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          contentStyle: { backgroundColor: colors.canvas },
+          // Our own header everywhere: the system one differs per platform.
+          header: (props) => <AppHeader {...props} />,
+        }}
+      >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* Full-bleed photo screen with its own glass header (PlaceHeader). */}
+        {/* Themed profile with its own floating back/save buttons over the cover. */}
         <Stack.Screen name="place/[id]" options={{ headerShown: false }} />
+        {/* Reels left the tab bar; the screen stays as an always-dark stack route. */}
+        <Stack.Screen name="reels" options={{ headerShown: false }} />
+        <Stack.Screen name="category/[type]" />
+        <Stack.Screen name="search" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="login"
+          options={{
+            title: 'دخول فريق العمل',
+            presentation: 'modal',
+          }}
+        />
+        <Stack.Screen name="staff" options={{ headerShown: false }} />
+        <Stack.Screen name="owner" options={{ headerShown: false }} />
+        {/* Dev-only primitives gallery; redirects home in production. */}
+        <Stack.Screen name="dev-gallery" options={{ title: 'Gallery' }} />
       </Stack>
     </>
   )
@@ -31,12 +62,30 @@ function ThemedStack() {
 
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient())
+  const [fontsLoaded, fontError] = useFonts({
+    IBMPlexSansArabic_400Regular,
+    IBMPlexSansArabic_500Medium,
+    IBMPlexSansArabic_600SemiBold,
+    IBMPlexSansArabic_700Bold,
+  })
+  const fontsReady = fontsLoaded || !!fontError
+  useEffect(() => {
+    if (fontsReady) SplashScreen.hideAsync().catch(() => {})
+  }, [fontsReady])
+  // Restore a signed-in session (token from the secure store) once on launch.
+  useEffect(() => {
+    useAuthStore.getState().hydrate()
+  }, [])
+
+  if (!fontsReady) return null
 
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <ThemedStack />
+          <ToastProvider>
+            <ThemedStack />
+          </ToastProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

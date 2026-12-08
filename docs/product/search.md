@@ -1,7 +1,14 @@
 # Search
 
-Status: **Planned.** Today the mobile app has search inputs (home, map) that
-don't search yet, and the API has a name-only `search` on the admin list.
+Status: **v1 built (Sprint 3, Dec 2026).** `GET /places/browse?q=` matches
+names, type words and synonyms, cuisine/`offerings`/menu items and
+districts, with Arabic normalisation and typo tolerance; the app groups
+results into places and "places that offer it", with open-now and delivery
+chips. Done in code rather than Postgres (see the proposal below): browse
+already works in memory at pilot scale. **Not yet:** transliteration
+("Sukoon" ↔ "سكون", Franco-Arabic), synonyms in data, distance-weighted
+relevance, recent searches, quick intents, voice, list ⇄ map, per-category
+filter sheets, compare, Ask around.
 
 ## What search covers
 
@@ -49,7 +56,7 @@ the map opens it. Both entry points open the same screen.
 
 ```
 ┌──────────────────────────────┐
-│ ←  [🔍 ابحث عن مكان أو حاجة 🎤] │  glass search bar
+│ ←  [🔍 ابحث عن مكان أو حاجة 🎤] │  search pill
 ├──────────────────────────────┤
 │ [فاتح دلوقتي] [قريب مني]      │  quick intents
 │ [هادي دلوقتي] [واي فاي للشغل] │
@@ -82,7 +89,7 @@ the map opens it. Both entry points open the same screen.
   call/WhatsApp.
 - **List ⇄ map** over the same results. On the map tab, results are pins
   with a bottom sheet holding the list.
-- **Filters** live in a thick-glass bottom sheet and change by category:
+- **Filters** live in a bottom sheet and change by category:
   - cafe: Wi-Fi, work-friendly, noise
   - pharmacy: 24 h
   - clinic: specialty, online booking
@@ -95,4 +102,4 @@ the map opens it. Both entry points open the same screen.
 - **No results:** offer to widen the radius or drop a filter, plus **Ask
   around**. Never an empty screen.
 - **Voice search** from the mic button (already in the map header).
-- Follows the mobile theme and glass rules in `docs/ai/architecture.md`.
+- Follows the mobile theme and solid design system rules in `docs/ai/architecture.md`.

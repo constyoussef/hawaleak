@@ -1,0 +1,666 @@
+{
+  "_readme": "FAKE dev-only Faqous test set (seed:demo:faqous). Every place is fictional; phone/whatsapp use the obviously fake pattern 0100000XXXX, which cannot be real subscribers. Ids start with demo- so `seed:demo --remove` deletes them. hours: days are weekdays (0 = Sunday), opens/closes are HH:MM; closes <= opens runs past midnight; 00:00 -> 24:00 is the full day. collectedAt: NOW = seed time, OLD = 60 days earlier. exceptions: startInDays/durationDays are relative to the seed run date.",
+  "places": [
+    {
+      "id": "demo-faqous-pharmacy-1",
+      "type": "PHARMACY",
+      "name": "Al Nour 24h Pharmacy",
+      "nameAr": "صيدلية النور 24 ساعة",
+      "district": "فاقوس",
+      "address": "Gomhoreya St, Faqous",
+      "addressAr": "شارع الجمهورية، فاقوس، الشرقية",
+      "lat": 30.7323,
+      "lng": 31.8,
+      "phone": "01000000001",
+      "whatsapp": "01000000001",
+      "coverImage": "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.6,
+        "likeCount": 320,
+        "saveCount": 140,
+        "crowdStatus": "LOW"
+      },
+      "isOpen24Hours": true,
+      "hasDelivery": true,
+      "hasBloodPressure": true,
+      "hasBloodSugar": true,
+      "acceptsInsurance": true,
+      "openHours": "24 ساعة",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "00:00",
+          "closes": "24:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-pharmacy-2",
+      "type": "PHARMACY",
+      "name": "Al Amal Night Pharmacy",
+      "nameAr": "صيدلية الأمل",
+      "district": "فاقوس",
+      "address": "Station St, Faqous",
+      "addressAr": "شارع المحطة، فاقوس، الشرقية",
+      "lat": 30.7223,
+      "lng": 31.805,
+      "phone": "01000000002",
+      "whatsapp": "01000000002",
+      "coverImage": "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.3,
+        "likeCount": 210,
+        "saveCount": 90,
+        "crowdStatus": "MODERATE"
+      },
+      "hasDelivery": true,
+      "openHours": "يومياً من 9 صباحاً حتى 2 بعد منتصف الليل",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "09:00",
+          "closes": "02:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-pharmacy-3",
+      "type": "PHARMACY",
+      "name": "Al Salam Day Pharmacy",
+      "nameAr": "صيدلية السلام",
+      "district": "فاقوس",
+      "address": "Nile St, Faqous",
+      "addressAr": "شارع النيل، فاقوس، الشرقية",
+      "lat": 30.7403,
+      "lng": 31.787,
+      "phone": "01000000003",
+      "whatsapp": "01000000003",
+      "coverImage": "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.1,
+        "likeCount": 95,
+        "saveCount": 40,
+        "crowdStatus": "LOW"
+      },
+      "openHours": "يومياً من 9 صباحاً حتى 9 مساءً",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "09:00",
+          "closes": "21:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-pharmacy-4",
+      "type": "PHARMACY",
+      "name": "Dar El Dawa Pharmacy",
+      "nameAr": "صيدلية دار الدواء",
+      "district": "فاقوس",
+      "address": "Souq St, Faqous",
+      "addressAr": "شارع السوق، فاقوس، الشرقية",
+      "lat": 30.7173,
+      "lng": 31.782,
+      "phone": "01000000004",
+      "whatsapp": "01000000004",
+      "coverImage": "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.0,
+        "likeCount": 150,
+        "saveCount": 60,
+        "crowdStatus": "LOW"
+      },
+      "closingDay": "الجمعة",
+      "openHours": "من 10 صباحاً حتى 11 مساءً ماعدا الجمعة",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6
+          ],
+          "opens": "10:00",
+          "closes": "23:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-pharmacy-5",
+      "type": "PHARMACY",
+      "name": "Incomplete Pharmacy (QA)",
+      "nameAr": "صيدلية بيانات ناقصة",
+      "district": "فاقوس",
+      "address": "Side St, Faqous",
+      "addressAr": "شارع جانبي، فاقوس، الشرقية",
+      "lat": 30.7463,
+      "lng": 31.817,
+      "phone": null,
+      "whatsapp": null,
+      "coverImage": null,
+      "images": [],
+      "demo": {
+        "rating": 4.5,
+        "likeCount": 0,
+        "saveCount": 0,
+        "crowdStatus": "LOW"
+      },
+      "entryStatus": "NEEDS_REVIEW",
+      "collectedAt": "OLD",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "09:00",
+          "closes": "22:00"
+        }
+      ]
+    },
+    {
+      "id": "demo-faqous-clinic-1",
+      "type": "CLINIC",
+      "name": "Little Stars Pediatrics",
+      "nameAr": "عيادة النجوم الصغيرة للأطفال",
+      "district": "فاقوس",
+      "address": "Hospital St, Faqous",
+      "addressAr": "شارع المستشفى، فاقوس، الشرقية",
+      "lat": 30.7303,
+      "lng": 31.791,
+      "phone": "01000000006",
+      "whatsapp": "01000000006",
+      "coverImage": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.7,
+        "likeCount": 260,
+        "saveCount": 180,
+        "crowdStatus": "HIGH"
+      },
+      "specialty": "أطفال",
+      "doctorName": "د. منى عبد الله",
+      "doctorTitle": "استشاري",
+      "consultationFee": "300ج",
+      "attendanceDays": "السبت إلى الخميس",
+      "closingDay": "الجمعة",
+      "hasOnlineBooking": true,
+      "acceptsClinicInsurance": true,
+      "exceptions": [
+        {
+          "startInDays": 3,
+          "durationDays": 4,
+          "closed": true,
+          "label": "إجازة"
+        }
+      ],
+      "hours": [
+        {
+          "days": [
+            6,
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "opens": "17:00",
+          "closes": "22:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-clinic-2",
+      "type": "CLINIC",
+      "name": "Smile Dental Clinic",
+      "nameAr": "عيادة الابتسامة للأسنان",
+      "district": "فاقوس",
+      "address": "Gomhoreya St, Faqous",
+      "addressAr": "شارع الجمهورية، فاقوس، الشرقية",
+      "lat": 30.7203,
+      "lng": 31.811,
+      "phone": "01000000007",
+      "whatsapp": "01000000007",
+      "coverImage": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.4,
+        "likeCount": 140,
+        "saveCount": 95,
+        "crowdStatus": "MODERATE"
+      },
+      "specialty": "أسنان",
+      "doctorName": "د. أحمد سمير",
+      "doctorTitle": "أخصائي",
+      "consultationFee": "200ج",
+      "attendanceDays": "السبت إلى الخميس",
+      "closingDay": "الجمعة",
+      "hours": [
+        {
+          "days": [
+            6,
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "opens": "17:00",
+          "closes": "22:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-clinic-3",
+      "type": "CLINIC",
+      "name": "Al Shorouk Internal Medicine",
+      "nameAr": "عيادة الشروق للباطنة",
+      "district": "فاقوس",
+      "address": "Nasr St, Faqous",
+      "addressAr": "شارع النصر، فاقوس، الشرقية",
+      "lat": 30.7433,
+      "lng": 31.806,
+      "phone": "01000000008",
+      "whatsapp": "01000000008",
+      "coverImage": "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.2,
+        "likeCount": 120,
+        "saveCount": 70,
+        "crowdStatus": "LOW"
+      },
+      "specialty": "باطنة",
+      "doctorName": "د. خالد محمود",
+      "doctorTitle": "أستاذ دكتور",
+      "consultationFee": "250ج",
+      "attendanceDays": "السبت إلى الخميس",
+      "closingDay": "الجمعة",
+      "hasMultipleDoctors": true,
+      "hours": [
+        {
+          "days": [
+            6,
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "opens": "17:00",
+          "closes": "22:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-restaurant-1",
+      "type": "RESTAURANT",
+      "name": "Pizza Faqous",
+      "nameAr": "بيتزا فاقوس",
+      "district": "فاقوس",
+      "address": "Gomhoreya St, Faqous",
+      "addressAr": "شارع الجمهورية، فاقوس، الشرقية",
+      "lat": 30.7343,
+      "lng": 31.809,
+      "phone": "01000000009",
+      "whatsapp": "01000000009",
+      "coverImage": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.5,
+        "likeCount": 410,
+        "saveCount": 230,
+        "crowdStatus": "HIGH"
+      },
+      "cuisineType": "بيتزا",
+      "avgMealPrice": "150-250ج",
+      "hasDelivery": true,
+      "menuUrl": "https://example.com/demo-menu",
+      "openHours": "يومياً من 12 ظهراً حتى 2 بعد منتصف الليل",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "12:00",
+          "closes": "02:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-restaurant-2",
+      "type": "RESTAURANT",
+      "name": "El Mashawy Grill",
+      "nameAr": "مشويات المشاوي",
+      "district": "فاقوس",
+      "address": "Souq St, Faqous",
+      "addressAr": "شارع السوق، فاقوس، الشرقية",
+      "lat": 30.7143,
+      "lng": 31.801,
+      "phone": "01000000010",
+      "whatsapp": "01000000010",
+      "coverImage": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.6,
+        "likeCount": 520,
+        "saveCount": 300,
+        "crowdStatus": "MODERATE"
+      },
+      "cuisineType": "مشويات",
+      "avgMealPrice": "200-400ج",
+      "hasDelivery": false,
+      "hasTableReservation": true,
+      "videoUrl": "https://test-videos.co.uk/vids/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4",
+      "openHours": "يومياً من 1 ظهراً حتى 12 منتصف الليل",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "13:00",
+          "closes": "24:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-restaurant-3",
+      "type": "RESTAURANT",
+      "name": "Koshary El Sultan",
+      "nameAr": "كشري السلطان",
+      "district": "فاقوس",
+      "address": "Station St, Faqous",
+      "addressAr": "شارع المحطة، فاقوس، الشرقية",
+      "lat": 30.7373,
+      "lng": 31.779,
+      "phone": "01000000011",
+      "whatsapp": "01000000011",
+      "coverImage": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.2,
+        "likeCount": 180,
+        "saveCount": 80,
+        "crowdStatus": "LOW"
+      },
+      "cuisineType": "كشري",
+      "avgMealPrice": "30-70ج",
+      "hasDelivery": true,
+      "closingDay": "الجمعة",
+      "openHours": "من 11 صباحاً حتى 11 مساءً ماعدا الجمعة",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6
+          ],
+          "opens": "11:00",
+          "closes": "23:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-restaurant-4",
+      "type": "RESTAURANT",
+      "name": "Fiteer Bayt El Reef",
+      "nameAr": "فطير بيت الريف",
+      "district": "فاقوس",
+      "address": "Nile St, Faqous",
+      "addressAr": "شارع النيل، فاقوس، الشرقية",
+      "lat": 30.7253,
+      "lng": 31.775,
+      "phone": "01000000012",
+      "whatsapp": "01000000012",
+      "coverImage": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.4,
+        "likeCount": 230,
+        "saveCount": 110,
+        "crowdStatus": "LOW"
+      },
+      "cuisineType": "فطير",
+      "avgMealPrice": "80-150ج",
+      "hasDelivery": false,
+      "hasOutdoorSeating": true,
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "08:00",
+          "closes": "23:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-cafe-1",
+      "type": "CAFE",
+      "name": "Qahwet El Balad",
+      "nameAr": "قهوة البلد",
+      "district": "فاقوس",
+      "address": "Shohada Sq, Faqous",
+      "addressAr": "ميدان الشهداء، فاقوس، الشرقية",
+      "lat": 30.7293,
+      "lng": 31.798,
+      "phone": "01000000013",
+      "whatsapp": "01000000013",
+      "coverImage": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.3,
+        "likeCount": 300,
+        "saveCount": 120,
+        "crowdStatus": "MODERATE"
+      },
+      "cafeType": "Specialty Coffee",
+      "avgOrderPrice": "50-120ج",
+      "noiseLevel": "هادي",
+      "hasFreeWifi": true,
+      "suitableForWork": true,
+      "hasChargingSpots": true,
+      "videoUrl": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+      "acceptsCards": true,
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "08:00",
+          "closes": "01:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-barbershop-1",
+      "type": "BARBERSHOP",
+      "name": "Al Maestro Barber",
+      "nameAr": "صالون المايسترو",
+      "district": "فاقوس",
+      "address": "Nasr St, Faqous",
+      "addressAr": "شارع النصر، فاقوس، الشرقية",
+      "lat": 30.7113,
+      "lng": 31.792,
+      "phone": "01000000014",
+      "whatsapp": "01000000014",
+      "coverImage": "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.5,
+        "likeCount": 200,
+        "saveCount": 85,
+        "crowdStatus": "LOW"
+      },
+      "closingDay": "الجمعة",
+      "barbershopType": "رجالي",
+      "chairCount": "3",
+      "services": "حلاقة,تشكيل اللحية",
+      "hasBooking": true,
+      "acceptsWalkIn": true,
+      "avgWaitTime": "10-20 دقيقة",
+      "priceRange": "اقتصادي (أقل من 100ج)",
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6
+          ],
+          "opens": "10:00",
+          "closes": "23:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    },
+    {
+      "id": "demo-faqous-gym-1",
+      "type": "GYM",
+      "name": "Iron Faqous Gym",
+      "nameAr": "جيم أيرون فاقوس",
+      "district": "فاقوس",
+      "address": "Hospital St, Faqous",
+      "addressAr": "شارع المستشفى، فاقوس، الشرقية",
+      "lat": 30.7483,
+      "lng": 31.785,
+      "phone": "01000000015",
+      "whatsapp": "01000000015",
+      "coverImage": "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80",
+      "images": [
+        "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80"
+      ],
+      "demo": {
+        "rating": 4.1,
+        "likeCount": 130,
+        "saveCount": 75,
+        "crowdStatus": "MODERATE"
+      },
+      "gymType": "جيم عام",
+      "activities": "كارديو,رفع أثقال",
+      "monthlyPriceRange": "300-600ج",
+      "subscriptionSystems": "شهري,سنوي",
+      "hasPersonalTrainer": true,
+      "hasLockers": true,
+      "hasParking": true,
+      "hours": [
+        {
+          "days": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "opens": "06:00",
+          "closes": "24:00"
+        }
+      ],
+      "collectedAt": "NOW"
+    }
+  ]
+}

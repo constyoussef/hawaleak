@@ -15,7 +15,7 @@ work starts (see `docs/ai/context.md`).
   - counters: `likeCount`, `saveCount`
   - `rating` (**schema default 4.5, not real**)
   - type-specific columns (cuisineType, gymType, specialty, …)
-  - internal fields: notes, wifiSsid, entryStatus, ownerId
+  - internal fields: notes, wifiSsid, entryStatus
 - **`User`:** email, password hash, role (USER, PLACE_OWNER, ADMIN,
   DATA_ENTRY), loyaltyPoints.
 - **`CrowdUpdate`:** place, user, status, verificationMethod. The model
@@ -31,11 +31,11 @@ work starts (see `docs/ai/context.md`).
 | Reviews | Profiles, ranking | No review model; `rating` is a default |
 | Questions | Ask around, pharmacy (UC2, UC4) | No model |
 | Freshness | Trust ("updated 2 h ago") | No per-fact timestamps |
-| Ownership | Owner dashboard (UC6) | `ownerId` exists, no claim/verify flow |
+| Ownership | Owner dashboard (UC6) | Claim cards + owner mode (Sprint 5, see below) |
 
 ## Proposals
 
-### Opening hours
+### Opening hours — **Built** (Sprint 1)
 
 `PlaceHours`: one row per place per weekday, with `opens`/`closes` (local
 time). It allows several intervals a day and past-midnight closing
@@ -48,7 +48,65 @@ time). It allows several intervals a day and past-midnight closing
 - Migration: keep `openHours` as display text until data entry fills the
   structured hours, then drop it.
 
-### Offerings
+### Doctors — **Built** (Sprint 4, Dec 2026)
+
+People look for a doctor, not a building, and one doctor often works at
+several clinics. So the person and the place are separate:
+
+- **`Doctor`**: name/nameAr, `title` (`DoctorTitle`: DOCTOR, PROFESSOR,
+  CONSULTANT, SPECIALIST), `specialty` (`Specialty`: PEDIATRICS,
+  DENTISTRY, INTERNAL, OBGYN, OPHTHALMOLOGY, ENT, DERMATOLOGY,
+  ORTHOPEDICS, CARDIOLOGY, NEUROLOGY, PSYCHIATRY, UROLOGY, SURGERY, CHEST,
+  GENERAL), internal `notes`, and the same collection metadata as places
+  (`source`, `collectedAt`, `collectedBy`, `verifiedAt`). Both enums live
+  in `@hawaleak/types`; the columns are strings, labels are on the
+  clients.
+- **`DoctorPractice`**: the doctor at one clinic (`CLINIC` place):
+  **fee per clinic** (whole EGP), `bookingByPhone`, `bookingPhone` when it
+  differs from the clinic's. Unique per doctor + clinic.
+- **`PracticeHours`**: weekly sessions per practice, same semantics as
+  `PlaceHours` (Cairo minutes, past midnight allowed). The server computes
+  "seeing patients now", the next session and today's sessions.
+- A doctor without hours is still listed, flagged `hoursMissing`
+  ("المواعيد مش متسجلة"), so collection isn't blocked by missing times.
+- API: `GET /doctors` (pilot area; specialty, today, `q`, `placeId`;
+  ordered seeing now → later today → other days → no hours), `GET
+  /doctors/:id`, and staff create/edit/practice endpoints.
+- **Replaces** the single-doctor text columns on `Place` (`doctorName`,
+  `doctorTitle`, `specialty`, `consultationFee`, `attendanceDays`,
+  `hasMultipleDoctors`). They stop being used in Sprint 4's app/admin PR
+  and are dropped in a later migration. Production had no clinics when
+  this was approved, so there is no data to move.
+
+### Owner mode — **Approved, building** (Sprint 5, Dec 2026)
+
+Owners keep their own place current from the app ("مكاني"), without SMS:
+
+- **Claim card:** staff generate a one-time `ClaimCode` for a place in the
+  admin and print it (8 characters from an unambiguous alphabet, shown as
+  `XXXX-XXXX`, valid 30 days). Only a SHA-256 hash is stored; a new code
+  revokes the place's earlier ones.
+- **Account:** in the app the owner enters the code, their phone and a
+  password. A new phone creates a `PLACE_OWNER` user (`User.phone`
+  unique; `User.email` is now optional, staff keep email). A phone that
+  already owns a place adds this one after the password matches. Redeeming
+  adds a `PlaceOwner` row (up to 3 co-owners per place, ADR-012) in the
+  same transaction that marks the code used. Forgotten password = staff print a new card.
+- **Sign-in:** phone + password. Claim and login are rate-limited.
+- **What owners change** (only their own places): a temporary
+  **open/closed-now override** (`Place.statusOverride` OPEN/CLOSED +
+  `overrideUntil`, at most 24 h ahead; open status respects it), weekly
+  hours and exceptions, phones/WhatsApp, photos (presign opens to owners),
+  offerings, delivery, and their clinic's doctors' fees and schedules.
+  Name, type and location stay staff-only.
+- Not in Sprint 5: on-duty nights (Faqous has no rota) and owner stats
+  (need Sprint 6 analytics).
+
+### Offerings — **v1 built as free text** (Sprint 3)
+
+Built: `Place.offerings`, free text ("بيتزا، كريب"), searched together with
+cuisine and menu item names. The structured model below is still the
+target when ranking or owner editing need it.
 
 `Offering`: a canonical item or service with an Arabic and English name,
 a category and synonyms. `PlaceOffering` links a place to an offering,
@@ -75,7 +133,11 @@ reply.
 - `Answer`: question, place, `hasIt` (yes/no), note/price, `createdAt`.
 - Routing selects places by type and distance. Answers notify the user.
 
-### Freshness
+### Freshness — **Partial** (Sprint 1)
+
+Built: `Place.source` (FIELD | ADMIN | OWNER | DEMO), `collectedAt`,
+`collectedBy`, `verifiedAt`. Still to do: per-fact-group timestamps.
+
 
 `updatedAt` per fact group (hours, contacts, offerings, status), shown in
 the UI and used in ranking.

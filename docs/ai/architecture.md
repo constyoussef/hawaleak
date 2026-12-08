@@ -24,6 +24,17 @@ schema, navigation structure, state management, or adds a new dependency.
 - **API responses**: success `{ data: T, message? }`, paginated
   `{ data: T[], total, page, pageSize }`; errors are the NestJS default
   exception filter shape. Never leak raw Prisma errors to clients.
+- **Opening hours**: `PlaceHours` (weekly intervals in minutes from Cairo
+  midnight; `closesMin <= opensMin` = past midnight; 0→1440 = all day) plus
+  `PlaceHoursException` (date ranges: closed or special hours).
+  - `openStatus()` (`modules/places/hours.ts`) evaluates open now /
+    closesAt / opensAt in `Africa/Cairo`, DST-safe, and is attached to
+    every public place response (`null` = no structured hours yet).
+  - `Place.openHours` (free text) is legacy display only.
+  - Staff replace a schedule with `PUT /places/:id/hours`.
+- **Uploads**: the client asks `POST /uploads/presign` (staff) for a
+  presigned R2 PUT URL, uploads directly to R2, then saves the returned
+  public URL on the place. Files never pass through the API.
 - **Public discovery API** (`modules/places`, no auth):
 
   | Endpoint | Purpose |
@@ -31,15 +42,51 @@ schema, navigation structure, state management, or adds a new dependency.
   | `GET /places/nearby?lat&lng&type&radiusKm&limit` | Nearest first, with `distanceKm` |
   | `GET /places/trending?type&limit` | By saves, then likes, then rating |
   | `GET /places/reels?page&pageSize&lat&lng&type` | Places with a video, `{ items, page, pageSize, hasMore }` |
+  | `GET /area` | Pilot area from env (`PILOT_AREA_*`, default Faqous): `{ id, name, nameAr, lat, lng, radiusKm, types: [{ type, count }] }` |
+  | `GET /places/browse?type&lat&lng&openNow&delivery&open24h&q&page&pageSize` | Category list inside the pilot area, open first then nearest (when `lat`+`lng` are inside the area + 5 km) or best rated; `{ items, total, page, pageSize, hasMore, usedLocation }`. With `q` it is **search v1** (`search.ts`): every item carries `match` (`name` / `category` / `offering` / `district`) and stronger matches sort first |
   | `GET /places/:id` | One place |
   | `POST /places/:id/like` and `/save` `{ on }` | Counter up or down, never below 0 |
+
+  Staff-only (JWT + role) data-quality endpoints on the same controller:
+  `GET /places/qa/summary`, `GET /places/qa?issue=missingHours|missingPhone|unverified|stale&page&pageSize`
+  (DEMO places excluded) and `POST /places/:id/verify` (sets `verifiedAt`).
+
+  **Search v1** (`modules/places/search.ts`, pure): matching runs in code
+  over the area's candidates, like the rest of browse (no `pg_trgm` at
+  pilot scale). Text is normalised (أ/إ/آ→ا, ة→ه, ى→ي, ؤ→و, ئ→ي,
+  diacritics and tatweel stripped, Arabic digits, "ال" dropped from longer
+  words), every query word must match a field, and words of 4+ letters
+  tolerate typos (trigram similarity ≥ 0.4). Fields: names; type words and
+  synonyms (`TYPE_WORDS`); cuisine plus the dishes it implies
+  (`CUISINE_WORDS`), `offerings` (free text) and menu item names; district.
+  Synonyms live in code for v1; search.md wants them in data later.
 
   Rules:
   - **The server returns data, never display strings.** Distance, crowd
     and type labels are formatted on the client.
   - Anonymous responses omit internal columns (`PUBLIC_OMIT`: notes, Wi-Fi
-    SSID, entry status, owner); staff tokens get the full record.
+    SSID, entry status, collector); owners live in `PlaceOwner` and are never
+    included; staff tokens get the full record.
   - **No mock fallbacks anywhere.** An empty database returns empty lists.
+- **Doctors** (`modules/doctors`, Sprint 4): `Doctor` (the person:
+  title, specialty as `@hawaleak/types` enum values) → `DoctorPractice`
+  (one clinic: fee per clinic, booking) → `PracticeHours` (same semantics
+  as `PlaceHours`). `doctor-status.ts` is pure: today's sessions, status,
+  tiers and `q` matching (`SPECIALTY_WORDS`; "دكتور" matches every doctor).
+
+  | Endpoint | Purpose |
+  | :--- | :--- |
+  | `GET /doctors?specialty&today&q&placeId&lat&lng&page&pageSize` | Doctors with a practice in the pilot area (out-of-area practices dropped), ordered seeing now → later today → other days → no hours, then nearest or name; `{ items, total, page, pageSize, hasMore, usedLocation }` |
+  | `GET /doctors/:id` | One doctor, every practice |
+  | `POST /doctors` (staff) | Create, optionally with a first practice; `fieldCollected` records collector from the token |
+  | `PATCH /doctors/:id`, `POST /doctors/:id/verify` (staff) | Edit, mark verified |
+  | `PUT` / `DELETE /doctors/:id/practices/:placeId` (staff) | Upsert a practice (place must be a `CLINIC`; `hours` replaces the schedule) / remove it |
+  | `DELETE /doctors/:id` (admin) | Delete |
+
+  Anonymous responses omit `notes`, `source`, `collectedById`,
+  `collectedAt`. The old single-doctor text columns on `Place` are
+  deprecated (see `docs/product/data-model.md`).
+
 - **Testing**: Jest v29 + `ts-jest` (config in `package.json`). Every
   constructor-injected dependency in a `.spec.ts` needs a matching mock
   provider — see [`testing-policy.md`](./testing-policy.md).
@@ -53,10 +100,13 @@ schema, navigation structure, state management, or adds a new dependency.
 - **i18n**: `next-intl` with `messages/en.json` + `messages/ar.json` per
   app. Arabic sets `dir="rtl"` on `<html>`. Use Tailwind **logical**
   properties (`ms-`, `me-`, `ps-`, `pe-`) — never `ml-`/`mr-`/`pl-`/`pr-`.
-- **UI**: Shadcn/ui + Tailwind via `@hawaleak/ui`, following the
-  **Premium Heritage Dark** design system: Primary Crimson `#B4232A`,
-  Secondary Warm Beige `#F5F5DC`, Tertiary Soft Ivory `#FFFDD0`, Neutral
-  Obsidian `#1A1A1A`, Cairo font for EN + AR.
+- **UI**: Shadcn/ui + Tailwind (v3) via `@hawaleak/ui`, following the
+  **Quiet Heritage** design system. `@hawaleak/tokens` is the source of
+  truth: apps import `@hawaleak/tokens/dist/tokens.css` (CSS variables,
+  light by default, dark via `.dark` or the device's
+  `prefers-color-scheme`) and the Tailwind preset. Admin maps its
+  shadcn-style variables (`--background`, `--primary`…) to those tokens.
+  Font: IBM Plex Sans Arabic (`next/font/google`, `--font-plex`).
 - **Dashboard gating**: the place-owner dashboard adapts its sidebar and
   routes to the logged-in owner's `place.type`. Never render a route that
   doesn't belong to the place type — guard both the sidebar link and the
@@ -80,13 +130,60 @@ schema, navigation structure, state management, or adds a new dependency.
 ## Mobile (`apps/mobile`)
 
 - **Framework**: Expo (SDK 57) + expo-router (file-based routing under
-  `src/app/`), New Architecture, NativeWind.
+  `src/app/`), New Architecture. No NativeWind or Tailwind: styling is `StyleSheet` + tokens.
 - **Layout**: screens in `src/app/`, components in `src/components/`,
   global state (auth/user) in Zustand stores under `src/store/`, server
   state through TanStack Query hooks under `src/hooks/`. HTTP goes through
   the axios instance with a JWT interceptor — never `fetch()` directly.
   Request location permissions before using `expo-location`; handle denial
   gracefully. Never hardcode coordinates or place IDs.
+- **Consumer app (Sprint 2)**: 4 tabs, الرئيسية · الخريطة · المحفوظات ·
+  حسابي (`app/(tabs)`). Reels is no longer a tab; `app/reels.tsx` is a
+  plain stack route kept for later.
+  - Routes: `app/(tabs)/index.tsx` (home: area name, search button,
+    category tiles from `useArea`, a night pharmacy card, "open now"
+    list), `app/category/[type].tsx` (chips + infinite list),
+    `app/search.tsx` (search v1: results grouped by `match`, open-now and delivery chips), `app/place/[id].tsx`
+    (actions-first themed profile).
+  - **One list pattern**: `components/places/PlaceCard` (name,
+    `OpenStatusLine`, "distance · key attribute", call button) used by
+    home, category, search, Saved and staff recent. Status text comes from
+    `openStatusLabel` in `lib/format.ts` (Cairo time, never the device
+    zone); calling/WhatsApp go through `lib/contact.ts`.
+  - Data: `useArea()` (`GET /area`) and `useBrowse(params)` (infinite
+    `GET /places/browse`, waits for the location decision, sends booleans
+    only when on). Category accents live in `colors.category` tokens.
+- **Doctors (Sprint 4)**: a "دكاترة" tile (shown when the area has
+  clinics) → `app/doctors/index.tsx` (specialty grid) →
+  `app/doctors/list.tsx?specialty&today&q` ("بيكشف النهارده" on by default
+  before 18:00 Cairo) → `app/doctor/[id].tsx` (one card per clinic: today
+  line, fee, booking, call/WhatsApp/directions, weekly schedule).
+  `components/doctors/DoctorCard` follows the PlaceCard pattern; display
+  strings in `lib/doctors.ts`; data via `hooks/useDoctors.ts`. Clinic
+  profiles list their doctors (`PlaceDoctors`), search has a "دكاترة"
+  group, and home shows `DoctorsTodayCard` 06:00–18:00 Cairo (the night
+  pharmacy card 22:00–06:00; one card at a time). Staff add and edit a
+  clinic's doctors from the clinic's edit screen (`app/staff/doctor.tsx`;
+  one session per day in the app, more in the admin).
+- **Owner mode (Sprint 5)**: حسابي → "أنا صاحب مكان" →
+  `app/owner/start.tsx` (claim with the card's code, or sign in with
+  phone + password; errors mapped by `lib/ownerAuth.ts`). `app/owner/*`
+  is guarded for `PLACE_OWNER` (start is exempt). "مكاني"
+  (`owner/[id]/index.tsx`): the big open/closed-now toggle (presets via
+  `lib/ownerStatus.ts`, capped below 24 h) and "رجّع للمواعيد العادية",
+  then hours + exceptions, contact, photos (storefront, menu), offerings +
+  delivery, and doctors' fees/hours for clinics. Data via
+  `hooks/useOwner.ts` (mutations also invalidate the public queries). A
+  401 from `/auth/*` never signs the user out; other 401s do. A card adds
+  a co-owner (max 3, ADR-012); the admin place page lists owners (masked
+  phones, ADMIN only) with a Remove action.
+- **Staff field tool**: `app/staff/*` (guarded layout).
+  - Quick add (`components/staff/QuickAddForm.tsx`): GPS with accuracy,
+    camera photo, name, phones, structured hours (`HoursEditor`;
+    `lib/hoursForm.ts` converts to and from the API's weekly rows),
+    delivery, type extras, and a duplicate warning within 50 m.
+  - The draft persists (`useQuickAddDraft`) until a save succeeds.
+  - Sign-in at `app/login.tsx`; entry from the Account tab.
 - **Data layer**:
   - `src/lib/api.ts` is the axios client.
   - Hooks: `usePlaces` (nearby → falls back to trending without location),
@@ -102,34 +199,51 @@ schema, navigation structure, state management, or adds a new dependency.
     **never invented data**.
 - **Maps/location**: Mapbox (`@rnmapbox/maps`) + `expo-location`.
 - **Theme (light + dark)**: all colors live in `src/theme/tokens.ts`
-  (Heritage palette, glass levels, wash, `MEDIA` for photo/video chrome).
-  Components never contain color literals — style with
+  (Heritage palette, `MEDIA` for photo/video chrome) next to the
+  `radius`, `space`, `elevation` and `typeScale` tokens. Components never
+  contain color literals — style with
   `const makeStyles = (t: Theme) => StyleSheet.create({...})` +
   `useThemedStyles(makeStyles)`. Appearance follows the system unless
   the user picks Light/Dark in Profile (`useThemeStore`, persisted).
-  `tokens.test.ts` checks WCAG contrast of text over every glass level —
-  run it whenever tokens change.
-- **Liquid Glass** (`src/components/glass`), modelled on loula-store's
-  web glass system:
-  - `<Glass level="thin|regular|thick">` — thin for chips, inputs and
-    small floating buttons; regular for bars and headers; thick for
-    panels with paragraphs (sheets, the map place card). It renders
-    native Liquid Glass on iOS 26, material blur on older iOS, a tinted
-    surface on Android, and an opaque surface under Reduce Transparency.
-    `<GlassGroup>` lets neighbouring glass merge/morph on iOS 26.
-  - Glass is for the **navigation/floating layer only**. Feed and list
-    cards are flat `surface` (no live blur in scrolling lists). Never
-    nest glass inside glass — use a flat `surface2` panel inside.
-  - Primary actions are solid `brand`, never glass.
-  - Reels and the place screen are **always-dark media**: dark glass
-    (`forceScheme="dark"`), `MEDIA` tokens and `useMediaStatusBar()`,
-    in both themes.
-  - Tabs are `NativeTabs` (`expo-router/unstable-native-tabs`): system
-    glass tab bar. Content scrolls under it; anchor floating UI with
-    `<BottomOverlay>` (native bottom safe area includes the tab bar),
-    never with hard-coded `bottom:` offsets.
-  - `expo-glass-effect` / `expo-blur` are native modules — adding or
-    upgrading them needs a dev-client rebuild (`expo run:ios`).
+  `src/theme/tokens.ts` derives from `@hawaleak/tokens` ("Quiet Heritage",
+  the source of truth for colour, space, radius and type; change values
+  there, not here) and keeps the old names as aliases (`accent`,
+  `success`, `warning`, `hairline`). Its spec checks WCAG AA of text and
+  status colours over canvas, surface and surface2 — run it whenever
+  tokens change.
+- **Solid design system** (clean opaque cards; iOS and Android look the
+  same):
+  - Every surface is opaque: `canvas` page, `surface` cards, `surface2` for
+    pressed states and inner panels, `hairline` separators. Depth comes
+    from **elevation, not translucency**: `theme.elevation.card|raised|overlay`
+    are StyleSheet-ready shadow props plus Android `elevation`, spread
+    onto a view that has a non-transparent `backgroundColor`.
+  - Use the tokens, never literals: `radius` (xs 6 · sm 10 · md 14 ·
+    lg 20 · pill), `space` (4-point scale) and `typeScale`
+    (largeTitle / title1 / title2 / headline / body / callout / label /
+    caption / micro; `display` and `title` are old aliases).
+  - Status colours: `open` green, `closingSoon` amber, **`closed` is
+    grey (never red)**. `danger` red is for errors and destructive
+    actions only.
+  - Primitives live in `src/components/ui`: `Surface`, `IconButton`
+    (`media` variant over photos and video), `Chip`, `SearchField`,
+    `AppText`. Press feedback is the same on both platforms (`surface2`
+    fill, or 0.7 opacity on media) — no `android_ripple`.
+  - Primary actions are solid `brand`.
+  - Reels is **always-dark media**: `MEDIA` tokens (`MEDIA.chip` chips),
+    `useMediaStatusBar()`, in both themes.
+  - Tabs are a custom JS bar (`components/navigation/TabBar.tsx` through
+    `expo-router/js-tabs`), not the system bar. Screens end above it, so
+    anchor floating UI with `<BottomOverlay>`, never with hard-coded
+    `bottom:` offsets. Tab order follows the forced RTL.
+  - IBM Plex Sans Arabic is loaded at startup (`@expo-google-fonts/ibm-plex-sans-arabic` +
+    `expo-font` in `app/_layout.tsx`; the splash stays up until it is
+    ready). Each weight is its own family (`FONT.regular|medium|semibold|bold`,
+    used by `typeScale`) because Android can't pick weights from one
+    family name — don't use `fontWeight`.
+  - **No platform-only visual effects**: no blur, no native glass, no
+    Android-only ripple or iOS-only material. If it can't look the same on
+    both platforms, don't use it.
 
 ## Shared packages
 

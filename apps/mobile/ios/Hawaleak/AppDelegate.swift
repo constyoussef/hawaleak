@@ -20,6 +20,11 @@ class AppDelegate: ExpoAppDelegate {
     reactNativeDelegate = delegate
     reactNativeFactory = factory
 
+    // Arabic-only app: switch RTL on before React Native starts so the very
+    // first launch is right-to-left whatever the device language is.
+    RCTI18nUtil.sharedInstance().allowRTL(true)
+    RCTI18nUtil.sharedInstance().forceRTL(true)
+
 #if os(iOS) || os(tvOS)
     window = UIWindow(frame: UIScreen.main.bounds)
     factory.startReactNative(

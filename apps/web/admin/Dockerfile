@@ -8,6 +8,7 @@ RUN npm install -g pnpm@10
 # Copy workspace configuration and dependency lockfiles
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json .npmrc ./
 COPY packages/types/package.json ./packages/types/
+COPY packages/tokens/package.json ./packages/tokens/
 COPY packages/utils/package.json ./packages/utils/
 COPY packages/ui/package.json ./packages/ui/
 COPY apps/web/admin/package.json ./apps/web/admin/
@@ -19,10 +20,13 @@ RUN pnpm install --frozen-lockfile
 COPY packages ./packages
 COPY apps/web/admin ./apps/web/admin
 
-# Build workspace deps that ship compiled dist (types, utils) first —
+# Build workspace deps that ship compiled dist (types, tokens, utils) first —
 # turbo does ^build locally, Docker must do it explicitly. ui is
 # transpiled from source by Next (main: src/index.ts) and needs no build.
-RUN pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/utils build \
+ARG NEXT_PUBLIC_MAPBOX_TOKEN=""
+ENV NEXT_PUBLIC_MAPBOX_TOKEN=$NEXT_PUBLIC_MAPBOX_TOKEN
+RUN pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build \
+  && pnpm --filter @hawaleak/utils build \
   && pnpm --filter @hawaleak/admin build && mkdir -p apps/web/admin/public
 
 # --- STAGE 2: Runner ---
@@ -35,8 +39,8 @@ COPY --from=build /app/apps/web/admin/public ./apps/web/admin/public
 COPY --from=build /app/apps/web/admin/.next/standalone ./
 COPY --from=build /app/apps/web/admin/.next/static ./apps/web/admin/.next/static
 
-EXPOSE 3002
-ENV PORT=3002
+EXPOSE 4702
+ENV PORT=4702
 
 # Next.js standalone runner runs server.js at root level of standalone output
 CMD ["node", "apps/web/admin/server.js"]

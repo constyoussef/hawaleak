@@ -7,17 +7,87 @@ verification, the admin module, or direct database access.
 
 - Passport JWT strategy (`AuthGuard('jwt')`) for authenticated routes,
   `RolesGuard` + `@Roles(UserRole.X)` for role checks. Access token only
-  (no refresh token) — payload `{ sub: userId, role, email }`.
-- `POST /auth/login` currently admits **staff only** (`ADMIN`,
-  `DATA_ENTRY`) and returns 403 for `USER`/`PLACE_OWNER`; mobile and
-  owner login are not built yet. There is no public sign-up: the first
+  (no refresh token) — payload `{ sub, role, email? , phone? }`: staff
+  tokens carry the email, owner tokens the phone. Nothing may assume an
+  email exists for non-staff.
+- `POST /auth/login` admits **staff only** (`ADMIN`, `DATA_ENTRY`) and
+  returns 403 for `USER`/`PLACE_OWNER`. There is no public sign-up: the first
   `ADMIN` comes from `prisma db seed` (`SEED_ADMIN_EMAIL` /
   `SEED_ADMIN_PASSWORD`), and further staff accounts are created by an
   admin via `POST /users/staff`. Passwords are bcrypt-hashed; user queries
   select explicit fields and never return `password`.
-- **Tokens stay in memory** — Zustand on mobile, session on web. Never
-  `localStorage` or `sessionStorage`. Never expose `DATABASE_URL` or
-  `JWT_SECRET` to any client bundle.
+- **Where tokens live:**
+  - Mobile: memory plus the OS secure store (`expo-secure-store`: iOS
+    Keychain / Android Keystore), so staff stay signed in out in the field.
+    **Never AsyncStorage.**
+  - Web: the encrypted NextAuth session.
+  - Never `localStorage` or `sessionStorage`.
+  - Never expose `DATABASE_URL`, `JWT_SECRET` or R2 keys to any client
+    bundle.
+- **Staff field tool** (mobile `app/staff/*`): ADMIN / DATA_ENTRY only,
+  enforced by the API. The UI guard is UX. Collection metadata
+  (`source`, `collectedAt`, `collectedBy`) is set by the server from the
+  token, never accepted from the request body. `POST /uploads/presign` is
+  for staff **and place owners** (owners upload their own place photos),
+  accepts images only (jpeg/png/webp), and its URLs expire in 5 minutes.
+  Admitting `PLACE_OWNER` was the one widening made for owner mode.
+
+## Owner login and claim flow
+
+- Owners have no public sign-up. Staff issue a **claim code** per place
+  (`POST /places/:id/claim-code`, staff only) and hand it over on a card.
+- Codes: 8 chars from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L),
+  generated with `crypto.randomInt` (never `Math.random`), shown as
+  `XXXX-XXXX`. Only the **sha256 hash** is stored; the plain code is
+  returned once and never stored or logged.
+- **One-time, 30-day expiry, revocable.** Issuing a new code revokes the
+  place's earlier unused ones. Redeeming runs in one transaction with an
+  `updateMany` guarded on `usedAt: null, revokedAt: null, expiresAt > now`
+  and requires `count === 1` (race-safe). The same transaction first locks
+  the place row (`FOR UPDATE`), then refuses with a 409 **without consuming
+  the code** if the user already owns the place (`Already an owner of this
+  place`) or it already has 3 owners (`This place already has the maximum
+  number of owners`), and finally inserts the `PlaceOwner` row. A 409 rolls
+  back a just-created account. A claim adds a co-owner; it never replaces
+  one, and issuing a new code never affects existing owners.
+- `POST /auth/owner/claim {code, phone, password}`: a new phone creates a
+  `PLACE_OWNER` (bcrypt); an existing phone must be a `PLACE_OWNER` with
+  the right password (else 401). Staff accounts can never be claimed into.
+  Unknown/used/revoked/expired codes all give the same 400
+  `Invalid or expired code`. Two first-time claims racing on the same new
+  phone: the unique index stops the second account and it gets a 409.
+- `POST /auth/owner/login {phone, password}`: phones are normalised to
+  `+201XXXXXXXXX` (Arabic digits accepted). Unknown phone and wrong
+  password give the same 401 (a dummy bcrypt compare keeps timing alike);
+  non-owner roles get 403.
+- **Rate limits** (`@nestjs/throttler`, per client IP, applied only to
+  these routes, not globally): staff login and owner login 10/min, owner
+  claim 5/min. Behind nginx / Render the IP comes from `X-Forwarded-For`,
+  so `main.ts` sets `trust proxy` to 1 hop.
+
+## Owner role scope
+
+- A place has 0–3 owners with equal rights (`PlaceOwner` rows). `PLACE_OWNER`
+  may only touch **places they are an owner of** (a `PlaceOwner` row for
+  the token `sub`), enforced server-side by one helper in `OwnerService`.
+  Only `ADMIN` can list a place's owners (phone **masked**, e.g.
+  `+20 10•••••678`) or remove one; owners never see each other's phones and
+  no public response includes owners. A removed owner gets 404 on their
+  next call.
+  Other owners' or missing places both return **404**, never 403.
+- Editable by an owner: `phone`, `whatsapp`, `coverImage`, `images` (max
+  10 URLs), `menuUrl`, `offerings` (max 300), `hasDelivery`; weekly hours
+  and exceptions; a temporary open/closed override (at most 24 h, always
+  with an end time); fee, booking and hours of doctors who already
+  practise at their clinic. Everything else (name, type, location, notes,
+  owner, doctors themselves) is staff-only. The update DTO whitelists
+  these fields and the service copies them one by one.
+- **Owner photos must be our own uploads:** `coverImage` and `images`
+  must start with `<R2_PUBLIC_BASE_URL>/places/` (what presign returns),
+  so a public profile never shows an arbitrary hotlinked image. `menuUrl`
+  may be any http(s) link (e.g. a Facebook menu).
+- The override only changes the computed `openStatus`; the raw override
+  fields are stripped from public responses.
 
 ## Crowd-report verification (the core trust boundary)
 
@@ -48,6 +118,19 @@ replaced) by the admin UI:
 | `GET /places/stats`, `POST /places`, `PATCH /places/:id` | — | ✅ | ✅ |
 | `DELETE /places/:id` | — | — | ✅ |
 | `GET /users`, `POST /users/staff` | — | — | ✅ |
+| `GET /places/:id/owners`, `DELETE /places/:id/owners/:userId` | — | — | ✅ |
+
+Owner and claim endpoints (`PLACE_OWNER` = the owner role; "own" means
+the token's user is in the place's owner list):
+
+| Endpoint | Public | Staff | `PLACE_OWNER` |
+| :--- | :---: | :---: | :---: |
+| `POST /auth/owner/login`, `POST /auth/owner/claim` (throttled) | ✅ | ✅ | ✅ |
+| `POST /places/:id/claim-code` | — | ✅ | — |
+| `GET /owner/places`, `GET/PATCH /owner/places/:id` | — | — | own |
+| `PUT /owner/places/:id/hours`, `/status` | — | — | own |
+| `PUT /owner/places/:id/doctors/:doctorId` (existing practice) | — | — | own |
+| `POST /uploads/presign` | — | ✅ | ✅ |
 
 `DATA_ENTRY` is a least-privilege role for helpers entering places: it can
 add and edit places but never delete them or see users. Widening it is a

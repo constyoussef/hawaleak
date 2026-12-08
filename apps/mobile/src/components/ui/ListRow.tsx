@@ -1,0 +1,159 @@
+import { Children, Fragment, type ReactNode } from 'react'
+import { I18nManager, Pressable, StyleSheet, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { CategoryIcon, type IconName } from './CategoryIcon'
+import { Text } from './Text'
+import { usePress } from './usePress'
+
+export interface ListRowProps {
+  title: string
+  subtitle?: string | ReactNode
+  /** Leading icon glyph (tinted by `colorKey`). */
+  icon?: IconName
+  colorKey?: string
+  /** Custom leading node; wins over `icon`. */
+  leading?: ReactNode
+  /** Trailing value text. */
+  value?: string
+  chevron?: boolean
+  /** Custom trailing node. */
+  trailing?: ReactNode
+  onPress?: () => void
+  dimmed?: boolean
+  /** Place rows: 84 minimum instead of 64. */
+  tall?: boolean
+  accessibilityLabel?: string
+}
+
+/** One row of a ListSection: min 64 (place rows 84). Pressable only when `onPress` is given. */
+export function ListRow({
+  title,
+  subtitle,
+  icon,
+  colorKey,
+  leading,
+  value,
+  chevron = false,
+  trailing,
+  onPress,
+  dimmed = false,
+  tall = false,
+  accessibilityLabel,
+}: ListRowProps) {
+  const { colors } = useTheme()
+  const styles = useThemedStyles(makeStyles)
+  const { pressed, handlers } = usePress()
+  const lead = leading ?? (icon ? <CategoryIcon icon={icon} colorKey={colorKey} size={40} /> : null)
+  const body = (
+    <>
+      {lead}
+      <View style={styles.texts}>
+        <Text variant="headline" numberOfLines={1}>
+          {title}
+        </Text>
+        {typeof subtitle === 'string' ? (
+          <Text variant="caption" color="ink2" numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : (
+          subtitle
+        )}
+      </View>
+      {value ? (
+        <Text variant="callout" color="ink2" numberOfLines={1} style={styles.value}>
+          {value}
+        </Text>
+      ) : null}
+      {trailing}
+      {chevron ? (
+        <Ionicons
+          name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'}
+          size={18}
+          color={colors.ink3}
+        />
+      ) : null}
+    </>
+  )
+  const rowStyle = [
+    styles.row,
+    tall && styles.tall,
+    dimmed && styles.dimmed,
+  ]
+  if (!onPress) return <View style={rowStyle}>{body}</View>
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      onPress={onPress}
+      {...handlers}
+      style={[...rowStyle, pressed && styles.pressed]}
+    >
+      {body}
+    </Pressable>
+  )
+}
+
+export interface ListSectionProps {
+  header?: string
+  footer?: string
+  children: ReactNode
+}
+
+/** Inset-grouped list: one surface container, 1px separators between rows (rows are not cards). */
+export function ListSection({ header, footer, children }: ListSectionProps) {
+  const styles = useThemedStyles(makeStyles)
+  const rows = Children.toArray(children)
+  return (
+    <View style={styles.section}>
+      {header ? (
+        <Text variant="label" color="ink2" style={styles.header}>
+          {header}
+        </Text>
+      ) : null}
+      <View style={styles.group}>
+        {rows.map((row, i) => (
+          <Fragment key={i}>
+            {i > 0 ? <View testID="list-separator" style={styles.separator} /> : null}
+            {row}
+          </Fragment>
+        ))}
+      </View>
+      {footer ? (
+        <Text variant="caption" color="ink2" style={styles.footer}>
+          {footer}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    section: { gap: space.sm },
+    header: { paddingHorizontal: space.lg },
+    footer: { paddingHorizontal: space.lg },
+    group: {
+      backgroundColor: t.colors.surface,
+      borderRadius: radius.md,
+      overflow: 'hidden',
+    },
+    separator: {
+      height: 1,
+      backgroundColor: t.colors.separator,
+      marginHorizontal: space.lg,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      minHeight: 64,
+      paddingHorizontal: space.lg,
+      paddingVertical: space.md,
+    },
+    tall: { minHeight: 84 },
+    dimmed: { opacity: 0.6 },
+    pressed: { backgroundColor: t.colors.surface2 },
+    texts: { flex: 1, gap: space.hair },
+    value: { flexShrink: 1, maxWidth: '45%' },
+  })

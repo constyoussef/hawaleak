@@ -3,6 +3,14 @@
 > **This is the current working plan and it's a rule.** Work that isn't in
 > this plan (or is listed under "Not in these 3 months") needs explicit
 > approval before starting. When the plan changes, update this file first.
+>
+> **Next stage (Dec 2026):** the product strategy for what follows the
+> pilot is approved in [`strategy-next-stage.md`](./strategy-next-stage.md)
+> (ADRs in [`docs/decisions/`](../decisions/README.md)). It becomes the
+> working plan once its implementation plan is approved; until then this
+> plan stays the rule. Two decisions already affect pilot work: up to ~3
+> co-owners per place (ADR-012) and retiring the owner web dashboard
+> (ADR-010).
 
 ## Goal
 
@@ -124,15 +132,47 @@ Dates are targets; the order matters more than the dates.
 **Done when:** a pharmacy can be added on site in under 1 minute from the
 phone.
 
+**Status (Oct 9):** code done on `feat/sprint-1-field-tool` (merges, CI
+fixed and green, schema, API, staff mode; unit tests pass and the API is
+verified live). **Moved to the end, after Sprint 2's development work**
+(founder's decision, Oct 9):
+- running the staff flow on a device
+- staging on Render + R2 (the Neon staging database exists and is
+  migrated)
+- installing the field build on the founder's phone
+- merging the branch into `dev`
+
+Until those are done, **on-site collection is blocked.**
+
 ### Sprint 2 — Oct 22–Nov 4 · Pharmacies
 
-- **Collect every pharmacy in Faqous.**
+> **Started early (Oct 9), development first.** Branch
+> `feat/sprint-2-pharmacies` is stacked on the Sprint 1 branch. The agreed
+> UX from [`ux-flow.md`](./ux-flow.md) is built here: 4 tabs, the new home,
+> the category list pattern and the actions-first profile.
+
+**Status (Oct 9):** development done on `feat/sprint-2-pharmacies`:
+- API: `GET /area`, `GET /places/browse` (open now / delivers / 24 h
+  filters, open-first sorting), staff QA endpoints
+- admin "Data quality" page
+- mobile: 4 tabs, new home, category lists, name search, actions-first
+  profile, call/WhatsApp
+
+API and admin are verified against a running server. **The mobile screens
+compile and pass unit tests but have not been run on a device yet.**
+
+**No on-duty model:** Faqous has no pharmacy rota (founder, Oct 9; desk
+research found none published in Egypt either), so "on duty tonight" is
+"open now", computed from stored hours.
+
+- **Collect every pharmacy in Faqous.** *(Blocked until Sprint 1's
+  remaining steps are done.)*
 - Consumer app:
   - open now / closes at
   - 24 h badge
   - call and WhatsApp buttons
   - "Pharmacies open now" view
-- On-duty model (proposal 3) and "on-duty tonight" (نوبتجية الليلة).
+- ~~On-duty model~~ → "pharmacies open now" at night (no rota in Faqous).
 - Admin QA view: missing hours or phone, unverified, stale.
 
 **Done when:** "which pharmacy is open now / on duty tonight in Faqous" is
@@ -152,6 +192,21 @@ answered correctly.
 
 **Done when:** "who delivers pizza now" works end to end.
 
+**Status (Dec 3):** development on `feat/sprint-3-search`:
+- search v1 in the API (`browse?q=`): Arabic normalisation, typo
+  tolerance, type synonyms, cuisine → dishes, a new free-text `offerings`
+  field and menu item names; results carry how they matched
+- app: grouped search results with open-now and delivery chips; staff
+  form gets "what it offers" for every type and a menu photo for
+  restaurants; the profile shows both
+- admin form: `offerings`
+
+Sprint 1's remaining steps are done: production runs on the VPS
+(`api.hawaleak.com`, `hawaleak.com`), the app is on TestFlight, and
+on-site collection has started (first restaurant Dec 3). **Restaurant
+collection continues;** the Faqous test places that reached production
+with the database copy must be removed (`seed-demo.mjs --remove`).
+
 ### Sprint 4 — Nov 19–Dec 2 · Clinics & doctors
 
 - `Doctor` model + schedules (proposal 2); staff form to add doctors to a
@@ -166,6 +221,16 @@ answered correctly.
 **Done when:** "a paediatrician seeing patients today in Faqous" returns
 real answers.
 
+**Status (Dec 3):** design approved (fee per clinic; doctors listed even
+before their hours are entered). PR 1 on `feat/sprint-4-doctors`: the
+`Doctor` / `DoctorPractice` / `PracticeHours` model and the doctors API.
+PR 1 merged (#14). PR 2 on `feat/sprint-4-doctors-ui`: doctors tile,
+specialty grid, doctor list and profile, clinic doctors, search group,
+daytime "seeing patients today" card, staff add/edit; admin doctors
+section on the clinic page; the old single-doctor clinic fields are gone
+from the admin form. **Collect every clinic and its doctors** once this
+ships.
+
 ### Sprint 5 — Dec 3–16 · Owner mode
 
 - Owner sign-in + claim code (proposal 5).
@@ -179,7 +244,22 @@ real answers.
 
 **Done when:** an owner updates their hours from the app without help.
 
+**Status (Dec 3):** design approved — claim card + phone/password (no
+SMS), owners edit only their own places (open/closed-now override up to
+24 h, hours + exceptions, phones, photos, offerings, delivery, their
+clinic's doctors' schedules; name/type/location stay staff-only).
+On-duty nights are dropped (no rota in Faqous); owner stats wait for
+Sprint 6 analytics. PR 1 (API) merged (#17). PR 2 on
+`feat/sprint-5-owner-ui`: admin claim cards (shown once, printed on an
+A6 card) and the app's owner mode ("أنا صاحب مكان", "مكاني"). Then:
+**print claim cards and hand them out on the next visits.**
+
 ### Sprint 6 — Dec 17–30 · Polish + closed beta
+
+**Status (Oct 30):** the solid-UI pass was pulled forward from this sprint
+(founder's decision, Oct 30): Liquid Glass is gone, replaced by opaque
+cards, a custom tab bar and Cairo, identical on iOS and Android. This
+sprint keeps the empty and error states, the Android polish and the beta.
 
 - Design pass for the three types (cards, profiles, empty and error states,
   light/dark, Android).

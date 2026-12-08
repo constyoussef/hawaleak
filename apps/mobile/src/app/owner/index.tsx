@@ -1,0 +1,72 @@
+import { useEffect } from 'react'
+import { ScrollView, StyleSheet, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { Button, EmptyState, ErrorState, ListRow, ListSection } from '@/components/ui'
+import { ScreenSkeleton } from '@/components/states/ListStates'
+import { useOwnerPlaces } from '@/hooks/useOwner'
+import { CATEGORY_META, categoryColorKey } from '@/lib/categories'
+import { displayName, placeTypeLabel } from '@/lib/format'
+import { useAuthStore } from '@/store/useAuthStore'
+import { space, useThemedStyles, type Theme } from '@/theme'
+
+/** "مكاني": the owner's places. One place goes straight to its screen. */
+export default function OwnerHomeScreen() {
+  const styles = useThemedStyles(makeStyles)
+  const router = useRouter()
+  const phone = useAuthStore((s) => s.user?.phone)
+  const { data: places, isPending, isError, refetch } = useOwnerPlaces()
+
+  const only = places?.length === 1 ? places[0] : null
+  useEffect(() => {
+    if (only) router.replace({ pathname: '/owner/[id]', params: { id: only.id } })
+  }, [only, router])
+
+  const addByCard = () =>
+    router.push({ pathname: '/owner/start', params: { mode: 'claim', phone: phone ?? '' } })
+
+  if (isPending || only) return <ScreenSkeleton rows={2} />
+  if (isError)
+    return (
+      <View style={styles.pad}>
+        <ErrorState onRetry={refetch} />
+      </View>
+    )
+
+  if (places.length === 0) {
+    return (
+      <View style={styles.pad}>
+        <EmptyState
+          title="مفيش أماكن مربوطة بحسابك"
+          helper="استخدم الكارت اللي فريق حواليك إداهولك."
+          icon="storefront-outline"
+          action={{ label: 'استخدم كارت', onPress: addByCard }}
+        />
+      </View>
+    )
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <ListSection>
+        {places.map((p) => (
+          <ListRow
+            key={p.id}
+            title={displayName(p)}
+            subtitle={placeTypeLabel(p.type)}
+            icon={CATEGORY_META[p.type].icon}
+            colorKey={categoryColorKey(p.type)}
+            chevron
+            onPress={() => router.push({ pathname: '/owner/[id]', params: { id: p.id } })}
+          />
+        ))}
+      </ListSection>
+      <Button label="ضيف مكان تاني بكارت" variant="secondary" icon="add" onPress={addByCard} />
+    </ScrollView>
+  )
+}
+
+const makeStyles = (_t: Theme) =>
+  StyleSheet.create({
+    content: { padding: space.lg, gap: space.xl },
+    pad: { padding: space.lg },
+  })

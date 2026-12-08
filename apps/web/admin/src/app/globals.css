@@ -1,37 +1,62 @@
+@import "@hawaleak/tokens/dist/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* shadcn-style names, mapped to the @hawaleak/tokens variables (rgb
+     triplets). Light/dark follows the device via tokens.css. */
   :root {
-    --background: 224 71% 4%;
-    --foreground: 213 31% 91%;
+    --background: var(--hk-canvas-rgb);
+    --foreground: var(--hk-ink-rgb);
 
-    --card: 224 71% 6%;
-    --card-foreground: 213 31% 91%;
+    --card: var(--hk-surface-rgb);
+    --card-foreground: var(--hk-ink-rgb);
 
-    --popover: 224 71% 6%;
-    --popover-foreground: 213 31% 91%;
+    --popover: var(--hk-surface-rgb);
+    --popover-foreground: var(--hk-ink-rgb);
 
-    --primary: 356 68% 42%;
-    --primary-foreground: 0 0% 100%;
+    --primary: var(--hk-brand-rgb);
+    --primary-foreground: var(--hk-on-brand-rgb);
 
-    --secondary: 60 56% 91%;
-    --secondary-foreground: 224 71% 6%;
+    --secondary: var(--hk-surface-2-rgb);
+    --secondary-foreground: var(--hk-ink-rgb);
 
-    --muted: 223 47% 11%;
-    --muted-foreground: 215.4 16.3% 56.9%;
+    --muted: var(--hk-surface-2-rgb);
+    --muted-foreground: var(--hk-ink-2-rgb);
 
-    --accent: 216 34% 17%;
-    --accent-foreground: 210 40% 98%;
+    --accent: var(--hk-surface-2-rgb);
+    --accent-foreground: var(--hk-ink-rgb);
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: var(--hk-danger-rgb);
+    --destructive-foreground: var(--hk-canvas-rgb);
 
-    --border: 216 34% 17%;
-    --input: 216 34% 17%;
-    --ring: 356 68% 42%;
+    --border: var(--hk-separator-rgb);
+    --input: var(--hk-separator-rgb);
+    --ring: var(--hk-brand-text-rgb);
 
-    --radius: 0.75rem;
+    --radius: 0.875rem;
+  }
+}
+
+/* Claim card printing: show only the card, hide all admin chrome. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #claim-card-root,
+  #claim-card-root * {
+    visibility: visible;
+  }
+  #claim-card-root {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    width: 100%;
+  }
+  @page {
+    size: A6;
+    margin: 8mm;
   }
 }

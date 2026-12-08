@@ -3,7 +3,15 @@ import { NextIntlClientProvider } from "next-intl"
 import { getMessages } from "next-intl/server"
 import { routing } from "@/i18n/routing"
 import { notFound } from "next/navigation"
+import { IBM_Plex_Sans_Arabic } from "next/font/google"
 import "../globals.css"
+
+const plex = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-plex",
+})
 
 export const metadata: Metadata = {
   title: "Hawaleak Super Admin",
@@ -31,7 +39,7 @@ export default async function LocaleLayout({
   const dir = locale === "ar" ? "rtl" : "ltr"
 
   return (
-    <html lang={locale} dir={dir} className="dark">
+    <html lang={locale} dir={dir} className={plex.variable}>
       <body className="min-h-screen bg-background text-foreground font-sans antialiased" suppressHydrationWarning>
         <NextIntlClientProvider messages={messages}>
           {children}

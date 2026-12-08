@@ -1,5 +1,5 @@
 import { PlaceType } from '@hawaleak/types'
-import { crowdLabel, displayName, formatDistance, placeTypeLabel } from '../format'
+import { crowdLabel, displayName, formatDistance, isNightInCairo, openStatusLabel, relativeUpdateLabel, placeTypeLabel, statusHeadline } from '../format'
 
 describe('formatDistance', () => {
   it('shows metres under 1 km, rounded to 10 m', () => {
@@ -28,5 +28,105 @@ describe('labels', () => {
   it('prefers the Arabic name', () => {
     expect(displayName({ name: 'Sukoon', nameAr: 'سكون' })).toBe('سكون')
     expect(displayName({ name: 'Sukoon', nameAr: null })).toBe('Sukoon')
+  })
+})
+
+describe('openStatusLabel', () => {
+  // January: Cairo is UTC+2 (no DST), so the expected clock times are exact.
+  const now = new Date('2027-01-09T20:00:00Z') // Sat 22:00 Cairo
+
+  it('is unknown without structured hours', () => {
+    expect(openStatusLabel(null, now)).toEqual({ text: 'المواعيد غير متاحة', tone: 'unknown' })
+  })
+
+  it('open with a closing time', () => {
+    expect(openStatusLabel({ openNow: true, closesAt: '2027-01-10T00:00:00Z' }, now)).toEqual({
+      text: 'فاتح · يقفل 2:00 ص',
+      tone: 'open',
+    })
+    expect(openStatusLabel({ openNow: true, closesAt: '2027-01-10T10:30:00Z' }, now).text).toBe('فاتح · يقفل 12:30 م')
+  })
+
+  it('warns when closing within an hour', () => {
+    const late = new Date('2027-01-09T23:30:00Z')
+    expect(openStatusLabel({ openNow: true, closesAt: '2027-01-10T00:00:00Z' }, late)).toEqual({
+      text: 'هيقفل بعد 30 دقيقة',
+      tone: 'closingSoon',
+    })
+  })
+
+  it('open around the clock', () => {
+    expect(openStatusLabel({ openNow: true }, now)).toEqual({ text: 'فاتح 24 ساعة', tone: 'open' })
+  })
+
+  it('closed, opening later today', () => {
+    const early = new Date('2027-01-10T01:00:00Z') // Sun 03:00 Cairo
+    expect(openStatusLabel({ openNow: false, opensAt: '2027-01-10T07:00:00Z' }, early)).toEqual({
+      text: 'مقفول · يفتح 9:00 ص',
+      tone: 'closed',
+    })
+  })
+
+  it('closed, opening on a later day adds the weekday', () => {
+    const fri = new Date('2027-01-08T19:00:00Z') // Fri 21:00 Cairo
+    expect(openStatusLabel({ openNow: false, opensAt: '2027-01-10T07:00:00Z' }, fri).text).toBe(
+      'مقفول · يفتح الأحد 9:00 ص',
+    )
+  })
+
+  it('uses Cairo calendar days, not UTC ones', () => {
+    // 23:30 UTC Sat is already Sun 01:30 in Cairo, so opening 07:00 UTC Sun is the same day.
+    const n = new Date('2027-01-09T23:30:00Z')
+    expect(openStatusLabel({ openNow: false, opensAt: '2027-01-10T07:00:00Z' }, n).text).toBe('مقفول · يفتح 9:00 ص')
+  })
+
+  it('closed without a next opening', () => {
+    expect(openStatusLabel({ openNow: false }, now)).toEqual({ text: 'مقفول', tone: 'closed' })
+  })
+})
+
+describe('isNightInCairo', () => {
+  it('covers 22:00-06:00 Cairo time', () => {
+    expect(isNightInCairo(new Date('2027-01-09T20:00:00Z'))).toBe(true) // 22:00
+    expect(isNightInCairo(new Date('2027-01-10T03:59:00Z'))).toBe(true) // 05:59
+    expect(isNightInCairo(new Date('2027-01-10T04:00:00Z'))).toBe(false) // 06:00
+    expect(isNightInCairo(new Date('2027-01-09T19:59:00Z'))).toBe(false) // 21:59
+    expect(isNightInCairo(new Date('2027-01-09T22:00:00Z'))).toBe(true) // 00:00
+  })
+})
+
+describe('relativeUpdateLabel', () => {
+  const now = new Date('2027-03-15T10:00:00Z')
+  it('says today, yesterday, days and months', () => {
+    expect(relativeUpdateLabel('2027-03-15T01:00:00Z', now)).toBe('النهارده')
+    expect(relativeUpdateLabel('2027-03-14T12:00:00Z', now)).toBe('امبارح')
+    expect(relativeUpdateLabel('2027-03-10T12:00:00Z', now)).toBe('من 5 يوم')
+    expect(relativeUpdateLabel('2027-01-10T12:00:00Z', now)).toBe('من 2 شهر')
+  })
+})
+
+describe('statusHeadline', () => {
+  const now = new Date('2026-12-05T10:00:00Z')
+  it('open with a close time: headline + until-when caption', () => {
+    const r = statusHeadline(
+      { openNow: true, closesAt: '2026-12-05T20:00:00Z' },
+      now,
+    )
+    expect(r.headline).toBe('فاتح دلوقتي')
+    expect(r.caption).toMatch(/^يقفل /)
+    expect(r.tone).toBe('open')
+  })
+  it('closed: headline مقفول and the opening time', () => {
+    const r = statusHeadline(
+      { openNow: false, opensAt: '2026-12-06T07:00:00Z' },
+      now,
+    )
+    expect(r.headline).toBe('مقفول')
+    expect(r.caption).toMatch(/^يفتح /)
+  })
+  it('no hours: unknown, nothing invented', () => {
+    const r = statusHeadline(null, now)
+    expect(r.tone).toBe('unknown')
+    expect(r.caption).toBeNull()
   })
 })

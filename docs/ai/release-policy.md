@@ -28,12 +28,34 @@ change that's production-impacting more generally.
   `SSH_KEY`, `SSH_PORT`, `TARGET_DIR`, plus the GitHub `production`
   environment.
 
+## Staging (free tier, Faqous pilot)
+
+Until there's revenue for the VPS:
+
+| Piece | Where |
+| :--- | :--- |
+| API | Render free web service (`render.yaml`), the **same Docker image** as production, auto-deploying `dev` |
+| Database | Neon free project `hawaleak-staging` (separate from the dev database) |
+| Photos | Cloudflare R2 bucket |
+
+- **Migrations run on container start** (`prisma migrate deploy && node
+  dist/src/main`), because free instances have no pre-deploy step.
+- **Cold starts:** a free instance sleeps after 15 min idle and takes about
+  a minute to wake. The first request after a pause is slow; that's
+  expected.
+- **Real data only:** never run the demo seed here. Bootstrap the first
+  admin with `prisma db seed`.
+- **Moving to the VPS later:** run the same image with docker compose,
+  `pg_dump` from Neon then restore into the compose Postgres, and keep R2
+  for photos.
+
 ## Demo data
 
 - `pnpm --filter @hawaleak/api seed:demo` upserts 30 fictional places
   (`prisma/demo/places.json`, ids `demo-<type>-<n>`). It's re-runnable and
   never overwrites like/save/crowd counters on re-runs.
 - `seed:demo --remove` deletes every demo place and its related rows.
+- `seed:demo:faqous` seeds only the fictional Faqous test set (`prisma/demo/faqous.json`, in-area places with structured hours); dev only, always refuses production, removed by `seed:demo --remove`.
 - **Production:** refuses unless `SEED_DEMO_ALLOW_PRODUCTION=true`, and
   then seeds zero likes/saves, crowd LOW and `entryStatus NEEDS_REVIEW`.
   No invented popularity reaches real users.
@@ -63,9 +85,20 @@ change that's production-impacting more generally.
 ## Mobile releases (EAS)
 
 - `apps/mobile` builds via EAS (`eas.json`). Treat version bumps
-  deliberately: update `app.config.ts`'s `version` (the authoritative
-  version for runtime/OTA compatibility — not `package.json`'s) when a
-  change warrants a user-facing version change.
-- If an OTA/EAS publish path is ever added, it must neutralize local `.env`
-  overrides before bundling — a publish that leaks a
-  `localhost` API URL to production is the classic failure mode.
+  deliberately: update `app.config.ts`'s `APP_VERSION` (used for both
+  `version` and `runtimeVersion` — not `package.json`'s) when a change
+  warrants a user-facing or native runtime version change.
+- **OTA updates (EAS Update):** Publish JS/asset-only production updates via:
+  - `pnpm --filter @hawaleak/mobile ota:production -- --message "..."`
+  - Add `--dry-run` to export locally and verify the bundle contains
+    `https://api.hawaleak.com` with no `localhost:4700` leak before publishing.
+  - `apps/mobile/scripts/ota-publish.mjs` builds `@hawaleak/types` first,
+    sets `EXPO_NO_DOTENV=1` to neutralize local `.env` overrides, and
+    injects `EXPO_PUBLIC_API_URL=https://api.hawaleak.com`.
+- **When a native rebuild is required:** Because `apps/mobile/ios/` and
+  `apps/mobile/android/` are committed, changes to native dependencies,
+  permissions, or native config cannot ship over OTA. Bump `APP_VERSION`
+  in `app.config.ts` along with the native version (`CFBundleShortVersionString`
+  / `versionName`) and `EXUpdatesRuntimeVersion` (`Expo.plist`) /
+  `EXPO_RUNTIME_VERSION` (`AndroidManifest.xml`), then run a new
+  `eas build`.

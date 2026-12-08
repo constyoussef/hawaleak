@@ -90,10 +90,12 @@ export function TextareaField({
   name,
   rows = 2,
   placeholder,
+  hint,
 }: {
   name: string
   rows?: number
   placeholder?: boolean
+  hint?: boolean
 }) {
   const t = useTranslations('forms')
   const { register } = useFormContext()
@@ -107,6 +109,11 @@ export function TextareaField({
         placeholder={placeholder ? t(`placeholders.${name}`) : undefined}
         className={inputClass}
       />
+      {hint && (
+        <span className="text-xs text-muted-foreground mt-1 block">
+          {t(`hints.${name}`)}
+        </span>
+      )}
       <FieldError name={name} />
     </div>
   )

@@ -1,48 +1,49 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
+import { useRouter } from 'expo-router'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
-import { Header } from '@/components/Header'
-import { WashBackground } from '@/components/glass'
+import { ScreenTitle } from '@/components/navigation/ScreenTitle'
+import { ListRow, ListSection } from '@/components/ui'
 import { AppearancePicker } from '@/components/profile/AppearancePicker'
-import { useThemedStyles, type Theme } from '@/theme'
+import { OwnerEntry } from '@/components/profile/OwnerEntry'
+import { StaffEntry } from '@/components/profile/StaffEntry'
+import { space, useThemedStyles, type Theme } from '@/theme'
 
 export default function ProfileScreen() {
   const styles = useThemedStyles(makeStyles)
+  const router = useRouter()
 
   return (
-    <WashBackground>
-      <ScreenSafeArea bottom style={styles.container}>
-        <Header />
-        <View style={styles.content}>
-          <Text style={styles.title}>حسابي</Text>
-          <Text style={styles.subtitle}>إعدادات الحساب والملف الشخصي</Text>
-          <AppearancePicker />
-        </View>
+    <View style={styles.screen}>
+      <ScreenSafeArea>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <ScreenTitle title="حسابي" />
+          <View style={styles.sections}>
+            <AppearancePicker />
+            <OwnerEntry />
+            <StaffEntry />
+            {__DEV__ ? (
+              <ListSection header="Dev">
+                <ListRow
+                  icon="color-palette-outline"
+                  title="Design gallery"
+                  chevron
+                  onPress={() => router.push('/dev-gallery')}
+                />
+              </ListSection>
+            ) : null}
+          </View>
+        </ScrollView>
       </ScreenSafeArea>
-    </WashBackground>
+    </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-    },
-    content: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: 20,
-      gap: 8,
-    },
-    title: {
-      color: t.colors.ink,
-      fontSize: 22,
-      fontWeight: '800',
-    },
-    subtitle: {
-      color: t.colors.ink2,
-      fontSize: 14,
-      textAlign: 'center',
-      marginBottom: 24,
-    },
+    screen: { flex: 1, backgroundColor: t.colors.canvas },
+    content: { paddingBottom: space.xxl },
+    sections: { paddingHorizontal: space.lg, gap: space.xxl },
   })

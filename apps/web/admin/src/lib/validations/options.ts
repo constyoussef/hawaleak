@@ -42,23 +42,6 @@ export const OPTIONS = {
     moderate: 'متوسط',
     loud: 'صاخب',
   },
-  specialty: {
-    ophthalmology: 'عيون',
-    dentistry: 'أسنان',
-    internal: 'باطنة',
-    dermatology: 'جلدية',
-    pediatrics: 'أطفال',
-    obgyn: 'نساء وتوليد',
-    orthopedics: 'عظام',
-    cardiology: 'قلب',
-    ent: 'أنف وأذن وحنجرة',
-    neurology: 'مخ وأعصاب',
-  },
-  doctorTitle: {
-    doctor: 'دكتور',
-    professor: 'أستاذ دكتور',
-    consultant: 'استشاري',
-  },
   barbershopType: { men: 'رجالي', women: 'سيدات', unisex: 'رجالي وسيدات' },
   services: {
     haircut: 'حلاقة',

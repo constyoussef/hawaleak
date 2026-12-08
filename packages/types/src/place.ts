@@ -59,6 +59,80 @@ export interface PublicPlace {
   updatedAt: string
   /** Present when the request included a point (lat/lng). */
   distanceKm?: number
+  /** Computed by the server in Cairo time; null when hours aren't structured yet. */
+  openStatus: OpenStatus | null
+  hours: PlaceHoursRow[]
+  hoursExceptions: PlaceHoursException[]
+  hasDelivery: boolean
+  isOpen24Hours: boolean
+  /** What the place sells or does, free text ("بيتزا، كريب"). */
+  offerings?: string | null
+  /** Restaurants: a stored cuisine value (admin OPTIONS.cuisineType). */
+  cuisineType?: string | null
+  /** Restaurants: menu photo (or link). */
+  menuUrl?: string | null
+  /** Browse with `q` only: how the place matched, strongest first. */
+  match?: SearchMatch
+}
+
+/** How a search result matched: its name, its type, what it offers, or its district. */
+export type SearchMatch = "name" | "category" | "offering" | "district"
+
+/** One weekly opening interval, minutes from local (Cairo) midnight. */
+export interface PlaceHoursRow {
+  /** 0 = Sunday … 6 = Saturday */
+  weekday: number
+  opensMin: number
+  /** <= opensMin means it closes after midnight; 0 → 1440 is a full day. */
+  closesMin: number
+}
+
+/** Date-range override of the weekly hours (Ramadan, holidays, closure). */
+export interface PlaceHoursException {
+  startsOn: string // YYYY-MM-DD
+  endsOn: string
+  closed: boolean
+  opensMin?: number | null
+  closesMin?: number | null
+  label?: string | null
+}
+
+export interface OpenStatus {
+  openNow: boolean
+  /** ISO instant the current opening ends; absent when open around the clock. */
+  closesAt?: string
+  /** ISO instant of the next opening, when closed. */
+  opensAt?: string
+}
+
+/** Body of POST /places from the staff field tool (subset of place fields). */
+export interface FieldPlaceInput {
+  type: PlaceType
+  name: string
+  nameAr?: string
+  lat: number
+  lng: number
+  phone?: string
+  whatsapp?: string
+  coverImage?: string
+  images?: string[]
+  hasDelivery?: boolean
+  isOpen24Hours?: boolean
+  hasBloodPressure?: boolean
+  hasBloodSugar?: boolean
+  cuisineType?: string
+  /** Free text: what the place sells or does. */
+  offerings?: string
+  /** Restaurants: uploaded menu photo URL. */
+  menuUrl?: string
+  hours?: { weekly: PlaceHoursRow[]; exceptions?: PlaceHoursException[] }
+  /** Asks the server to record source/collector from the token. */
+  fieldCollected?: boolean
+}
+
+/** POST /uploads/presign */
+export interface PresignResponse {
+  data: { uploadUrl: string; publicUrl: string; key: string }
 }
 
 /** GET /places/nearby and /places/trending. */
@@ -79,4 +153,65 @@ export interface ToggleCountResponse {
   id: string
   on: boolean
   count: number
+}
+
+// ── Sprint 2: browse, pilot area, QA ────────────────────────────────────
+
+/** The area the app serves by default (server config; never hardcoded in clients). */
+export interface PilotArea {
+  id: string
+  name: string
+  nameAr: string
+  lat: number
+  lng: number
+  radiusKm: number
+  /** Place types that have at least one place in the area, with counts. */
+  types: { type: PlaceType; count: number }[]
+}
+
+/** GET /places/browse query. All optional. */
+export interface BrowseQuery {
+  type?: PlaceType
+  /** The user's position. Ignored (usedLocation=false) when outside the area. */
+  lat?: number
+  lng?: number
+  openNow?: boolean
+  delivery?: boolean
+  open24h?: boolean
+  /**
+   * Search v1: names, type words, cuisine/offerings/menu and district,
+   * Arabic-normalised and typo-tolerant. Results then carry `match` and
+   * are ordered by match strength first.
+   */
+  q?: string
+  page?: number
+  pageSize?: number
+}
+
+/**
+ * GET /places/browse. Sorted: open places first, then nearest (when the
+ * user's location is used) or best rated.
+ */
+export interface BrowseResponse {
+  items: PublicPlace[]
+  total: number
+  page: number
+  pageSize: number
+  hasMore: boolean
+  /** False when no position was sent or it was outside the area: no distances. */
+  usedLocation: boolean
+}
+
+/** Data-quality problems the admin QA view lists. */
+export type QaIssue = 'missingHours' | 'missingPhone' | 'unverified' | 'stale'
+
+/** GET /places/qa/summary (staff). */
+export type QaSummary = Record<QaIssue, number> & { total: number }
+
+/** GET /places/qa?issue=…&page=…&pageSize=… (staff); items are full place records. */
+export interface QaListResponse {
+  items: (PublicPlace & { source?: string; verifiedAt?: string | null; collectedAt?: string | null })[]
+  total: number
+  page: number
+  pageSize: number
 }

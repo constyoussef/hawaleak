@@ -9,6 +9,12 @@ can rely on end to end.
 > plan narrows Phase 1 to pharmacies, clinics/doctors and restaurants,
 > and pulls the owner app and the staff field-collection mode forward. The
 > phases below remain the longer-term order.
+>
+> **Superseded in part (Dec 2026):** the approved strategy for the next
+> stage ([`strategy-next-stage.md`](./strategy-next-stage.md)) defers
+> customer accounts, reviews, Ask Around, pharmacy availability, live
+> status and loyalty beyond the next 12 months. Where this page and the
+> strategy disagree, the strategy wins.
 
 ## Phase 0 — Foundation (mostly done)
 
@@ -17,7 +23,7 @@ can rely on end to end.
   - admin and data-entry panel
   - place profiles with type-specific attributes
   - public discovery API
-  - mobile app (discovery, map, reels, liquid glass theme, light/dark)
+  - mobile app (discovery, map, reels, light/dark)
   - demo seed
 - Remaining: remove mock data from the remaining screens (Saved tab), and
   docs.

@@ -1,41 +1,64 @@
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View, type ViewStyle } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { useTheme, useThemedStyles, type Theme } from '@/theme'
+import { ActivityIndicator, StyleSheet, View, type ViewStyle } from 'react-native'
+import {
+  EmptyState as UiEmptyState,
+  ErrorState as UiErrorState,
+  ListSection,
+  Skeleton,
+  SkeletonRow as UiSkeletonRow,
+  type IconName,
+} from '@/components/ui'
+import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-/** Flat placeholder blocks while a list loads (content layer: no glass). */
-export function SkeletonRow({ count = 3, itemStyle }: { count?: number; itemStyle: ViewStyle }) {
+/** Placeholder blocks while a list loads. */
+export function SkeletonRow({
+  count = 3,
+  itemStyle,
+}: {
+  count?: number
+  itemStyle: ViewStyle
+}) {
   const styles = useThemedStyles(makeStyles)
   return (
     <View style={styles.row}>
       {Array.from({ length: count }).map((_, i) => (
-        <View key={i} style={[styles.block, itemStyle]} />
+        <Skeleton key={i} width={undefined} height={undefined} style={itemStyle} />
       ))}
     </View>
   )
 }
 
-export function EmptyState({ message, icon = 'location-outline' }: { message: string; icon?: string }) {
-  const { colors } = useTheme()
-  const styles = useThemedStyles(makeStyles)
-  return (
-    <View style={styles.center}>
-      <Ionicons name={icon as any} size={28} color={colors.ink3} />
-      <Text style={styles.message}>{message}</Text>
-    </View>
-  )
+export function EmptyState({
+  message,
+  icon = 'location-outline',
+}: {
+  message: string
+  icon?: IconName
+}) {
+  return <UiEmptyState title={message} icon={icon} />
 }
 
 /** Shown when the API can't be reached — never replaced by invented data. */
-export function ErrorState({ onRetry, message = 'تعذر تحميل البيانات' }: { onRetry: () => void; message?: string }) {
-  const { colors } = useTheme()
+export function ErrorState({
+  onRetry,
+  message,
+}: {
+  onRetry: () => void
+  message?: string
+}) {
+  return <UiErrorState onRetry={onRetry} title={message} />
+}
+
+/** First load of a screen of rows or fields: skeleton rows, not a spinner. */
+export function ScreenSkeleton({ rows = 4 }: { rows?: number }) {
   const styles = useThemedStyles(makeStyles)
   return (
-    <View style={styles.center}>
-      <Ionicons name="cloud-offline-outline" size={28} color={colors.ink3} />
-      <Text style={styles.message}>{message}</Text>
-      <TouchableOpacity style={styles.retry} onPress={onRetry} activeOpacity={0.8}>
-        <Text style={styles.retryText}>إعادة المحاولة</Text>
-      </TouchableOpacity>
+    <View testID="screen-skeleton" style={styles.skeleton}>
+      <Skeleton width="55%" height={22} />
+      <ListSection>
+        {Array.from({ length: rows }).map((_, i) => (
+          <UiSkeletonRow key={i} />
+        ))}
+      </ListSection>
     </View>
   )
 }
@@ -50,40 +73,19 @@ export function LoadingState() {
   )
 }
 
-const makeStyles = (t: Theme) =>
+const makeStyles = (_t: Theme) =>
   StyleSheet.create({
     row: {
       flexDirection: 'row',
-      gap: 12,
-      paddingHorizontal: 16,
+      gap: space.md,
+      paddingHorizontal: space.lg,
     },
-    block: {
-      backgroundColor: t.colors.surface2,
-      borderRadius: 18,
-      opacity: 0.7,
-    },
+    skeleton: { padding: space.lg, gap: space.lg },
     center: {
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
-      paddingVertical: 24,
-      paddingHorizontal: 16,
-    },
-    message: {
-      color: t.colors.ink2,
-      fontSize: 13,
-      textAlign: 'center',
-    },
-    retry: {
-      marginTop: 4,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: 16,
-      backgroundColor: t.colors.brand,
-    },
-    retryText: {
-      color: t.colors.onBrand,
-      fontSize: 13,
-      fontWeight: '700',
+      gap: space.sm,
+      paddingVertical: space.xxl,
+      paddingHorizontal: space.lg,
     },
   })

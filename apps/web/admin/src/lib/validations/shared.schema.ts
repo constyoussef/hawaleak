@@ -30,6 +30,7 @@ export const sharedPlaceSchema = z.object({
   acceptsCards: z.boolean().default(false),
   crowdStatus: z.nativeEnum(CrowdStatus).default(CrowdStatus.LOW),
   entryStatus: z.nativeEnum(EntryStatus).default(EntryStatus.NOT_STARTED),
+  offerings: z.string().trim().max(300, "tooLong").optional(),
   notes: z.string().optional(),
 })
 

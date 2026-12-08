@@ -18,6 +18,7 @@ function normalizePayload(data: Record<string, unknown>): Record<string, unknown
 function revalidateEntry(id?: string) {
   revalidatePath("/[locale]/entry", "layout")
   if (id) revalidatePath(`/[locale]/entry/places/${id}`, "page")
+  revalidatePath("/[locale]/entry/qa", "page")
 }
 
 export async function createPlace(data: unknown) {
@@ -42,5 +43,12 @@ export async function updatePlace(id: string, data: unknown) {
 export async function deletePlace(id: string) {
   const place = await apiFetch(`/places/${id}`, { method: "DELETE" })
   revalidateEntry()
+  return place
+}
+
+/** Stamp a place as verified (staff). Refreshes the QA lists and counts. */
+export async function verifyPlace(id: string) {
+  const place = await apiFetch(`/places/${id}/verify`, { method: "POST" })
+  revalidateEntry(id)
   return place
 }

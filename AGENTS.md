@@ -25,8 +25,8 @@ pnpm --filter @hawaleak/api dev
 # Mobile App (Expo)
 pnpm --filter @hawaleak/mobile dev
 
-# One web app — dev ports match Docker: landing 3001, admin 3002,
-# dashboard 3003 (the API owns 3000)
+# One web app — dev ports match Docker: landing 4701, admin 4702,
+# dashboard 4703 (the API owns 4700)
 pnpm --filter @hawaleak/landing dev
 ```
 
@@ -65,6 +65,8 @@ cd apps/api && set -a && source .env && set +a && \
 # Demo places (fictional; never in the Faqous pilot) — add / remove
 pnpm --filter @hawaleak/api seed:demo
 pnpm --filter @hawaleak/api seed:demo --remove
+# Faqous test set (dev only, in-area places with hours; refuses production)
+pnpm --filter @hawaleak/api seed:demo:faqous
 
 # Inspect the database
 pnpm --filter @hawaleak/api prisma studio

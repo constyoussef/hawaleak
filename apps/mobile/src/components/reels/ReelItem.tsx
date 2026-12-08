@@ -5,21 +5,20 @@ import {
   ImageBackground,
   Dimensions,
   Share,
-  TouchableWithoutFeedback,
-  TouchableOpacity,
+  Pressable,
 } from 'react-native'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useVideoPlayer, VideoView } from 'expo-video'
-import { PlaceHeader } from '@/components/PlaceHeader'
-import { FloatingActionsOverlay } from '@/components/FloatingActionsOverlay'
-import { PlaceInfoOverlay } from '@/components/PlaceInfoOverlay'
-import { PlacePrimaryCTA } from '@/components/PlacePrimaryCTA'
+import { FloatingActionsOverlay } from './FloatingActionsOverlay'
+import { PlaceInfoOverlay } from './PlaceInfoOverlay'
+import { ReelHeader } from './ReelHeader'
+import { ReelPrimaryCTA } from './ReelPrimaryCTA'
 import type { PublicPlace } from '@hawaleak/types'
 import { crowdLabel, displayName } from '@/lib/format'
 import { openDirections } from '@/lib/directions'
-import { DARK, MEDIA } from '@/theme'
+import { DARK, MEDIA, space } from '@/theme'
 
 interface ReelItemProps {
   item: PublicPlace
@@ -27,7 +26,11 @@ interface ReelItemProps {
   height: number
 }
 
-export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) => {
+export const ReelItem: React.FC<ReelItemProps> = ({
+  item,
+  isActive,
+  height,
+}) => {
   const router = useRouter()
   const [showHeartAnim, setShowHeartAnim] = useState(false)
   const [lastTap, setLastTap] = useState<number>(0)
@@ -89,7 +92,7 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
   const hasVideo = Boolean(item.videoUrl)
 
   return (
-    <TouchableWithoutFeedback onPress={handleDoubleTap}>
+    <Pressable onPress={handleDoubleTap} accessible={false}>
       <View style={[styles.container, { height }]}>
         {/* Video Background (always rendered when videoUrl exists) */}
         {hasVideo && (
@@ -112,10 +115,10 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
 
         {/* Veil + always-dark media chrome */}
         <View style={styles.veil}>
-          {/* Native safe area: the bottom inset includes the glass tab bar. */}
+          {/* Native safe area: keeps the footer clear of the home indicator. */}
           <ScreenSafeArea bottom style={styles.safeArea}>
             {/* Top Bar Header with integrated Sound Toggle & Notification Bell */}
-            <PlaceHeader
+            <ReelHeader
               hasVideo={hasVideo}
               isMuted={isMuted}
               onSoundToggle={toggleMute}
@@ -134,11 +137,15 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
                 <PlaceInfoOverlay place={item} />
 
                 {/* Floating Action Rail (left in RTL) */}
-                <FloatingActionsOverlay place={item} onSharePress={handleShare} onMapPress={handleMapPress} />
+                <FloatingActionsOverlay
+                  place={item}
+                  onSharePress={handleShare}
+                  onMapPress={handleMapPress}
+                />
               </View>
 
               {/* Primary Bottom Action Bar */}
-              <PlacePrimaryCTA
+              <ReelPrimaryCTA
                 onGoNow={handleGoNow}
                 onInfoPress={handleInfoPress}
               />
@@ -146,7 +153,7 @@ export const ReelItem: React.FC<ReelItemProps> = ({ item, isActive, height }) =>
           </ScreenSafeArea>
         </View>
       </View>
-    </TouchableWithoutFeedback>
+    </Pressable>
   )
 }
 
@@ -169,14 +176,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   footer: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    gap: 16,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.md,
+    gap: space.lg,
   },
   footerRow: {
     flexDirection: 'row', // System RTL: info right, action rail left
     alignItems: 'flex-end',
-    gap: 12,
+    gap: space.md,
   },
   heartOverlay: {
     position: 'absolute',

@@ -10,7 +10,8 @@
     "lint": "echo 'No lint for api'",
     "test": "jest",
     "prisma:generate": "prisma generate",
-    "seed:demo": "node prisma/seed-demo.mjs"
+    "seed:demo": "node prisma/seed-demo.mjs",
+    "seed:demo:faqous": "node prisma/seed-demo.mjs --faqous"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -33,6 +34,8 @@
     }
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1147.0",
+    "@aws-sdk/s3-request-presigner": "^3.1147.0",
     "@hawaleak/types": "workspace:*",
     "@nestjs/common": "^11.1.28",
     "@nestjs/config": "^4.0.4",
@@ -41,6 +44,7 @@
     "@nestjs/mapped-types": "^2.1.1",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.1.28",
+    "@nestjs/throttler": "^6.8.0",
     "@prisma/adapter-pg": "^7.9.0",
     "@prisma/client": "^7.9.0",
     "@prisma/config": "^7.9.0",
