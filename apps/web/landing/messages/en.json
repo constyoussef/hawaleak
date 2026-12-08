@@ -49,5 +49,324 @@
         "body": "To ask a question about your data, or to ask us to delete an owner account, write to privacy@hawaleak.com. If we change how the app handles data, we will update this page and its date."
       }
     }
+  },
+  "landing": {
+    "meta": {
+      "title": "Hawaleak — everything you need, around you",
+      "description": "See what's open around you right now, call or WhatsApp the place, and get directions. Data collected on the ground and kept current by the places themselves."
+    },
+    "nav": {
+      "discover": "Discover",
+      "how": "How it works",
+      "business": "For businesses",
+      "about": "About",
+      "cta": "Join the beta",
+      "menu": "Menu",
+      "close": "Close menu",
+      "language": "العربية",
+      "home": "Hawaleak — home",
+      "skip": "Skip to content"
+    },
+    "soon": "Coming soon",
+    "sample": "Illustrative examples",
+    "hero": {
+      "eyebrow": "Beta in Faqous",
+      "title": "Everything you need…",
+      "titleAccent": "around you.",
+      "subtitle": "See what's open around you right now, and until when. Call or WhatsApp the place, and get directions — before you leave the house.",
+      "primary": "Discover what's around",
+      "secondary": "See how it works",
+      "facts": [
+        "Collected on the ground",
+        "Kept current by owners",
+        "No account needed"
+      ],
+      "mock": {
+        "greeting": "Faqous",
+        "ask": "What do you need?",
+        "search": "Medicine, food, a doctor…",
+        "openNow": "Open now",
+        "callLabel": "Call",
+        "mapCard": "3 pharmacies open near you"
+      }
+    },
+    "mockPlaces": [
+      {
+        "name": "Al-Nour Pharmacy",
+        "type": "PHARMACY",
+        "status": "open",
+        "statusText": "Open · closes 2:00 am",
+        "meta": "350 m · 24 hours"
+      },
+      {
+        "name": "Dr. Sara's Clinic",
+        "type": "CLINIC",
+        "status": "closingSoon",
+        "statusText": "Closes in 25 min",
+        "meta": "800 m · Pediatrics"
+      },
+      {
+        "name": "El-Beit Restaurant",
+        "type": "RESTAURANT",
+        "status": "open",
+        "statusText": "Open · closes 12:00 am",
+        "meta": "1.2 km · Delivers"
+      },
+      {
+        "name": "The Corner Café",
+        "type": "CAFE",
+        "status": "closed",
+        "statusText": "Closed · opens 9:00 am",
+        "meta": "1.5 km"
+      }
+    ],
+    "problem": {
+      "kicker": "A story we all know",
+      "title": "What you need is close. You just don't know where.",
+      "items": [
+        {
+          "quote": "“Is that pharmacy open right now?”",
+          "detail": "It's 1 a.m. and you need medicine. You walk to the nearest pharmacy and find it closed."
+        },
+        {
+          "quote": "“This number doesn't answer.”",
+          "detail": "You dig up a clinic's number from a group chat or an old post, and it's wrong or changed."
+        },
+        {
+          "quote": "“I went, and it was closed.”",
+          "detail": "Hours painted on a sign years ago, or posted online once and never updated."
+        },
+        {
+          "quote": "“Who's the nearest pediatrician?”",
+          "detail": "You ask neighbours and relatives and wait for answers, while your child is sick now."
+        }
+      ],
+      "resolve": "Hawaleak answers that in seconds, with real data."
+    },
+    "discovery": {
+      "kicker": "The experience",
+      "title": "From a question to the door, in a few steps.",
+      "subtitle": "Every row tells you what you need to act: open or not, until when, how far, and a call button.",
+      "steps": [
+        {
+          "title": "Search",
+          "body": "Type a place's name or type, or pick a category on the home screen."
+        },
+        {
+          "title": "See what's around",
+          "body": "Open places first, nearest first. Closed ones are dimmed and say when they open."
+        },
+        {
+          "title": "Get the details",
+          "body": "Hours all week, address, menu, and a clinic's doctors with their schedules."
+        },
+        {
+          "title": "Compare",
+          "body": "Pick two or three places of the same type and see the differences side by side.",
+          "soon": true
+        },
+        {
+          "title": "Call and go",
+          "body": "Call, WhatsApp, or directions. Hawaleak doesn't sell or deliver — it gets you to the place."
+        }
+      ],
+      "screens": {
+        "search": "Search for a place",
+        "results": "Pharmacies open now",
+        "profileHours": "Hours",
+        "profileHoursValue": "Daily · 9:00 am – 2:00 am",
+        "profileAddress": "Address",
+        "profileAddressValue": "El-Gomhoreya St, Faqous",
+        "compareA": "Al-Nour Pharmacy",
+        "compareB": "Al-Shifa Pharmacy",
+        "compareRow1": "24 hours",
+        "compareRow2": "Delivers",
+        "yes": "Yes",
+        "no": "No",
+        "call": "Call",
+        "whatsapp": "WhatsApp",
+        "directions": "Directions",
+        "updated": "Last updated: today"
+      }
+    },
+    "ask": {
+      "kicker": "Ask around",
+      "title": "Can't find it? Ask the places around you.",
+      "body": "When search comes up empty, your question goes to nearby places of the right type, and they reply: “Yes, we have it.” No walking from shop to shop, no calling ten numbers.",
+      "question": "Any restaurant nearby making feteer meshaltet today?",
+      "replies": [
+        {
+          "from": "El-Beit Restaurant · 1.2 km",
+          "text": "Yes, until 11 pm."
+        },
+        {
+          "from": "The Corner Café · 1.5 km",
+          "text": "No, only sweet feteer here."
+        }
+      ],
+      "rules": [
+        "Questions only go to nearby places of the same type",
+        "One open question per need; it closes after 24 hours",
+        "Places can mute questions that aren't theirs"
+      ]
+    },
+    "insights": {
+      "kicker": "Live crowd",
+      "title": "Know how busy it is before you go.",
+      "body": "People who are actually inside report how busy it is, or the wait at a barber or clinic. The server checks they're really there before it accepts a report.",
+      "levels": {
+        "low": "Quiet",
+        "moderate": "Moderate",
+        "high": "Busy"
+      },
+      "wait": "About a 20-minute wait",
+      "points": [
+        {
+          "title": "From inside only",
+          "body": "A report counts only if you're within the place's boundary, or verified by its Wi-Fi or a QR code."
+        },
+        {
+          "title": "Checked on the server",
+          "body": "Location is verified on our server, not on the phone, and one report per place every 30 minutes."
+        },
+        {
+          "title": "No made-up numbers",
+          "body": "No recent report, no crowd level shown. Stale information is worse than none."
+        }
+      ]
+    },
+    "categories": {
+      "kicker": "For everyday life",
+      "title": "The places you need every day.",
+      "subtitle": "We start with the places people need most, and collect them one by one, on the ground.",
+      "items": {
+        "PHARMACY": {
+          "name": "Pharmacies",
+          "line": "Who's open now, who's 24 hours, who delivers."
+        },
+        "CLINIC": {
+          "name": "Clinics & doctors",
+          "line": "Specialty, fee, and each doctor's hours at the clinic."
+        },
+        "RESTAURANT": {
+          "name": "Restaurants",
+          "line": "Menu, cuisine and delivery."
+        },
+        "CAFE": {
+          "name": "Cafés",
+          "line": "Open until when, and what they serve."
+        },
+        "BARBERSHOP": {
+          "name": "Barbers",
+          "line": "Hours and day off."
+        },
+        "GYM": {
+          "name": "Gyms",
+          "line": "Hours and facilities."
+        }
+      },
+      "pilot": "Current beta in Faqous: every pharmacy, clinic and restaurant."
+    },
+    "business": {
+      "kicker": "For businesses",
+      "title": "Be found by the people around you, with the right information.",
+      "body": "You know your place best. From the same app, say you're open or closed right now, and update hours, numbers and photos in a minute.",
+      "points": [
+        {
+          "title": "Open or closed, one tap",
+          "body": "Closing early today? Say so, and people know before they come."
+        },
+        {
+          "title": "Hours and holidays",
+          "body": "Weekly hours, Ramadan, Eid and any closed day."
+        },
+        {
+          "title": "Numbers and photos",
+          "body": "Phone, WhatsApp, storefront and menu photos."
+        },
+        {
+          "title": "What you offer",
+          "body": "List what you have so people can find you."
+        },
+        {
+          "title": "A clinic's doctors",
+          "body": "Fee, phone booking and each doctor's hours."
+        }
+      ],
+      "toggleOn": "Open now",
+      "toggleSub": "Tap if you're closing",
+      "how": "How to start: the Hawaleak team visits places in Faqous and hands you a card with a code. Use it in the app to link your place to your account.",
+      "cta": "Make your business visible"
+    },
+    "how": {
+      "kicker": "How it works",
+      "title": "Four steps, and you're at the door.",
+      "steps": [
+        {
+          "title": "Open Hawaleak",
+          "body": "No account, no sign-up."
+        },
+        {
+          "title": "See what's around",
+          "body": "What's open now and closest to you."
+        },
+        {
+          "title": "Pick what suits you",
+          "body": "Hours and details on every place's page."
+        },
+        {
+          "title": "Call and go",
+          "body": "Call, WhatsApp or directions."
+        }
+      ]
+    },
+    "about": {
+      "kicker": "About Hawaleak",
+      "title": "A local search engine for Egypt, built on real data.",
+      "body": "Hawaleak helps you find anything near you: a place, a product, a service or a medicine. We start narrow — one area, place by place — until the data is right.",
+      "principles": [
+        {
+          "title": "No invented data",
+          "body": "If we don't have it, or aren't sure, we don't show it."
+        },
+        {
+          "title": "We don't sell or deliver",
+          "body": "“Order” means call, WhatsApp or a link to the place. No delivery from us."
+        },
+        {
+          "title": "We don't sell medicine",
+          "body": "Pharmacies only say whether a medicine is available. No sales, no prescriptions."
+        }
+      ]
+    },
+    "beta": {
+      "kicker": "The beta",
+      "title": "Hawaleak is in beta in Faqous.",
+      "body": "We collected Faqous's pharmacies, clinics and restaurants on the ground, and we're testing the app with residents and owners before we expand.",
+      "people": {
+        "title": "If you live in Faqous",
+        "body": "Invitations go out through the Hawaleak team. Join the beta and tell us what you think."
+      },
+      "owners": {
+        "title": "If you run a place in Faqous",
+        "body": "The Hawaleak team visits places in Faqous and hands you your place's card; its code links the place to your account."
+      },
+      "cta": "Join the beta",
+      "noLink": "The beta is invitation-only for now, through the Hawaleak team in Faqous."
+    },
+    "final": {
+      "title": "No need to look far…",
+      "titleAccent": "what you need may be around you.",
+      "body": "Start discovering the places and services near you.",
+      "cta": "Discover what's around"
+    },
+    "footer": {
+      "tagline": "A local search engine for Egypt. See what's open, call, and go.",
+      "product": "Hawaleak",
+      "legal": "Legal",
+      "privacy": "Privacy policy",
+      "contact": "Contact",
+      "rights": "© 2026 Hawaleak."
+    }
   }
 }

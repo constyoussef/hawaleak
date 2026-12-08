@@ -402,6 +402,9 @@ importers:
 
   apps/web/landing:
     dependencies:
+      '@hawaleak/tokens':
+        specifier: workspace:*
+        version: link:../../../packages/tokens
       '@hawaleak/types':
         specifier: workspace:*
         version: link:../../../packages/types
@@ -411,6 +414,9 @@ importers:
       '@hawaleak/utils':
         specifier: workspace:*
         version: link:../../../packages/utils
+      lucide-react:
+        specifier: ^0.469.0
+        version: 0.469.0(react@19.2.8)
       next:
         specifier: ^16.0.0
         version: 16.2.11(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -10442,7 +10448,9 @@ snapshots:
       metro-runtime: 0.84.5
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.86.3': {}
 
