@@ -1,21 +1,30 @@
 import { useMemo, useState } from 'react'
 import {
-  ActivityIndicator,
   Image,
   Linking,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { PlaceType, type PublicPlace } from '@hawaleak/types'
-import { IconButton } from '@/components/ui'
-import { OpenStatusLine } from '@/components/places/OpenStatusLine'
+import {
+  AppText,
+  Button,
+  CategoryIcon,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  ListRow,
+  ListSection,
+  SectionHeader,
+  Skeleton,
+  Thumbnail,
+} from '@/components/ui'
 import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { usePlace } from '@/hooks/usePlaces'
@@ -23,13 +32,19 @@ import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
 import { callPlace, whatsappPlace } from '@/lib/contact'
 import { openDirections } from '@/lib/directions'
-import { CATEGORY_META, categoryKey } from '@/lib/categories'
+import {
+  CATEGORY_META,
+  categoryColorKey,
+  categoryKey,
+} from '@/lib/categories'
 import {
   cairoDay,
   displayName,
   extraField,
+  formatDistance,
   placeTypeLabel,
   relativeUpdateLabel,
+  statusHeadline,
 } from '@/lib/format'
 import { WEEK, dayHoursLabel } from '@/lib/hoursForm'
 import { isImageUrl } from '@/lib/media'
@@ -37,55 +52,71 @@ import {
   DARK,
   radius,
   space,
-  typeScale,
   useTheme,
   useThemedStyles,
   type Theme,
 } from '@/theme'
 
-/** Actions first: call / WhatsApp / directions, then the type's facts, hours, address. */
+/** The place profile: cover, the open/closed answer, hours and facts, and a sticky action bar. */
 export default function PlaceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
   const styles = useThemedStyles(makeStyles)
-  const { colors } = useTheme()
   const { data: place, isLoading, isError, refetch } = usePlace(id)
 
   if (!place) {
     return (
-      <ScreenSafeArea style={styles.center}>
-        {isLoading ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <>
-            <Ionicons
-              name={isError ? 'cloud-offline-outline' : 'help-circle-outline'}
-              size={32}
-              color={colors.ink3}
+      <View style={styles.screen}>
+        <ScreenSafeArea>
+          <View style={styles.stateBar}>
+            <IconButton
+              icon="chevron-forward"
+              iconSize={24}
+              size={40}
+              accessibilityLabel="رجوع"
+              onPress={() => router.back()}
             />
-            <Text style={styles.message}>
-              {isError ? 'تعذر تحميل المكان' : 'المكان غير موجود'}
-            </Text>
-            <TouchableOpacity
-              style={styles.retry}
-              onPress={() => (isError ? refetch() : router.back())}
-            >
-              <Text style={styles.retryText}>
-                {isError ? 'إعادة المحاولة' : 'رجوع'}
-              </Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </ScreenSafeArea>
+          </View>
+          {isLoading ? (
+            <PlaceSkeleton />
+          ) : (
+            <View style={styles.statePad}>
+              {isError ? (
+                <ErrorState onRetry={refetch} title="تعذر تحميل المكان" />
+              ) : (
+                <EmptyState
+                  title="المكان غير موجود"
+                  icon="help-circle-outline"
+                  action={{ label: 'رجوع', onPress: () => router.back() }}
+                />
+              )}
+            </View>
+          )}
+        </ScreenSafeArea>
+      </View>
     )
   }
 
   return <PlaceProfile place={place} />
 }
 
+function PlaceSkeleton() {
+  const styles = useThemedStyles(makeStyles)
+  return (
+    <View testID="place-skeleton" style={styles.skeleton}>
+      <Skeleton height={200} radius={radius.md} />
+      <Skeleton width="30%" height={14} />
+      <Skeleton width="65%" height={26} />
+      <Skeleton height={64} radius={radius.md} />
+      <Skeleton height={160} radius={radius.md} />
+    </View>
+  )
+}
+
 function PlaceProfile({ place }: { place: PublicPlace }) {
   const router = useRouter()
   const styles = useThemedStyles(makeStyles)
+  const insets = useSafeAreaInsets()
   const { colors } = useTheme()
   const save = useSavePlace()
   const saved = useSavedStore((s) => !!s.saved[place.id])
@@ -94,121 +125,124 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
   const chips = useMemo(() => typeChips(place), [place])
   const [menuOpen, setMenuOpen] = useState(false)
   const address = place.addressAr || place.address || place.district
+  const offerings = place.offerings?.trim()
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.cover}>
-        {place.coverImage ? (
-          <Image source={{ uri: place.coverImage }} style={styles.coverImage} />
-        ) : (
-          <View
-            style={[
-              styles.coverImage,
-              styles.coverEmpty,
-              { backgroundColor: accent.bg },
-            ]}
-          >
-            <Ionicons
-              name={CATEGORY_META[place.type].icon}
-              size={64}
-              color={accent.fg}
+    <View style={styles.screen}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.cover}>
+          {place.coverImage ? (
+            <Image
+              source={{ uri: place.coverImage }}
+              style={styles.coverImage}
             />
-          </View>
-        )}
-        <ScreenSafeArea style={styles.coverButtons} pointerEvents="box-none">
-          <IconButton
-            variant="media"
-            icon="chevron-forward"
-            iconSize={24}
-            accessibilityLabel="رجوع"
-            onPress={() => router.back()}
-          />
-          <IconButton
-            variant="media"
-            icon={saved ? 'bookmark' : 'bookmark-outline'}
-            color={saved ? DARK.colors.accent : undefined}
-            accessibilityLabel={saved ? 'إزالة من المحفوظات' : 'حفظ'}
-            onPress={() => save.mutate({ id: place.id, on: !saved })}
-          />
-        </ScreenSafeArea>
-      </View>
-
-      <View style={styles.body}>
-        <View style={styles.head}>
-          <Text style={styles.name}>{displayName(place)}</Text>
-          <Text style={styles.sub}>
-            {[placeTypeLabel(place.type), place.district]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-          <OpenStatusLine status={place.openStatus} large />
-        </View>
-
-        <View style={styles.actions}>
-          <ActionButton
-            icon="call"
-            label="اتصال"
-            primary
-            disabled={!place.phone}
-            onPress={() => place.phone && callPlace(place.phone)}
-          />
-          <ActionButton
-            icon="logo-whatsapp"
-            label="واتساب"
-            disabled={!whatsappNumber}
-            onPress={() => whatsappNumber && whatsappPlace(whatsappNumber)}
-          />
-          <ActionButton
-            icon="navigate"
-            label="الطريق"
-            onPress={() => openDirections(place)}
-          />
-        </View>
-
-        {chips.length > 0 ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>
-              {place.type === PlaceType.PHARMACY ? 'الخدمات' : 'تفاصيل'}
-            </Text>
-            <View style={styles.chips}>
-              {chips.map((c) => (
-                <View key={c} style={styles.chip}>
-                  <Ionicons name="checkmark" size={14} color={colors.accent} />
-                  <Text style={styles.chipText}>{c}</Text>
-                </View>
-              ))}
+          ) : (
+            <View style={[styles.coverImage, styles.coverEmpty]}>
+              <CategoryIcon
+                icon={CATEGORY_META[place.type].icon}
+                colorKey={categoryColorKey(place.type)}
+                size={72}
+              />
             </View>
-          </View>
-        ) : null}
+          )}
+          <ScreenSafeArea style={styles.coverButtons} pointerEvents="box-none">
+            <IconButton
+              icon="chevron-forward"
+              iconSize={24}
+              size={40}
+              accessibilityLabel="رجوع"
+              onPress={() => router.back()}
+            />
+            <IconButton
+              icon={saved ? 'bookmark' : 'bookmark-outline'}
+              size={40}
+              color={saved ? colors.brandText : undefined}
+              accessibilityLabel={saved ? 'إزالة من المحفوظات' : 'حفظ'}
+              onPress={() => save.mutate({ id: place.id, on: !saved })}
+            />
+          </ScreenSafeArea>
+        </View>
 
-        {place.offerings?.trim() ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>بيقدّم</Text>
-            <Text style={styles.bodyText}>{place.offerings.trim()}</Text>
+        <View style={styles.body}>
+          <View style={styles.head}>
+            <AppText variant="caption" style={{ color: accent.fg }}>
+              {placeTypeLabel(place.type)}
+            </AppText>
+            <AppText variant="title1" accessibilityRole="header">
+              {displayName(place)}
+            </AppText>
           </View>
-        ) : null}
 
-        {place.menuUrl ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>المنيو</Text>
-            {isImageUrl(place.menuUrl) ? (
-              <>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={() => setMenuOpen(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel="فتح المنيو"
-                >
-                  <Image
-                    source={{ uri: place.menuUrl }}
-                    style={styles.menuThumb}
-                    resizeMode="cover"
+          <StatusBlock place={place} />
+
+          <View style={styles.section}>
+            <SectionHeader title="المواعيد" />
+            <HoursSection place={place} />
+          </View>
+
+          {chips.length > 0 ? (
+            <View style={styles.section}>
+              <SectionHeader
+                title={place.type === PlaceType.PHARMACY ? 'الخدمات' : 'تفاصيل'}
+              />
+              <ListSection>
+                {chips.map((c) => (
+                  <ListRow
+                    key={c}
+                    icon="checkmark-circle"
+                    colorKey={categoryColorKey(place.type)}
+                    title={c}
                   />
-                </TouchableOpacity>
+                ))}
+              </ListSection>
+            </View>
+          ) : null}
+
+          {offerings ? (
+            <View style={styles.section}>
+              <SectionHeader title="بيقدّم" />
+              <ListSection>
+                <ListRow
+                  icon="pricetags-outline"
+                  colorKey={categoryColorKey(place.type)}
+                  title="بيقدّم"
+                  subtitle={
+                    <AppText variant="callout" color="ink2">
+                      {offerings}
+                    </AppText>
+                  }
+                />
+              </ListSection>
+            </View>
+          ) : null}
+
+          {place.menuUrl ? (
+            <View style={styles.section}>
+              <SectionHeader title="المنيو" />
+              <ListSection>
+                {isImageUrl(place.menuUrl) ? (
+                  <ListRow
+                    leading={<Thumbnail uri={place.menuUrl} size={56} />}
+                    title="المنيو"
+                    subtitle="اضغط لعرض المنيو"
+                    chevron
+                    accessibilityLabel="فتح المنيو"
+                    onPress={() => setMenuOpen(true)}
+                  />
+                ) : (
+                  <ListRow
+                    icon="open-outline"
+                    colorKey={categoryColorKey(place.type)}
+                    title="افتح المنيو"
+                    chevron
+                    onPress={() => Linking.openURL(place.menuUrl!)}
+                  />
+                )}
+              </ListSection>
+              {isImageUrl(place.menuUrl) ? (
                 <Modal
                   visible={menuOpen}
                   transparent
@@ -218,6 +252,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
                   <Pressable
                     style={styles.menuBackdrop}
                     onPress={() => setMenuOpen(false)}
+                    accessibilityRole="button"
                     accessibilityLabel="إغلاق"
                   >
                     <Image
@@ -227,40 +262,121 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
                     />
                   </Pressable>
                 </Modal>
-              </>
-            ) : (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => Linking.openURL(place.menuUrl!)}
-                accessibilityRole="link"
-                style={styles.menuLink}
-              >
-                <Ionicons name="open-outline" size={18} color={colors.brand} />
-                <Text style={styles.menuLinkText}>افتح المنيو</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        ) : null}
-
-        <HoursCard place={place} />
-
-        {place.type === PlaceType.CLINIC ? (
-          <PlaceDoctors placeId={place.id} />
-        ) : null}
-
-        <View style={styles.card}>
-          {address ? (
-            <View style={styles.addressRow}>
-              <Ionicons name="location-outline" size={18} color={colors.ink2} />
-              <Text style={styles.address}>{address}</Text>
+              ) : null}
             </View>
           ) : null}
-          <Text style={styles.updated}>
+
+          {place.type === PlaceType.CLINIC ? (
+            <PlaceDoctors placeId={place.id} />
+          ) : null}
+
+          {address ? (
+            <View style={styles.section}>
+              <SectionHeader title="العنوان" />
+              <ListSection>
+                <ListRow
+                  icon="location-outline"
+                  colorKey={categoryColorKey(place.type)}
+                  title={address}
+                  chevron
+                  accessibilityLabel={`الاتجاهات إلى ${address}`}
+                  onPress={() => openDirections(place)}
+                />
+              </ListSection>
+            </View>
+          ) : null}
+
+          <AppText variant="caption" color="ink2">
             آخر تحديث: {relativeUpdateLabel(place.updatedAt)}
-          </Text>
+          </AppText>
         </View>
+      </ScrollView>
+
+      <View
+        style={[
+          styles.actionBar,
+          { paddingBottom: Math.max(insets.bottom, space.md) },
+        ]}
+      >
+        {place.phone ? (
+          <Button
+            label="اتصل"
+            icon="call"
+            style={styles.primaryAction}
+            accessibilityLabel={`اتصال بـ ${displayName(place)}`}
+            onPress={() => callPlace(place.phone!)}
+          />
+        ) : null}
+        {whatsappNumber ? (
+          <Button
+            label="واتساب"
+            variant="secondary"
+            style={styles.secondaryAction}
+            onPress={() => whatsappPlace(whatsappNumber)}
+          />
+        ) : null}
+        <Button
+          label="الاتجاهات"
+          variant="secondary"
+          style={styles.secondaryAction}
+          onPress={() => openDirections(place)}
+        />
       </View>
-    </ScrollView>
+    </View>
+  )
+}
+
+/** "فاتح دلوقتي" and until when, on a soft status colour; distance at the end. */
+function StatusBlock({ place }: { place: PublicPlace }) {
+  const { colors } = useTheme()
+  const styles = useThemedStyles(makeStyles)
+  const { headline, caption, tone } = statusHeadline(place.openStatus)
+  const fill =
+    tone === 'open'
+      ? colors.openSoft
+      : tone === 'closingSoon'
+        ? colors.closingSoonSoft
+        : colors.surface2
+  const color =
+    tone === 'open'
+      ? colors.open
+      : tone === 'closingSoon'
+        ? colors.closingSoon
+        : colors.closed
+  const distance =
+    place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
+  return (
+    <View
+      accessible
+      accessibilityLabel={[headline, caption, distance]
+        .filter(Boolean)
+        .join('، ')}
+      style={[styles.status, { backgroundColor: fill }]}
+    >
+      <View
+        style={[
+          styles.dot,
+          tone === 'closed' || tone === 'unknown'
+            ? { borderWidth: 2, borderColor: color }
+            : { backgroundColor: color },
+        ]}
+      />
+      <View style={styles.statusTexts}>
+        <AppText variant="headline" style={{ color }}>
+          {headline}
+        </AppText>
+        {caption ? (
+          <AppText variant="caption" color="ink2">
+            {caption}
+          </AppText>
+        ) : null}
+      </View>
+      {distance ? (
+        <AppText variant="label" color="ink2">
+          {distance}
+        </AppText>
+      ) : null}
+    </View>
   )
 }
 
@@ -282,94 +398,70 @@ function typeChips(place: PublicPlace): string[] {
   return []
 }
 
-function HoursCard({ place }: { place: PublicPlace }) {
+/** Today (highlighted) and tomorrow; "كل أيام الأسبوع" expands the whole week. */
+function HoursSection({ place }: { place: PublicPlace }) {
   const styles = useThemedStyles(makeStyles)
+  const [expanded, setExpanded] = useState(false)
   const today = cairoDay(new Date()).weekday
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>المواعيد</Text>
-      {place.hours.length === 0 ? (
-        <>
-          <Text style={styles.muted}>المواعيد غير متاحة</Text>
-          {place.openHours ? (
-            <Text style={styles.muted}>{place.openHours}</Text>
-          ) : null}
-        </>
-      ) : (
-        WEEK.map(({ day, label }) => (
-          <View
-            key={day}
-            style={[styles.hoursRow, day === today && styles.hoursToday]}
-          >
-            <Text style={[styles.dayName, day === today && styles.todayText]}>
-              {label}
-            </Text>
-            <Text style={[styles.dayHours, day === today && styles.todayText]}>
-              {dayHoursLabel(place.hours, day)}
-            </Text>
-          </View>
-        ))
-      )}
-    </View>
-  )
-}
+  const tomorrow = (today + 1) % 7
 
-function ActionButton({
-  icon,
-  label,
-  primary = false,
-  disabled = false,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap
-  label: string
-  primary?: boolean
-  disabled?: boolean
-  onPress: () => void
-}) {
-  const { colors } = useTheme()
-  const styles = useThemedStyles(makeStyles)
-  const fg = disabled ? colors.ink3 : primary ? colors.onBrand : colors.ink
+  if (place.hours.length === 0) {
+    return (
+      <ListSection>
+        <ListRow
+          icon="time-outline"
+          title="المواعيد غير متاحة"
+          subtitle={place.openHours ?? undefined}
+        />
+      </ListSection>
+    )
+  }
+
+  const dayLabel = (day: number, label: string) =>
+    day === today
+      ? `النهارده (${label})`
+      : day === tomorrow
+        ? `بكره (${label})`
+        : label
+  // Compact view: today first, then tomorrow. Expanded: the whole week.
+  const ordered = expanded
+    ? WEEK
+    : [today, tomorrow].flatMap((d) => WEEK.filter((w) => w.day === d))
+
   return (
-    <TouchableOpacity
-      style={[
-        styles.action,
-        primary && !disabled ? styles.actionPrimary : styles.actionPlain,
-        disabled && styles.actionDisabled,
-      ]}
-      activeOpacity={0.8}
-      disabled={disabled}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-    >
-      <Ionicons name={icon} size={26} color={fg} />
-      <Text style={[styles.actionText, { color: fg }]}>{label}</Text>
-    </TouchableOpacity>
+    <ListSection>
+      {ordered.map(({ day, label }) => (
+        <View key={day} style={day === today ? styles.today : undefined}>
+          <ListRow
+            title={dayLabel(day, label)}
+            value={dayHoursLabel(place.hours, day)}
+          />
+        </View>
+      ))}
+      <ListRow
+        title={expanded ? 'إخفاء' : 'كل أيام الأسبوع'}
+        icon={expanded ? 'chevron-up' : 'calendar-outline'}
+        onPress={() => setExpanded((v) => !v)}
+        chevron={!expanded}
+      />
+    </ListSection>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    content: { paddingBottom: 48 },
-    center: {
+    content: { paddingBottom: space.xxl },
+    stateBar: { paddingHorizontal: space.lg, paddingVertical: space.sm },
+    statePad: { paddingHorizontal: space.lg },
+    skeleton: { padding: space.lg, gap: space.lg },
+    cover: { height: 200, backgroundColor: t.colors.surface2 },
+    coverImage: { width: '100%', height: '100%' },
+    coverEmpty: {
       alignItems: 'center',
       justifyContent: 'center',
-      gap: space.md,
-      backgroundColor: t.colors.canvas,
+      backgroundColor: t.colors.surface2,
     },
-    message: { ...typeScale.label, color: t.colors.ink2 },
-    retry: {
-      paddingHorizontal: space.xl - 2,
-      paddingVertical: space.md,
-      borderRadius: radius.pill,
-      backgroundColor: t.colors.brand,
-    },
-    retryText: { ...typeScale.label, color: t.colors.onBrand },
-    cover: { height: 220, backgroundColor: t.colors.surface2 },
-    coverImage: { width: '100%', height: '100%' },
-    coverEmpty: { alignItems: 'center', justifyContent: 'center' },
     coverButtons: {
       position: 'absolute',
       top: 0,
@@ -380,69 +472,22 @@ const makeStyles = (t: Theme) =>
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       paddingHorizontal: space.lg,
+      marginTop: space.sm,
     },
-    body: { padding: space.lg, gap: space.md + 2 },
-    head: { alignItems: 'flex-start', gap: space.xs + 2 },
-    name: { ...typeScale.display, color: t.colors.ink },
-    sub: {
-      ...typeScale.label,
-      fontFamily: typeScale.body.fontFamily,
-      color: t.colors.ink2,
-    },
-    actions: { flexDirection: 'row', gap: space.md - 2 },
-    action: {
-      flex: 1,
-      minHeight: 76,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: space.xs + 2,
-      borderRadius: radius.lg,
-    },
-    actionPrimary: { backgroundColor: t.colors.brand },
-    actionPlain: {
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-      ...t.elevation.card,
-    },
-    actionDisabled: { opacity: 0.55, backgroundColor: t.colors.surface2 },
-    actionText: { ...typeScale.label },
-    card: {
-      padding: space.lg,
-      gap: space.sm,
-      borderRadius: radius.lg,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-      ...t.elevation.card,
-    },
-    cardTitle: { ...typeScale.headline, color: t.colors.ink },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    chip: {
+    body: { padding: space.lg, gap: space.xxl },
+    head: { alignItems: 'flex-start', gap: space.xs },
+    status: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: space.xs,
-      paddingHorizontal: space.md,
-      paddingVertical: space.sm,
-      borderRadius: radius.pill,
-      backgroundColor: t.colors.brandSoft,
-    },
-    chipText: {
-      ...typeScale.caption,
-      fontFamily: typeScale.label.fontFamily,
-      color: t.colors.accent,
-    },
-    bodyText: {
-      ...typeScale.label,
-      fontFamily: typeScale.body.fontFamily,
-      color: t.colors.ink,
-    },
-    menuThumb: {
-      width: '100%',
-      height: 200,
+      gap: space.md,
+      minHeight: 64,
+      padding: space.md,
       borderRadius: radius.md,
-      backgroundColor: t.colors.surface2,
     },
+    dot: { width: 12, height: 12, borderRadius: radius.pill },
+    statusTexts: { flex: 1, gap: space.hair },
+    section: { gap: space.md },
+    today: { backgroundColor: t.colors.surface2 },
     menuBackdrop: {
       flex: 1,
       alignItems: 'center',
@@ -450,45 +495,16 @@ const makeStyles = (t: Theme) =>
       backgroundColor: DARK.colors.canvas,
     },
     menuFull: { width: '100%', height: '100%' },
-    menuLink: {
+    actionBar: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: space.sm,
-      paddingVertical: space.sm,
+      paddingTop: space.md,
+      paddingHorizontal: space.lg,
+      backgroundColor: t.colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: t.colors.separator,
     },
-    menuLinkText: {
-      ...typeScale.label,
-      color: t.colors.brand,
-    },
-    muted: {
-      ...typeScale.label,
-      fontFamily: typeScale.body.fontFamily,
-      color: t.colors.ink2,
-    },
-    hoursRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingVertical: space.sm,
-      paddingHorizontal: space.sm,
-      borderRadius: radius.sm,
-    },
-    hoursToday: { backgroundColor: t.colors.brandSoft },
-    dayName: {
-      ...typeScale.label,
-      fontFamily: typeScale.body.fontFamily,
-      color: t.colors.ink2,
-    },
-    dayHours: { ...typeScale.label, color: t.colors.ink },
-    todayText: {
-      fontFamily: typeScale.headline.fontFamily,
-      color: t.colors.accent,
-    },
-    addressRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    address: {
-      ...typeScale.label,
-      fontFamily: typeScale.body.fontFamily,
-      color: t.colors.ink,
-      flex: 1,
-    },
-    updated: { ...typeScale.caption, color: t.colors.ink2 },
+    primaryAction: { flex: 2, paddingHorizontal: space.md },
+    secondaryAction: { flex: 1, paddingHorizontal: space.sm },
   })

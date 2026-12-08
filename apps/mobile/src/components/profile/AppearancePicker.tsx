@@ -1,99 +1,32 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { Surface, type IconName } from '@/components/ui'
-import {
-  radius,
-  space,
-  typeScale,
-  useTheme,
-  useThemedStyles,
-  type Theme,
-} from '@/theme'
+import { StyleSheet, View } from 'react-native'
+import { ListSection, SegmentedControl, type SegmentOption } from '@/components/ui'
+import { space } from '@/theme'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
-const OPTIONS: { value: ThemePreference; label: string; icon: IconName }[] = [
-  { value: 'system', label: 'تلقائي', icon: 'phone-portrait-outline' },
-  { value: 'light', label: 'فاتح', icon: 'sunny-outline' },
-  { value: 'dark', label: 'داكن', icon: 'moon-outline' },
+const OPTIONS: readonly SegmentOption<ThemePreference>[] = [
+  { value: 'system', label: 'النظام' },
+  { value: 'light', label: 'فاتح' },
+  { value: 'dark', label: 'غامق' },
 ]
 
 /** System / Light / Dark switch. "System" follows the phone's setting. */
 export function AppearancePicker() {
-  const { colors } = useTheme()
-  const styles = useThemedStyles(makeStyles)
   const preference = useThemeStore((s) => s.preference)
   const setPreference = useThemeStore((s) => s.setPreference)
 
   return (
-    <View style={styles.wrapper}>
-      <Text style={styles.heading}>المظهر</Text>
-      <Surface variant="sunken" radius={radius.lg} style={styles.track}>
-        <View style={styles.row} accessibilityRole="radiogroup">
-          {OPTIONS.map((o) => {
-            const selected = preference === o.value
-            return (
-              // Static styles: avoid Pressable's style function.
-              <TouchableOpacity
-                key={o.value}
-                onPress={() => setPreference(o.value)}
-                activeOpacity={0.8}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                style={[styles.segment, selected && styles.segmentSelected]}
-              >
-                <Ionicons
-                  name={o.icon}
-                  size={18}
-                  color={selected ? colors.onBrand : colors.ink2}
-                />
-                <Text style={[styles.label, selected && styles.labelSelected]}>
-                  {o.label}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
-      </Surface>
-    </View>
+    <ListSection header="المظهر">
+      <View style={styles.row}>
+        <SegmentedControl
+          options={OPTIONS}
+          value={preference}
+          onChange={setPreference}
+        />
+      </View>
+    </ListSection>
   )
 }
 
-const makeStyles = (t: Theme) =>
-  StyleSheet.create({
-    wrapper: {
-      width: '100%',
-      gap: 8,
-    },
-    heading: {
-      ...typeScale.label,
-      color: t.colors.ink2,
-    },
-    track: {
-      padding: space.xs,
-    },
-    row: {
-      alignSelf: 'stretch',
-      flexDirection: 'row',
-      gap: space.xs,
-    },
-    segment: {
-      flex: 1,
-      minHeight: 44,
-      borderRadius: radius.md,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: space.xs + 2,
-    },
-    segmentSelected: {
-      backgroundColor: t.colors.brand,
-    },
-    label: {
-      ...typeScale.label,
-      color: t.colors.ink2,
-    },
-    labelSelected: {
-      fontFamily: typeScale.headline.fontFamily,
-      color: t.colors.onBrand,
-    },
-  })
+const styles = StyleSheet.create({
+  row: { padding: space.md },
+})

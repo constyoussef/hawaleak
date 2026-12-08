@@ -1,131 +1,119 @@
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import type { ReactNode } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
-import {
-  FONT,
-  radius,
-  space,
-  useTheme,
-  useThemedStyles,
-  type Theme,
-} from '@/theme'
+import { AppText, CategoryIcon, ListRow, StatusPill } from '@/components/ui'
+import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { displayName, formatDistance, keyAttribute } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
-import { OpenStatusLine } from './OpenStatusLine'
+import { CATEGORY_META, categoryColorKey } from '@/lib/categories'
 
 interface PlaceCardProps {
   place: PublicPlace
   /** Defaults to opening the place profile. */
   onPress?: () => void
   /** Extra trailing control (e.g. remove from saved), after the call button. */
-  trailing?: React.ReactNode
+  trailing?: ReactNode
+  /**
+   * list: category / search / saved rows (48 call button, no icon).
+   * compact: home's open-now rows (category icon 40, 44 call button).
+   */
+  variant?: 'list' | 'compact'
 }
 
 /**
- * The one list card: name, open status, "distance · key attribute" and a
- * call button. Solid card with the `card` elevation. Closed places are
- * dimmed so open ones read first.
+ * The one place row, for use inside a `ListSection` (or `GroupedItem`):
+ * name, StatusPill, "distance · key attribute" and a call button. Closed
+ * places are dimmed so open ones read first.
  */
-export function PlaceCard({ place, onPress, trailing }: PlaceCardProps) {
+export function PlaceCard({
+  place,
+  onPress,
+  trailing,
+  variant = 'list',
+}: PlaceCardProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const compact = variant === 'compact'
   const closed = place.openStatus?.openNow === false
-  const meta = [
-    place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null,
-    keyAttribute(place),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const distance =
+    place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
+  const attribute = keyAttribute(place)
+  const meta = [distance, attribute].filter(Boolean).join(' · ')
   const name = displayName(place)
 
-  return (
-    <TouchableOpacity
-      style={styles.card}
-      activeOpacity={0.85}
-      onPress={onPress ?? (() => router.push(`/place/${place.id}`))}
-      accessibilityRole="button"
-      accessibilityLabel={name}
-    >
-      <View style={[styles.main, closed && styles.dimmed]}>
-        {place.coverImage ? (
-          <Image source={{ uri: place.coverImage }} style={styles.thumb} />
-        ) : (
-          <View style={[styles.thumb, styles.thumbEmpty]}>
-            <Ionicons name="storefront-outline" size={24} color={colors.ink3} />
-          </View>
-        )}
-        <View style={styles.info}>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
-          <OpenStatusLine status={place.openStatus} />
-          {meta ? (
-            <Text style={styles.meta} numberOfLines={1}>
-              {meta}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      {place.phone ? (
-        <TouchableOpacity
-          style={styles.call}
-          activeOpacity={0.8}
-          onPress={() => callPlace(place.phone!)}
-          accessibilityRole="button"
-          accessibilityLabel={`اتصال بـ ${name}`}
-        >
-          <Ionicons name="call" size={22} color={colors.onBrand} />
-        </TouchableOpacity>
+  const subtitle = compact ? (
+    <View style={styles.compactSub}>
+      <StatusPill status={place.openStatus} />
+      {distance ? (
+        <AppText variant="caption" color="ink2" numberOfLines={1}>
+          {distance}
+        </AppText>
       ) : null}
-      {trailing}
-    </TouchableOpacity>
+    </View>
+  ) : (
+    <View style={styles.sub}>
+      <StatusPill status={place.openStatus} />
+      {meta ? (
+        <AppText variant="caption" color="ink2" numberOfLines={1}>
+          {meta}
+        </AppText>
+      ) : null}
+    </View>
+  )
+
+  const call = place.phone ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`اتصال بـ ${name}`}
+      onPress={() => callPlace(place.phone!)}
+      style={[styles.call, compact ? styles.callCompact : styles.callList]}
+    >
+      <Ionicons name="call" size={compact ? 20 : 22} color={colors.ink} />
+    </Pressable>
+  ) : null
+
+  return (
+    <ListRow
+      title={name}
+      subtitle={subtitle}
+      leading={
+        compact ? (
+          <CategoryIcon
+            icon={CATEGORY_META[place.type].icon}
+            colorKey={categoryColorKey(place.type)}
+            size={40}
+          />
+        ) : undefined
+      }
+      tall={!compact}
+      dimmed={closed}
+      accessibilityLabel={name}
+      onPress={onPress ?? (() => router.push(`/place/${place.id}`))}
+      trailing={
+        call || trailing ? (
+          <View style={styles.trailing}>
+            {call}
+            {trailing}
+          </View>
+        ) : undefined
+      }
+    />
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    card: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md - 2,
-      padding: space.md - 2,
-      minHeight: 88,
-      borderRadius: radius.lg,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-      ...t.elevation.card,
-    },
-    main: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md,
-    },
-    dimmed: { opacity: 0.65 },
-    thumb: {
-      width: 64,
-      height: 64,
-      borderRadius: radius.md,
-      backgroundColor: t.colors.surface2,
-    },
-    thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
-    info: { flex: 1, alignItems: 'flex-start', gap: 3 },
-    name: {
-      color: t.colors.ink,
-      fontFamily: FONT.bold,
-      writingDirection: 'rtl',
-      fontSize: 16,
-    },
-    meta: { color: t.colors.ink2, fontSize: 12 },
+    sub: { gap: space.xs, alignItems: 'flex-start' },
+    compactSub: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    trailing: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     call: {
-      width: 48,
-      height: 48,
-      borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: t.colors.brand,
+      backgroundColor: t.colors.surface2,
     },
+    callList: { width: 48, height: 48, borderRadius: radius.pill },
+    callCompact: { width: 44, height: 44, borderRadius: radius.pill },
   })

@@ -41,6 +41,7 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
+      hitSlop={Math.max(0, (44 - size) / 2)}
       {...handlers}
       style={[
         styles.base,

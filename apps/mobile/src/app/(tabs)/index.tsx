@@ -4,21 +4,28 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { PlaceType } from '@hawaleak/types'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
-import { AppText, SearchField } from '@/components/ui'
+import {
+  AppText,
+  EmptyState,
+  ErrorState,
+  ListSection,
+  SearchField,
+  SectionHeader,
+  Skeleton,
+  SkeletonRow,
+} from '@/components/ui'
 import { CategoryTiles } from '@/components/places/CategoryTiles'
 import { NightPharmacyCard } from '@/components/places/NightPharmacyCard'
 import { DoctorsTodayCard } from '@/components/doctors/DoctorsTodayCard'
 import { PlaceCard } from '@/components/places/PlaceCard'
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from '@/components/states/ListStates'
 import { useArea } from '@/hooks/useArea'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
 import { isDoctorsCardHours } from '@/lib/doctors'
-import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+
+/** First open places shown on home; "الكل" opens the full list. */
+const OPEN_NOW_LIMIT = 5
 
 /** Home: where am I, what do I need, what is open now. */
 export default function HomeScreen() {
@@ -28,21 +35,25 @@ export default function HomeScreen() {
   const area = useArea()
   const openNow = useBrowse({ openNow: true })
   const [refreshing, setRefreshing] = useState(false)
+  const [showAll, setShowAll] = useState(false)
 
   const types = useMemo(() => visibleCategories(area.data?.types), [area.data])
   const open = useMemo(() => flattenBrowse(openNow.data).items, [openNow.data])
 
   const refresh = async () => {
     setRefreshing(true)
-    await Promise.all([area.refetch(), openNow.refetch()])
-    setRefreshing(false)
+    try {
+      await Promise.all([area.refetch(), openNow.refetch()])
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   return (
     <View style={styles.screen}>
+      {/* ScreenSafeArea already pads the top inset; the ScrollView must not add it again. */}
       <ScreenSafeArea>
         <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -53,26 +64,46 @@ export default function HomeScreen() {
             />
           }
         >
-          {area.data ? (
-            <View style={styles.location}>
-              <Ionicons name="location" size={18} color={colors.accent} />
-              <AppText variant="headline">{area.data.nameAr}</AppText>
-            </View>
-          ) : null}
+          <View style={styles.top}>
+            <AppText variant="title1" color="brandText">
+              حواليك
+            </AppText>
+            {area.data ? (
+              <View
+                style={styles.location}
+                accessible
+                accessibilityLabel={`المنطقة: ${area.data.nameAr}`}
+              >
+                <Ionicons name="location" size={18} color={colors.ink2} />
+                <AppText variant="label" color="ink2" dense numberOfLines={1}>
+                  {area.data.nameAr}
+                </AppText>
+              </View>
+            ) : null}
+          </View>
+
+          <AppText variant="largeTitle" accessibilityRole="header">
+            محتاج إيه؟
+          </AppText>
 
           <SearchField
-            placeholder="محتاج إيه؟ دوا، أكل…"
+            placeholder="دوا، أكل، دكتور…"
             accessibilityLabel="ابحث"
+            style={styles.search}
             onPress={() => router.push('/search')}
           />
 
           {area.isPending ? (
-            <LoadingState />
+            <View testID="home-tiles-skeleton" style={styles.tilesSkeleton}>
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} width="22.5%" height={96} radius={radius.md} />
+              ))}
+            </View>
           ) : area.isError ? (
             <ErrorState onRetry={area.refetch} />
           ) : types.length === 0 ? (
             <EmptyState
-              message="لسه مفيش أماكن في المنطقة دي."
+              title="لسه مفيش أماكن في المنطقة دي."
               icon="storefront-outline"
             />
           ) : (
@@ -92,25 +123,43 @@ export default function HomeScreen() {
               ) : (
                 <NightPharmacyCard />
               )}
-              <AppText variant="headline" style={styles.section}>
-                فاتح دلوقتي حواليك
-              </AppText>
-              {openNow.isPending ? (
-                <LoadingState />
-              ) : openNow.isError ? (
-                <ErrorState onRetry={openNow.refetch} />
-              ) : open.length === 0 ? (
-                <EmptyState
-                  message="مفيش أماكن فاتحة دلوقتي."
-                  icon="moon-outline"
+              <View style={styles.section}>
+                <SectionHeader
+                  title="فاتح دلوقتي قريب منك"
+                  action={
+                    open.length > OPEN_NOW_LIMIT && !showAll
+                      ? { label: 'الكل', onPress: () => setShowAll(true) }
+                      : undefined
+                  }
                 />
-              ) : (
-                <View style={styles.list}>
-                  {open.map((p) => (
-                    <PlaceCard key={p.id} place={p} />
-                  ))}
-                </View>
-              )}
+                {openNow.isPending ? (
+                  <View testID="home-open-skeleton">
+                    <ListSection>
+                      <SkeletonRow />
+                      <SkeletonRow />
+                      <SkeletonRow />
+                    </ListSection>
+                  </View>
+                ) : openNow.isError ? (
+                  <ErrorState onRetry={openNow.refetch} />
+                ) : open.length === 0 ? (
+                  <EmptyState
+                    title="مفيش أماكن فاتحة دلوقتي."
+                    helper="جرّب تدوّر باسم المكان أو النوع."
+                    icon="moon-outline"
+                    action={{
+                      label: 'ابحث',
+                      onPress: () => router.push('/search'),
+                    }}
+                  />
+                ) : (
+                  <ListSection>
+                    {(showAll ? open : open.slice(0, OPEN_NOW_LIMIT)).map((p) => (
+                      <PlaceCard key={p.id} place={p} variant="compact" />
+                    ))}
+                  </ListSection>
+                )}
+              </View>
             </>
           )}
         </ScrollView>
@@ -128,7 +177,25 @@ const makeStyles = (t: Theme) =>
       paddingBottom: space.xxl,
       gap: space.lg,
     },
-    location: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
-    section: { marginTop: space.xs },
-    list: { gap: space.md },
+    top: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    location: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.xs,
+      minHeight: 44,
+    },
+    search: {
+      minHeight: 52,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: t.colors.separator,
+      shadowOpacity: 0,
+      elevation: 0,
+    },
+    tilesSkeleton: { flexDirection: 'row', gap: space.sm },
+    section: { gap: space.md },
   })

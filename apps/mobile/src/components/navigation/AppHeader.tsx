@@ -29,7 +29,12 @@ export function AppHeader({ navigation, options, back }: NativeStackHeaderProps)
           />
         ) : null}
       </View>
-      <AppText variant="headline" numberOfLines={1} style={styles.title}>
+      <AppText
+        variant="headline"
+        accessibilityRole="header"
+        numberOfLines={1}
+        style={styles.title}
+      >
         {typeof options.title === 'string' ? options.title : ''}
       </AppText>
       <View style={styles.side} />

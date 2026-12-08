@@ -2,7 +2,14 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import { AppText } from '@/components/ui'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import {
+  FONT,
+  radius,
+  space,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 
 type IconName = keyof typeof Ionicons.glyphMap
 
@@ -14,8 +21,8 @@ const ICONS: Record<string, { on: IconName; off: IconName }> = {
 }
 
 /**
- * Custom JS tab bar: a solid raised surface that looks the same on iOS and
- * Android. A plain row, so the forced RTL puts the first tab on the right.
+ * Custom JS tab bar: a solid surface with a 1px separator on top, the same on
+ * iOS and Android. A plain row, so the forced RTL puts the first tab on the right.
  */
 export function TabBar({
   state,
@@ -62,10 +69,15 @@ export function TabBar({
               <Ionicons
                 name={focused ? icon.on : icon.off}
                 size={22}
-                color={focused ? colors.accent : colors.ink3}
+                color={focused ? colors.brandText : colors.ink2}
               />
             </View>
-            <AppText variant="caption" color={focused ? 'accent' : 'ink3'}>
+            <AppText
+              variant="caption"
+              dense
+              color={focused ? 'brandText' : 'ink2'}
+              style={focused ? styles.labelOn : undefined}
+            >
               {label}
             </AppText>
           </Pressable>
@@ -82,12 +94,10 @@ const makeStyles = (t: Theme) =>
       paddingTop: space.sm,
       paddingHorizontal: space.sm,
       backgroundColor: t.colors.surface,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: t.colors.hairline,
-      ...t.elevation.raised,
-      shadowOffset: { width: 0, height: -4 }, // casts upward
+      borderTopWidth: 1,
+      borderTopColor: t.colors.separator,
     },
-    item: { flex: 1, alignItems: 'center', gap: 2, minHeight: 44 },
+    item: { flex: 1, alignItems: 'center', gap: space.hair, minHeight: 44 },
     pill: {
       width: 56,
       height: 30,
@@ -96,4 +106,5 @@ const makeStyles = (t: Theme) =>
       justifyContent: 'center',
     },
     pillOn: { backgroundColor: t.colors.brandSoft },
+    labelOn: { fontFamily: FONT.semibold },
   })

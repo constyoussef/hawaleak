@@ -37,7 +37,7 @@ export type CategoryKey =
 export type CategoryAccent = { fg: string; bg: string }
 
 /** Category -> colorKey. Unknown categories fall back to the neutral accent. */
-const CATEGORY_COLOR: Record<CategoryKey, ColorKey> = {
+export const CATEGORY_COLOR: Record<CategoryKey, ColorKey> = {
   PHARMACY: 'teal',
   CLINIC: 'indigo',
   RESTAURANT: 'orange',
