@@ -6,6 +6,10 @@
  * injects the target channel's EXPO_PUBLIC_API_URL so localhost overrides in
  * apps/mobile/.env can never leak into a published OTA bundle.
  *
+ * The one value carried over is the Mapbox public token
+ * (EXPO_PUBLIC_MAPBOX_TOKEN, from the shell or else apps/mobile/.env), and
+ * only when it is a real `pk.` token. Without it the map tab shows a list.
+ *
  * Usage:
  *   node scripts/ota-publish.mjs production [--message "..."] [--dry-run]
  */
@@ -51,6 +55,23 @@ if (!message) {
   }).trim()
 }
 
+const MAPBOX_KEY = 'EXPO_PUBLIC_MAPBOX_TOKEN'
+const isPublicMapboxToken = (v) => typeof v === 'string' && /^pk\.[\w-]+\.[\w-]+$/.test(v)
+
+/** Shell first, then the single key from apps/mobile/.env (nothing else is read). */
+function readMapboxToken() {
+  if (process.env[MAPBOX_KEY]) return process.env[MAPBOX_KEY].trim()
+  const envFile = path.join(mobileDir, '.env')
+  if (!fs.existsSync(envFile)) return undefined
+  const line = fs
+    .readFileSync(envFile, 'utf8')
+    .split(/\r?\n/)
+    .find((l) => l.startsWith(`${MAPBOX_KEY}=`))
+  return line?.slice(MAPBOX_KEY.length + 1).trim().replace(/^['"]|['"]$/g, '')
+}
+
+const mapboxToken = readMapboxToken()
+
 const targetApiUrl = CHANNEL_API_URLS[channel]
 const sanitizedEnv = { ...process.env }
 for (const key of Object.keys(sanitizedEnv)) {
@@ -60,6 +81,14 @@ for (const key of Object.keys(sanitizedEnv)) {
 }
 sanitizedEnv.EXPO_NO_DOTENV = '1'
 sanitizedEnv.EXPO_PUBLIC_API_URL = targetApiUrl
+if (isPublicMapboxToken(mapboxToken)) {
+  sanitizedEnv[MAPBOX_KEY] = mapboxToken
+  console.log('Mapbox public token found: the map tab will show the map.')
+} else {
+  console.warn(
+    `WARNING: no valid ${MAPBOX_KEY} (pk.…) in the shell or apps/mobile/.env; the map tab will fall back to a list.`,
+  )
+}
 
 const nodeBinDir = path.dirname(process.execPath)
 sanitizedEnv.PATH = sanitizedEnv.PATH
@@ -115,6 +144,15 @@ if (dryRun) {
       }
       if (content.includes(targetApiUrl)) {
         foundTargetUrl = true
+      }
+    }
+
+    if (sanitizedEnv[MAPBOX_KEY]) {
+      const hasToken = bundleFiles.some((file) =>
+        fs.readFileSync(file).toString('latin1').includes(sanitizedEnv[MAPBOX_KEY]),
+      )
+      if (!hasToken) {
+        throw new Error(`${MAPBOX_KEY} was set but is missing from the exported bundle`)
       }
     }
 

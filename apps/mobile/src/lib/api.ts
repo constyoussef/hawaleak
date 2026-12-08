@@ -7,7 +7,10 @@ import { useAuthStore } from '@/store/useAuthStore'
  * emulator needs http://10.0.2.2:4700 (or `adb reverse tcp:4700 tcp:4700`).
  */
 export const api = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4700',
+  // The localhost fallback is dev-only, so it is stripped from release
+  // bundles (the OTA dry-run fails on any localhost:4700 in the bundle).
+  baseURL:
+    process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? 'http://localhost:4700' : ''),
   timeout: 15_000,
 })
 
