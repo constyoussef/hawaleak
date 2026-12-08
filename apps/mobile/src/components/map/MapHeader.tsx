@@ -1,58 +1,34 @@
-import { StyleSheet, TouchableOpacity, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { StyleSheet, View } from 'react-native'
 import { IconButton, SearchField } from '@/components/ui'
-import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { space, useThemedStyles, type Theme } from '@/theme'
 
 interface MapHeaderProps {
-  searchQuery: string
-  onSearchChange: (text: string) => void
-  onMenuPress?: () => void
-  onNotificationPress?: () => void
+  /** Opens the search screen (the map has no search of its own). */
+  onSearchPress: () => void
+  /** Shown only when there is a position to fly to. */
+  onRecenter?: () => void
 }
 
-export const MapHeader: React.FC<MapHeaderProps> = ({
-  searchQuery,
-  onSearchChange,
-  onMenuPress,
-  onNotificationPress,
-}) => {
-  const { colors } = useTheme()
+/** Floating top bar of the map: search pill and "my location". */
+export function MapHeader({ onSearchPress, onRecenter }: MapHeaderProps) {
   const styles = useThemedStyles(makeStyles)
-
   return (
     <View style={styles.container}>
-      {/* Right Side: Menu Drawer Button (RTL Start) */}
-      <IconButton
-        icon="menu-outline"
-        accessibilityLabel="القائمة"
-        onPress={onMenuPress}
-        style={styles.raised}
-      />
-
-      {/* Center: Search Input Bar */}
       <SearchField
-        placeholder="ابحث عن مكان أو د..."
-        value={searchQuery}
-        onChangeText={onSearchChange}
+        placeholder="دوا، أكل، دكتور…"
+        accessibilityLabel="ابحث"
+        onPress={onSearchPress}
         style={styles.search}
-        trailing={
-          <TouchableOpacity
-            activeOpacity={0.7}
-            accessibilityLabel="بحث صوتي"
-            hitSlop={8}
-          >
-            <Ionicons name="mic-outline" size={20} color={colors.ink2} />
-          </TouchableOpacity>
-        }
       />
-
-      {/* Left Side: Notification Bell Button (RTL End) */}
-      <IconButton
-        icon="notifications-outline"
-        accessibilityLabel="الإشعارات"
-        onPress={onNotificationPress}
-        style={styles.raised}
-      />
+      {onRecenter ? (
+        <IconButton
+          icon="locate"
+          accessibilityLabel="مكاني"
+          onPress={onRecenter}
+          size={48}
+          style={styles.raised}
+        />
+      ) : null}
     </View>
   )
 }
@@ -62,11 +38,11 @@ const makeStyles = (t: Theme) =>
     container: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: space.md,
       paddingHorizontal: space.lg,
       paddingTop: space.md,
       paddingBottom: space.sm,
-      gap: space.md - 2,
     },
+    search: { flex: 1 },
     raised: t.elevation.raised,
-    search: { flex: 1, minHeight: 46 },
   })

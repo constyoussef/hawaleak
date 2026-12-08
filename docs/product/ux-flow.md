@@ -63,7 +63,10 @@ Clarity beats minimalism.
 ```
 
 - **الرئيسية (Home):** search + categories + "around you now".
-- **الخريطة (Map):** the same results on a map, with a bottom sheet.
+- **الخريطة (Map):** nearby places as clustered pins (category colour,
+  grey when closed), with "open now" and category chips. Tapping a pin
+  opens a floating card (call, save, directions, details). Without a
+  Mapbox public token or the native module, the same places show as a list.
 - **المحفوظات (Saved):** places the user saved.
 - **حسابي (Account):** settings, appearance, and the **entry to owner
   mode and staff mode**.
