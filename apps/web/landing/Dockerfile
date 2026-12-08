@@ -8,6 +8,7 @@ RUN npm install -g pnpm@10
 # Copy workspace configuration and dependency lockfiles
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.base.json .npmrc ./
 COPY packages/types/package.json ./packages/types/
+COPY packages/tokens/package.json ./packages/tokens/
 COPY packages/utils/package.json ./packages/utils/
 COPY packages/ui/package.json ./packages/ui/
 COPY apps/web/landing/package.json ./apps/web/landing/
@@ -19,10 +20,11 @@ RUN pnpm install --frozen-lockfile
 COPY packages ./packages
 COPY apps/web/landing ./apps/web/landing
 
-# Build workspace deps that ship compiled dist (types, utils) first —
+# Build workspace deps that ship compiled dist (types, tokens, utils) first —
 # turbo does ^build locally, Docker must do it explicitly. ui is
 # transpiled from source by Next (main: src/index.ts) and needs no build.
-RUN pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/utils build \
+RUN pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build \
+  && pnpm --filter @hawaleak/utils build \
   && pnpm --filter @hawaleak/landing build && mkdir -p apps/web/landing/public
 
 # --- STAGE 2: Runner ---
