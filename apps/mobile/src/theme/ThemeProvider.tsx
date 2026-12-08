@@ -1,20 +1,31 @@
 import { createContext, useContext, useMemo } from 'react'
 import { useColorScheme } from 'react-native'
 import { useThemeStore } from '@/store/useThemeStore'
-import { THEMES, type Theme } from './tokens'
+import { THEMES, type SchemeName, type Theme } from './tokens'
 
 const ThemeContext = createContext<Theme | null>(null)
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+/**
+ * App theme from the user's preference (or the device). `scheme` forces one
+ * for a subtree, e.g. reels, which are always dark media.
+ */
+export function ThemeProvider({
+  children,
+  scheme: forced,
+}: {
+  children: React.ReactNode
+  scheme?: SchemeName
+}) {
   const system = useColorScheme()
   const preference = useThemeStore((s) => s.preference)
 
   const scheme =
-    preference === 'system'
+    forced ??
+    (preference === 'system'
       ? system === 'light'
         ? 'light'
         : 'dark'
-      : preference
+      : preference)
   const value = useMemo(() => THEMES[scheme], [scheme])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
