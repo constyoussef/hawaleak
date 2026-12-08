@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Alert } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { PlaceType } from '@hawaleak/types'
 import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
 import { QuickAddForm } from '@/components/staff/QuickAddForm'
-import { ErrorState, LoadingState } from '@/components/states/ListStates'
+import { ErrorState, useToast } from '@/components/ui'
+import { ScreenSkeleton } from '@/components/states/ListStates'
+import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
+import { space } from '@/theme'
 import { usePlace } from '@/hooks/usePlaces'
 import { useSavePlaceEntry } from '@/hooks/useStaffPlaces'
 import { fromWeekly } from '@/lib/hoursForm'
@@ -16,6 +19,7 @@ export default function EditPlaceScreen() {
   const router = useRouter()
   const { data: place, isLoading, isError, refetch } = usePlace(id)
   const save = useSavePlaceEntry()
+  const toast = useToast()
   const [draft, setDraft] = useState<QuickAddDraft | null>(null)
 
   useEffect(() => {
@@ -42,8 +46,13 @@ export default function EditPlaceScreen() {
     })
   }, [place, draft])
 
-  if (isLoading || (!draft && place)) return <LoadingState />
-  if (isError || !draft) return <ErrorState onRetry={refetch} />
+  if (isLoading || (!draft && place)) return <ScreenSkeleton />
+  if (isError || !draft)
+    return (
+      <View style={styles.pad}>
+        <ErrorState onRetry={refetch} />
+      </View>
+    )
 
   return (
     <QuickAddForm
@@ -58,9 +67,11 @@ export default function EditPlaceScreen() {
       submitLabel="حفظ التعديلات"
       onSubmit={async (input) => {
         await save.mutateAsync({ id, input })
-        Alert.alert('اتحفظ ✓')
+        toast.show(SAVED_MESSAGE)
         router.back()
       }}
     />
   )
 }
+
+const styles = StyleSheet.create({ pad: { padding: space.lg } })

@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import type { OwnerPlace } from '@hawaleak/types'
-import { Button, ErrorState, ListRow, ListSection, TextField } from '@/components/ui'
+import { Button, ErrorState, ListSection, TextField } from '@/components/ui'
+import { SwitchRow } from '@/components/forms/SwitchRow'
 import { FormScreen } from '@/components/layout/FormScreen'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
 import { useSaveFeedback } from '@/hooks/useSaveFeedback'
 import { OFFERINGS_MAX, buildDetailsUpdate } from '@/lib/ownerPayload'
-import { space, useTheme } from '@/theme'
+import { space } from '@/theme'
 
 export default function OwnerDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -24,7 +25,6 @@ export default function OwnerDetailsScreen() {
 }
 
 function DetailsBody({ place }: { place: OwnerPlace }) {
-  const { colors } = useTheme()
   const save = useUpdateOwnerPlace(place.id)
   const feedback = useSaveFeedback()
   const [offerings, setOfferings] = useState(place.offerings ?? '')
@@ -52,18 +52,7 @@ function DetailsBody({ place }: { place: OwnerPlace }) {
         onChangeText={setOfferings}
       />
       <ListSection>
-        <ListRow
-          title="عندكم توصيل؟"
-          onPress={() => setHasDelivery((v) => !v)}
-          trailing={
-            <Switch
-              accessibilityLabel="عندكم توصيل؟"
-              value={hasDelivery}
-              onValueChange={setHasDelivery}
-              trackColor={{ true: colors.brand, false: colors.surface3 }}
-            />
-          }
-        />
+        <SwitchRow title="عندكم توصيل؟" value={hasDelivery} onChange={setHasDelivery} />
       </ListSection>
     </FormScreen>
   )

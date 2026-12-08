@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import type { PublicDoctor } from '@hawaleak/types'
 import {
   AppText,
   Button,
   ErrorState,
-  ListRow,
   ListSection,
   SectionHeader,
   TextField,
 } from '@/components/ui'
+import { SwitchRow } from '@/components/forms/SwitchRow'
 import { FormScreen } from '@/components/layout/FormScreen'
 import { HoursEditor } from '@/components/staff/HoursEditor'
 import { ScreenSkeleton } from '@/components/states/ListStates'
@@ -20,7 +20,7 @@ import { useSaveFeedback } from '@/hooks/useSaveFeedback'
 import { buildPracticeInput, formFromDoctor, hasMultiSession, type DoctorFormState } from '@/lib/doctorForm'
 import { DEFAULT_HOURS } from '@/lib/hoursForm'
 import { cleanPhone, phoneProblem } from '@/lib/ownerPayload'
-import { space, useTheme } from '@/theme'
+import { space } from '@/theme'
 
 /** One doctor's fee, booking and hours at the owner's clinic. */
 export default function OwnerDoctorScreen() {
@@ -37,7 +37,6 @@ export default function OwnerDoctorScreen() {
 }
 
 function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoctor }) {
-  const { colors } = useTheme()
   const save = useSetOwnerPractice(placeId)
   const feedback = useSaveFeedback()
   const rows = doctor.practices.find((p) => p.place.id === placeId)?.hours ?? []
@@ -81,17 +80,10 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
         onChangeText={(fee) => patch({ fee })}
       />
       <ListSection>
-        <ListRow
+        <SwitchRow
           title="الحجز بالتليفون"
-          onPress={() => patch({ bookingByPhone: !form.bookingByPhone })}
-          trailing={
-            <Switch
-              accessibilityLabel="الحجز بالتليفون"
-              value={form.bookingByPhone}
-              onValueChange={(bookingByPhone) => patch({ bookingByPhone })}
-              trackColor={{ true: colors.brand, false: colors.surface3 }}
-            />
-          }
+          value={form.bookingByPhone}
+          onChange={(bookingByPhone) => patch({ bookingByPhone })}
         />
       </ListSection>
       <TextField
