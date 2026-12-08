@@ -1,57 +1,61 @@
 import { useState } from 'react'
-import { Alert, ScrollView, StyleSheet, Switch, View } from 'react-native'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { StyleSheet, View } from 'react-native'
+import { useLocalSearchParams } from 'expo-router'
 import type { OwnerPlace } from '@hawaleak/types'
-import { BigButton, Field, FormFooter } from '@/components/owner/OwnerUI'
-import { ErrorState, LoadingState } from '@/components/states/ListStates'
-import { AppText } from '@/components/ui'
+import { Button, ErrorState, ListSection, TextField } from '@/components/ui'
+import { SwitchRow } from '@/components/forms/SwitchRow'
+import { FormScreen } from '@/components/layout/FormScreen'
+import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
+import { useSaveFeedback } from '@/hooks/useSaveFeedback'
 import { OFFERINGS_MAX, buildDetailsUpdate } from '@/lib/ownerPayload'
-import { space, useTheme } from '@/theme'
+import { space } from '@/theme'
 
 export default function OwnerDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data: place, isPending, isError, refetch } = useOwnerPlace(id)
-  if (isPending) return <LoadingState />
-  if (isError || !place) return <ErrorState onRetry={refetch} />
+  if (isPending) return <ScreenSkeleton rows={2} />
+  if (isError || !place)
+    return (
+      <View style={styles.pad}>
+        <ErrorState onRetry={refetch} />
+      </View>
+    )
   return <DetailsBody place={place} />
 }
 
 function DetailsBody({ place }: { place: OwnerPlace }) {
-  const { colors } = useTheme()
-  const router = useRouter()
   const save = useUpdateOwnerPlace(place.id)
+  const feedback = useSaveFeedback()
   const [offerings, setOfferings] = useState(place.offerings ?? '')
   const [hasDelivery, setHasDelivery] = useState(place.hasDelivery)
 
-  const submit = () =>
-    save.mutate(buildDetailsUpdate(offerings, hasDelivery), {
-      onSuccess: () => {
-        Alert.alert('اتحفظ ✓')
-        router.back()
-      },
-      onError: () => Alert.alert('الحفظ فشل', 'اتأكد من النت وجرّب تاني.'),
-    })
-
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
-        <Field
-          label="بتقدّم إيه؟"
-          hint={`اكتب الحاجات اللي عندكم، مثلاً: بيتزا، كريب، مشروبات. (${offerings.length}/${OFFERINGS_MAX})`}
-          multiline
-          maxLength={OFFERINGS_MAX}
-          value={offerings}
-          onChangeText={setOfferings}
+    <FormScreen
+      error={feedback.error}
+      footer={
+        <Button
+          label="حفظ"
+          size="lg"
+          fullWidth
+          loading={save.isPending}
+          onPress={() => save.mutate(buildDetailsUpdate(offerings, hasDelivery), feedback.handlers)}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 }}>
-          <AppText variant="headline">عندكم توصيل؟</AppText>
-          <Switch value={hasDelivery} onValueChange={setHasDelivery} trackColor={{ true: colors.brand }} />
-        </View>
-      </ScrollView>
-      <FormFooter>
-        <BigButton label="حفظ" onPress={submit} busy={save.isPending} />
-      </FormFooter>
-    </View>
+      }
+    >
+      <TextField
+        label="بتقدّم إيه؟"
+        helper={`اكتب الحاجات اللي عندكم، مثلاً: بيتزا، كريب، مشروبات. (${offerings.length}/${OFFERINGS_MAX})`}
+        multiline
+        maxLength={OFFERINGS_MAX}
+        value={offerings}
+        onChangeText={setOfferings}
+      />
+      <ListSection>
+        <SwitchRow title="عندكم توصيل؟" value={hasDelivery} onChange={setHasDelivery} />
+      </ListSection>
+    </FormScreen>
   )
 }
+
+const styles = StyleSheet.create({ pad: { padding: space.lg } })

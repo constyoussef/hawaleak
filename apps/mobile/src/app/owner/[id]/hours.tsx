@@ -1,15 +1,26 @@
 import { useState } from 'react'
-import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { StyleSheet, View } from 'react-native'
+import { useLocalSearchParams } from 'expo-router'
 import type { OwnerPlace, PlaceHoursException } from '@hawaleak/types'
+import {
+  AppText,
+  Button,
+  ErrorState,
+  IconButton,
+  ListRow,
+  ListSection,
+  SectionHeader,
+  SegmentedControl,
+  Sheet,
+  TextField,
+} from '@/components/ui'
+import { FormScreen } from '@/components/layout/FormScreen'
 import { DateSelect } from '@/components/owner/DateSelect'
-import { BigButton, Field, FormFooter } from '@/components/owner/OwnerUI'
 import { HoursEditor } from '@/components/staff/HoursEditor'
 import { TimeSelect } from '@/components/staff/TimeSelect'
-import { ErrorState, LoadingState } from '@/components/states/ListStates'
-import { AppText, Surface } from '@/components/ui'
+import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useSetOwnerHours } from '@/hooks/useOwner'
+import { useSaveFeedback } from '@/hooks/useSaveFeedback'
 import { hasMultiSession } from '@/lib/doctorForm'
 import { cairoDay } from '@/lib/format'
 import { fromWeekly, toWeekly, type HoursForm } from '@/lib/hoursForm'
@@ -21,21 +32,30 @@ import {
   sortExceptions,
   type ExceptionDraft,
 } from '@/lib/ownerHours'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { space, useTheme } from '@/theme'
+
+const DAY_KIND = [
+  { value: 'closed', label: 'مقفول' },
+  { value: 'hours', label: 'مواعيد مختلفة' },
+] as const
 
 export default function OwnerHoursScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data: place, isPending, isError, refetch } = useOwnerPlace(id)
-  if (isPending) return <LoadingState />
-  if (isError || !place) return <ErrorState onRetry={refetch} />
+  if (isPending) return <ScreenSkeleton />
+  if (isError || !place)
+    return (
+      <View style={styles.pad}>
+        <ErrorState onRetry={refetch} />
+      </View>
+    )
   return <HoursBody place={place} />
 }
 
 function HoursBody({ place }: { place: OwnerPlace }) {
   const { colors } = useTheme()
-  const styles = useThemedStyles(makeStyles)
-  const router = useRouter()
   const save = useSetOwnerHours(place.id)
+  const feedback = useSaveFeedback()
   const rows = place.hours ?? []
   // The editor holds one interval a day; a midday break can't round-trip, so it is kept as is.
   const locked = hasMultiSession(rows)
@@ -47,6 +67,16 @@ function HoursBody({ place }: { place: OwnerPlace }) {
   const today = cairoDay(new Date()).key
   const patch = (p: Partial<ExceptionDraft>) => setDraft((d) => (d ? { ...d, ...p } : d))
 
+  const openDraft = (next: ExceptionDraft, index: number | null) => {
+    setDraft(next)
+    setEditing(index)
+    setDraftError(null)
+  }
+  const closeDraft = () => {
+    setDraft(null)
+    setEditing(null)
+    setDraftError(null)
+  }
   const commitDraft = () => {
     if (!draft) return
     const result = draftToException(draft)
@@ -54,70 +84,71 @@ function HoursBody({ place }: { place: OwnerPlace }) {
     setExceptions((list) =>
       editing === null ? [...list, result] : list.map((e, i) => (i === editing ? result : e)),
     )
-    setDraft(null)
-    setEditing(null)
-    setDraftError(null)
+    closeDraft()
   }
 
   const submit = () =>
     save.mutate(
-      {
-        weekly: locked ? rows : toWeekly(weekly),
-        exceptions: sortExceptions(exceptions),
-      },
-      {
-        onSuccess: () => {
-          Alert.alert('اتحفظ ✓')
-          router.back()
-        },
-        onError: () => Alert.alert('الحفظ فشل', 'اتأكد من النت وجرّب تاني.'),
-      },
+      { weekly: locked ? rows : toWeekly(weekly), exceptions: sortExceptions(exceptions) },
+      feedback.handlers,
     )
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <AppText variant="headline">مواعيد الشغل</AppText>
+    <FormScreen
+      error={feedback.error}
+      footer={<Button label="حفظ" size="lg" fullWidth loading={save.isPending} onPress={submit} />}
+    >
+      <View style={styles.section}>
+        <SectionHeader title="مواعيد الشغل" />
         {locked ? (
-          <AppText variant="label" color="ink2">
-            مواعيدكم فيها أكتر من فترة في اليوم — كلم فريق حواليك لتعديلها. تقدر تضيف إجازات من تحت.
+          <AppText variant="callout" color="ink2">
+            مواعيدكم فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها، وتقدر تضيف إجازات من تحت.
           </AppText>
         ) : (
           <HoursEditor value={weekly} onChange={setWeekly} />
         )}
+      </View>
 
-        <AppText variant="headline" style={{ marginTop: space.lg }}>
-          إجازات ومواعيد خاصة
-        </AppText>
+      <View style={styles.section}>
+        <SectionHeader title="إجازات ومواعيد خاصة" />
         <AppText variant="caption" color="ink2">
           زي العيد أو رمضان أو يوم مقفول. بتغلب على المواعيد العادية في الأيام دي.
         </AppText>
+        {exceptions.length > 0 ? (
+          <ListSection>
+            {exceptions.map((e, i) => (
+              <ListRow
+                key={`${e.startsOn}-${i}`}
+                title={exceptionLabel(e)}
+                onPress={() => openDraft(draftFromException(e), i)}
+                trailing={
+                  <IconButton
+                    icon="trash-outline"
+                    color={colors.danger}
+                    accessibilityLabel="شيل"
+                    onPress={() => setExceptions((list) => list.filter((_, j) => j !== i))}
+                  />
+                }
+              />
+            ))}
+          </ListSection>
+        ) : null}
+        <Button
+          label="ضيف إجازة أو مواعيد خاصة"
+          variant="secondary"
+          icon="add"
+          onPress={() => openDraft(emptyExceptionDraft(today), null)}
+        />
+      </View>
 
-        {exceptions.map((e, i) => (
-          <Surface key={`${e.startsOn}-${i}`} style={styles.exception}>
-            <TouchableOpacity
-              style={{ flex: 1 }}
-              onPress={() => {
-                setDraft(draftFromException(e))
-                setEditing(i)
-                setDraftError(null)
-              }}
-            >
-              <AppText variant="label">{exceptionLabel(e)}</AppText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityLabel="شيل"
-              hitSlop={10}
-              onPress={() => setExceptions((list) => list.filter((_, j) => j !== i))}
-            >
-              <Ionicons name="trash-outline" size={22} color={colors.danger} />
-            </TouchableOpacity>
-          </Surface>
-        ))}
-
+      <Sheet
+        visible={draft !== null}
+        onClose={closeDraft}
+        title={editing === null ? 'إجازة أو مواعيد خاصة' : 'تعديل'}
+      >
         {draft ? (
-          <Surface style={styles.form}>
-            <Field
+          <View style={styles.sheet}>
+            <TextField
               label="الاسم (اختياري)"
               placeholder="رمضان، عيد، تجديد..."
               maxLength={60}
@@ -132,30 +163,27 @@ function HoursBody({ place }: { place: OwnerPlace }) {
                   patch({ startsOn, endsOn: draft.endsOn < startsOn ? startsOn : draft.endsOn })
                 }
               />
-              <DateSelect label="لحد يوم" value={draft.endsOn} from={draft.startsOn} onChange={(endsOn) => patch({ endsOn })} />
+              <DateSelect
+                label="لحد يوم"
+                value={draft.endsOn}
+                from={draft.startsOn}
+                onChange={(endsOn) => patch({ endsOn })}
+              />
             </View>
-            <View style={styles.pair}>
-              {(
-                [
-                  [true, 'مقفول'],
-                  [false, 'مواعيد مختلفة'],
-                ] as const
-              ).map(([closed, label]) => (
-                <TouchableOpacity
-                  key={label}
-                  style={[styles.choice, draft.closed === closed && styles.choiceOn]}
-                  onPress={() => patch({ closed })}
-                >
-                  <AppText variant="label" color={draft.closed === closed ? 'onBrand' : 'ink'}>
-                    {label}
-                  </AppText>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <SegmentedControl
+              options={DAY_KIND}
+              value={draft.closed ? 'closed' : 'hours'}
+              onChange={(kind) => patch({ closed: kind === 'closed' })}
+            />
             {!draft.closed ? (
               <View style={styles.pair}>
                 <TimeSelect label="بيفتح" value={draft.opens} onChange={(opens) => patch({ opens })} />
-                <TimeSelect label="بيقفل" closing value={draft.closes} onChange={(closes) => patch({ closes })} />
+                <TimeSelect
+                  label="بيقفل"
+                  closing
+                  value={draft.closes}
+                  onChange={(closes) => patch({ closes })}
+                />
               </View>
             ) : null}
             {draftError ? (
@@ -163,55 +191,22 @@ function HoursBody({ place }: { place: OwnerPlace }) {
                 {draftError}
               </AppText>
             ) : null}
-            <BigButton label={editing === null ? 'ضيف' : 'تمام'} onPress={commitDraft} />
-            <BigButton
-              label="إلغاء"
-              tone="soft"
-              onPress={() => {
-                setDraft(null)
-                setEditing(null)
-                setDraftError(null)
-              }}
+            <Button
+              label={editing === null ? 'ضيف' : 'تمام'}
+              size="lg"
+              fullWidth
+              onPress={commitDraft}
             />
-          </Surface>
-        ) : (
-          <BigButton
-            label="+ ضيف إجازة أو مواعيد خاصة"
-            tone="soft"
-            onPress={() => {
-              setDraft(emptyExceptionDraft(today))
-              setEditing(null)
-            }}
-          />
-        )}
-      </ScrollView>
-      <FormFooter>
-        <BigButton label="حفظ" onPress={submit} busy={save.isPending} />
-      </FormFooter>
-    </View>
+          </View>
+        ) : null}
+      </Sheet>
+    </FormScreen>
   )
 }
 
-const makeStyles = (t: Theme) =>
-  StyleSheet.create({
-    content: { padding: space.lg, gap: space.md, paddingBottom: space.xxxl },
-    exception: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md,
-      padding: space.lg,
-    },
-    form: { padding: space.lg, gap: space.md },
-    pair: { flexDirection: 'row', gap: space.sm },
-    choice: {
-      flex: 1,
-      minHeight: 48,
-      borderRadius: radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: t.colors.surface2,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-    },
-    choiceOn: { backgroundColor: t.colors.brand, borderColor: t.colors.brand },
-  })
+const styles = StyleSheet.create({
+  pad: { padding: space.lg },
+  section: { gap: space.md },
+  sheet: { gap: space.md },
+  pair: { flexDirection: 'row', gap: space.sm },
+})

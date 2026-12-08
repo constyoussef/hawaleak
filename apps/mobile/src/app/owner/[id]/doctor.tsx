@@ -1,94 +1,122 @@
 import { useState } from 'react'
-import { Alert, ScrollView, Switch, View } from 'react-native'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { StyleSheet, View } from 'react-native'
+import { useLocalSearchParams } from 'expo-router'
 import type { PublicDoctor } from '@hawaleak/types'
-import { BigButton, Field, FormFooter } from '@/components/owner/OwnerUI'
+import {
+  AppText,
+  Button,
+  ErrorState,
+  ListSection,
+  SectionHeader,
+  TextField,
+} from '@/components/ui'
+import { SwitchRow } from '@/components/forms/SwitchRow'
+import { FormScreen } from '@/components/layout/FormScreen'
 import { HoursEditor } from '@/components/staff/HoursEditor'
-import { ErrorState, LoadingState } from '@/components/states/ListStates'
-import { AppText } from '@/components/ui'
+import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useDoctor } from '@/hooks/useDoctors'
 import { useSetOwnerPractice } from '@/hooks/useOwner'
+import { useSaveFeedback } from '@/hooks/useSaveFeedback'
 import { buildPracticeInput, formFromDoctor, hasMultiSession, type DoctorFormState } from '@/lib/doctorForm'
 import { DEFAULT_HOURS } from '@/lib/hoursForm'
 import { cleanPhone, phoneProblem } from '@/lib/ownerPayload'
-import { space, useTheme } from '@/theme'
+import { space } from '@/theme'
 
 /** One doctor's fee, booking and hours at the owner's clinic. */
 export default function OwnerDoctorScreen() {
   const { id, doctorId } = useLocalSearchParams<{ id: string; doctorId: string }>()
   const doctor = useDoctor(doctorId)
-  if (doctor.isPending) return <LoadingState />
-  if (doctor.isError || !doctor.data) return <ErrorState onRetry={doctor.refetch} />
+  if (doctor.isPending) return <ScreenSkeleton rows={3} />
+  if (doctor.isError || !doctor.data)
+    return (
+      <View style={styles.pad}>
+        <ErrorState onRetry={doctor.refetch} />
+      </View>
+    )
   return <PracticeForm placeId={id} doctor={doctor.data} />
 }
 
 function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoctor }) {
-  const { colors } = useTheme()
-  const router = useRouter()
   const save = useSetOwnerPractice(placeId)
+  const feedback = useSaveFeedback()
   const rows = doctor.practices.find((p) => p.place.id === placeId)?.hours ?? []
   const multiSession = hasMultiSession(rows)
   const [form, setForm] = useState<DoctorFormState>(() => formFromDoctor(doctor, placeId))
   const patch = (p: Partial<DoctorFormState>) => setForm((f) => ({ ...f, ...p }))
   const problem = phoneProblem(form.bookingPhone)
 
-  const submit = () => {
-    const input = buildPracticeInput(
-      { ...form, bookingPhone: cleanPhone(form.bookingPhone) },
-      'edit',
-    )
+  const submit = () =>
     save.mutate(
-      { doctorId: doctor.id, input },
       {
-        onSuccess: () => {
-          Alert.alert('اتحفظ ✓')
-          router.back()
-        },
-        onError: () => Alert.alert('الحفظ فشل', 'اتأكد من النت وجرّب تاني.'),
+        doctorId: doctor.id,
+        input: buildPracticeInput({ ...form, bookingPhone: cleanPhone(form.bookingPhone) }, 'edit'),
       },
+      feedback.handlers,
     )
-  }
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
-        <AppText variant="title">{doctor.nameAr || doctor.name}</AppText>
-        <Field
-          label="سعر الكشف (جنيه)"
-          placeholder="مثلاً 200"
-          keyboardType="number-pad"
-          value={form.fee}
-          onChangeText={(fee) => patch({ fee })}
+    <FormScreen
+      error={feedback.error}
+      footer={
+        <Button
+          label="حفظ"
+          size="lg"
+          fullWidth
+          loading={save.isPending}
+          disabled={!!problem}
+          onPress={submit}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 }}>
-          <AppText variant="headline">الحجز بالتليفون</AppText>
-          <Switch
-            value={form.bookingByPhone}
-            onValueChange={(bookingByPhone) => patch({ bookingByPhone })}
-            trackColor={{ true: colors.brand }}
-          />
-        </View>
-        <Field
-          label="رقم الحجز"
-          hint={problem ?? 'لو مختلف عن رقم العيادة'}
-          keyboardType="phone-pad"
-          value={form.bookingPhone}
-          onChangeText={(bookingPhone) => patch({ bookingPhone })}
+      }
+    >
+      <AppText variant="title1" accessibilityRole="header">
+        {doctor.nameAr || doctor.name}
+      </AppText>
+      <TextField
+        label="سعر الكشف (جنيه)"
+        placeholder="مثلاً 200"
+        keyboardType="number-pad"
+        ltr
+        value={form.fee}
+        onChangeText={(fee) => patch({ fee })}
+      />
+      <ListSection>
+        <SwitchRow
+          title="الحجز بالتليفون"
+          value={form.bookingByPhone}
+          onChange={(bookingByPhone) => patch({ bookingByPhone })}
         />
-        <AppText variant="headline">مواعيد الدكتور</AppText>
+      </ListSection>
+      <TextField
+        label="رقم الحجز"
+        helper="لو مختلف عن رقم العيادة."
+        error={problem ?? undefined}
+        keyboardType="phone-pad"
+        ltr
+        value={form.bookingPhone}
+        onChangeText={(bookingPhone) => patch({ bookingPhone })}
+      />
+      <View style={styles.section}>
+        <SectionHeader title="مواعيد الدكتور" />
         {multiSession ? (
-          <AppText variant="label" color="ink2">
-            مواعيده فيها أكتر من فترة في اليوم — كلم فريق حواليك لتعديلها.
+          <AppText variant="callout" color="ink2">
+            مواعيده فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها.
           </AppText>
         ) : form.hours ? (
           <HoursEditor value={form.hours} onChange={(hours) => patch({ hours })} />
         ) : (
-          <BigButton label="ضيف المواعيد" tone="soft" onPress={() => patch({ hours: DEFAULT_HOURS })} />
+          <Button
+            label="ضيف المواعيد"
+            variant="secondary"
+            icon="add"
+            onPress={() => patch({ hours: DEFAULT_HOURS })}
+          />
         )}
-      </ScrollView>
-      <FormFooter>
-        <BigButton label="حفظ" onPress={submit} busy={save.isPending} disabled={!!problem} />
-      </FormFooter>
-    </View>
+      </View>
+    </FormScreen>
   )
 }
+
+const styles = StyleSheet.create({
+  pad: { padding: space.lg },
+  section: { gap: space.md },
+})

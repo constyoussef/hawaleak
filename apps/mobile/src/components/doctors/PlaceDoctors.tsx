@@ -47,25 +47,28 @@ export function PlaceDoctors({
           icon="people-outline"
         />
       ) : (
-        doctors.map((d) => (
-          <View key={d.id} style={styles.row}>
-            <View style={styles.card}>
-              <DoctorCard doctor={d} />
-            </View>
-            {staff ? (
-              <IconButton
-                icon="create-outline"
-                accessibilityLabel="تعديل الدكتور"
-                onPress={() =>
-                  router.push({
-                    pathname: '/staff/doctor',
-                    params: { placeId, doctorId: d.id },
-                  })
-                }
-              />
-            ) : null}
-          </View>
-        ))
+        <ListSection>
+          {doctors.map((d) => (
+            <DoctorCard
+              key={d.id}
+              doctor={d}
+              trailing={
+                staff ? (
+                  <IconButton
+                    icon="create-outline"
+                    accessibilityLabel="تعديل الدكتور"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/staff/doctor',
+                        params: { placeId, doctorId: d.id },
+                      })
+                    }
+                  />
+                ) : undefined
+              }
+            />
+          ))}
+        </ListSection>
       )}
       {staff ? (
         <Button
@@ -81,6 +84,4 @@ export function PlaceDoctors({
 
 const styles = StyleSheet.create({
   wrap: { gap: space.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  card: { flex: 1 },
 })

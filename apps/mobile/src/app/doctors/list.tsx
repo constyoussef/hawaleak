@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { Stack, useLocalSearchParams } from 'expo-router'
-import { AppText, Chip } from '@/components/ui'
-import { DoctorCard } from '@/components/doctors/DoctorCard'
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import {
+  AppText,
+  Chip,
   EmptyState,
   ErrorState,
-  LoadingState,
-} from '@/components/states/ListStates'
+  ListSection,
+  SkeletonRow,
+} from '@/components/ui'
+import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
+import { ScreenTitle } from '@/components/navigation/ScreenTitle'
+import { GroupedItem } from '@/components/places/GroupedItem'
+import { DoctorCard } from '@/components/doctors/DoctorCard'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { isSpecialty, specialtyLabel, todayDefaultOn } from '@/lib/doctors'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
@@ -23,13 +28,14 @@ export default function DoctorsListScreen() {
   const specialty = isSpecialty(params.specialty) ? params.specialty : undefined
   const q = params.q?.trim() || undefined
   const styles = useThemedStyles(makeStyles)
+  const router = useRouter()
   const { colors } = useTheme()
   const [today, setToday] = useState(
     params.today === '1' ? true : params.today === '0' ? false : todayDefaultOn(),
   )
 
   const query = useDoctors({ specialty, q, today })
-  const { items, usedLocation } = useMemo(
+  const { items, usedLocation, total } = useMemo(
     () => flattenDoctors(query.data),
     [query.data],
   )
@@ -38,61 +44,93 @@ export default function DoctorsListScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title }} />
-      <View style={styles.chips}>
-        <Chip
-          label="بيكشف النهارده"
-          selected={today}
-          onPress={() => setToday((v) => !v)}
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScreenSafeArea>
+        <ScreenTitle
+          title={title}
+          subtitle={
+            !query.isPending && total > 0 ? `${total} دكتور` : undefined
+          }
+          onBack={() => router.back()}
         />
-      </View>
+        <View style={styles.chips}>
+          <Chip
+            label="بيكشف النهارده"
+            selected={today}
+            onPress={() => setToday((v) => !v)}
+          />
+        </View>
 
-      {query.isPending ? (
-        <LoadingState />
-      ) : query.isError && items.length === 0 ? (
-        <ErrorState onRetry={query.refetch} />
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(d) => d.id}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => <DoctorCard doctor={item} />}
-          onRefresh={query.refetch}
-          refreshing={query.isRefetching && !query.isFetchingNextPage}
-          onEndReachedThreshold={0.5}
-          onEndReached={() => {
-            if (query.hasNextPage && !query.isFetchingNextPage)
-              query.fetchNextPage()
-          }}
-          ListHeaderComponent={
-            !usedLocation && items.length > 0 ? (
-              <View style={styles.note}>
-                <Ionicons name="location-outline" size={14} color={colors.ink2} />
-                <AppText variant="caption" color="ink2">
-                  فعّل الموقع علشان نرتّب بالأقرب
-                </AppText>
-              </View>
-            ) : null
-          }
-          ListEmptyComponent={
-            <EmptyState
-              message={
-                today
-                  ? `مفيش ${what} بيكشفوا النهارده — جرّب تشيل الفلتر`
-                  : `لسه مفيش ${what} متسجلين`
-              }
-              icon="people-outline"
-            />
-          }
-          ListFooterComponent={
-            query.isFetchingNextPage ? (
-              <ActivityIndicator color={colors.accent} style={styles.footer} />
-            ) : query.isError ? (
-              <ErrorState onRetry={query.fetchNextPage} />
-            ) : null
-          }
-        />
-      )}
+        {query.isPending ? (
+          <View testID="doctors-skeleton" style={styles.pad}>
+            <ListSection>
+              <SkeletonRow />
+              <SkeletonRow />
+              <SkeletonRow />
+              <SkeletonRow />
+            </ListSection>
+          </View>
+        ) : query.isError && items.length === 0 ? (
+          <View style={styles.pad}>
+            <ErrorState onRetry={query.refetch} />
+          </View>
+        ) : (
+          <FlatList
+            data={items}
+            keyExtractor={(d) => d.id}
+            contentContainerStyle={styles.list}
+            renderItem={({ item, index }) => (
+              <GroupedItem index={index} count={items.length}>
+                <DoctorCard doctor={item} />
+              </GroupedItem>
+            )}
+            onRefresh={query.refetch}
+            refreshing={query.isRefetching && !query.isFetchingNextPage}
+            onEndReachedThreshold={0.5}
+            onEndReached={() => {
+              if (query.hasNextPage && !query.isFetchingNextPage)
+                query.fetchNextPage()
+            }}
+            ListHeaderComponent={
+              !usedLocation && items.length > 0 ? (
+                <View style={styles.note}>
+                  <Ionicons
+                    name="location-outline"
+                    size={14}
+                    color={colors.ink2}
+                  />
+                  <AppText variant="caption" color="ink2">
+                    فعّل الموقع علشان نرتّب بالأقرب
+                  </AppText>
+                </View>
+              ) : null
+            }
+            ListEmptyComponent={
+              <EmptyState
+                title={
+                  today
+                    ? `مفيش ${what} بيكشفوا النهارده`
+                    : `لسه مفيش ${what} متسجلين`
+                }
+                helper={today ? 'جرّب تشيل الفلتر علشان تشوف دكاترة أكتر.' : undefined}
+                icon="people-outline"
+                action={
+                  today
+                    ? { label: 'شيل الفلتر', onPress: () => setToday(false) }
+                    : { label: 'رجوع', onPress: () => router.back() }
+                }
+              />
+            }
+            ListFooterComponent={
+              query.isFetchingNextPage ? (
+                <ActivityIndicator color={colors.accent} style={styles.footer} />
+              ) : query.isError ? (
+                <ErrorState onRetry={query.fetchNextPage} />
+              ) : null
+            }
+          />
+        )}
+      </ScreenSafeArea>
     </View>
   )
 }
@@ -105,18 +143,15 @@ const makeStyles = (t: Theme) =>
       flexWrap: 'wrap',
       gap: space.sm,
       paddingHorizontal: space.lg,
-      paddingVertical: space.md,
+      paddingBottom: space.md,
     },
-    list: {
-      paddingHorizontal: space.lg,
-      paddingBottom: space.xxxl,
-      gap: space.md,
-    },
+    pad: { paddingHorizontal: space.lg },
+    list: { paddingHorizontal: space.lg, paddingBottom: space.xxxl },
     note: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: space.xs + 2,
-      paddingBottom: space.xs,
+      gap: space.xs,
+      paddingBottom: space.sm,
     },
     footer: { paddingVertical: space.lg },
   })

@@ -1,18 +1,21 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { FONT, radius, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { StyleSheet, Switch, View } from 'react-native'
+import { Chip, SegmentedControl, Text } from '@/components/ui'
 import {
   WEEK,
   pastMidnight,
   type HoursForm,
   type Interval,
 } from '@/lib/hoursForm'
+import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { TimeSelect } from './TimeSelect'
 
-const MODES: { mode: HoursForm['mode']; label: string }[] = [
-  { mode: 'same', label: 'نفس المواعيد كل يوم' },
-  { mode: 'perDay', label: 'مختلفة حسب اليوم' },
-  { mode: 'always', label: '24 ساعة' },
-]
+const MODES = [
+  { value: 'same', label: 'نفس المواعيد' },
+  { value: 'perDay', label: 'حسب اليوم' },
+  { value: 'always', label: '24 ساعة' },
+] as const
+
+const DEFAULT_INTERVAL: Interval = { opens: 9 * 60, closes: 23 * 60 }
 
 /** Structured opening hours, asked as people answer: "من كام لكام؟ وبتقفلوا يوم إيه؟" */
 export function HoursEditor({
@@ -27,10 +30,7 @@ export function HoursEditor({
 
   const switchMode = (mode: HoursForm['mode']) => {
     if (mode === value.mode) return
-    const base: Interval =
-      value.mode === 'same'
-        ? value.interval
-        : { opens: 9 * 60, closes: 23 * 60 }
+    const base = value.mode === 'same' ? value.interval : DEFAULT_INTERVAL
     if (mode === 'always') onChange({ mode })
     else if (mode === 'same') onChange({ mode, interval: base, closedDays: [] })
     else
@@ -42,42 +42,25 @@ export function HoursEditor({
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.segments}>
-        {MODES.map((m) => (
-          <TouchableOpacity
-            key={m.mode}
-            style={[styles.segment, value.mode === m.mode && styles.segmentOn]}
-            onPress={() => switchMode(m.mode)}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                value.mode === m.mode && styles.segmentTextOn,
-              ]}
-            >
-              {m.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SegmentedControl options={MODES} value={value.mode} onChange={switchMode} />
 
-      {value.mode === 'same' && (
+      {value.mode === 'same' ? (
         <>
           <IntervalRow
             interval={value.interval}
             onChange={(interval) => onChange({ ...value, interval })}
           />
-          <Text style={styles.caption}>يوم الإجازة (لو فيه)</Text>
+          <Text variant="label" color="ink2">
+            يوم الإجازة (لو فيه)
+          </Text>
           <View style={styles.days}>
             {WEEK.map(({ day, label }) => {
               const off = value.closedDays.includes(day)
               return (
-                <TouchableOpacity
+                <Chip
                   key={day}
-                  style={[
-                    styles.day,
-                    off && { backgroundColor: colors.closed },
-                  ]}
+                  label={label}
+                  selected={off}
                   onPress={() =>
                     onChange({
                       ...value,
@@ -86,75 +69,51 @@ export function HoursEditor({
                         : [...value.closedDays, day],
                     })
                   }
-                >
-                  <Text
-                    style={[styles.dayText, off && { color: colors.canvas }]}
-                  >
-                    {label}
-                  </Text>
-                </TouchableOpacity>
+                />
               )
             })}
           </View>
         </>
-      )}
+      ) : null}
 
-      {value.mode === 'perDay' &&
-        WEEK.map(({ day, label }) => {
-          const interval = value.days[day]
-          return (
-            <View key={day} style={styles.perDayRow}>
-              <TouchableOpacity
-                style={[
-                  styles.dayLabel,
-                  !interval && { backgroundColor: colors.closed },
-                ]}
-                onPress={() =>
-                  onChange({
-                    ...value,
-                    days: {
-                      ...value.days,
-                      [day]: interval
-                        ? null
-                        : { opens: 9 * 60, closes: 23 * 60 },
-                    },
-                  })
-                }
+      {value.mode === 'perDay' ? (
+        <View style={styles.group}>
+          {WEEK.map(({ day, label }, i) => {
+            const interval = value.days[day]
+            const setDay = (next: Interval | null) =>
+              onChange({ ...value, days: { ...value.days, [day]: next } })
+            return (
+              <View
+                key={day}
+                testID={`hours-day-${day}`}
+                style={[styles.dayRow, i > 0 && styles.separated]}
               >
-                <Text
-                  style={[
-                    styles.dayText,
-                    !interval && { color: colors.canvas },
-                  ]}
-                >
-                  {label}
-                </Text>
-                <Text
-                  style={[
-                    styles.dayHint,
-                    !interval && { color: colors.canvas },
-                  ]}
-                >
-                  {interval ? 'فاتح' : 'إجازة'}
-                </Text>
-              </TouchableOpacity>
-              {interval ? (
-                <IntervalRow
-                  interval={interval}
-                  onChange={(i) =>
-                    onChange({ ...value, days: { ...value.days, [day]: i } })
-                  }
-                />
-              ) : (
-                <View style={{ flex: 1 }} />
-              )}
-            </View>
-          )
-        })}
+                <View style={styles.dayHead}>
+                  <Text variant="headline" style={styles.dayName}>
+                    {label}
+                  </Text>
+                  <Text variant="caption" color={interval ? 'open' : 'closed'}>
+                    {interval ? 'فاتح' : 'إجازة'}
+                  </Text>
+                  <Switch
+                    accessibilityLabel={`${label} فاتح`}
+                    value={!!interval}
+                    onValueChange={(on) => setDay(on ? { ...DEFAULT_INTERVAL } : null)}
+                    trackColor={{ true: colors.open, false: colors.surface3 }}
+                  />
+                </View>
+                {interval ? <IntervalRow interval={interval} onChange={setDay} /> : null}
+              </View>
+            )
+          })}
+        </View>
+      ) : null}
 
-      {value.mode === 'always' && (
-        <Text style={styles.caption}>فاتح طول اليوم، كل الأيام.</Text>
-      )}
+      {value.mode === 'always' ? (
+        <Text variant="callout" color="ink2">
+          فاتح طول اليوم، كل الأيام.
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -168,8 +127,8 @@ function IntervalRow({
 }) {
   const styles = useThemedStyles(makeStyles)
   return (
-    <View style={{ flex: 1, gap: 4 }}>
-      <View style={styles.intervalRow}>
+    <View style={styles.interval}>
+      <View style={styles.pair}>
         <TimeSelect
           label="بيفتح"
           value={interval.opens}
@@ -182,75 +141,31 @@ function IntervalRow({
           onChange={(closes) => onChange({ ...interval, closes })}
         />
       </View>
-      {pastMidnight(interval) && (
-        <Text style={styles.caption}>بيقفل بعد نص الليل</Text>
-      )}
+      {pastMidnight(interval) ? (
+        <Text variant="caption" color="ink2">
+          بيقفل بعد نص الليل
+        </Text>
+      ) : null}
     </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    wrap: { gap: 10 },
-    segments: { flexDirection: 'row', gap: 6 },
-    segment: {
-      flex: 1,
-      minHeight: 44,
+    wrap: { gap: space.md },
+    days: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+    group: {
+      backgroundColor: t.colors.surface,
       borderRadius: radius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 6,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
+      overflow: 'hidden',
     },
-    segmentOn: { backgroundColor: t.colors.brand, borderColor: t.colors.brand },
-    segmentText: {
-      color: t.colors.ink2,
-      fontFamily: FONT.bold,
-      writingDirection: 'rtl',
-      fontSize: 12,
-      textAlign: 'center',
+    dayRow: { padding: space.lg, gap: space.md },
+    separated: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: t.colors.separator,
     },
-    segmentTextOn: { color: t.colors.onBrand },
-    intervalRow: { flexDirection: 'row', gap: 8 },
-    caption: {
-      color: t.colors.ink2,
-      fontFamily: FONT.regular,
-      writingDirection: 'rtl',
-      fontSize: 12,
-    },
-    days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    day: {
-      minHeight: 40,
-      paddingHorizontal: 12,
-      borderRadius: radius.pill,
-      justifyContent: 'center',
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-    },
-    dayText: {
-      color: t.colors.ink,
-      fontFamily: FONT.bold,
-      writingDirection: 'rtl',
-      fontSize: 13,
-    },
-    perDayRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    dayLabel: {
-      width: 78,
-      minHeight: 52,
-      borderRadius: radius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-    },
-    dayHint: {
-      color: t.colors.ink3,
-      fontFamily: FONT.regular,
-      writingDirection: 'rtl',
-      fontSize: 11,
-    },
+    dayHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
+    dayName: { flex: 1 },
+    interval: { gap: space.xs },
+    pair: { flexDirection: 'row', gap: space.sm },
   })

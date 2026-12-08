@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { BigButton, MenuRow } from '@/components/owner/OwnerUI'
-import { EmptyState, ErrorState, LoadingState } from '@/components/states/ListStates'
+import { Button, EmptyState, ErrorState, ListRow, ListSection } from '@/components/ui'
+import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlaces } from '@/hooks/useOwner'
+import { CATEGORY_META, categoryColorKey } from '@/lib/categories'
 import { displayName, placeTypeLabel } from '@/lib/format'
 import { useAuthStore } from '@/store/useAuthStore'
 import { space, useThemedStyles, type Theme } from '@/theme'
@@ -23,36 +24,49 @@ export default function OwnerHomeScreen() {
   const addByCard = () =>
     router.push({ pathname: '/owner/start', params: { mode: 'claim', phone: phone ?? '' } })
 
-  if (isPending || only) return <LoadingState />
-  if (isError) return <ErrorState onRetry={refetch} />
+  if (isPending || only) return <ScreenSkeleton rows={2} />
+  if (isError)
+    return (
+      <View style={styles.pad}>
+        <ErrorState onRetry={refetch} />
+      </View>
+    )
 
   if (places.length === 0) {
     return (
-      <View style={styles.empty}>
-        <EmptyState message="مفيش أماكن مربوطة بحسابك — استخدم كارت حواليك" icon="storefront-outline" />
-        <BigButton label="استخدم كارت" onPress={addByCard} />
+      <View style={styles.pad}>
+        <EmptyState
+          title="مفيش أماكن مربوطة بحسابك"
+          helper="استخدم الكارت اللي فريق حواليك إداهولك."
+          icon="storefront-outline"
+          action={{ label: 'استخدم كارت', onPress: addByCard }}
+        />
       </View>
     )
   }
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      {places.map((p) => (
-        <MenuRow
-          key={p.id}
-          icon="storefront-outline"
-          label={displayName(p)}
-          sub={placeTypeLabel(p.type)}
-          onPress={() => router.push({ pathname: '/owner/[id]', params: { id: p.id } })}
-        />
-      ))}
-      <BigButton label="ضيف مكان تاني بكارت" tone="soft" onPress={addByCard} />
+      <ListSection>
+        {places.map((p) => (
+          <ListRow
+            key={p.id}
+            title={displayName(p)}
+            subtitle={placeTypeLabel(p.type)}
+            icon={CATEGORY_META[p.type].icon}
+            colorKey={categoryColorKey(p.type)}
+            chevron
+            onPress={() => router.push({ pathname: '/owner/[id]', params: { id: p.id } })}
+          />
+        ))}
+      </ListSection>
+      <Button label="ضيف مكان تاني بكارت" variant="secondary" icon="add" onPress={addByCard} />
     </ScrollView>
   )
 }
 
 const makeStyles = (_t: Theme) =>
   StyleSheet.create({
-    content: { padding: space.lg, gap: space.md },
-    empty: { flex: 1, justifyContent: 'center', padding: space.xl, gap: space.lg },
+    content: { padding: space.lg, gap: space.xl },
+    pad: { padding: space.lg },
   })

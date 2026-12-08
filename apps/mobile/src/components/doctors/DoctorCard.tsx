@@ -1,38 +1,44 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import type { ReactNode } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import type { PublicDoctor } from '@hawaleak/types'
-import {
-  FONT,
-  radius,
-  space,
-  useTheme,
-  useThemedStyles,
-  type Theme,
-} from '@/theme'
+import { PlaceType, type PublicDoctor } from '@hawaleak/types'
+import { CategoryIcon, ListRow, Text } from '@/components/ui'
+import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { displayName, formatDistance } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
+import { categoryColorKey } from '@/lib/categories'
 import {
   SPECIALTY_META,
   TITLE_LABEL,
   callNumber,
   doctorName,
   feeLabel,
+  todayLine,
 } from '@/lib/doctors'
 import { TodayLine } from './TodayLine'
 
 /**
- * Doctor list card, same shape as PlaceCard: name, "specialty · clinic ·
- * distance", the today line, fee, and a call button. Uses the first
- * practice (the API puts the requested clinic first).
+ * One doctor row, for use inside a `ListSection` (or `GroupedItem`): name,
+ * "title · specialty · clinic · distance", the today line, fee and a call
+ * button. Uses the first practice (the API puts the requested clinic first).
+ * Doctors who are not seeing patients today are dimmed.
  */
-export function DoctorCard({ doctor }: { doctor: PublicDoctor }) {
+export function DoctorCard({
+  doctor,
+  trailing,
+}: {
+  doctor: PublicDoctor
+  /** Extra trailing control (e.g. the staff edit button), after the call button. */
+  trailing?: ReactNode
+}) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const practice = doctor.practices[0]
   const name = doctorName(doctor)
   const meta = [
+    TITLE_LABEL[doctor.title],
     SPECIALTY_META[doctor.specialty]?.label,
     practice ? displayName(practice.place) : null,
     practice?.distanceKm !== undefined
@@ -43,93 +49,72 @@ export function DoctorCard({ doctor }: { doctor: PublicDoctor }) {
     .join(' · ')
   const fee = practice ? feeLabel(practice.fee) : null
   const phone = practice ? callNumber(practice) : null
+  const unavailable = practice ? todayLine(practice).tone === 'other' : false
+
+  const subtitle = (
+    <View style={styles.sub}>
+      {meta ? (
+        <Text variant="caption" color="ink2" numberOfLines={1}>
+          {meta}
+        </Text>
+      ) : null}
+      {practice ? <TodayLine practice={practice} /> : null}
+      {fee ? (
+        <Text variant="caption" color="ink2">
+          {fee}
+        </Text>
+      ) : null}
+    </View>
+  )
+
+  const call = phone ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`اتصال بـ ${name}`}
+      onPress={() => callPlace(phone)}
+      style={styles.call}
+    >
+      <Ionicons name="call" size={22} color={colors.ink} />
+    </Pressable>
+  ) : null
 
   return (
-    <TouchableOpacity
-      style={styles.card}
-      activeOpacity={0.85}
-      onPress={() => router.push(`/doctor/${doctor.id}`)}
-      accessibilityRole="button"
-      accessibilityLabel={name}
-    >
-      <View style={styles.icon}>
-        <Ionicons
-          name={SPECIALTY_META[doctor.specialty]?.icon ?? 'medkit'}
-          size={26}
-          color={colors.accent}
+    <ListRow
+      title={name}
+      subtitle={subtitle}
+      leading={
+        <CategoryIcon
+          icon={SPECIALTY_META[doctor.specialty]?.icon ?? 'medkit'}
+          colorKey={categoryColorKey(PlaceType.CLINIC)}
+          size={48}
         />
-      </View>
-      <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={1}>
-          {name}
-          <Text
-            style={styles.title}
-          >{`  ${TITLE_LABEL[doctor.title] ?? ''}`}</Text>
-        </Text>
-        {meta ? (
-          <Text style={styles.meta} numberOfLines={1}>
-            {meta}
-          </Text>
-        ) : null}
-        {practice ? <TodayLine practice={practice} /> : null}
-        {fee ? <Text style={styles.meta}>{fee}</Text> : null}
-      </View>
-      {phone ? (
-        <TouchableOpacity
-          style={styles.call}
-          activeOpacity={0.8}
-          onPress={() => callPlace(phone)}
-          accessibilityRole="button"
-          accessibilityLabel={`اتصال بـ ${name}`}
-        >
-          <Ionicons name="call" size={22} color={colors.onBrand} />
-        </TouchableOpacity>
-      ) : null}
-    </TouchableOpacity>
+      }
+      tall
+      dimmed={unavailable}
+      accessibilityLabel={name}
+      onPress={() => router.push(`/doctor/${doctor.id}`)}
+      trailing={
+        call || trailing ? (
+          <View style={styles.trailing}>
+            {call}
+            {trailing}
+          </View>
+        ) : undefined
+      }
+    />
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    card: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md - 2,
-      padding: space.md - 2,
-      minHeight: 88,
-      borderRadius: radius.lg,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-      ...t.elevation.card,
-    },
-    icon: {
-      width: 56,
-      height: 56,
-      borderRadius: radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: t.colors.brandSoft,
-    },
-    info: { flex: 1, alignItems: 'flex-start', gap: 3 },
-    name: {
-      color: t.colors.ink,
-      fontFamily: FONT.bold,
-      writingDirection: 'rtl',
-      fontSize: 16,
-    },
-    title: {
-      color: t.colors.ink2,
-      fontFamily: FONT.regular,
-      fontSize: 12,
-    },
-    meta: { color: t.colors.ink2, fontFamily: FONT.regular, fontSize: 12 },
+    sub: { gap: space.xs, alignItems: 'flex-start' },
+    trailing: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     call: {
       width: 48,
       height: 48,
       borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: t.colors.brand,
+      backgroundColor: t.colors.surface2,
     },
   })

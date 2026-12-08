@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
-import { ScrollView } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
-import { MenuRow } from '@/components/owner/OwnerUI'
-import { EmptyState, ErrorState, LoadingState } from '@/components/states/ListStates'
-import { AppText } from '@/components/ui'
+import { EmptyState, ErrorState, ListRow, ListSection } from '@/components/ui'
+import { ScreenSkeleton } from '@/components/states/ListStates'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { SPECIALTY_META, TITLE_LABEL } from '@/lib/doctors'
 import { space } from '@/theme'
+
+const STAFF_ONLY = 'عشان تضيف أو تشيل دكتور كلم فريق حواليك.'
 
 /** The clinic's doctors. Owners edit fee, booking and hours; staff add and remove. */
 export default function OwnerDoctorsScreen() {
@@ -15,37 +16,47 @@ export default function OwnerDoctorsScreen() {
   const query = useDoctors({ placeId: id })
   const doctors = useMemo(() => flattenDoctors(query.data).items, [query.data])
 
-  if (query.isPending) return <LoadingState />
-  if (query.isError) return <ErrorState onRetry={query.refetch} />
+  if (query.isPending) return <ScreenSkeleton rows={3} />
+  if (query.isError)
+    return (
+      <View style={styles.content}>
+        <ErrorState onRetry={query.refetch} />
+      </View>
+    )
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md }}>
+    <ScrollView contentContainerStyle={styles.content}>
       {doctors.length === 0 ? (
-        <EmptyState message="لسه مفيش دكاترة متسجلين هنا" icon="people-outline" />
+        <EmptyState title="لسه مفيش دكاترة متسجلين هنا" helper={STAFF_ONLY} icon="people-outline" />
       ) : (
-        doctors.map((d) => {
-          const practice = d.practices.find((p) => p.place.id === id)
-          return (
-            <MenuRow
-              key={d.id}
-              icon="medkit-outline"
-              label={`${TITLE_LABEL[d.title]} ${d.nameAr || d.name}`}
-              sub={[SPECIALTY_META[d.specialty].label, practice?.fee != null ? `${practice.fee} جنيه` : null]
-                .filter(Boolean)
-                .join(' · ')}
-              onPress={() =>
-                router.push({
-                  pathname: '/owner/[id]/doctor',
-                  params: { id, doctorId: d.id },
-                } as unknown as Href)
-              }
-            />
-          )
-        })
+        <ListSection footer={STAFF_ONLY}>
+          {doctors.map((d) => {
+            const practice = d.practices.find((p) => p.place.id === id)
+            return (
+              <ListRow
+                key={d.id}
+                icon="medkit-outline"
+                title={`${TITLE_LABEL[d.title]} ${d.nameAr || d.name}`}
+                subtitle={[
+                  SPECIALTY_META[d.specialty].label,
+                  practice?.fee != null ? `${practice.fee} جنيه` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                chevron
+                onPress={() =>
+                  router.push({
+                    pathname: '/owner/[id]/doctor',
+                    params: { id, doctorId: d.id },
+                  } as unknown as Href)
+                }
+              />
+            )
+          })}
+        </ListSection>
       )}
-      <AppText variant="label" color="ink2" style={{ textAlign: 'center', marginTop: space.md }}>
-        عشان تضيف أو تشيل دكتور كلم فريق حواليك
-      </AppText>
     </ScrollView>
   )
 }
+
+const styles = StyleSheet.create({ content: { padding: space.lg, gap: space.lg } })

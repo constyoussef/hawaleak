@@ -165,9 +165,9 @@ export default function SearchScreen() {
             }
             renderItem={({ item, index, section }) =>
               section.key === 'doctors' ? (
-                <View style={styles.row}>
+                <GroupedItem index={index} count={section.data.length}>
                   <DoctorCard doctor={item as PublicDoctor} />
-                </View>
+                </GroupedItem>
               ) : (
                 <GroupedItem index={index} count={section.data.length}>
                   <PlaceCard place={item as PublicPlace} />
@@ -260,7 +260,6 @@ const makeStyles = (t: Theme) =>
       paddingBottom: space.xxxl,
     },
     sectionTitle: { paddingTop: space.lg, paddingBottom: space.sm },
-    row: { marginBottom: space.md },
     offerings: {
       paddingHorizontal: space.lg,
       paddingBottom: space.md,

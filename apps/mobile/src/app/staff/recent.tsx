@@ -1,22 +1,24 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { AppText, EmptyState, ErrorState } from '@/components/ui'
+import { GroupedItem } from '@/components/places/GroupedItem'
 import { PlaceCard } from '@/components/places/PlaceCard'
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from '@/components/states/ListStates'
+import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useMyPlaces } from '@/hooks/useStaffPlaces'
-import { FONT, useThemedStyles, type Theme } from '@/theme'
+import { space } from '@/theme'
 
 /** What I added this week — tap to fix a mistake. */
 export default function RecentEntriesScreen() {
-  const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const { data = [], isLoading, isError, refetch, isRefetching } = useMyPlaces()
 
-  if (isLoading) return <LoadingState />
-  if (isError) return <ErrorState onRetry={refetch} />
+  if (isLoading) return <ScreenSkeleton />
+  if (isError)
+    return (
+      <View style={styles.list}>
+        <ErrorState onRetry={refetch} />
+      </View>
+    )
 
   return (
     <FlatList
@@ -26,34 +28,29 @@ export default function RecentEntriesScreen() {
       onRefresh={refetch}
       refreshing={isRefetching}
       ListHeaderComponent={
-        <Text style={styles.count}>{data.length} مكان في آخر 7 أيام</Text>
+        data.length > 0 ? (
+          <AppText variant="caption" color="ink2" style={styles.count}>
+            {data.length} مكان في آخر 7 أيام
+          </AppText>
+        ) : null
       }
       ListEmptyComponent={
         <EmptyState
-          message="لسه مضفتش أماكن الأسبوع ده."
+          title="لسه مضفتش أماكن الأسبوع ده."
           icon="add-circle-outline"
+          action={{ label: 'ضيف مكان', onPress: () => router.push('/staff/add') }}
         />
       }
-      renderItem={({ item }) => (
-        <View>
-          <PlaceCard
-            place={item}
-            onPress={() => router.push(`/staff/edit/${item.id}`)}
-          />
-        </View>
+      renderItem={({ item, index }) => (
+        <GroupedItem index={index} count={data.length}>
+          <PlaceCard place={item} onPress={() => router.push(`/staff/edit/${item.id}`)} />
+        </GroupedItem>
       )}
     />
   )
 }
 
-const makeStyles = (t: Theme) =>
-  StyleSheet.create({
-    list: { padding: 16, gap: 10 },
-    count: {
-      color: t.colors.ink2,
-      fontFamily: FONT.regular,
-      writingDirection: 'rtl',
-      fontSize: 13,
-      marginBottom: 4,
-    },
-  })
+const styles = StyleSheet.create({
+  list: { padding: space.lg, paddingBottom: space.xxxl },
+  count: { paddingBottom: space.sm },
+})

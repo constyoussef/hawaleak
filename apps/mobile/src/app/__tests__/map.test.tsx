@@ -1,0 +1,172 @@
+import { fireEvent, screen } from '@testing-library/react-native'
+import { PlaceType, type PublicPlace } from '@hawaleak/types'
+import { renderUi } from '@/components/ui/__tests__/testUtils'
+import { openDirections } from '@/lib/directions'
+import MapScreen from '../(tabs)/map'
+
+const mockPush = jest.fn()
+const mockNearby = jest.fn()
+const mockHasMap = jest.fn()
+const mockSave = jest.fn()
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: Object.assign(() => null, { glyphMap: {} }),
+}))
+jest.mock('@/hooks/usePlaces', () => ({ useNearbyPlaces: () => mockNearby() }))
+jest.mock('@/hooks/useUserLocation', () => ({
+  useUserLocation: () => ({ location: { lat: 30.73, lng: 31.8 }, resolved: true }),
+}))
+jest.mock('@/hooks/usePlaceActions', () => ({
+  useSavePlace: () => ({ mutate: mockSave }),
+}))
+jest.mock('@/lib/directions', () => ({ openDirections: jest.fn() }))
+jest.mock('@/lib/contact', () => ({ callPlace: jest.fn() }))
+jest.mock('@/lib/mapbox', () => ({
+  loadMapbox: () => (mockHasMap() ? {} : null),
+  MAP_STYLE: { light: '', dark: '' },
+}))
+// Stand-in for the native map: one button per pin, plus the bare map.
+jest.mock('@/components/map/PlacesMap', () => {
+  const React = require('react')
+  const { Pressable, Text, View } = require('react-native')
+  return {
+    PlacesMap: React.forwardRef(
+      (
+        props: {
+          places: { id: string }[]
+          onSelect: (id: string) => void
+          onMapPress: () => void
+        },
+        _ref: unknown,
+      ) =>
+        React.createElement(
+          View,
+          { testID: 'places-map' },
+          React.createElement(Pressable, { testID: 'bare-map', onPress: props.onMapPress }),
+          ...props.places.map((p) =>
+            React.createElement(
+              Pressable,
+              { key: p.id, testID: `pin-${p.id}`, onPress: () => props.onSelect(p.id) },
+              React.createElement(Text, null, p.id),
+            ),
+          ),
+        ),
+    ),
+  }
+})
+
+const place = (over: Partial<PublicPlace>): PublicPlace =>
+  ({
+    id: 'p',
+    type: PlaceType.PHARMACY,
+    name: 'Pharmacy',
+    nameAr: 'صيدلية النور',
+    phone: '01012345678',
+    lat: 30.73,
+    lng: 31.8,
+    openStatus: { openNow: true },
+    ...over,
+  }) as unknown as PublicPlace
+
+const pharmacy = place({ id: 'a' })
+const clinic = place({
+  id: 'b',
+  type: PlaceType.CLINIC,
+  nameAr: 'عيادة الشفاء',
+  openStatus: { openNow: false },
+})
+
+const loaded = (places: PublicPlace[]) => ({
+  places,
+  isLoading: false,
+  isError: false,
+  refetch: jest.fn(),
+  hasLocation: true,
+})
+
+describe('MapScreen with the map', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockHasMap.mockReturnValue(true)
+    mockNearby.mockReturnValue(loaded([pharmacy, clinic]))
+  })
+
+  it('has no dead header buttons; search opens the search screen', () => {
+    renderUi(<MapScreen />)
+    expect(screen.queryByLabelText('القائمة')).toBeNull()
+    expect(screen.queryByLabelText('الإشعارات')).toBeNull()
+    fireEvent.press(screen.getByLabelText('ابحث'))
+    expect(mockPush).toHaveBeenCalledWith('/search')
+  })
+
+  it('shows no card until a pin is tapped, and closes on a map tap', () => {
+    renderUi(<MapScreen />)
+    expect(screen.queryByTestId('map-place-card')).toBeNull()
+    fireEvent.press(screen.getByTestId('pin-a'))
+    expect(screen.getByTestId('map-place-card')).toBeTruthy()
+    expect(screen.getByText('صيدلية النور')).toBeTruthy()
+    fireEvent.press(screen.getByTestId('bare-map'))
+    expect(screen.queryByTestId('map-place-card')).toBeNull()
+  })
+
+  it('card actions: directions, details and save', () => {
+    renderUi(<MapScreen />)
+    fireEvent.press(screen.getByTestId('pin-a'))
+    fireEvent.press(screen.getByText('الاتجاهات'))
+    expect(openDirections).toHaveBeenCalledWith(pharmacy)
+    fireEvent.press(screen.getByText('التفاصيل'))
+    expect(mockPush).toHaveBeenCalledWith('/place/a')
+    fireEvent.press(screen.getByLabelText('حفظ'))
+    expect(mockSave).toHaveBeenCalledWith({ id: 'a', on: true })
+  })
+
+  it('category chips come from the places present and filter the pins', () => {
+    renderUi(<MapScreen />)
+    expect(screen.getByText('صيدليات')).toBeTruthy()
+    expect(screen.getByText('عيادات')).toBeTruthy()
+    expect(screen.queryByText('مطاعم')).toBeNull()
+    fireEvent.press(screen.getByText('عيادات'))
+    expect(screen.queryByTestId('pin-a')).toBeNull()
+    expect(screen.getByTestId('pin-b')).toBeTruthy()
+  })
+
+  it('open now with nothing open offers to clear the filters', () => {
+    mockNearby.mockReturnValue(loaded([clinic]))
+    renderUi(<MapScreen />)
+    fireEvent.press(screen.getByText('فاتح دلوقتي'))
+    expect(screen.queryByTestId('pin-b')).toBeNull()
+    fireEvent.press(screen.getByText('شيل الفلاتر'))
+    expect(screen.getByTestId('pin-b')).toBeTruthy()
+  })
+})
+
+describe('MapScreen without the map (no token or native module)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockHasMap.mockReturnValue(false)
+  })
+
+  it('lists the same places instead', () => {
+    mockNearby.mockReturnValue(loaded([pharmacy, clinic]))
+    renderUi(<MapScreen />)
+    expect(screen.queryByTestId('places-map')).toBeNull()
+    expect(screen.getByTestId('map-list')).toBeTruthy()
+    expect(screen.getByText('صيدلية النور')).toBeTruthy()
+    expect(screen.getByText('عيادة الشفاء')).toBeTruthy()
+  })
+
+  it('shows skeleton rows while loading', () => {
+    mockNearby.mockReturnValue({ ...loaded([]), isLoading: true })
+    renderUi(<MapScreen />)
+    expect(screen.getByTestId('map-list-skeleton')).toBeTruthy()
+  })
+
+  it('shows an error with retry', () => {
+    const refetch = jest.fn()
+    mockNearby.mockReturnValue({ ...loaded([]), isError: true, refetch })
+    renderUi(<MapScreen />)
+    fireEvent.press(screen.getByText('إعادة المحاولة'))
+    expect(refetch).toHaveBeenCalled()
+  })
+})

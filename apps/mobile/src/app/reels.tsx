@@ -1,46 +1,42 @@
 import { useRef, useState } from 'react'
-import {
-  StyleSheet,
-  View,
-  FlatList,
-  Dimensions,
-  ViewToken,
-  ActivityIndicator,
-  Text,
-  TouchableOpacity,
-} from 'react-native'
-import { useReels } from '@/hooks/useReels'
-import { ReelItem } from '@/components/reels/ReelItem'
+import { ActivityIndicator, Dimensions, FlatList, StyleSheet, View, type ViewToken } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { DARK, FONT, MEDIA } from '@/theme'
+import { Button, Text } from '@/components/ui'
 import { MediaStatusBar } from '@/components/layout/MediaStatusBar'
+import { ReelItem } from '@/components/reels/ReelItem'
+import { useReels } from '@/hooks/useReels'
+import { MEDIA, ThemeProvider, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window')
 
+/** Reels are always dark media, in both themes. */
 export default function ReelsScreen() {
-  const { data, fetchNextPage, hasNextPage, isLoading, isError, refetch } =
-    useReels()
+  return (
+    <ThemeProvider scheme="dark">
+      <MediaStatusBar />
+      <ReelsFeed />
+    </ThemeProvider>
+  )
+}
+
+function ReelsFeed() {
+  const { colors } = useTheme()
+  const styles = useThemedStyles(makeStyles)
+  const { data, fetchNextPage, hasNextPage, isLoading, isError, refetch } = useReels()
   const [activeIndex, setActiveIndex] = useState(0)
+  const reels = data?.pages.flatMap((page) => page.items) ?? []
 
-  const reels = data?.pages.flatMap((page) => page.items) || []
-
-  const onViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
-      if (viewableItems.length > 0 && viewableItems[0].index !== null) {
-        setActiveIndex(viewableItems[0].index)
-      }
-    },
-  ).current
-
-  const viewConfigRef = useRef({
-    viewAreaCoveragePercentThreshold: 50,
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    if (viewableItems.length > 0 && viewableItems[0].index !== null) {
+      setActiveIndex(viewableItems[0].index)
+    }
   }).current
+  const viewConfigRef = useRef({ viewAreaCoveragePercentThreshold: 50 }).current
 
   if (isLoading && reels.length === 0) {
     return (
-      <View style={styles.loadingContainer}>
-        <MediaStatusBar />
-        <ActivityIndicator size="large" color={DARK.colors.accent} />
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.ink2} accessibilityLabel="جاري التحميل" />
       </View>
     )
   }
@@ -48,42 +44,29 @@ export default function ReelsScreen() {
   // Offline or empty: say so — never fill the feed with invented reels.
   if (isError || reels.length === 0) {
     return (
-      <View style={styles.loadingContainer}>
-        <MediaStatusBar />
+      <View style={styles.center}>
         <Ionicons
           name={isError ? 'cloud-offline-outline' : 'film-outline'}
           size={32}
           color={MEDIA.ink2}
         />
-        <Text style={styles.message}>
+        <Text variant="callout" color="ink2">
           {isError ? 'تعذر تحميل الريلز' : 'لا توجد ريلز بعد'}
         </Text>
-        {isError && (
-          <TouchableOpacity
-            style={styles.retry}
-            onPress={() => refetch()}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.retryText}>إعادة المحاولة</Text>
-          </TouchableOpacity>
-        )}
+        {isError ? (
+          <Button label="إعادة المحاولة" variant="secondary" icon="refresh" onPress={() => refetch()} />
+        ) : null}
       </View>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {/* Reels are always dark media, in both themes. */}
-      <MediaStatusBar />
+    <View style={styles.screen}>
       <FlatList
         data={reels}
         keyExtractor={(item) => item.id}
         renderItem={({ item, index }) => (
-          <ReelItem
-            item={item}
-            isActive={index === activeIndex}
-            height={SCREEN_HEIGHT}
-          />
+          <ReelItem item={item} isActive={index === activeIndex} height={SCREEN_HEIGHT} />
         )}
         pagingEnabled
         showsVerticalScrollIndicator={false}
@@ -101,35 +84,15 @@ export default function ReelsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: DARK.colors.canvas,
-  },
-  message: {
-    color: MEDIA.ink2,
-    fontFamily: FONT.regular,
-    writingDirection: 'rtl',
-    fontSize: 14,
-    marginTop: 10,
-  },
-  retry: {
-    marginTop: 14,
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 18,
-    backgroundColor: DARK.colors.brand,
-  },
-  retryText: {
-    color: DARK.colors.onBrand,
-    fontFamily: FONT.bold,
-    writingDirection: 'rtl',
-    fontSize: 14,
-  },
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: DARK.colors.canvas,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-})
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.colors.canvas },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: space.md,
+      padding: space.lg,
+      backgroundColor: t.colors.canvas,
+    },
+  })

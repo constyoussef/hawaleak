@@ -2,7 +2,9 @@ import { ActivityIndicator, StyleSheet, View, type ViewStyle } from 'react-nativ
 import {
   EmptyState as UiEmptyState,
   ErrorState as UiErrorState,
+  ListSection,
   Skeleton,
+  SkeletonRow as UiSkeletonRow,
   type IconName,
 } from '@/components/ui'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
@@ -46,6 +48,21 @@ export function ErrorState({
   return <UiErrorState onRetry={onRetry} title={message} />
 }
 
+/** First load of a screen of rows or fields: skeleton rows, not a spinner. */
+export function ScreenSkeleton({ rows = 4 }: { rows?: number }) {
+  const styles = useThemedStyles(makeStyles)
+  return (
+    <View testID="screen-skeleton" style={styles.skeleton}>
+      <Skeleton width="55%" height={22} />
+      <ListSection>
+        {Array.from({ length: rows }).map((_, i) => (
+          <UiSkeletonRow key={i} />
+        ))}
+      </ListSection>
+    </View>
+  )
+}
+
 export function LoadingState() {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
@@ -63,6 +80,7 @@ const makeStyles = (_t: Theme) =>
       gap: space.md,
       paddingHorizontal: space.lg,
     },
+    skeleton: { padding: space.lg, gap: space.lg },
     center: {
       alignItems: 'center',
       justifyContent: 'center',
