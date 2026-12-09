@@ -45,7 +45,8 @@ Clarity beats minimalism.
    - delivers for restaurants late at night
 7. **Literal and labelled.** Every icon has a word under it; icons are
    literal (a tooth for dentists, a baby for paediatrics); each category
-   has its own colour.
+   has its own colour, the same in the app and on the web (the tints and
+   icons are listed in [`docs/design/`](../design/README.md#colour)).
 8. **Plain Egyptian Arabic.** "فاتح دلوقتي", "بيوصّل", "24 ساعة",
    not formal or technical wording.
 9. **No account needed to use it.** Sign-in only when it's actually needed

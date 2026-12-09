@@ -14,7 +14,8 @@ const buttonVariants = cva(
         primary: "bg-brand text-on-brand shadow-raised hover:bg-brand-pressed",
         secondary: "border border-separator bg-surface text-ink hover:bg-surface-2",
         plain: "text-ink hover:bg-surface-2",
-        destructive: "bg-danger text-on-brand hover:bg-danger/90",
+        // Same as mobile: soft fill + danger text. White on dark-scheme danger (#F87171) fails AA.
+        destructive: "bg-danger-soft text-danger hover:bg-surface-3",
         link: "rounded-xs px-0 text-brand-text underline-offset-4 hover:underline",
       },
       size: {

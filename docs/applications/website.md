@@ -4,6 +4,13 @@ hawaleak.com as a **public SEO directory** (ADR-009), built on the
 existing landing app and the same API; no web accounts. Status: **scope
 approved 2026-12-03**; detailed plan pending.
 
+**Built so far (MD.6):** the landing page, the shared site shell (header,
+footer, light/dark from the device) and the privacy page. `/explore` is a
+"coming soon" page and `/about` redirects to the home page's About
+section. Today the site serves `/ar` and `/en`; the URL scheme below
+(Arabic at the root) arrives with the directory in M4. All pages follow
+[`docs/design/`](../design/README.md).
+
 ## URLs (ADR-025)
 
 Arabic at the root, English under `/en`, hreflang between them, readable

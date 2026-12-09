@@ -11,8 +11,9 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
 ))
 CardHeader.displayName = "CardHeader"
 
+/** h2: cards sit directly under the page h1 in admin. */
 const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(({ className, ...props }, ref) => (
-  <h3 ref={ref} className={cn("text-lg font-bold leading-7", className)} {...props} />
+  <h2 ref={ref} className={cn("text-lg font-bold leading-7", className)} {...props} />
 ))
 CardTitle.displayName = "CardTitle"
 
