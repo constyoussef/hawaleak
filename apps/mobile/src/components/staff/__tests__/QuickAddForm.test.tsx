@@ -1,10 +1,45 @@
 import { useState } from 'react'
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { PlaceType } from '@hawaleak/types'
+import type { Category } from '@hawaleak/types'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
 import { EMPTY_DRAFT, type QuickAddDraft } from '@/store/useQuickAddDraft'
 import { QuickAddForm } from '../QuickAddForm'
 
+// The six built-ins plus a category added in the admin (no legacy type).
+const BAKERY: Category = {
+  id: 'cat_bakery',
+  slug: 'bakery',
+  nameAr: 'مخبز',
+  nameEn: 'Bakery',
+  pluralAr: 'مخابز',
+  pluralEn: 'Bakeries',
+  icon: 'nutrition',
+  colorKey: 'cyan',
+  sort: 7,
+  supportsDoctors: false,
+  keywords: [],
+  legacyType: null,
+  attributes: [
+    {
+      key: 'bread',
+      type: 'CHOICE',
+      labelAr: 'نوع العيش',
+      labelEn: 'Bread',
+      unit: null,
+      options: [
+        { value: 'baladi', labelAr: 'بلدي', labelEn: 'Baladi', keywords: [] },
+        { value: 'fino', labelAr: 'فينو', labelEn: 'Fino', keywords: [] },
+      ],
+      filterable: true,
+      showOnCard: true,
+      sort: 1,
+    },
+    { key: 'homeDelivery', type: 'BOOL', labelAr: 'توصيل للبيت', labelEn: 'Home delivery', unit: null, options: [], filterable: false, showOnCard: false, sort: 2 },
+  ],
+}
+jest.mock('@/hooks/useCategories', () => ({
+  useCategories: () => [...jest.requireActual('@/lib/categories').BUILTIN_CATEGORIES, BAKERY],
+}))
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: Object.assign(() => null, { glyphMap: {} }),
 }))
@@ -30,9 +65,11 @@ jest.mock('@/hooks/useStaffPlaces', () => ({
 function Harness({
   initial,
   onSubmit,
+  saved,
 }: {
   initial: QuickAddDraft
   onSubmit: jest.Mock
+  saved?: { categoryId: string; attributes: Record<string, string | boolean | string[]> }
 }) {
   const [draft, setDraft] = useState(initial)
   return (
@@ -41,28 +78,70 @@ function Harness({
       update={(p) => setDraft((d) => ({ ...d, ...p }))}
       onSubmit={onSubmit}
       submitLabel="حفظ المكان"
+      saved={saved}
     />
   )
 }
 
 describe('QuickAddForm', () => {
-  it('blocks saving until type, location and name are set', () => {
+  it('blocks saving until category, location and name are set', () => {
     const onSubmit = jest.fn()
     renderUi(<Harness initial={EMPTY_DRAFT} onSubmit={onSubmit} />)
-    expect(screen.getByText('لازم: النوع، الموقع، والاسم')).toBeTruthy()
+    expect(screen.getByText('لازم: الفئة، الموقع، والاسم')).toBeTruthy()
     fireEvent.press(screen.getByText('حفظ المكان'))
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('type tiles are a single choice; pharmacy shows its extras', () => {
+  it('category tiles are a single choice; each shows its own fields', () => {
     renderUi(<Harness initial={EMPTY_DRAFT} onSubmit={jest.fn()} />)
-    expect(screen.queryByText('قياس ضغط')).toBeNull()
+    expect(screen.queryByText('قياس ضغط الدم')).toBeNull()
     fireEvent.press(screen.getByRole('radio', { name: 'صيدلية' }))
     expect(
       screen.getByRole('radio', { name: 'صيدلية' }).props.accessibilityState
         .selected,
     ).toBe(true)
-    expect(screen.getByText('قياس ضغط')).toBeTruthy()
+    expect(screen.getByText('قياس ضغط الدم')).toBeTruthy()
+    // A category added in the admin brings its fields with it.
+    fireEvent.press(screen.getByRole('radio', { name: 'مخبز' }))
+    expect(screen.queryByText('قياس ضغط الدم')).toBeNull()
+    expect(screen.getByText('نوع العيش')).toBeTruthy()
+    expect(screen.getByText('توصيل للبيت')).toBeTruthy()
+  })
+
+  it('sends a new category and its fields', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined)
+    renderUi(
+      <Harness
+        initial={{ ...EMPTY_DRAFT, categoryId: 'cat_bakery', nameAr: 'مخبز النور', lat: 30.7, lng: 31.8 }}
+        onSubmit={onSubmit}
+      />,
+    )
+    fireEvent.press(screen.getByText('فينو'))
+    await act(async () => {
+      fireEvent.press(screen.getByText('حفظ المكان'))
+    })
+    const input = onSubmit.mock.calls[0][0]
+    expect(input.categoryId).toBe('cat_bakery')
+    expect(input.type).toBeUndefined()
+    expect(input.attributes).toEqual({ bread: 'fino' })
+  })
+
+  it('editing keeps an old value that is not an option and sends only changes', async () => {
+    const onSubmit = jest.fn().mockResolvedValue(undefined)
+    const saved = { categoryId: 'cat_restaurant', attributes: { cuisine: 'فول وطعمية', tableReservation: true } }
+    renderUi(
+      <Harness
+        initial={{ ...EMPTY_DRAFT, categoryId: 'cat_restaurant', nameAr: 'مطعم', lat: 30.7, lng: 31.8, attributes: saved.attributes }}
+        saved={saved}
+        onSubmit={onSubmit}
+      />,
+    )
+    expect(screen.getByText('فول وطعمية (قيمة قديمة)')).toBeTruthy()
+    fireEvent(screen.getByRole('switch', { name: 'جلسات خارجية' }), 'valueChange', true)
+    await act(async () => {
+      fireEvent.press(screen.getByText('حفظ المكان'))
+    })
+    expect(onSubmit.mock.calls[0][0].attributes).toEqual({ outdoorSeating: true })
   })
 
   it('warns about a nearby place of the same type', () => {
@@ -70,7 +149,7 @@ describe('QuickAddForm', () => {
       <Harness
         initial={{
           ...EMPTY_DRAFT,
-          type: PlaceType.PHARMACY,
+          categoryId: 'cat_pharmacy',
           lat: 30.7,
           lng: 31.8,
         }}
@@ -88,7 +167,7 @@ describe('QuickAddForm', () => {
       <Harness
         initial={{
           ...EMPTY_DRAFT,
-          type: PlaceType.PHARMACY,
+          categoryId: 'cat_pharmacy',
           nameAr: 'صيدلية',
           lat: 30.7,
           lng: 31.8,
@@ -101,7 +180,7 @@ describe('QuickAddForm', () => {
     })
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        type: PlaceType.PHARMACY,
+        categoryId: 'cat_pharmacy',
         nameAr: 'صيدلية',
         lat: 30.7,
       }),

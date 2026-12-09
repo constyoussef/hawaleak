@@ -7,7 +7,7 @@ import { CategoryIcon, ListRow, Text } from '@/components/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { displayName, formatDistance } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
-import { categoryColorKey } from '@/lib/categories'
+import { builtinCategory } from '@/lib/categories'
 import {
   SPECIALTY_META,
   TITLE_LABEL,
@@ -85,7 +85,7 @@ export function DoctorCard({
       leading={
         <CategoryIcon
           icon={SPECIALTY_META[doctor.specialty]?.icon ?? 'medkit'}
-          colorKey={categoryColorKey(PlaceType.CLINIC)}
+          colorKey={builtinCategory(PlaceType.CLINIC).colorKey}
           size={48}
         />
       }

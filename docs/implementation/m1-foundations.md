@@ -1,6 +1,7 @@
 # M1 — Foundations
 
-Status: **planned, not started** (needs the founder's go-ahead after M0).
+Status: **in progress** — M1.1 built (2026-12-09); M1.2 API + migration,
+admin and app built (2026-12-09); app ships as OTA `JS_BUILD` 2.
 Goal: the data foundations every later milestone needs — categories as
 data, managed areas, the change log, compatibility, operations — with no
 regression for installed apps.
@@ -87,6 +88,67 @@ old app versions working.
   labels.
 - **Doctors:** "is a clinic" becomes `category.supportsDoctors`.
 
+**As built (API, 2026-12-09) — decisions beyond the plan above:**
+- Legacy columns are kept **in sync on write** for the six built-in
+  categories (rather than derived per response), so every read path keeps
+  returning them unchanged.
+- `hasDelivery`, `menuUrl` and `isOpen24Hours` stay shared `Place` columns
+  (owners edit them for any category; browse filters on them).
+- Clinic's `specialty`, `doctorName`, `doctorTitle`, `consultationFee`,
+  `attendanceDays`, `hasMultipleDoctors` became **inactive** definitions
+  (the doctors module replaced them): data kept, hidden.
+- Option values are the admin's latin OPTIONS keys; stored Arabic values
+  map onto them, and values that aren't options are kept as-is.
+- New: `X-Client-Supports: categories`. Without it, place lists leave out
+  places whose category has no legacy type (installed apps would crash on
+  `type: null`).
+- `GET /area` adds `categories` (counts by slug) next to `types`.
+
+**As built (admin, 2026-12-09):**
+- `/categories` (ADMIN): list with place counts; create and edit a
+  category (names, plurals, slug fixed after creation, colour from the
+  eight `cat-*` keys, icon from a curated set of 60 Ionicons names that
+  each have a lucide twin, keywords, doctors, active); add and edit
+  attributes in a dialog. Order is a number field, not drag and drop.
+  Option values can't be edited once saved; removing an option leaves
+  places' values as "old value".
+- One place form for every category: shared fields, then fields built from
+  the category's definitions. `hasDelivery` and `menuUrl` moved to the
+  shared section (they're shared columns). Only changed attributes are
+  sent on edit, so migrated values that aren't options survive a save.
+- Moving a place to another category is a select on the edit form, behind
+  a confirmation that lists the fields that will be dropped (and warns
+  when doctors would be hidden).
+- Place list filter, table, QA page and new-place picker read categories;
+  old `?type=` links still work. The admin sends
+  `X-Client-Supports: categories`. Save errors show the API's reason.
+
+**As built (app, 2026-12-09):**
+- Categories from `GET /categories`, kept in AsyncStorage for offline
+  launches; until the first fetch, the six built-ins and their active
+  fields, generated from the migration (`lib/builtinCategories.ts`; a test
+  checks it still matches). Sends `X-Client-Supports: categories`.
+- `PublicPlace.type` is now `PlaceType | null` in `@hawaleak/types`; every
+  screen draws a place from `place.category` (icon, colour, name), and
+  doctors follow `supportsDoctors`. `CategoryAwarePlace` is gone.
+- Home/search tiles from the area's `categories` counts in admin order;
+  the category screen takes a slug (old `/category/PHARMACY` links still
+  open) and adds one chip per filterable yes/no field and per option of a
+  filterable choice field (`attr.<key>=<value>`). The map filters by slug
+  and colours pins from the category's `colorKey`.
+- Card line: "24 ساعة", `showOnCard` values, "بيوصّل" (at most two), else
+  the district. Detail "تفاصيل": 24 h, delivery, then every field with a
+  public value; values that aren't options are hidden from the public.
+- Staff quick add: category tiles from data and fields from definitions
+  (old values that aren't options show as "(قيمة قديمة)"); edits send only
+  changed fields. Old persisted drafts migrate (type → category, the three
+  fixed fields → attributes). `isOpen24Hours` is now sent for every
+  category (from "24 ساعة" hours). The menu photo stays restaurant-only.
+- **Not done:** owners can't edit category fields — `PATCH /owner/places`
+  doesn't accept `attributes`, and adding it changes the owner contract in
+  `security-policy.md` (needs approval). Owner screens use the category
+  for icon, doctors and menu.
+
 **Admin.** Categories module (list, edit, attributes with drag order,
 options editor, preview of the form); the place form renders the
 category's attribute fields from definitions, replacing
@@ -158,6 +220,61 @@ staff.
 **Deployment.** Migration with backfill (all current places → Faqous) →
 API → admin → OTA. `PILOT_AREA_*` env kept only as the legacy default
 until removed in M3.
+
+**As built (API, 2026-12-10) — decisions beyond the plan above:**
+- Areas are a cached table (60 s, cleared on write), like categories. The
+  pilot area is seeded by the migration as `area_faqous` (LIVE) with the old
+  `PILOT_AREA_*` defaults. `PILOT_AREA_ID` now only names the default area's
+  slug; the other `PILOT_AREA_*` variables are no longer read.
+- Lists are by `areaId`, not radius: browse and doctors take `?area=<slug>`
+  (default: the legacy area). Public nearby, trending, reels and the
+  `/places` list only return places in LIVE areas; staff tokens (now
+  accepted on nearby and browse too) see all. A doctors list scoped to
+  one clinic (`?placeId=` without `?area=`) uses that clinic's own area. `GET /places/:id` is not
+  filtered (M4 decides 410/redirect).
+- Create: the containing area (COLLECTING counts, so staff can survey
+  before launch), nearest centre on overlap. An explicit `areaId` is taken
+  when the point is inside some area, or from an ADMIN anywhere. Update: an
+  explicit `areaId` from staff wins; a moved point follows its new
+  containing area and keeps the old one if it lands outside all of them.
+- `resolve` returns `{ area, inside, distanceKm }`; outside, `distanceKm` is
+  to the nearest area's edge.
+- Until M1.4's change log, area status changes go to the API log.
+- The backfill moves every place into Faqous as planned and prints a
+  NOTICE with how many lie outside its radius. The Cairo demo set now lives
+  in a COLLECTING `demo-cairo` area (seed:demo creates it, `--remove`
+  drops it when empty), so it never shows publicly; re-running seed:demo
+  moves any existing demo rows there.
+
+**As built (admin, 2026-12-10):**
+- Areas module under Administration (ADMIN only): list (status, places,
+  radius, first launch), create, edit. The slug is fixed after creation;
+  new areas start COLLECTING. Coordinates accept Arabic digits and a pasted
+  "lat, lng" pair.
+- Map preview: a static Mapbox image of the circle and centre, with nearby
+  areas in grey so overlaps show, plus an OpenStreetMap link. It uses the
+  place form's `NEXT_PUBLIC_MAPBOX_TOKEN`; without a token, or when Mapbox
+  refuses the image, it says so instead of showing a broken picture.
+- Status panel on the edit page: coverage per category (places, verified,
+  with hours, with phone, with shares) and a switch to LIVE or back to
+  COLLECTING behind a confirmation that quotes those numbers.
+- Not done: choosing a place's area in the admin place form (the API
+  accepts `areaId`; the form still relies on the point).
+
+**As built (app, 2026-12-10):**
+- The selected area is persisted (`useAreaStore`); browse and doctors lists
+  send it as `?area=` (a clinic's own doctors list doesn't).
+- Launch decision, once per run (`startupArea` in `lib/areas.ts`): GPS
+  inside a live area selects it (the app follows a traveller); otherwise
+  the saved choice is kept; otherwise GPS outside every area shows "حواليك
+  لسه مش في منطقتك" on home with the nearest area and its distance, plus
+  the area list. Without a position and with one live area it is chosen
+  for the user; with several, home asks them to pick. A failed resolve
+  counts as no position.
+- Area switcher: the area name on home opens `/areas` (place counts,
+  distance when located; staff also see collecting areas, marked).
+- Not changed: the map tab still shows places near the user's GPS, not
+  the selected area.
 
 ## M1.4 Change log (ADR-022)
 

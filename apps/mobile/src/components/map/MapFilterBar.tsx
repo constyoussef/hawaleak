@@ -1,15 +1,14 @@
 import { ScrollView, StyleSheet } from 'react-native'
-import type { PlaceType } from '@hawaleak/types'
-import { Chip } from '@/components/ui'
-import { CATEGORY_META } from '@/lib/categories'
+import type { PlaceCategory } from '@hawaleak/types'
+import { Chip, isIconName } from '@/components/ui'
 import { space, useThemedStyles, type Theme } from '@/theme'
 import type { MapFilters } from './mapFeatures'
 
 interface MapFilterBarProps {
   filters: MapFilters
   onChange: (next: MapFilters) => void
-  /** Categories that have at least one place on the map, in tile order. */
-  types: PlaceType[]
+  /** Categories that have at least one place on the map, in admin order. */
+  categories: PlaceCategory[]
   /** Floating over the map: chips get the raised elevation to read on tiles. */
   floating?: boolean
 }
@@ -18,7 +17,7 @@ interface MapFilterBarProps {
 export function MapFilterBar({
   filters,
   onChange,
-  types,
+  categories,
   floating = false,
 }: MapFilterBarProps) {
   const styles = useThemedStyles(makeStyles)
@@ -37,15 +36,15 @@ export function MapFilterBar({
         style={chipStyle}
         onPress={() => onChange({ ...filters, openNow: !filters.openNow })}
       />
-      {types.map((type) => (
+      {categories.map((c) => (
         <Chip
-          key={type}
-          label={CATEGORY_META[type].label}
-          icon={CATEGORY_META[type].icon}
-          selected={filters.type === type}
+          key={c.slug}
+          label={c.pluralAr}
+          icon={isIconName(c.icon) ? c.icon : undefined}
+          selected={filters.category === c.slug}
           style={chipStyle}
           onPress={() =>
-            onChange({ ...filters, type: filters.type === type ? null : type })
+            onChange({ ...filters, category: filters.category === c.slug ? null : c.slug })
           }
         />
       ))}

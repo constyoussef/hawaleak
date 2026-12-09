@@ -29,14 +29,15 @@ export function useSavePlaceEntry() {
 }
 
 /** Places of the same type within ~50 m — likely duplicates of what I'm adding. */
-export function useNearbyDuplicates(lat?: number, lng?: number, type?: string) {
+/** Places of the same category within ~50 m (category slug). */
+export function useNearbyDuplicates(lat?: number, lng?: number, category?: string) {
   return useQuery({
-    queryKey: ['staff', 'dupes', lat, lng, type],
-    enabled: lat !== undefined && lng !== undefined && !!type,
+    queryKey: ['staff', 'dupes', lat, lng, category],
+    enabled: lat !== undefined && lng !== undefined && !!category,
     queryFn: async () =>
       (
         await api.get<PlaceListResponse>('/places/nearby', {
-          params: { lat, lng, type, radiusKm: 0.1, limit: 5 },
+          params: { lat, lng, category, radiusKm: 0.1, limit: 5 },
         })
       ).data.items.filter((p) => (p.distanceKm ?? 0) <= 0.05),
   })

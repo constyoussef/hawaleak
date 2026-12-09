@@ -1,5 +1,9 @@
 import axios from 'axios'
+import Constants from 'expo-constants'
+import { CLIENT_SUPPORTS_HEADER, SUPPORTS_CATEGORIES } from '@hawaleak/types'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useUpdateGate } from '@/store/useUpdateGate'
+import { APP_VERSION_HEADER, appVersionHeader, isUpdateRequired } from '@/lib/appVersion'
 
 /**
  * The one HTTP client (architecture.md: never call fetch directly).
@@ -14,8 +18,14 @@ export const api = axios.create({
   timeout: 15_000,
 })
 
-// Attach the signed-in token (staff or owner).
+const versionHeader = appVersionHeader(Constants.expoConfig?.version)
+
+// Attach the app version (M1.1 gate) and the signed-in token (staff or owner).
 api.interceptors.request.use((config) => {
+  config.headers[APP_VERSION_HEADER] = versionHeader
+  // This build draws categories from data (M1.2), so the API may send places
+  // whose category has no legacy `type`.
+  config.headers[CLIENT_SUPPORTS_HEADER] = SUPPORTS_CATEGORIES
   const token = useAuthStore.getState().token
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
@@ -25,6 +35,11 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error) => {
+    // Below the API's minimum build: the root layout swaps in the update screen.
+    if (isUpdateRequired(error)) {
+      useUpdateGate.getState().setRequired()
+      return Promise.reject(error)
+    }
     // A wrong password on a sign-in/claim call (even while signed in) is not an expired session.
     const url: string = error?.config?.url ?? ''
     if (

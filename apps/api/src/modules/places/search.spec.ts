@@ -1,16 +1,60 @@
-import { PlaceType } from '@prisma/client';
-import { matchPlace, normalizeText, similarity, tokenize, type SearchablePlace } from './search';
+import {
+  attributeWords,
+  categoryWords,
+  matchPlace,
+  normalizeText,
+  similarity,
+  tokenize,
+  type SearchableCategory,
+  type SearchablePlace,
+} from './search';
 
-const place = (o: Partial<SearchablePlace>): SearchablePlace => ({
+// Fixtures mirror the M1.2 migration's built-in categories.
+const PHARMACY: SearchableCategory = {
+  slug: 'pharmacy',
+  nameAr: 'صيدلية',
+  nameEn: 'Pharmacy',
+  pluralAr: 'صيدليات',
+  pluralEn: 'Pharmacies',
+  keywords: ['اجزخانة', 'دوا', 'drugstore'],
+};
+const CLINIC: SearchableCategory = {
+  slug: 'clinic',
+  nameAr: 'عيادة',
+  nameEn: 'Clinic',
+  pluralAr: 'عيادات',
+  pluralEn: 'Clinics',
+  keywords: ['دكتور', 'طبيب'],
+};
+const RESTAURANT: SearchableCategory = {
+  slug: 'restaurant',
+  nameAr: 'مطعم',
+  nameEn: 'Restaurant',
+  pluralAr: 'مطاعم',
+  pluralEn: 'Restaurants',
+  keywords: ['اكل', 'food'],
+};
+const CUISINE = {
+  key: 'cuisine',
+  type: 'CHOICE',
+  active: true,
+  options: [
+    { value: 'italian', labelAr: 'إيطالي', labelEn: 'Italian', keywords: ['بيتزا', 'باستا', 'pizza'] },
+    { value: 'grills', labelAr: 'مشويات', labelEn: 'Grills', keywords: ['كباب', 'كفتة'] },
+  ],
+};
+
+const place = (o: Partial<SearchablePlace> = {}, category = RESTAURANT): SearchablePlace => ({
   name: 'x',
   nameAr: null,
-  type: PlaceType.RESTAURANT,
   district: null,
-  cuisineType: null,
   offerings: null,
   menuItems: [],
+  categoryWords: categoryWords(category),
+  attributeWords: [],
   ...o,
 });
+const cuisine = (value: string) => attributeWords([CUISINE], { cuisine: value });
 
 describe('normalizeText', () => {
   it('unifies Arabic letter forms', () => {
@@ -49,7 +93,7 @@ describe('similarity', () => {
 
 describe('matchPlace', () => {
   it('name: Arabic forms and the article do not matter', () => {
-    const p = place({ name: 'Al Nour Pharmacy', nameAr: 'صيدلية النور', type: PlaceType.PHARMACY });
+    const p = place({ name: 'Al Nour Pharmacy', nameAr: 'صيدلية النور' }, PHARMACY);
     expect(matchPlace(p, 'صيدليه النور')).toBe('name');
     expect(matchPlace(p, 'نور')).toBe('name');
     expect(matchPlace(p, 'al nour')).toBe('name');
@@ -59,16 +103,20 @@ describe('matchPlace', () => {
     expect(matchPlace(place({ name: 'Damascene Restaurant' }), 'damascne')).toBe('name');
   });
 
-  it('category: type words and synonyms', () => {
-    const p = place({ name: 'Al Nour', type: PlaceType.PHARMACY });
+  it('category: names, plurals, slug and keywords', () => {
+    const p = place({ name: 'Al Nour' }, PHARMACY);
     expect(matchPlace(p, 'اجزخانة')).toBe('category');
     expect(matchPlace(p, 'pharmacy')).toBe('category');
-    expect(matchPlace(place({ type: PlaceType.CLINIC }), 'دكتور')).toBe('category');
+    expect(matchPlace(p, 'صيدليات')).toBe('category');
+    expect(matchPlace(place({}, CLINIC), 'دكتور')).toBe('category');
   });
 
-  it('offering: cuisine implies dishes; offerings and menu items are searched', () => {
-    expect(matchPlace(place({ cuisineType: 'إيطالي' }), 'بيتزا')).toBe('offering');
-    expect(matchPlace(place({ cuisineType: 'مشويات' }), 'كفته')).toBe('offering');
+  it('offering: a choice value implies its labels and keywords; offerings and menu items are searched', () => {
+    expect(matchPlace(place({ attributeWords: cuisine('italian') }), 'بيتزا')).toBe('offering');
+    expect(matchPlace(place({ attributeWords: cuisine('italian') }), 'ايطالي')).toBe('offering');
+    expect(matchPlace(place({ attributeWords: cuisine('grills') }), 'كفته')).toBe('offering');
+    // Migrated free text that isn't an option still counts as itself.
+    expect(matchPlace(place({ attributeWords: cuisine('شامي') }), 'شامي')).toBe('offering');
     expect(matchPlace(place({ offerings: 'كريب، وافل' }), 'كريب')).toBe('offering');
     expect(matchPlace(place({ menuItems: [{ name: 'Chicken Shawarma', nameAr: 'شاورما فراخ' }] }), 'شاورما')).toBe(
       'offering',
@@ -80,7 +128,7 @@ describe('matchPlace', () => {
   });
 
   it('every word must match somewhere; the strongest field wins', () => {
-    const p = place({ name: 'Pizza King', cuisineType: 'إيطالي', district: 'المحطة' });
+    const p = place({ name: 'Pizza King', attributeWords: cuisine('italian'), district: 'المحطة' });
     expect(matchPlace(p, 'pizza محطه')).toBe('name');
     expect(matchPlace(p, 'pizza burger')).toBeNull();
   });
@@ -88,6 +136,17 @@ describe('matchPlace', () => {
   it('no match and empty queries return null', () => {
     expect(matchPlace(place({ name: 'Pizza King' }), 'كشري')).toBeNull();
     expect(matchPlace(place({ name: 'Pizza King' }), '  ؟ ')).toBeNull();
+  });
+
+  it('attributeWords skips inactive and non-choice definitions', () => {
+    expect(attributeWords([{ ...CUISINE, active: false }], { cuisine: 'italian' })).toEqual([]);
+    expect(attributeWords([{ key: 'name', type: 'TEXT', active: true, options: [] }], { name: 'د. أحمد' })).toEqual([]);
+    expect(
+      attributeWords(
+        [{ key: 'svc', type: 'MULTI_CHOICE', active: true, options: [{ value: 'a', labelAr: 'أ', labelEn: 'A' }] }],
+        { svc: ['a', 'raw'] },
+      ),
+    ).toEqual(['أ', 'A', 'raw']);
   });
 
   it('short words do not fuzzy-match', () => {

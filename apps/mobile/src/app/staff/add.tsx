@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useRouter } from 'expo-router'
-import { PlaceType } from '@hawaleak/types'
 import { ConfirmDialog, useToast } from '@/components/ui'
 import { QuickAddForm } from '@/components/staff/QuickAddForm'
 import { useSavePlaceEntry } from '@/hooks/useStaffPlaces'
@@ -26,10 +25,10 @@ export default function AddPlaceScreen() {
         submitLabel="حفظ المكان"
         onSubmit={async (input) => {
           const place = await save.mutateAsync({ input })
-          // Keep the type: the next place on the street is often the same kind.
+          // Keep the category: the next place on the street is often the same kind.
           reset(true)
           const name = place.nameAr ?? place.name
-          if (place.type === PlaceType.CLINIC) setClinic({ id: place.id, name })
+          if (place.category?.supportsDoctors) setClinic({ id: place.id, name })
           else toast.show(`${SAVED_MESSAGE}: ${name}`)
         }}
       />

@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react"
 
 interface FormSectionProps {
   title: string
-  /** A small glyph, e.g. a lucide icon or PlaceTypeIcon. */
+  /** A small glyph, e.g. a lucide icon or CategoryIcon. */
   icon?: React.ReactNode
   defaultOpen?: boolean
   children: React.ReactNode

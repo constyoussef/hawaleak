@@ -2,30 +2,47 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PlaceSource } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
+import { CategoriesService } from '../categories/categories.service';
+import { fakeCategoriesService } from '../categories/testing';
 import { AreaService } from '../area/area.service';
-import { PUBLIC_OMIT, PlacesService } from './places.service';
+import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
+import { PlacesService } from './places.service';
+import { PlacesDiscoveryService } from './places-discovery.service';
+import { PlacesQaService } from './places-qa.service';
+import { PlacesEngagementService } from './places-engagement.service';
+import { PlaceCategoryService } from './place-category.service';
+import { PUBLIC_OMIT } from './place-response';
 
-const AREA = { id: 'faqous', name: 'Faqous', nameAr: 'فاقوس', lat: 30.7283, lng: 31.797, radiusKm: 12 };
+const AREA = FAQOUS_AREA;
 const row = (o: object) => ({ name: 'n', rating: 4, lat: 30.73, lng: 31.8, hours: [], hoursExceptions: [], isOpen24Hours: false, ...o });
 
 describe('PlacesService browse and QA', () => {
   let service: PlacesService;
+  let discovery: PlacesDiscoveryService;
+  let qa: PlacesQaService;
   const prisma = {
     place: { findMany: jest.fn(), findUnique: jest.fn(), count: jest.fn(), update: jest.fn() },
   };
-  const area = { getConfig: jest.fn() };
+  let area = fakeAreaService();
 
   beforeEach(async () => {
     jest.resetAllMocks();
-    area.getConfig.mockReturnValue(AREA);
+    area = fakeAreaService();
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlacesService,
+        PlacesDiscoveryService,
+        PlacesQaService,
+        PlacesEngagementService,
+        PlaceCategoryService,
         { provide: PrismaService, useValue: prisma },
         { provide: AreaService, useValue: area },
+        { provide: CategoriesService, useValue: fakeCategoriesService() },
       ],
     }).compile();
     service = moduleRef.get(PlacesService);
+    discovery = moduleRef.get(PlacesDiscoveryService);
+    qa = moduleRef.get(PlacesQaService);
   });
 
   describe('browse', () => {
@@ -33,11 +50,11 @@ describe('PlacesService browse and QA', () => {
 
     it('fetches public fields, capped, with type/delivery/q filters', async () => {
       prisma.place.findMany.mockResolvedValue([]);
-      await service.browse({ ...q, type: 'PHARMACY' as never, delivery: true, q: ' ab ' });
+      await discovery.browse({ ...q, type: 'PHARMACY' as never, delivery: true, q: ' ab ' });
       const arg = prisma.place.findMany.mock.calls[0][0];
       expect(arg).toMatchObject({ take: 1000, omit: PUBLIC_OMIT });
       expect(arg.where).toMatchObject({
-        type: 'PHARMACY',
+        categoryId: 'cat_pharmacy', // legacy type maps to its category
         hasDelivery: true,
       });
       // Text matching happens in code (search.ts), so it needs the menu names.
@@ -47,7 +64,7 @@ describe('PlacesService browse and QA', () => {
 
     it('without q, menu items are not loaded', async () => {
       prisma.place.findMany.mockResolvedValue([]);
-      await service.browse(q);
+      await discovery.browse(q);
       expect(prisma.place.findMany.mock.calls[0][0].include.menuItems).toBeUndefined();
     });
 
@@ -59,20 +76,30 @@ describe('PlacesService browse and QA', () => {
         row({ ...base, id: 'name', name: 'Pizza King', type: 'RESTAURANT' }),
         row({ ...base, id: 'menu', name: 'Zad', type: 'RESTAURANT', menuItems: [{ name: 'Pizza Margherita', nameAr: null }] }),
       ]);
-      const res = await service.browse({ ...q, q: 'pizza' });
+      const res = await discovery.browse({ ...q, q: 'pizza' });
       expect(res.items.map((p) => [p.id, p.match])).toEqual([
         ['name', 'name'],
         ['menu', 'offering'],
       ]);
-      const ar = await service.browse({ ...q, q: 'بيتزا' });
+      const ar = await discovery.browse({ ...q, q: 'بيتزا' });
       expect(ar.items.map((p) => p.id)).toEqual(['offer']);
       expect(ar.items[0]).not.toHaveProperty('menuItems');
     });
 
-    it('excludes places outside the area radius', async () => {
-      prisma.place.findMany.mockResolvedValue([row({ id: 'in' }), row({ id: 'out', lat: 30.3, lng: 31.8 })]);
-      const res = await service.browse(q);
-      expect(res.items.map((p) => p.id)).toEqual(['in']);
+    it('lists one area by areaId: the default without ?area=, the requested one with it', async () => {
+      prisma.place.findMany.mockResolvedValue([]);
+      await discovery.browse(q);
+      expect(area.forQuery).toHaveBeenCalledWith(undefined, false);
+      expect(prisma.place.findMany.mock.calls[0][0].where).toMatchObject({ areaId: AREA.id });
+      await discovery.browse({ ...q, area: 'faqous' }, {}, false, true);
+      expect(area.forQuery).toHaveBeenLastCalledWith('faqous', true);
+    });
+
+    it('returns nothing when there is no area at all', async () => {
+      area.forQuery.mockResolvedValue(null);
+      const res = await discovery.browse(q);
+      expect(res.items).toEqual([]);
+      expect(prisma.place.findMany).not.toHaveBeenCalled();
     });
 
     it('open24h: structured hours decide; the legacy flag only counts without hours', async () => {
@@ -85,29 +112,29 @@ describe('PlacesService browse and QA', () => {
         row({ id: 'stale-flag', isOpen24Hours: true, hours: evening }),
         row({ id: 'no' }),
       ]);
-      const res = await service.browse({ ...q, open24h: true });
+      const res = await discovery.browse({ ...q, open24h: true });
       expect(res.items.map((p) => p.id).sort()).toEqual(['flag', 'hours']);
     });
 
     it('usedLocation only when inside radius + 5 km; otherwise no distanceKm', async () => {
       prisma.place.findMany.mockResolvedValue([row({ id: 'a' })]);
-      const near = await service.browse({ ...q, lat: 30.75, lng: 31.8 });
+      const near = await discovery.browse({ ...q, lat: 30.75, lng: 31.8 });
       expect(near.usedLocation).toBe(true);
       expect(near.items[0]).toHaveProperty('distanceKm');
-      const far = await service.browse({ ...q, lat: 30.0444, lng: 31.2357 }); // Cairo
+      const far = await discovery.browse({ ...q, lat: 30.0444, lng: 31.2357 }); // Cairo
       expect(far.usedLocation).toBe(false);
       expect(far.items[0]).not.toHaveProperty('distanceKm');
     });
 
     it('400s when only one of lat/lng is sent', async () => {
-      await expect(service.browse({ ...q, lat: 30.7 })).rejects.toBeInstanceOf(BadRequestException);
+      await expect(discovery.browse({ ...q, lat: 30.7 })).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
   describe('QA', () => {
     it('summary counts exclude DEMO places in every where clause', async () => {
       prisma.place.count.mockResolvedValue(3);
-      const res = await service.getQaSummary();
+      const res = await qa.getSummary();
       expect(res).toEqual({ missingHours: 3, missingPhone: 3, unverified: 3, stale: 3, total: 3 });
       const wheres = prisma.place.count.mock.calls.map((c) => c[0].where);
       expect(wheres).toHaveLength(5);
@@ -121,7 +148,7 @@ describe('PlacesService browse and QA', () => {
     it('list is oldest-updated first, excludes DEMO, includes hours and openStatus', async () => {
       prisma.place.findMany.mockResolvedValue([row({ id: 'a' })]);
       prisma.place.count.mockResolvedValue(1);
-      const res = await service.getQaList({ issue: 'unverified', page: 2, pageSize: 10 });
+      const res = await qa.getList({ issue: 'unverified', page: 2, pageSize: 10 });
       expect(prisma.place.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { source: { not: PlaceSource.DEMO }, verifiedAt: null },

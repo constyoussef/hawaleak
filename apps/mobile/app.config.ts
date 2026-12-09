@@ -39,6 +39,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     supportsRTL: true,
+    // Store buttons on the update-required screen (M1.1). Ships over OTA.
+    // Closed beta: TestFlight on iOS; switch to the App Store URL at launch.
+    updateUrls: {
+      ios: 'itms-beta://',
+      android: 'https://play.google.com/store/apps/details?id=com.hawaleak.app',
+    },
     eas: {
       projectId: '55b0af6c-3913-46bd-979e-bb22ee6cf528',
     },

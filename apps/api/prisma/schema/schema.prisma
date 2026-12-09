@@ -1,0 +1,9 @@
+// Generator and datasource. The models are in the other files of this folder.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

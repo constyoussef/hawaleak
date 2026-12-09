@@ -2,15 +2,26 @@ import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PlaceType } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
+import { CategoriesService } from '../categories/categories.service';
+import { fakeCategoriesService } from '../categories/testing';
 import { PlaceSource } from '@prisma/client';
 import { AreaService } from '../area/area.service';
-import { PUBLIC_OMIT, PlacesService, haversineKm } from './places.service';
+import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
+import { PlacesService } from './places.service';
+import { PlacesDiscoveryService } from './places-discovery.service';
+import { PlacesQaService } from './places-qa.service';
+import { PlacesEngagementService } from './places-engagement.service';
+import { PlaceCategoryService } from './place-category.service';
+import { PUBLIC_OMIT } from './place-response';
+import { haversineKm } from './geo';
 
 /** Rows as findMany returns them with hoursInclude() (no structured hours). */
 const withHours = <T extends object>(p: T) => ({ ...p, hours: [], hoursExceptions: [] });
 
 describe('PlacesService (public discovery)', () => {
   let service: PlacesService;
+  let discovery: PlacesDiscoveryService;
+  let engagement: PlacesEngagementService;
   const prisma = {
     $queryRaw: jest.fn(),
     $transaction: jest.fn(),
@@ -27,18 +38,26 @@ describe('PlacesService (public discovery)', () => {
     },
   };
 
-  const area = { getConfig: jest.fn() };
+  let area = fakeAreaService();
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    area = fakeAreaService();
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlacesService,
+        PlacesDiscoveryService,
+        PlacesQaService,
+        PlacesEngagementService,
+        PlaceCategoryService,
         { provide: PrismaService, useValue: prisma },
         { provide: AreaService, useValue: area },
+        { provide: CategoriesService, useValue: fakeCategoriesService() },
       ],
     }).compile();
     service = moduleRef.get(PlacesService);
+    discovery = moduleRef.get(PlacesDiscoveryService);
+    engagement = moduleRef.get(PlacesEngagementService);
   });
 
   describe('findNearby', () => {
@@ -50,7 +69,7 @@ describe('PlacesService (public discovery)', () => {
       // findMany returns in arbitrary order — the service must reorder.
       prisma.place.findMany.mockResolvedValue([withHours({ id: 'a' }), withHours({ id: 'b' })]);
 
-      const res = await service.findNearby({ lat: 30, lng: 31, radiusKm: 10, limit: 20 });
+      const res = await discovery.findNearby({ lat: 30, lng: 31, radiusKm: 10, limit: 20 });
 
       expect(res.items).toEqual([
         { ...withHours({ id: 'b' }), openStatus: null, distanceKm: 0.2 },
@@ -63,17 +82,18 @@ describe('PlacesService (public discovery)', () => {
 
     it('returns an empty list without a second query when nothing is in range', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
-      expect(await service.findNearby({ lat: 30, lng: 31, radiusKm: 1, limit: 5 })).toEqual({ items: [] });
+      expect(await discovery.findNearby({ lat: 30, lng: 31, radiusKm: 1, limit: 5 })).toEqual({ items: [] });
       expect(prisma.place.findMany).not.toHaveBeenCalled();
     });
   });
 
   it('findTrending orders by saves, then likes, then rating, with public fields only', async () => {
     prisma.place.findMany.mockResolvedValue([]);
-    await service.findTrending({ type: PlaceType.CAFE, limit: 5 });
+    await discovery.findTrending({ type: PlaceType.CAFE, limit: 5 });
     expect(prisma.place.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { type: PlaceType.CAFE },
+        // Legacy type maps to its category; the public only sees LIVE areas (M1.3).
+        where: { area: { status: 'LIVE' }, categoryId: 'cat_cafe' },
         orderBy: [{ saveCount: 'desc' }, { likeCount: 'desc' }, { rating: 'desc' }],
         take: 5,
         omit: PUBLIC_OMIT,
@@ -86,10 +106,10 @@ describe('PlacesService (public discovery)', () => {
       prisma.place.findMany.mockResolvedValue([withHours({ id: 'r1', lat: 30, lng: 31 })]);
       prisma.place.count.mockResolvedValue(11);
 
-      const res = await service.getReelsFeed({ page: 2, pageSize: 10 });
+      const res = await discovery.getReelsFeed({ page: 2, pageSize: 10 });
 
       expect(prisma.place.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { videoUrl: { not: null } }, skip: 10, take: 10, omit: PUBLIC_OMIT }),
+        expect.objectContaining({ where: { videoUrl: { not: null }, area: { status: 'LIVE' } }, skip: 10, take: 10, omit: PUBLIC_OMIT }),
       );
       expect(res).toEqual({
         items: [{ ...withHours({ id: 'r1', lat: 30, lng: 31 }), openStatus: null }],
@@ -103,7 +123,7 @@ describe('PlacesService (public discovery)', () => {
       prisma.place.findMany.mockResolvedValue([withHours({ id: 'r1', lat: 30.01, lng: 31 })]);
       prisma.place.count.mockResolvedValue(1);
 
-      const res = await service.getReelsFeed({ page: 1, pageSize: 10, lat: 30, lng: 31 });
+      const res = await discovery.getReelsFeed({ page: 1, pageSize: 10, lat: 30, lng: 31 });
 
       expect(res.items[0]).toEqual({ ...withHours({ id: 'r1', lat: 30.01, lng: 31 }), openStatus: null, distanceKm: 1.1 });
       expect(res.items[0]).not.toHaveProperty('distanceText');
@@ -118,13 +138,13 @@ describe('PlacesService (public discovery)', () => {
     });
 
     it('increments when turned on', async () => {
-      const res = await service.setLiked('p1', true);
+      const res = await engagement.setLiked('p1', true);
       expect(prisma.place.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { likeCount: { increment: 1 } } });
       expect(res).toEqual({ id: 'p1', on: true, count: 3 });
     });
 
     it('decrements only above zero (no negative counts)', async () => {
-      const res = await service.setSaved('p1', false);
+      const res = await engagement.setSaved('p1', false);
       expect(prisma.place.updateMany).toHaveBeenCalledWith({
         where: { id: 'p1', saveCount: { gt: 0 } },
         data: { saveCount: { decrement: 1 } },
@@ -135,7 +155,7 @@ describe('PlacesService (public discovery)', () => {
 
     it('404s for an unknown place instead of inventing a count', async () => {
       prisma.place.findUnique.mockResolvedValue(null);
-      await expect(service.setLiked('nope', true)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(engagement.setLiked('nope', true)).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.place.update).not.toHaveBeenCalled();
     });
   });

@@ -1,65 +1,365 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { PlaceType } from '@prisma/client';
-import { PrismaService } from '../../prisma.service';
-import { haversineKm } from '../places/geo';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import {
+  AreaStatus,
+  Prisma,
+  UserRole,
+  type Area,
+  type PlaceType,
+} from '@prisma/client'
+import { PrismaService } from '../../prisma.service'
+import type { CreateAreaDto, UpdateAreaDto } from './dto/area.dto'
+import { containingArea, resolveArea } from './resolve'
 
-/** The configured pilot area (centre + radius), without place counts. */
-export interface AreaConfig {
-  id: string;
-  name: string;
-  nameAr: string;
-  lat: number;
-  lng: number;
-  radiusKm: number;
-}
+/** What every public area response carries. */
+export type PublicArea = Pick<
+  Area,
+  | 'id'
+  | 'slug'
+  | 'slugAr'
+  | 'nameAr'
+  | 'nameEn'
+  | 'lat'
+  | 'lng'
+  | 'radiusKm'
+  | 'launchedAt'
+>
 
-const DEFAULTS = {
-  id: 'faqous',
-  name: 'Faqous',
-  nameAr: 'فاقوس',
-  lat: 30.7283,
-  lng: 31.797,
-  radiusKm: 12,
-};
+const toPublic = ({
+  id,
+  slug,
+  slugAr,
+  nameAr,
+  nameEn,
+  lat,
+  lng,
+  radiusKm,
+  launchedAt,
+}: Area): PublicArea => ({
+  id,
+  slug,
+  slugAr,
+  nameAr,
+  nameEn,
+  lat,
+  lng,
+  radiusKm,
+  launchedAt,
+})
 
+/** Prisma filter: places the public may see (their area is LIVE). */
+export const LIVE_AREA = {
+  area: { status: AreaStatus.LIVE },
+} satisfies Prisma.PlaceWhereInput
+
+/**
+ * Managed areas (M1.3, ADR-015/016/032). A short in-memory cache (writes
+ * clear it) because every public list needs the LIVE set and the default.
+ */
 @Injectable()
 export class AreaService {
+  private static readonly CACHE_MS = 60_000
+  private readonly logger = new Logger(AreaService.name)
+  private cache: { at: number; rows: Area[] } | null = null
+
   constructor(
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
   ) {}
 
-  /** Area settings from env (PILOT_AREA_*), falling back to Faqous. */
-  getConfig(): AreaConfig {
-    const str = (key: string, fallback: string) => this.config.get<string>(key)?.trim() || fallback;
-    const num = (key: string, fallback: number) => {
-      const raw = this.config.get<string | number>(key);
-      const n = raw === undefined || raw === '' ? NaN : Number(raw);
-      return Number.isFinite(n) ? n : fallback;
-    };
-    return {
-      id: str('PILOT_AREA_ID', DEFAULTS.id),
-      name: str('PILOT_AREA_NAME', DEFAULTS.name),
-      nameAr: str('PILOT_AREA_NAME_AR', DEFAULTS.nameAr),
-      lat: num('PILOT_AREA_LAT', DEFAULTS.lat),
-      lng: num('PILOT_AREA_LNG', DEFAULTS.lng),
-      radiusKm: num('PILOT_AREA_RADIUS_KM', DEFAULTS.radiusKm),
-    };
+  /** Every area, in admin order. */
+  async all(): Promise<Area[]> {
+    if (this.cache && Date.now() - this.cache.at < AreaService.CACHE_MS)
+      return this.cache.rows
+    const rows = await this.prisma.area.findMany({
+      orderBy: [{ sort: 'asc' }, { slug: 'asc' }],
+    })
+    this.cache = { at: Date.now(), rows }
+    return rows
   }
 
-  /** The area plus, per place type, how many places are inside it. */
-  async getArea() {
-    const area = this.getConfig();
-    // Pilot dataset is hundreds of places, so counting in memory is fine.
-    const places = await this.prisma.place.findMany({ select: { type: true, lat: true, lng: true } });
-    const counts = new Map<PlaceType, number>();
-    for (const p of places) {
-      if (haversineKm(area.lat, area.lng, p.lat, p.lng) <= area.radiusKm) {
-        counts.set(p.type, (counts.get(p.type) ?? 0) + 1);
+  private invalidate() {
+    this.cache = null
+  }
+
+  async live(): Promise<Area[]> {
+    return (await this.all()).filter((a) => a.status === AreaStatus.LIVE)
+  }
+
+  /**
+   * The area apps that don't send `?area=` mean: PILOT_AREA_ID (legacy env,
+   * default `faqous`) when it exists, else the first LIVE area.
+   */
+  async defaultArea(): Promise<Area | null> {
+    const slug = this.config.get<string>('PILOT_AREA_ID')?.trim() || 'faqous'
+    const all = await this.all()
+    return (
+      all.find((a) => a.slug === slug) ??
+      all.find((a) => a.status === AreaStatus.LIVE) ??
+      null
+    )
+  }
+
+  /**
+   * The area a list is for: `?area=<slug>` or the default. Non-LIVE areas
+   * only for staff; an unknown or hidden slug is a 404 so it can't be probed.
+   */
+  async forQuery(
+    slug: string | undefined,
+    staff: boolean,
+  ): Promise<Area | null> {
+    if (!slug) return this.defaultArea()
+    const area = (await this.all()).find((a) => a.slug === slug)
+    if (!area || (!staff && area.status !== AreaStatus.LIVE))
+      throw new NotFoundException('Unknown area')
+    return area
+  }
+
+  /**
+   * The area of one place, for lists scoped to it (`?placeId=` without
+   * `?area=`): its clinic's doctors must not depend on the default area.
+   * Null when the place is unknown or its area is hidden from the caller.
+   */
+  async ofPlace(placeId: string, staff: boolean): Promise<Area | null> {
+    const place = await this.prisma.place.findUnique({
+      where: { id: placeId },
+      select: { areaId: true },
+    })
+    const area = place && (await this.all()).find((a) => a.id === place.areaId)
+    return area && (staff || area.status === AreaStatus.LIVE) ? area : null
+  }
+
+  /**
+   * The area a new place goes in. The point's containing area (nearest
+   * centre on overlap). Outside every area only an ADMIN may save, and only
+   * with an explicit area. An explicit area is otherwise taken as given.
+   */
+  async areaForPlace(
+    point: { lat: number; lng: number },
+    explicitId: string | undefined,
+    role?: UserRole,
+  ): Promise<string> {
+    const all = await this.all()
+    if (explicitId && !all.some((a) => a.id === explicitId))
+      throw new BadRequestException('Unknown area')
+    const inside = containingArea(all, point.lat, point.lng)
+    if (explicitId && (inside || role === UserRole.ADMIN)) return explicitId
+    if (inside) return inside.id
+    throw new BadRequestException('Outside every area')
+  }
+
+  /** The containing area for a moved point, or null (callers keep the old one). */
+  async containing(point: {
+    lat: number
+    lng: number
+  }): Promise<string | null> {
+    return containingArea(await this.all(), point.lat, point.lng)?.id ?? null
+  }
+
+  /** GET /areas/resolve (public): over LIVE areas only. */
+  async resolve(lat: number, lng: number) {
+    const { area, inside, distanceKm } = resolveArea(
+      await this.live(),
+      lat,
+      lng,
+    )
+    return { area: area ? toPublic(area) : null, inside, distanceKm }
+  }
+
+  /** Place counts per area and category slug (and legacy type, for /area). */
+  private async counts(areaIds: string[]) {
+    const [rows, categories] = await Promise.all([
+      this.prisma.place.groupBy({
+        by: ['areaId', 'categoryId', 'type'],
+        where: { areaId: { in: areaIds } },
+        _count: { _all: true },
+      }),
+      this.prisma.category.findMany({ select: { id: true, slug: true } }),
+    ])
+    const slugOf = new Map(categories.map((c) => [c.id, c.slug]))
+    const byArea = new Map<
+      string,
+      { categories: Map<string, number>; types: Map<PlaceType, number> }
+    >()
+    for (const r of rows) {
+      const entry = byArea.get(r.areaId) ?? {
+        categories: new Map(),
+        types: new Map(),
+      }
+      const slug = slugOf.get(r.categoryId) ?? r.categoryId
+      entry.categories.set(
+        slug,
+        (entry.categories.get(slug) ?? 0) + r._count._all,
+      )
+      if (r.type)
+        entry.types.set(r.type, (entry.types.get(r.type) ?? 0) + r._count._all)
+      byArea.set(r.areaId, entry)
+    }
+    const sorted = <K extends string>(m: Map<K, number> | undefined) =>
+      [...(m ?? new Map<K, number>())].sort(([a], [b]) => a.localeCompare(b))
+    return (areaId: string) => {
+      const entry = byArea.get(areaId)
+      return {
+        categories: sorted(entry?.categories).map(([slug, count]) => ({
+          slug,
+          count,
+        })),
+        types: sorted(entry?.types).map(([type, count]) => ({ type, count })),
       }
     }
-    const types = [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => a.type.localeCompare(b.type));
-    return { ...area, types };
+  }
+
+  /** GET /areas: LIVE areas for the public; every area, with status, for staff. */
+  async list(staff: boolean) {
+    const areas = staff ? await this.all() : await this.live()
+    const countsFor = await this.counts(areas.map((a) => a.id))
+    return areas.map((a) => ({
+      ...toPublic(a),
+      ...(staff && { status: a.status, sort: a.sort }),
+      categories: countsFor(a.id).categories,
+    }))
+  }
+
+  /**
+   * GET /area (legacy, installed apps): the default area in the old shape
+   * (`id` is its slug), with counts per legacy type and per category.
+   */
+  async legacyArea() {
+    const area = await this.defaultArea()
+    if (!area) throw new NotFoundException('No area')
+    const { categories, types } = (await this.counts([area.id]))(area.id)
+    return {
+      id: area.slug,
+      name: area.nameEn,
+      nameAr: area.nameAr,
+      lat: area.lat,
+      lng: area.lng,
+      radiusKm: area.radiusKm,
+      types,
+      categories,
+    }
+  }
+
+  async create(dto: CreateAreaDto) {
+    await this.assertUnique(dto.slug, dto.slugAr)
+    const status = dto.status ?? AreaStatus.COLLECTING
+    const created = await this.prisma.area.create({
+      data: {
+        ...dto,
+        status,
+        launchedAt: status === AreaStatus.LIVE ? new Date() : null,
+      },
+    })
+    this.logger.log(`Area ${created.slug} created as ${status}`)
+    this.invalidate()
+    return created
+  }
+
+  async update(id: string, dto: UpdateAreaDto) {
+    const current = await this.prisma.area.findUnique({ where: { id } })
+    if (!current) throw new NotFoundException('Unknown area')
+    if (dto.slugAr && dto.slugAr !== current.slugAr)
+      await this.assertUnique(undefined, dto.slugAr)
+    const goingLive =
+      dto.status === AreaStatus.LIVE && current.status !== AreaStatus.LIVE
+    const updated = await this.prisma.area.update({
+      where: { id },
+      data: {
+        ...dto,
+        ...(goingLive && !current.launchedAt && { launchedAt: new Date() }),
+      },
+    })
+    // Until the change log (M1.4) exists, status changes go to the API log.
+    if (dto.status && dto.status !== current.status) {
+      this.logger.log(
+        `Area ${current.slug} status ${current.status} -> ${dto.status}`,
+      )
+    }
+    this.invalidate()
+    return updated
+  }
+
+  private async assertUnique(
+    slug: string | undefined,
+    slugAr: string | undefined,
+  ) {
+    const clash = await this.prisma.area.findFirst({
+      where: {
+        OR: [...(slug ? [{ slug }] : []), ...(slugAr ? [{ slugAr }] : [])],
+      },
+      select: { id: true },
+    })
+    if (clash)
+      throw new ConflictException('An area with this slug already exists')
+  }
+
+  /**
+   * GET /areas/:id/coverage (ADMIN): per category, how many places and how
+   * many are verified, have structured hours, have a phone.
+   */
+  async coverage(id: string) {
+    const area = await this.prisma.area.findUnique({ where: { id } })
+    if (!area) throw new NotFoundException('Unknown area')
+    const places = await this.prisma.place.findMany({
+      where: { areaId: id },
+      select: {
+        verifiedAt: true,
+        phone: true,
+        category: {
+          select: { slug: true, nameAr: true, nameEn: true, sort: true },
+        },
+        _count: { select: { hours: true } },
+      },
+    })
+    const rows = new Map<
+      string,
+      {
+        slug: string
+        nameAr: string
+        nameEn: string
+        sort: number
+        places: number
+        verified: number
+        withHours: number
+        withPhone: number
+      }
+    >()
+    for (const p of places) {
+      const row = rows.get(p.category.slug) ?? {
+        ...p.category,
+        places: 0,
+        verified: 0,
+        withHours: 0,
+        withPhone: 0,
+      }
+      row.places += 1
+      if (p.verifiedAt) row.verified += 1
+      if (p._count.hours > 0) row.withHours += 1
+      if (p.phone?.trim()) row.withPhone += 1
+      rows.set(p.category.slug, row)
+    }
+    const categories = [...rows.values()]
+      .sort((a, b) => a.sort - b.sort)
+      .map(({ sort: _s, ...r }) => r)
+    const total = categories.reduce(
+      (t, r) => ({
+        places: t.places + r.places,
+        verified: t.verified + r.verified,
+        withHours: t.withHours + r.withHours,
+        withPhone: t.withPhone + r.withPhone,
+      }),
+      { places: 0, verified: 0, withHours: 0, withPhone: 0 },
+    )
+    return {
+      area: { ...toPublic(area), status: area.status },
+      total,
+      categories,
+    }
   }
 }

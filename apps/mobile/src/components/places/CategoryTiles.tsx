@@ -1,18 +1,17 @@
 import { Pressable, StyleSheet, View } from 'react-native'
-import { PlaceType } from '@hawaleak/types'
+import type { Category } from '@hawaleak/types'
 import { AppText, CategoryIcon } from '@/components/ui'
 import { FONT, radius, space, useThemedStyles, type Theme } from '@/theme'
-import { CATEGORY_META, categoryColorKey } from '@/lib/categories'
 
 /** Category tiles in a 4-column grid: literal icon + word, one accent colour each. */
 export function CategoryTiles({
-  types,
+  categories,
   onPress,
   onDoctorsPress,
 }: {
-  types: PlaceType[]
-  onPress: (type: PlaceType) => void
-  /** When set, a doctors tile follows the clinics tile. */
+  categories: Category[]
+  onPress: (category: Category) => void
+  /** When set, a doctors tile follows the first category that has doctors. */
   onDoctorsPress?: () => void
 }) {
   const styles = useThemedStyles(makeStyles)
@@ -38,16 +37,11 @@ export function CategoryTiles({
   )
   return (
     <View style={styles.grid}>
-      {types.flatMap((type) => {
-        const meta = CATEGORY_META[type]
-        const main = tile(type, meta.label, meta.icon, categoryColorKey(type), () =>
-          onPress(type),
-        )
-        if (type !== PlaceType.CLINIC || !onDoctorsPress) return [main]
-        return [
-          main,
-          tile('doctors', 'دكاترة', 'people', categoryColorKey(type), onDoctorsPress),
-        ]
+      {categories.flatMap((c) => {
+        const main = tile(c.slug, c.pluralAr, c.icon, c.colorKey, () => onPress(c))
+        const doctorsHere = onDoctorsPress && c.id === categories.find((x) => x.supportsDoctors)?.id
+        if (!doctorsHere) return [main]
+        return [main, tile('doctors', 'دكاترة', 'people', c.colorKey, onDoctorsPress)]
       })}
     </View>
   )

@@ -1,3 +1,8 @@
+import type { AttributeValue, PlaceAttributes, PlaceCategory } from "./category"
+
+/** null removes the value. */
+type AttributeValueInput = AttributeValue | null
+
 export enum PlaceType {
   RESTAURANT = "RESTAURANT",
   CAFE = "CAFE",
@@ -35,7 +40,17 @@ export interface Place {
  */
 export interface PublicPlace {
   id: string
-  type: PlaceType
+  /**
+   * Legacy (compat): null for categories added as data (M1.2). Clients
+   * that don't send `X-Client-Supports: categories` never see those places,
+   * so for them it's always set. Read `category` instead.
+   */
+  type: PlaceType | null
+  categoryId: string
+  /** Present on every place response from M1.2. */
+  category: PlaceCategory
+  /** Category attribute values by key (M1.2). */
+  attributes: PlaceAttributes
   name: string
   nameAr: string | null
   lat: number
@@ -107,7 +122,11 @@ export interface OpenStatus {
 
 /** Body of POST /places from the staff field tool (subset of place fields). */
 export interface FieldPlaceInput {
-  type: PlaceType
+  /** Either `categoryId` (M1.2) or the legacy `type`. */
+  type?: PlaceType
+  categoryId?: string
+  /** Category attribute values, checked against its definitions. */
+  attributes?: Record<string, AttributeValueInput>
   name: string
   nameAr?: string
   lat: number
@@ -165,13 +184,20 @@ export interface PilotArea {
   lat: number
   lng: number
   radiusKm: number
-  /** Place types that have at least one place in the area, with counts. */
+  /** Built-in place types that have at least one place in the area, with counts. */
   types: { type: PlaceType; count: number }[]
+  /** Every category with at least one place in the area, by slug (M1.2). */
+  categories?: { slug: string; count: number }[]
 }
 
 /** GET /places/browse query. All optional. */
 export interface BrowseQuery {
+  /** Area slug (M1.3). Absent: the API's default area (old apps). */
+  area?: string
+  /** Legacy built-in type filter; prefer `category`. */
   type?: PlaceType
+  /** Category slug (M1.2). Filterable fields go as `attr.<key>=<value>`. */
+  category?: string
   /** The user's position. Ignored (usedLocation=false) when outside the area. */
   lat?: number
   lng?: number

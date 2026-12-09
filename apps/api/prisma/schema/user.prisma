@@ -1,0 +1,27 @@
+// Staff and owner accounts.
+
+enum UserRole {
+  USER
+  PLACE_OWNER
+  ADMIN
+  DATA_ENTRY
+}
+
+model User {
+  id                String        @id @default(cuid())
+  /// Staff sign in with email; place owners have none (they use phone).
+  email             String?       @unique
+  /// Place owners sign in with phone (digits, normalised by the API).
+  phone             String?       @unique
+  password          String
+  role              UserRole      @default(USER)
+  loyaltyPoints     Int           @default(0)
+  crowdUpdates      CrowdUpdate[]
+  collectedPlaces   Place[]       @relation("CollectedBy")
+  collectedDoctors  Doctor[]      @relation("DoctorCollectedBy")
+  placeOwnerships   PlaceOwner[]  @relation("PlaceOwnerUser")
+  createdClaimCodes ClaimCode[]   @relation("ClaimCodeCreatedBy")
+  usedClaimCodes    ClaimCode[]   @relation("ClaimCodeUsedBy")
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}

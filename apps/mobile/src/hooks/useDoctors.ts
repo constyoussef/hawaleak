@@ -12,9 +12,10 @@ import type {
   PublicDoctor,
 } from '@hawaleak/types'
 import { api } from '@/lib/api'
+import { useAreaSlug } from './useArea'
 import { useUserLocation } from './useUserLocation'
 
-export type DoctorParams = Omit<DoctorListQuery, 'lat' | 'lng' | 'page'>
+export type DoctorParams = Omit<DoctorListQuery, 'lat' | 'lng' | 'page' | 'area'>
 
 export const doctorKeys = {
   all: ['doctors'] as const,
@@ -34,6 +35,10 @@ export function useDoctors(
 ) {
   const { location, resolved } = useUserLocation()
   const { specialty, today, q, placeId, pageSize = 20 } = params
+  // The selected area (M1.3). One clinic's doctors are listed in the
+  // clinic's own area, so `placeId` lists don't send it.
+  const selected = useAreaSlug()
+  const area = placeId ? undefined : selected
   const lat = location ? coarse(location.lat) : undefined
   const lng = location ? coarse(location.lng) : undefined
 
@@ -41,7 +46,7 @@ export function useDoctors(
     queryKey: [
       ...doctorKeys.all,
       'list',
-      { specialty, today: !!today, q, placeId, pageSize, lat, lng },
+      { area, specialty, today: !!today, q, placeId, pageSize, lat, lng },
     ],
     enabled: enabled && resolved,
     initialPageParam: 1,
@@ -49,6 +54,7 @@ export function useDoctors(
       (
         await api.get<DoctorListResponse>('/doctors', {
           params: {
+            area,
             specialty,
             today: today ? true : undefined,
             q: q || undefined,

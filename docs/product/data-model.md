@@ -1,6 +1,6 @@
 # Data model: today vs. proposed
 
-Source of truth: `apps/api/prisma/schema.prisma`. Everything under
+Source of truth: `apps/api/prisma/schema/` (one `.prisma` file per domain). Everything under
 **Proposal** changes the schema or API contract and needs approval before
 work starts (see `docs/ai/context.md`).
 

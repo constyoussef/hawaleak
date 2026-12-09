@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma.module';
@@ -12,6 +12,8 @@ import { HealthModule } from './modules/health/health.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
 import { ClaimsModule } from './modules/claims/claims.module';
 import { OwnerModule } from './modules/owner/owner.module';
+import { CategoriesModule } from './modules/categories/categories.module';
+import { AppVersionMiddleware } from './common/app-version.middleware';
 
 @Module({
   imports: [
@@ -31,6 +33,12 @@ import { OwnerModule } from './modules/owner/owner.module';
     DoctorsModule,
     ClaimsModule,
     OwnerModule,
+    CategoriesModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // Minimum-version gate (M1.1): exempts /health and header-less requests itself.
+    consumer.apply(AppVersionMiddleware).forRoutes('*');
+  }
+}

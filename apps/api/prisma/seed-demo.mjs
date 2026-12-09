@@ -57,8 +57,34 @@ function toRow({ demo, hours, exceptions, ...place }) {
   const engagement = isProduction
     ? { likeCount: 0, saveCount: 0, crowdStatus: 'LOW', entryStatus: 'NEEDS_REVIEW' }
     : { ...demo, entryStatus: 'COMPLETE' };
-  return { ...place, ...engagement, source: 'DEMO' };
+  // M1.2: category from the legacy type; attributes are filled from the
+  // legacy columns below, with the migration's own mapping.
+  return {
+    ...place,
+    ...engagement,
+    source: 'DEMO',
+    categoryId: `cat_${place.type.toLowerCase()}`,
+    attributes: {},
+    areaId: faqous ? FAQOUS_AREA_ID : DEMO_AREA.id,
+  };
 }
+
+// M1.3: every place needs an area. The Cairo demo set gets its own area,
+// kept COLLECTING so it never shows in the public app; the Faqous test set
+// goes in the pilot area the migration created.
+const FAQOUS_AREA_ID = 'area_faqous';
+const DEMO_AREA = {
+  id: 'area_demo_cairo',
+  slug: 'demo-cairo',
+  slugAr: 'تجربة-القاهرة',
+  nameAr: 'القاهرة (تجربة)',
+  nameEn: 'Cairo (demo)',
+  lat: 30.03,
+  lng: 31.25,
+  radiusKm: 25,
+  status: 'COLLECTING',
+  sort: 99,
+};
 
 try {
   if (remove) {
@@ -71,10 +97,21 @@ try {
       prisma.product.deleteMany({ where }),
       prisma.place.deleteMany({ where: { OR: [{ id: { startsWith: DEMO_PREFIX } }, { source: 'DEMO' }] } }),
     ]);
+    // The demo area goes once nothing is left in it.
+    if ((await prisma.place.count({ where: { areaId: DEMO_AREA.id } })) === 0) {
+      await prisma.area.deleteMany({ where: { id: DEMO_AREA.id } });
+    }
     console.log(
       `Removed ${removed.count} demo places (+ ${crowd.count + menu.count + appts.count + products.count} related rows).`,
     );
   } else {
+    if (faqous) {
+      if (!(await prisma.area.findUnique({ where: { id: FAQOUS_AREA_ID } }))) {
+        throw new Error(`Area ${FAQOUS_AREA_ID} is missing; run the migrations first.`);
+      }
+    } else {
+      await prisma.area.upsert({ where: { id: DEMO_AREA.id }, create: DEMO_AREA, update: {} });
+    }
     for (const entry of places) {
       if (!entry.id.startsWith(DEMO_PREFIX)) throw new Error(`Demo id must start with ${DEMO_PREFIX}: ${entry.id}`);
       const row = toRow(entry);
@@ -102,6 +139,17 @@ try {
           prisma.placeHoursException.createMany({ data: exc }),
         ]);
       }
+    }
+    // Same column -> attribute mapping as the categories migration, run for
+    // the demo rows only (their attributes were just reset to {}).
+    const migration = readFileSync(
+      new URL('./migrations/20261209120000_categories_as_data/migration.sql', import.meta.url),
+      'utf8',
+    );
+    const backfills = migration.match(/^UPDATE "Place" p SET "attributes" = [\s\S]*?;$/gm) ?? [];
+    if (backfills.length !== 6) throw new Error(`Expected 6 attribute backfills in the migration, found ${backfills.length}`);
+    for (const sql of backfills) {
+      await prisma.$executeRawUnsafe(sql.replace(' WHERE p."type" = ', ` WHERE p."id" LIKE '${DEMO_PREFIX}%' AND p."type" = `));
     }
     console.log(`Seeded ${places.length} ${faqous ? 'Faqous test' : 'demo'} places (${isProduction ? 'production: no engagement data' : 'dev'}).`);
   }

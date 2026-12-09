@@ -11,11 +11,12 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { PlaceType, type PublicPlace } from '@hawaleak/types'
+import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
 import {
   AppText,
   Button,
   CategoryIcon,
+  useCategoryAccent,
   EmptyState,
   ErrorState,
   IconButton,
@@ -32,17 +33,12 @@ import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
 import { callPlace, whatsappPlace } from '@/lib/contact'
 import { openDirections } from '@/lib/directions'
-import {
-  CATEGORY_META,
-  categoryColorKey,
-  categoryKey,
-} from '@/lib/categories'
+import { attributeChips, definitionsFor, placeCategory } from '@/lib/categories'
+import { useCategories } from '@/hooks/useCategories'
 import {
   cairoDay,
   displayName,
-  extraField,
   formatDistance,
-  placeTypeLabel,
   relativeUpdateLabel,
   statusHeadline,
 } from '@/lib/format'
@@ -120,9 +116,15 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
   const { colors } = useTheme()
   const save = useSavePlace()
   const saved = useSavedStore((s) => !!s.saved[place.id])
-  const accent = colors.category[categoryKey(place.type)]
+  const category = placeCategory(place)
+  const colorKey = category.colorKey
+  const accent = useCategoryAccent(colorKey)
   const whatsappNumber = place.whatsapp || place.phone
-  const chips = useMemo(() => typeChips(place), [place])
+  const categories = useCategories()
+  const chips = useMemo(
+    () => detailChips(place, definitionsFor(categories, category.id)),
+    [place, categories, category.id],
+  )
   const [menuOpen, setMenuOpen] = useState(false)
   const address = place.addressAr || place.address || place.district
   const offerings = place.offerings?.trim()
@@ -142,8 +144,8 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
           ) : (
             <View style={[styles.coverImage, styles.coverEmpty]}>
               <CategoryIcon
-                icon={CATEGORY_META[place.type].icon}
-                colorKey={categoryColorKey(place.type)}
+                icon={category.icon}
+                colorKey={colorKey}
                 size={72}
               />
             </View>
@@ -169,7 +171,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
         <View style={styles.body}>
           <View style={styles.head}>
             <AppText variant="caption" style={{ color: accent.fg }}>
-              {placeTypeLabel(place.type)}
+              {category.nameAr}
             </AppText>
             <AppText variant="title1" accessibilityRole="header">
               {displayName(place)}
@@ -186,14 +188,14 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
           {chips.length > 0 ? (
             <View style={styles.section}>
               <SectionHeader
-                title={place.type === PlaceType.PHARMACY ? 'الخدمات' : 'تفاصيل'}
+                title={category.slug === 'pharmacy' ? 'الخدمات' : 'تفاصيل'}
               />
               <ListSection>
                 {chips.map((c) => (
                   <ListRow
                     key={c}
                     icon="checkmark-circle"
-                    colorKey={categoryColorKey(place.type)}
+                    colorKey={colorKey}
                     title={c}
                   />
                 ))}
@@ -207,7 +209,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
               <ListSection>
                 <ListRow
                   icon="pricetags-outline"
-                  colorKey={categoryColorKey(place.type)}
+                  colorKey={colorKey}
                   title="بيقدّم"
                   subtitle={
                     <AppText variant="callout" color="ink2">
@@ -235,7 +237,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
                 ) : (
                   <ListRow
                     icon="open-outline"
-                    colorKey={categoryColorKey(place.type)}
+                    colorKey={colorKey}
                     title="افتح المنيو"
                     chevron
                     onPress={() => Linking.openURL(place.menuUrl!)}
@@ -266,7 +268,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
             </View>
           ) : null}
 
-          {place.type === PlaceType.CLINIC ? (
+          {category.supportsDoctors ? (
             <PlaceDoctors placeId={place.id} />
           ) : null}
 
@@ -276,7 +278,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
               <ListSection>
                 <ListRow
                   icon="location-outline"
-                  colorKey={categoryColorKey(place.type)}
+                  colorKey={colorKey}
                   title={address}
                   chevron
                   accessibilityLabel={`الاتجاهات إلى ${address}`}
@@ -380,22 +382,16 @@ function StatusBlock({ place }: { place: PublicPlace }) {
   )
 }
 
-function typeChips(place: PublicPlace): string[] {
-  if (place.type === PlaceType.PHARMACY) {
-    return [
-      place.isOpen24Hours && '24 ساعة',
-      place.hasDelivery && 'بيوصّل',
-      extraField<boolean>(place, 'hasBloodPressure') && 'قياس ضغط',
-      extraField<boolean>(place, 'hasBloodSugar') && 'قياس سكر',
-    ].filter((c): c is string => !!c)
-  }
-  if (place.type === PlaceType.RESTAURANT) {
-    return [
-      extraField<string>(place, 'cuisineType'),
-      place.hasDelivery && 'بيوصّل',
-    ].filter((c): c is string => !!c)
-  }
-  return []
+/**
+ * The "تفاصيل" list: 24 h and delivery (shared columns), then the category's
+ * fields with a public value (see attributeChips).
+ */
+function detailChips(place: PublicPlace, definitions: AttributeDefinition[]): string[] {
+  return [
+    place.isOpen24Hours ? '24 ساعة' : null,
+    place.hasDelivery ? 'بيوصّل' : null,
+    ...attributeChips(definitions, place.attributes),
+  ].filter((c): c is string => !!c)
 }
 
 /** Today (highlighted) and tomorrow; "كل أيام الأسبوع" expands the whole week. */

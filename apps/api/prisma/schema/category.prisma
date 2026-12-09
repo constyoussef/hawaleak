@@ -1,0 +1,59 @@
+// Categories as data (M1.2, ADR-026).
+
+/// Value type of a category attribute (M1.2, ADR-026).
+enum AttributeType {
+  BOOL
+  CHOICE
+  MULTI_CHOICE
+  NUMBER
+  TEXT
+}
+
+/// A place category, managed as data (M1.2, ADR-026). The six built-ins
+/// carry `legacyType` so old apps filtering by `type` keep working.
+model Category {
+  id              String                @id @default(cuid())
+  /// Latin, unique, stable (URLs and filters).
+  slug            String                @unique
+  nameAr          String
+  nameEn          String
+  pluralAr        String
+  pluralEn        String
+  /// Ionicons glyph name.
+  icon            String
+  /// One of the fixed token set: teal, blue, orange, brown, violet, olive, indigo, cyan.
+  colorKey        String
+  sort            Int                   @default(0)
+  active          Boolean               @default(true)
+  /// Doctors can practise at places of this category (was: type CLINIC).
+  supportsDoctors Boolean               @default(false)
+  /// Search synonyms, Arabic + English.
+  keywords        String[]              @default([])
+  legacyType      PlaceType?            @unique
+  attributes      AttributeDefinition[]
+  places          Place[]
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @default(now()) @updatedAt
+}
+
+/// One field of a category's form. `key` and `type` are immutable once used.
+model AttributeDefinition {
+  id         String        @id @default(cuid())
+  categoryId String
+  category   Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  key        String
+  type       AttributeType
+  labelAr    String
+  labelEn    String
+  /// CHOICE / MULTI_CHOICE: [{ value, labelAr, labelEn, keywords[] }].
+  options    Json          @default("[]")
+  unit       String?
+  filterable Boolean       @default(false)
+  showOnCard Boolean       @default(false)
+  sort       Int           @default(0)
+  active     Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @default(now()) @updatedAt
+
+  @@unique([categoryId, key])
+}

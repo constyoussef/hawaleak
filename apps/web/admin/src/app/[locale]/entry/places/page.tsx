@@ -1,14 +1,16 @@
 import { MapPin, Plus, Search } from "lucide-react"
 import { getTranslations } from "next-intl/server"
-import { EntryStatus, PlaceType } from "@hawaleak/types"
+import { EntryStatus } from "@hawaleak/types"
 import { Button, EmptyState, PageHeader, Pagination } from "@hawaleak/ui"
 import { Link } from "@/i18n/navigation"
 import { PlacesTable } from "@/components/places/PlacesTable"
 import { inputClass, selectClass } from "@/components/forms/fieldStyles"
 import { apiFetch } from "@/lib/api"
 import type { PlacesPage } from "@/lib/types/places"
+import { findCategory, getCategories } from "@/lib/categories"
 
-type Filters = { page?: string; type?: string; status?: string; search?: string }
+// `type` is the pre-M1.2 filter (bookmarks); it maps to its category.
+type Filters = { page?: string; category?: string; type?: string; status?: string; search?: string }
 
 export default async function PlacesListPage({
   params,
@@ -17,25 +19,25 @@ export default async function PlacesListPage({
   params: Promise<{ locale: string }>
   searchParams: Promise<Filters>
 }) {
-  const [{ locale }, filters] = await Promise.all([params, searchParams])
+  const [{ locale }, filters, categories] = await Promise.all([params, searchParams, getCategories()])
   const t = await getTranslations("entry.places")
-  const tTypes = await getTranslations("placeTypes")
+  const category = findCategory(categories, filters)?.slug
   const tStatus = await getTranslations("status")
   const tCommon = await getTranslations("common")
 
   const query = new URLSearchParams({
     page: filters.page || "1",
     pageSize: "15",
-    ...(filters.type && { type: filters.type }),
+    ...(category && { category }),
     ...(filters.status && { status: filters.status }),
     ...(filters.search && { search: filters.search }),
   })
   const data = await apiFetch<PlacesPage>(`/places?${query}`)
-  const filtered = Boolean(filters.type || filters.status || filters.search)
+  const filtered = Boolean(category || filters.status || filters.search)
 
   const hrefFor = (page: number) => {
     const qs = new URLSearchParams({
-      ...(filters.type && { type: filters.type }),
+      ...(category && { category }),
       ...(filters.status && { status: filters.status }),
       ...(filters.search && { search: filters.search }),
       page: String(page),
@@ -71,11 +73,11 @@ export default async function PlacesListPage({
             className={`${inputClass} ps-10`}
           />
         </div>
-        <select name="type" defaultValue={filters.type || ""} className={`${selectClass} md:w-44`} aria-label={t("typeFilter")}>
+        <select name="category" defaultValue={category || ""} className={`${selectClass} md:w-44`} aria-label={t("typeFilter")}>
           <option value="">{t("allTypes")}</option>
-          {Object.values(PlaceType).map((type) => (
-            <option key={type} value={type}>
-              {tTypes(type)}
+          {categories.map((c) => (
+            <option key={c.id} value={c.slug}>
+              {locale === "ar" ? c.nameAr : c.nameEn}
             </option>
           ))}
         </select>

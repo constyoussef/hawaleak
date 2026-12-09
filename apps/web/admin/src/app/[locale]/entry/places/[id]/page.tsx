@@ -1,21 +1,18 @@
 import { ArrowRight } from "lucide-react"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
-import { PlaceType, UserRole, type DoctorListResponse, type PlaceOwnerSummary } from "@hawaleak/types"
+import { UserRole, type DoctorListResponse, type PlaceCategory, type PlaceOwnerSummary } from "@hawaleak/types"
 import { Button, PageHeader } from "@hawaleak/ui"
 import { auth } from "@/auth"
 import { Link } from "@/i18n/navigation"
-import { isPlaceType } from "@/components/forms/formMap"
-import { PlaceTypeBadge } from "@/components/places/PlaceTypeBadge"
+import { CategoryBadge } from "@/components/categories/CategoryBadge"
 import { PlaceStatusBadge } from "@/components/places/PlaceStatusBadge"
 import { ApiError, apiFetch } from "@/lib/api"
+import { getCategories } from "@/lib/categories"
 import { ClaimCardSection } from "@/components/claims/ClaimCardSection"
 import { DoctorsSection } from "@/components/doctors/DoctorsSection"
 import arMessages from "@/messages/ar.json"
 import { EditPlaceForm } from "./EditPlaceForm"
-
-/** The API stores these as comma-separated strings; the forms want arrays. */
-const ARRAY_FIELDS = ["services", "activities", "subscriptionSystems"] as const
 
 async function getPlace(id: string) {
   try {
@@ -45,25 +42,23 @@ async function getOwners(placeId: string): Promise<PlaceOwnerSummary[] | null> {
 
 export default async function EditPlacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const [place, session, t] = await Promise.all([
+  const [place, session, t, categories] = await Promise.all([
     getPlace(id),
     auth(),
     getTranslations("entry.edit"),
+    getCategories(),
   ])
-  if (!place || !isPlaceType(place.type)) notFound()
+  if (!place || typeof place.categoryId !== "string") notFound()
+  const category = place.category as PlaceCategory
   // The owners endpoint is ADMIN-only; other staff would get a 403.
   const isAdmin = session?.user.role === UserRole.ADMIN
   const owners = isAdmin ? await getOwners(id) : null
   const placeName = String(place.nameAr || place.name)
-  const doctors = place.type === PlaceType.CLINIC ? await getDoctors(id) : null
+  const doctors = category.supportsDoctors ? await getDoctors(id) : null
 
   // The API returns null for unset columns; the forms treat "unset" as absent.
   for (const [key, value] of Object.entries(place)) {
     if (value === null) delete place[key]
-  }
-  for (const field of ARRAY_FIELDS) {
-    const value = place[field]
-    if (typeof value === "string") place[field] = value ? value.split(",") : []
   }
 
   return (
@@ -81,7 +76,7 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
         title={String(place.name)}
         description={
           <span className="mt-1 flex flex-wrap items-center gap-2">
-            <PlaceTypeBadge type={place.type} />
+            <CategoryBadge category={category} />
             <PlaceStatusBadge status={typeof place.entryStatus === "string" ? place.entryStatus : undefined} />
             {place.nameAr ? <span lang="ar" className="text-ink-2">{String(place.nameAr)}</span> : null}
           </span>
@@ -105,7 +100,9 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
 
       <EditPlaceForm
         id={id}
-        type={place.type}
+        categories={categories}
+        categoryId={place.categoryId}
+        hasDoctors={Boolean(doctors?.length)}
         name={String(place.name)}
         place={place}
         canDelete={isAdmin}

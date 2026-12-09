@@ -97,13 +97,10 @@ openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
    R2_BUCKET=
    R2_PUBLIC_BASE_URL=
 
-   # Optional: override pilot area defaults
+   # Optional: slug of the area old apps get (default faqous). Areas
+   # themselves are managed in the admin since M1.3; the other
+   # PILOT_AREA_* variables are no longer read.
    # PILOT_AREA_ID=
-   # PILOT_AREA_NAME=
-   # PILOT_AREA_NAME_AR=
-   # PILOT_AREA_LAT=
-   # PILOT_AREA_LNG=
-   # PILOT_AREA_RADIUS_KM=
    EOF
    ```
 

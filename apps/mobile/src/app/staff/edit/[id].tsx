@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { PlaceType } from '@hawaleak/types'
 import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
 import { QuickAddForm } from '@/components/staff/QuickAddForm'
 import { ErrorState, useToast } from '@/components/ui'
@@ -10,6 +9,8 @@ import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
 import { space } from '@/theme'
 import { usePlace } from '@/hooks/usePlaces'
 import { useSavePlaceEntry } from '@/hooks/useStaffPlaces'
+import { attributesToDraft } from '@/lib/attributeForm'
+import { placeCategory } from '@/lib/categories'
 import { fromWeekly } from '@/lib/hoursForm'
 import { EMPTY_DRAFT, type QuickAddDraft } from '@/store/useQuickAddDraft'
 
@@ -24,10 +25,9 @@ export default function EditPlaceScreen() {
 
   useEffect(() => {
     if (!place || draft) return
-    const p = place as typeof place & Partial<Record<'hasBloodPressure' | 'hasBloodSugar' | 'cuisineType', unknown>>
     setDraft({
       ...EMPTY_DRAFT,
-      type: place.type,
+      categoryId: place.categoryId,
       nameAr: place.nameAr ?? '',
       name: place.name === place.nameAr ? '' : place.name,
       lat: place.lat,
@@ -38,11 +38,9 @@ export default function EditPlaceScreen() {
       whatsapp: place.whatsapp ?? '',
       hours: fromWeekly(place.hours ?? []),
       hasDelivery: place.hasDelivery,
-      hasBloodPressure: p.hasBloodPressure === true,
-      hasBloodSugar: p.hasBloodSugar === true,
+      attributes: attributesToDraft(place.attributes),
       offerings: place.offerings ?? '',
       menuUrl: place.menuUrl ?? undefined,
-      cuisineType: typeof p.cuisineType === 'string' ? p.cuisineType : undefined,
     })
   }, [place, draft])
 
@@ -58,8 +56,9 @@ export default function EditPlaceScreen() {
     <QuickAddForm
       draft={draft}
       editingId={id}
+      saved={place ? { categoryId: place.categoryId, attributes: place.attributes ?? {} } : undefined}
       extra={
-        place?.type === PlaceType.CLINIC ? (
+        place && placeCategory(place).supportsDoctors ? (
           <PlaceDoctors placeId={id} staff />
         ) : null
       }

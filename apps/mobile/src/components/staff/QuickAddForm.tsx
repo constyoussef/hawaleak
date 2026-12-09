@@ -1,13 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import * as Location from 'expo-location'
-import { PlaceType, type FieldPlaceInput } from '@hawaleak/types'
+import type { FieldPlaceInput, PlaceAttributes } from '@hawaleak/types'
 import {
   AppText,
   Banner,
   Button,
-  Chip,
   ListSection,
+  isIconName,
   SectionHeader,
   TextField,
 } from '@/components/ui'
@@ -15,7 +15,8 @@ import { ChoiceTiles, type ChoiceTile } from '@/components/forms/ChoiceTiles'
 import { PhotoSlot } from '@/components/forms/PhotoSlot'
 import { SwitchRow } from '@/components/forms/SwitchRow'
 import { FormScreen } from '@/components/layout/FormScreen'
-import { CATEGORY_META, categoryColorKey } from '@/lib/categories'
+import { attributesPayload, attributesToDraft as attributesFromSaved } from '@/lib/attributeForm'
+import { useCategories } from '@/hooks/useCategories'
 import { displayName, formatDistance } from '@/lib/format'
 import { fieldExtras } from '@/lib/fieldExtras'
 import { toWeekly } from '@/lib/hoursForm'
@@ -23,26 +24,8 @@ import { captureStorefront, uploadPlacePhoto } from '@/lib/photos'
 import { useNearbyDuplicates } from '@/hooks/useStaffPlaces'
 import type { QuickAddDraft } from '@/store/useQuickAddDraft'
 import { space } from '@/theme'
+import { AttributeInputs } from './AttributeInputs'
 import { HoursEditor } from './HoursEditor'
-
-/** Pilot types first (Faqous plan), then the rest. */
-const TYPE_LABELS: [PlaceType, string][] = [
-  [PlaceType.PHARMACY, 'صيدلية'],
-  [PlaceType.CLINIC, 'عيادة'],
-  [PlaceType.RESTAURANT, 'مطعم'],
-  [PlaceType.CAFE, 'كافيه'],
-  [PlaceType.BARBERSHOP, 'حلاق'],
-  [PlaceType.GYM, 'جيم'],
-]
-const TYPES: ChoiceTile<PlaceType>[] = TYPE_LABELS.map(([type, label]) => ({
-  value: type,
-  label,
-  icon: CATEGORY_META[type].icon,
-  colorKey: categoryColorKey(type),
-}))
-
-/** Stored values — must match the admin's OPTIONS.cuisineType (apps/web/admin/src/lib/validations/options.ts). */
-const CUISINES = ['مصري', 'إيطالي', 'أمريكي', 'آسيوي', 'بحري', 'مشويات', 'مشكل']
 
 /** GPS accuracy worse than this gets a warning (pins should land on the door). */
 const ACCURACY_WARN_M = 30
@@ -54,6 +37,8 @@ interface QuickAddFormProps {
   submitLabel: string
   /** Edit mode: the place's own id is not a duplicate of itself. */
   editingId?: string
+  /** Edit mode: the place's category and saved fields (only changes are sent). */
+  saved?: { categoryId: string; attributes: PlaceAttributes }
   /** Rendered after the form fields (e.g. a clinic's doctors). */
   extra?: ReactNode
 }
@@ -64,12 +49,29 @@ export function QuickAddForm({
   onSubmit,
   submitLabel,
   editingId,
+  saved,
   extra,
 }: QuickAddFormProps) {
+  const categories = useCategories()
+  const category = categories.find((c) => c.id === draft.categoryId)
+  const tiles = useMemo<ChoiceTile<string>[]>(
+    () =>
+      [...categories]
+        .sort((a, b) => a.sort - b.sort)
+        .map((c) => ({
+          value: c.id,
+          label: c.nameAr,
+          icon: isIconName(c.icon) ? c.icon : 'ellipse-outline',
+          colorKey: c.colorKey,
+        })),
+    [categories],
+  )
+  // A menu photo is a restaurant thing (the only built-in that had one).
+  const hasMenu = category?.slug === 'restaurant'
   const [locating, setLocating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const dupes = useNearbyDuplicates(draft.lat, draft.lng, draft.type)
+  const dupes = useNearbyDuplicates(draft.lat, draft.lng, category?.slug)
   const duplicates = (dupes.data ?? []).filter((p) => p.id !== editingId)
 
   const locate = async () => {
@@ -106,7 +108,7 @@ export function QuickAddForm({
   }
 
   const ready =
-    !!draft.type &&
+    !!category &&
     draft.nameAr.trim().length > 0 &&
     draft.lat !== undefined &&
     draft.lng !== undefined
@@ -114,7 +116,7 @@ export function QuickAddForm({
   const submit = async () => {
     if (
       !ready ||
-      !draft.type ||
+      !category ||
       draft.lat === undefined ||
       draft.lng === undefined
     )
@@ -129,13 +131,15 @@ export function QuickAddForm({
         update({ photoUrl })
       }
       let menuUrl = draft.menuUrl
-      if (draft.type === PlaceType.RESTAURANT && draft.menuUri && !menuUrl) {
+      if (hasMenu && draft.menuUri && !menuUrl) {
         menuUrl = await uploadPlacePhoto(draft.menuUri)
         update({ menuUrl })
       }
       const weekly = toWeekly(draft.hours)
+      // A new place, or one moved to another category, sends every set field.
+      const sameCategory = saved?.categoryId === category.id
       await onSubmit({
-        type: draft.type,
+        categoryId: category.id,
         name: draft.name.trim() || draft.nameAr.trim(),
         nameAr: draft.nameAr.trim(),
         lat: draft.lat,
@@ -147,17 +151,13 @@ export function QuickAddForm({
         coverImage: photoUrl,
         images: photoUrl ? [photoUrl] : undefined,
         hasDelivery: draft.hasDelivery,
-        ...(draft.type === PlaceType.PHARMACY && {
-          isOpen24Hours: draft.hours.mode === 'always',
-          hasBloodPressure: draft.hasBloodPressure,
-          hasBloodSugar: draft.hasBloodSugar,
-        }),
-        ...(draft.type === PlaceType.RESTAURANT &&
-          draft.cuisineType && { cuisineType: draft.cuisineType }),
-        ...fieldExtras(
-          draft,
-          draft.type === PlaceType.RESTAURANT ? menuUrl : undefined,
+        isOpen24Hours: draft.hours.mode === 'always',
+        attributes: attributesPayload(
+          category.attributes,
+          sameCategory ? saved?.attributes : {},
+          draft.attributes ?? {},
         ),
+        ...fieldExtras(draft, hasMenu ? menuUrl : undefined),
         hours: { weekly },
       })
     } catch (e) {
@@ -188,7 +188,7 @@ export function QuickAddForm({
           />
           {!ready ? (
             <AppText variant="caption" color="ink2" style={styles.center}>
-              لازم: النوع، الموقع، والاسم
+              لازم: الفئة، الموقع، والاسم
             </AppText>
           ) : null}
         </>
@@ -196,7 +196,18 @@ export function QuickAddForm({
     >
       <View style={styles.section}>
         <SectionHeader title="نوع المكان" />
-        <ChoiceTiles options={TYPES} value={draft.type} onChange={(type) => update({ type })} />
+        <ChoiceTiles
+          options={tiles}
+          value={draft.categoryId}
+          onChange={(categoryId) =>
+            // Fields belong to a category: switching starts them fresh, except
+            // when switching back to the saved one.
+            update({
+              categoryId,
+              attributes: categoryId === saved?.categoryId ? attributesFromSaved(saved.attributes) : {},
+            })
+          }
+        />
       </View>
 
       <View style={styles.section}>
@@ -289,48 +300,28 @@ export function QuickAddForm({
           value={draft.hasDelivery}
           onChange={(v) => update({ hasDelivery: v })}
         />
-        {draft.type === PlaceType.PHARMACY ? (
-          <SwitchRow
-            title="قياس ضغط"
-            value={draft.hasBloodPressure}
-            onChange={(v) => update({ hasBloodPressure: v })}
-          />
-        ) : null}
-        {draft.type === PlaceType.PHARMACY ? (
-          <SwitchRow
-            title="قياس سكر"
-            value={draft.hasBloodSugar}
-            onChange={(v) => update({ hasBloodSugar: v })}
-          />
-        ) : null}
       </ListSection>
 
-      {draft.type === PlaceType.RESTAURANT ? (
-        <>
-          <View style={styles.section}>
-            <SectionHeader title="نوع الأكل" />
-            <View style={styles.chips}>
-              {CUISINES.map((c) => (
-                <Chip
-                  key={c}
-                  label={c}
-                  selected={draft.cuisineType === c}
-                  onPress={() =>
-                    update({ cuisineType: draft.cuisineType === c ? undefined : c })
-                  }
-                />
-              ))}
-            </View>
-          </View>
-          <View style={styles.section}>
-            <SectionHeader title="صورة المنيو" />
-            <PhotoSlot
-              uri={draft.menuUri ?? draft.menuUrl}
-              emptyLabel="صوّر المنيو"
-              onPress={takeMenuPhoto}
-            />
-          </View>
-        </>
+      {category ? (
+        <AttributeInputs
+          definitions={category.attributes}
+          value={draft.attributes ?? {}}
+          onChange={(key, v) => {
+            const { [key]: _old, ...rest } = draft.attributes ?? {}
+            update({ attributes: v === undefined ? rest : { ...rest, [key]: v } })
+          }}
+        />
+      ) : null}
+
+      {hasMenu ? (
+        <View style={styles.section}>
+          <SectionHeader title="صورة المنيو" />
+          <PhotoSlot
+            uri={draft.menuUri ?? draft.menuUrl}
+            emptyLabel="صوّر المنيو"
+            onPress={takeMenuPhoto}
+          />
+        </View>
       ) : null}
 
       <TextField
@@ -348,6 +339,5 @@ export function QuickAddForm({
 
 const styles = StyleSheet.create({
   section: { gap: space.md },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   center: { textAlign: 'center' },
 })

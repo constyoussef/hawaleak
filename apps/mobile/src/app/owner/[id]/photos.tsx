@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Image, ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
-import { PlaceType, type OwnerPlace } from '@hawaleak/types'
+import type { OwnerPlace } from '@hawaleak/types'
+import { placeCategory } from '@/lib/categories'
 import { AppText, Banner, Button, ErrorState, SectionHeader, useToast } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
@@ -87,7 +88,8 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
     <ScrollView contentContainerStyle={styles.content}>
       {error ? <Banner variant="warning" message={error} /> : null}
       {block('coverImage', 'صورة المكان من برّه', place.coverImage, place.coverImage ? 'غيّر الصورة' : 'صوّر المكان')}
-      {place.type === PlaceType.RESTAURANT
+      {/* Menus belong to restaurants (the only built-in with a menu photo). */}
+      {placeCategory(place).slug === 'restaurant'
         ? block('menuUrl', 'صورة المنيو', place.menuUrl, place.menuUrl ? 'غيّر المنيو' : 'صوّر المنيو')
         : null}
     </ScrollView>

@@ -6,7 +6,8 @@ import { PrismaService } from '../../prisma.service';
 import { DoctorsService } from '../doctors/doctors.service';
 import { PracticeInputDto } from '../doctors/dto/doctor.dto';
 import { SetHoursDto } from '../places/dto/hours.dto';
-import { PUBLIC_OMIT, PlacesService, hoursInclude, withOpenStatus } from '../places/places.service';
+import { PlacesService } from '../places/places.service';
+import { LEGACY_ONLY, PUBLIC_OMIT, hoursInclude, withOpenStatus } from '../places/place-response';
 import { OwnerUpdatePlaceDto, StatusOverrideDto } from './dto/owner.dto';
 
 const MAX_OVERRIDE_MS = 24 * 3_600_000;
@@ -40,9 +41,9 @@ export class OwnerService {
     } as unknown as OwnerPlace;
   }
 
-  async list(userId: string) {
+  async list(userId: string, legacyOnly = false) {
     const rows = await this.prisma.place.findMany({
-      where: { owners: { some: { userId } } },
+      where: { owners: { some: { userId } }, ...(legacyOnly && LEGACY_ONLY) },
       orderBy: { createdAt: 'asc' },
       omit: PUBLIC_OMIT,
       include: hoursInclude(),

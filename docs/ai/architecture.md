@@ -12,8 +12,11 @@ schema, navigation structure, state management, or adds a new dependency.
   Controllers are thin; business logic lives in services; DTOs validate
   with `class-validator` decorators on every request body.
 - **ORM**: Prisma (v7) via `@prisma/adapter-pg` over `pg`, PostgreSQL.
-  Single schema at `apps/api/prisma/schema.prisma`, loaded via
-  `prisma.config.ts` in the package root. Primary keys use `cuid()`.
+  Multi-file schema in `apps/api/prisma/schema/`: `schema.prisma` holds
+  the generator and datasource; each domain has its own file (`place`,
+  `category`, `area`, `user`, `doctor`, `owner`). Prisma reads the whole
+  folder via `prisma.config.ts` in the package root; put a new model in
+  the file of its domain (or a new file). Primary keys use `cuid()`.
   Migrations live in `prisma/migrations/` (`0_init` is a baseline of the
   schema that predates them — see [`release-policy.md`](./release-policy.md)).
 - **Auth**: Passport.js + JWT (access token only), in
@@ -42,9 +45,13 @@ schema, navigation structure, state management, or adds a new dependency.
   | `GET /places/nearby?lat&lng&type&radiusKm&limit` | Nearest first, with `distanceKm` |
   | `GET /places/trending?type&limit` | By saves, then likes, then rating |
   | `GET /places/reels?page&pageSize&lat&lng&type` | Places with a video, `{ items, page, pageSize, hasMore }` |
-  | `GET /area` | Pilot area from env (`PILOT_AREA_*`, default Faqous): `{ id, name, nameAr, lat, lng, radiusKm, types: [{ type, count }] }` |
-  | `GET /places/browse?type&lat&lng&openNow&delivery&open24h&q&page&pageSize` | Category list inside the pilot area, open first then nearest (when `lat`+`lng` are inside the area + 5 km) or best rated; `{ items, total, page, pageSize, hasMore, usedLocation }`. With `q` it is **search v1** (`search.ts`): every item carries `match` (`name` / `category` / `offering` / `district`) and stronger matches sort first |
+  | `GET /areas` | Managed areas (M1.3): LIVE ones with `categories: [{ slug, count }]`; staff tokens get every area with `status` |
+  | `GET /areas/resolve?lat&lng` | The LIVE area containing the point, else the nearest with `distanceKm` to its edge, else `{ area: null }` |
+  | `GET /area` | Legacy, for installed apps: the default area (`PILOT_AREA_ID` slug, default `faqous`, else the first LIVE area) in the old shape `{ id: slug, name, nameAr, lat, lng, radiusKm, types, categories }` |
+  | `GET /places/browse?area&type&lat&lng&openNow&delivery&open24h&q&page&pageSize` | Category list for one area (`area` slug, default as `/area`; COLLECTING areas are staff only, otherwise 404), open first then nearest (when `lat`+`lng` are inside the area + 5 km) or best rated; `{ items, total, page, pageSize, hasMore, usedLocation }`. With `q` it is **search v1** (`search.ts`): every item carries `match` (`name` / `category` / `offering` / `district`) and stronger matches sort first |
   | `GET /places/:id` | One place |
+  | `POST /areas`, `PATCH /areas/:id` (ADMIN) | Create (COLLECTING by default) or edit an area; the slug never changes; first switch to LIVE sets `launchedAt`; status changes are logged |
+  | `GET /areas/:id/coverage` (ADMIN) | Per category: places, verified, with hours, with phone, plus totals |
   | `POST /places/:id/like` and `/save` `{ on }` | Counter up or down, never below 0 |
 
   Staff-only (JWT + role) data-quality endpoints on the same controller:
@@ -76,7 +83,7 @@ schema, navigation structure, state management, or adds a new dependency.
 
   | Endpoint | Purpose |
   | :--- | :--- |
-  | `GET /doctors?specialty&today&q&placeId&lat&lng&page&pageSize` | Doctors with a practice in the pilot area (out-of-area practices dropped), ordered seeing now → later today → other days → no hours, then nearest or name; `{ items, total, page, pageSize, hasMore, usedLocation }` |
+  | `GET /doctors?area&specialty&today&q&placeId&lat&lng&page&pageSize` | Doctors with a practice in one area (`area` as for browse; other practices dropped), ordered seeing now → later today → other days → no hours, then nearest or name; `{ items, total, page, pageSize, hasMore, usedLocation }` |
   | `GET /doctors/:id` | One doctor, every practice |
   | `POST /doctors` (staff) | Create, optionally with a first practice; `fieldCollected` records collector from the token |
   | `PATCH /doctors/:id`, `POST /doctors/:id/verify` (staff) | Edit, mark verified |
@@ -157,6 +164,12 @@ schema, navigation structure, state management, or adds a new dependency.
   global state (auth/user) in Zustand stores under `src/store/`, server
   state through TanStack Query hooks under `src/hooks/`. HTTP goes through
   the axios instance with a JWT interceptor — never `fetch()` directly.
+  The same client sends `X-App-Version: <native>+<JS_BUILD>` on every
+  request; a 426 `UPDATE_REQUIRED` from the API sets `useUpdateGate` and
+  the root layout covers the app with the update screen (M1.1, ADR-034).
+  API changes stay additive so installed builds keep working; the gate
+  (`MIN_APP_JS_BUILD` on the API, default 0 = off) is the safety valve,
+  not the plan.
   Request location permissions before using `expo-location`; handle denial
   gracefully. Never hardcode coordinates or place IDs.
 - **Consumer app (Sprint 2)**: 4 tabs, الرئيسية · الخريطة · المحفوظات ·
@@ -266,6 +279,30 @@ schema, navigation structure, state management, or adds a new dependency.
   - **No platform-only visual effects**: no blur, no native glass, no
     Android-only ripple or iOS-only material. If it can't look the same on
     both platforms, don't use it.
+
+## Categories as data (M1.2, ADR-026)
+
+- `Category` + `AttributeDefinition` rows replace the `PlaceType` enum and
+  the per-type columns; a place has `categoryId` and `attributes` (JSONB,
+  validated in `apps/api/src/modules/categories/attributes.ts`). Never add a
+  type-specific column again: add an attribute definition.
+- **Compatibility with installed apps (ADR-034), until the old columns are
+  dropped after M3:**
+  - The six built-in categories carry `legacyType`. Writes keep `Place.type`
+    and the legacy columns in sync from `attributes`
+    (`legacyColumnsFrom`); old bodies with legacy columns are mapped onto
+    attributes (`attributesFromLegacy`). The mapping lives in the generated
+    `legacy-attributes.ts`, checked against the migration by a spec.
+  - `?type=` filters still work (mapped to the legacy category).
+  - Places in categories added as data have `type: null`. Installed apps
+    index icons by `type` and would crash, so place lists include them
+    only for clients sending `X-Client-Supports: categories`
+    (`common/client-supports.ts`). The admin and app versions built for
+    categories must send it; nothing else should.
+- Browse filters: `category=<slug>` and `attr.<key>=<value>` (active,
+  filterable definitions only). Search reads category names/keywords and
+  choice labels/keywords from the data, not from code.
+- Doctors practise at categories with `supportsDoctors`.
 
 ## Shared packages
 

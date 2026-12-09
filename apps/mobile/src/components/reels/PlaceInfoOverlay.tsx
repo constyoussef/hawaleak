@@ -2,14 +2,15 @@ import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { PublicPlace } from '@hawaleak/types'
 import { Text } from '@/components/ui'
-import { crowdLabel, displayName, formatDistance, placeTypeLabel } from '@/lib/format'
+import { crowdLabel, displayName, formatDistance } from '@/lib/format'
+import { placeCategory } from '@/lib/categories'
 import { MEDIA, crowdColor, radius, space, useTheme } from '@/theme'
 
 /** Title block over a reel: live crowd and tags, name, rating and distance. */
 export function PlaceInfoOverlay({ place }: { place: PublicPlace }) {
   const theme = useTheme()
   const statusColor = crowdColor(theme, place.crowdStatus)
-  const tags = [placeTypeLabel(place.type), place.district].filter((t): t is string => !!t)
+  const tags = [placeCategory(place).nameAr, place.district].filter((t): t is string => !!t)
   const distance = place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
 
   return (

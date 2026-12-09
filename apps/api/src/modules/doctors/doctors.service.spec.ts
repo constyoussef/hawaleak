@@ -3,10 +3,11 @@ import { Test } from '@nestjs/testing';
 import { PlaceSource, PlaceType, UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
 import { AreaService } from '../area/area.service';
+import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
 import { DOCTOR_PUBLIC_OMIT, DoctorsService } from './doctors.service';
 import { DoctorListQueryDto } from './dto/doctor.dto';
 
-const AREA = { id: 'faqous', name: 'Faqous', nameAr: 'فاقوس', lat: 30.7283, lng: 31.797, radiusKm: 12 };
+const AREA = FAQOUS_AREA;
 const placeAt = (id: string, lat: number, lng: number) => ({
   id,
   type: PlaceType.CLINIC,
@@ -66,11 +67,11 @@ describe('DoctorsService', () => {
     doctorPractice: { findUnique: jest.fn(), delete: jest.fn() },
     place: { findUnique: jest.fn() },
   };
-  const area = { getConfig: jest.fn() };
+  let area = fakeAreaService();
 
   beforeEach(async () => {
     jest.resetAllMocks();
-    area.getConfig.mockReturnValue(AREA);
+    area = fakeAreaService();
     prisma.$transaction.mockImplementation((cb: (t: typeof tx) => unknown) => cb(tx));
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -83,12 +84,16 @@ describe('DoctorsService', () => {
   });
 
   describe('list', () => {
-    it('drops practices outside the radius and doctors left with none', async () => {
+    it('limits doctors and their practices to places in the area (by areaId, M1.3)', async () => {
+      // The query returns only in-area practices; doctors left with none are dropped.
       prisma.doctor.findMany.mockResolvedValue([
-        doctor('d1', 'A', 'DENTISTRY', [practice('corner', NEAR_BOX_OUTSIDE_RADIUS), practice('in', IN_AREA)]),
-        doctor('d2', 'B', 'DENTISTRY', [practice('corner', NEAR_BOX_OUTSIDE_RADIUS)]),
+        doctor('d1', 'A', 'DENTISTRY', [practice('in', IN_AREA)]),
+        doctor('d2', 'B', 'DENTISTRY', []),
       ]);
       const res = await service.list(query());
+      const arg = prisma.doctor.findMany.mock.calls[0][0];
+      expect(arg.where.practices.some).toEqual({ place: { areaId: AREA.id } });
+      expect(arg.include.practices.where).toEqual({ place: { areaId: AREA.id } });
       expect(res.items.map((d) => d.id)).toEqual(['d1']);
       expect(res.items[0].practices.map((p) => p.place.id)).toEqual(['in']);
       expect(res.total).toBe(1);
@@ -104,6 +109,23 @@ describe('DoctorsService', () => {
       expect(arg.where.practices.some.placeId).toBe('in');
       expect(arg.omit).toEqual(DOCTOR_PUBLIC_OMIT);
       expect(arg.take).toBe(1000);
+    });
+
+    it('scopes a placeId list to the place\'s own area unless ?area= is given', async () => {
+      prisma.doctor.findMany.mockResolvedValue([]);
+      await service.list(query({ placeId: 'in' }), true);
+      expect(area.ofPlace).toHaveBeenCalledWith('in', true);
+      expect(area.forQuery).not.toHaveBeenCalled();
+
+      await service.list(query({ placeId: 'in', area: 'faqous' }));
+      expect(area.forQuery).toHaveBeenCalledWith('faqous', false);
+    });
+
+    it('returns nothing when the place is unknown or its area is hidden', async () => {
+      area.ofPlace.mockResolvedValue(null);
+      const res = await service.list(query({ placeId: 'x' }));
+      expect(res).toMatchObject({ items: [], total: 0 });
+      expect(prisma.doctor.findMany).not.toHaveBeenCalled();
     });
 
     it('staff get everything', async () => {
@@ -220,7 +242,7 @@ describe('DoctorsService', () => {
     });
 
     it('creates the practice and hours in the same write', async () => {
-      prisma.place.findUnique.mockResolvedValue({ id: 'in', type: PlaceType.CLINIC });
+      prisma.place.findUnique.mockResolvedValue({ id: 'in', category: { supportsDoctors: true } });
       const hours = [{ weekday: 1, opensMin: 600, closesMin: 840 }];
       await service.create(
         { name: 'A', specialty: 'ENT' as never, practice: { placeId: 'in', fee: 100, hours } },
@@ -232,7 +254,7 @@ describe('DoctorsService', () => {
     });
 
     it('rejects a non-clinic or missing place', async () => {
-      prisma.place.findUnique.mockResolvedValueOnce({ id: 'ph', type: PlaceType.PHARMACY });
+      prisma.place.findUnique.mockResolvedValueOnce({ id: 'ph', category: { supportsDoctors: false } });
       await expect(
         service.create({ name: 'A', specialty: 'ENT' as never, practice: { placeId: 'ph' } }, actor),
       ).rejects.toBeInstanceOf(BadRequestException);
@@ -265,7 +287,7 @@ describe('DoctorsService', () => {
   describe('practices', () => {
     beforeEach(() => {
       prisma.doctor.findUnique.mockResolvedValue(doctor('d1', 'A', 'ENT', []));
-      prisma.place.findUnique.mockResolvedValue({ id: 'in', type: PlaceType.CLINIC });
+      prisma.place.findUnique.mockResolvedValue({ id: 'in', category: { supportsDoctors: true } });
       tx.doctorPractice.upsert.mockResolvedValue({ id: 'pr1' });
     });
 
@@ -287,7 +309,7 @@ describe('DoctorsService', () => {
     });
 
     it('PUT rejects a non-clinic and 404s an unknown doctor', async () => {
-      prisma.place.findUnique.mockResolvedValue({ id: 'ph', type: PlaceType.PHARMACY });
+      prisma.place.findUnique.mockResolvedValue({ id: 'ph', category: { supportsDoctors: false } });
       await expect(service.upsertPractice('d1', 'ph', {})).rejects.toBeInstanceOf(BadRequestException);
       prisma.doctor.findUnique.mockResolvedValue(null);
       await expect(service.upsertPractice('nope', 'in', {})).rejects.toBeInstanceOf(NotFoundException);

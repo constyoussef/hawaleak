@@ -78,6 +78,11 @@ export interface PublicDoctor {
 
 /** GET /doctors */
 export interface DoctorListQuery {
+  /**
+   * Area slug (M1.3). Absent: the clinic's own area with `placeId`, else
+   * the API's default area.
+   */
+  area?: string
   specialty?: Specialty
   /** Only doctors with a session today. */
   today?: boolean
