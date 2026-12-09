@@ -2,6 +2,7 @@
 
 import { useFormContext } from "react-hook-form"
 import { useTranslations } from "next-intl"
+import { Camera, MapPin, Phone, Settings2, Tag } from "lucide-react"
 import { CrowdStatus, EntryStatus, type PlaceType } from "@hawaleak/types"
 import { OPTIONS } from "@/lib/validations/options"
 import { FormSection } from "../../ui/FormSection"
@@ -25,15 +26,15 @@ export function SharedPlaceFields({ type }: { type: PlaceType }) {
   const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ""
 
   return (
-    <div className="space-y-6">
-      <FormSection title={t("sections.basic")} icon="📌">
+    <div className="space-y-4">
+      <FormSection title={t("sections.basic")} icon={<Tag />}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <TextField name="name" required placeholder dir="ltr" />
           <TextField name="nameAr" placeholder dir="rtl" />
-          <div>
+          <div className="flex flex-col gap-1.5">
             {/* Type is chosen before the form opens and can't change here. */}
-            <span className="block text-sm font-medium text-foreground mb-1">{t("fields.type")}</span>
-            <div className="py-2">
+            <span className="text-sm font-semibold text-ink">{t("fields.type")}</span>
+            <div className="flex h-11 items-center">
               <PlaceTypeBadge type={type} />
             </div>
           </div>
@@ -44,19 +45,19 @@ export function SharedPlaceFields({ type }: { type: PlaceType }) {
         </div>
       </FormSection>
 
-      <FormSection title={t("sections.location")} icon="📍">
+      <FormSection title={t("sections.location")} icon={<MapPin />}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <TextField name="address" placeholder dir="ltr" />
           <TextField name="addressAr" placeholder dir="rtl" />
           <TextField name="district" placeholder />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <TextField name="lat" type="number" required />
             <TextField name="lng" type="number" required />
           </div>
         </div>
 
         {Number.isFinite(lat) && Number.isFinite(lng) && mapboxToken && (
-          <div className="mt-4 rounded-xl overflow-hidden border border-border h-48 bg-muted">
+          <div className="mt-4 h-48 overflow-hidden rounded-md border border-separator bg-surface-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- static Mapbox preview */}
             <img
               src={`https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-s-location+ff0000(${lng},${lat})/${lng},${lat},14,0/600x250?access_token=${mapboxToken}`}
@@ -67,7 +68,7 @@ export function SharedPlaceFields({ type }: { type: PlaceType }) {
         )}
       </FormSection>
 
-      <FormSection title={t("sections.contact")} icon="📞">
+      <FormSection title={t("sections.contact")} icon={<Phone />}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <TextField name="phone" type="tel" placeholder />
           <TextField name="whatsapp" type="tel" placeholder />
@@ -76,7 +77,7 @@ export function SharedPlaceFields({ type }: { type: PlaceType }) {
         </div>
       </FormSection>
 
-      <FormSection title={t("sections.operations")} icon="⚙️">
+      <FormSection title={t("sections.operations")} icon={<Settings2 />}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <TextareaField name="offerings" rows={2} placeholder hint />
           <TextareaField name="openHours" placeholder />
@@ -93,17 +94,17 @@ export function SharedPlaceFields({ type }: { type: PlaceType }) {
             name="crowdStatus"
             options={Object.values(CrowdStatus).map((s) => ({ value: s, label: t(`options.crowdStatus.${s}`) }))}
           />
-          <div className="pt-4">
+          <div className="flex items-end">
             <CheckboxField name="acceptsCards" />
           </div>
         </div>
       </FormSection>
 
-      <FormSection title={t("sections.media")} icon="🖼️">
+      <FormSection title={t("sections.media")} icon={<Camera />}>
         <div className="space-y-4">
           <TextField name="coverImage" type="url" placeholder />
           {coverImage && (
-            <div className="h-40 w-full max-w-sm rounded-xl overflow-hidden border border-border">
+            <div className="h-40 w-full max-w-sm overflow-hidden rounded-md border border-separator bg-surface-2">
               {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary external URL preview */}
               <img src={coverImage} alt={t("alt.cover")} className="w-full h-full object-cover" />
             </div>

@@ -2,31 +2,43 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@hawaleak/utils"
 
-const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
-  {
-    variants: {
-      variant: {
-        default: "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
-        primary: "border-transparent bg-[#B4232A] text-white shadow",
-        secondary: "border-transparent bg-[#F5F5DC] text-[#1A1A1A]",
-        tertiary: "border-transparent bg-[#FFFDD0] text-[#1A1A1A]",
-        destructive: "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
-        outline: "text-foreground border-[#F5F5DC]/20",
-      },
+const badgeVariants = cva("inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-semibold [&_svg]:size-3.5", {
+  variants: {
+    tone: {
+      neutral: "bg-surface-2 text-ink-2",
+      brand: "bg-brand-soft text-brand-text",
+      success: "bg-open-soft text-open",
+      warning: "bg-closing-soon-soft text-closing-soon",
+      danger: "bg-danger-soft text-danger",
+      info: "bg-info-soft text-info",
+      outline: "border border-separator text-ink-2",
     },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
+  },
+  defaultVariants: { tone: "neutral" },
+})
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {}
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
 
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return <div className={cn(badgeVariants({ variant }), className)} {...props} />
+function Badge({ className, tone, ...props }: BadgeProps) {
+  return <span className={cn(badgeVariants({ tone }), className)} {...props} />
 }
 
-export { Badge, badgeVariants }
+export type OpenTone = "open" | "closingSoon" | "closed"
+
+const PILL: Record<OpenTone, string> = {
+  open: "bg-open-soft text-open",
+  closingSoon: "bg-closing-soon-soft text-closing-soon",
+  closed: "bg-surface-2 text-closed",
+}
+
+/** Same signal as the app: a dot (hollow when closed) plus "until when". */
+function StatusPill({ tone, className, children }: { tone: OpenTone; className?: string; children: React.ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-1 text-xs font-medium", PILL[tone], className)}>
+      <span aria-hidden className={cn("size-2 rounded-full", tone === "closed" ? "border-[1.5px] border-current" : "bg-current")} />
+      {children}
+    </span>
+  )
+}
+
+export { Badge, badgeVariants, StatusPill }

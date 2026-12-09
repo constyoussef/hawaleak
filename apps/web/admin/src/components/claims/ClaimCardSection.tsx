@@ -1,10 +1,12 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { KeyRound, Printer } from "lucide-react"
+import { KeyRound, Printer, UserMinus } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { MAX_PLACE_OWNERS, type PlaceOwnerSummary } from "@hawaleak/types"
+import { Badge, Button, Card } from "@hawaleak/ui"
 import { issueClaimCode, removePlaceOwner } from "@/lib/actions/claims"
+import { useConfirm } from "@/components/ui/useConfirm"
 
 /** Arabic card text, passed from the server page (always Arabic, any admin locale). */
 export type ClaimCardMessages = Record<string, string>
@@ -32,13 +34,15 @@ export function ClaimCardSection({ placeId, placeName, owners: initialOwners, ca
   const [pending, startTransition] = useTransition()
   const [owners, setOwners] = useState(initialOwners)
   const [removeError, setRemoveError] = useState<string | null>(null)
+  const { confirm, dialog } = useConfirm()
 
   // Unknown (null) for non-ADMIN staff: don't claim a status we can't see.
   const claimed = owners !== null && owners.length > 0
   const full = owners !== null && owners.length >= MAX_PLACE_OWNERS
 
-  const remove = (userId: string) => {
-    if (!window.confirm(t("confirmRemove"))) return
+  const remove = async (userId: string) => {
+    const ok = await confirm({ title: t("confirmRemoveTitle"), description: t("confirmRemove"), confirmLabel: t("remove"), destructive: true })
+    if (!ok) return
     setRemoveError(null)
     startTransition(async () => {
       const res = await removePlaceOwner(placeId, userId)
@@ -47,8 +51,11 @@ export function ClaimCardSection({ placeId, placeName, owners: initialOwners, ca
     })
   }
 
-  const issue = () => {
-    if (claimed && !window.confirm(t("confirmNew"))) return
+  const issue = async () => {
+    if (claimed) {
+      const ok = await confirm({ title: t("confirmNewTitle"), description: t("confirmNew"), confirmLabel: t("printNew") })
+      if (!ok) return
+    }
     setError(null)
     startTransition(async () => {
       const res = await issueClaimCode(placeId)
@@ -59,87 +66,85 @@ export function ClaimCardSection({ placeId, placeName, owners: initialOwners, ca
 
   return (
     <>
-      <section className="rounded-xl border border-border bg-card p-4 space-y-3 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="flex items-center gap-2 font-semibold text-foreground">
-              <KeyRound size={18} />
-              {t("title")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {owners === null ? t("ownersUnknown") : claimed ? t("claimed") : t("unclaimed")}
-            </p>
+      <Card className="space-y-4 p-5 sm:p-6 print:hidden">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-sm bg-brand-soft text-brand-text">
+              <KeyRound className="size-5" />
+            </span>
+            <div>
+              <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
+                {t("title")}
+                {owners !== null && (
+                  <Badge tone={claimed ? "success" : "neutral"}>{claimed ? t("claimedBadge") : t("unclaimedBadge")}</Badge>
+                )}
+              </h2>
+              <p className="text-sm text-ink-2">
+                {owners === null ? t("ownersUnknown") : claimed ? t("claimed") : t("unclaimed")}
+              </p>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={issue}
-            disabled={pending || full}
-            className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-accent disabled:opacity-50"
-          >
+          <Button type="button" variant="secondary" size="sm" onClick={issue} disabled={full} loading={pending && !issued}>
             {pending ? t("issuing") : claimed ? t("printNew") : t("print")}
-          </button>
+          </Button>
         </div>
         {owners !== null && (
           <div className="space-y-2">
-            <h4 className="text-sm font-medium text-foreground">
+            <h3 className="text-sm font-semibold text-ink">
               {t("ownersTitle", { count: owners.length, max: MAX_PLACE_OWNERS })}
-            </h4>
+            </h3>
             {owners.length > 0 && (
-              <ul className="divide-y divide-border rounded-lg border border-border">
+              <ul className="divide-y divide-separator rounded-md border border-separator">
                 {owners.map((o) => (
-                  <li key={o.userId} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                    <span className="text-foreground">
-                      <span dir="ltr">{o.phoneMasked}</span>
-                      <span className="ms-3 text-xs text-muted-foreground">
+                  <li key={o.userId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                    <span className="text-ink">
+                      <span dir="ltr" className="font-medium tabular-nums">{o.phoneMasked}</span>
+                      <span className="ms-3 text-[13px] text-ink-2">
                         {t("claimedOn")} <span dir="ltr">{formatDate(o.claimedAt)}</span>
                       </span>
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      variant="plain"
+                      size="sm"
                       onClick={() => remove(o.userId)}
                       disabled={pending}
-                      className="rounded-lg border border-border px-2 py-1 text-xs text-destructive hover:bg-accent disabled:opacity-50"
+                      className="text-danger hover:bg-danger-soft"
                     >
+                      <UserMinus aria-hidden />
                       {t("remove")}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
             )}
-            {removeError && <p className="text-sm text-destructive">{removeError}</p>}
-            {full && <p className="text-xs text-muted-foreground">{t("maxReached")}</p>}
+            {removeError && <p role="alert" className="text-sm text-danger">{removeError}</p>}
+            {full && <p className="text-[13px] text-ink-2">{t("maxReached")}</p>}
           </div>
         )}
-        {claimed && !full && <p className="text-xs text-destructive">{t("warning")}</p>}
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {claimed && !full && <p className="text-[13px] font-medium text-closing-soon">{t("warning")}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
         {issued && (
-          <div className="space-y-2">
-            <p className="rounded-lg border border-border bg-muted p-3 text-sm font-medium text-foreground">
+          <div className="space-y-3 rounded-md border border-brand-text/30 bg-brand-soft p-4">
+            <p className="text-sm font-medium text-ink">
               {t("oneTimeNoteEn")}
               <br />
-              <span dir="rtl">{t("oneTimeNoteAr")}</span>
+              <span dir="rtl" lang="ar">{t("oneTimeNoteAr")}</span>
             </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
-              >
-                <Printer size={16} />
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" onClick={() => window.print()}>
+                <Printer aria-hidden />
                 {t("printNow")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setIssued(null)}
-                className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
-              >
+              </Button>
+              <Button type="button" variant="plain" size="sm" onClick={() => setIssued(null)}>
                 {t("dismiss")}
-              </button>
+              </Button>
             </div>
           </div>
         )}
-      </section>
+      </Card>
+      {dialog}
 
       {issued && (
         <div id="claim-card-root" className="hidden print:block">

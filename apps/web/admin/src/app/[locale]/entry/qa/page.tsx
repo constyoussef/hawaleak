@@ -1,19 +1,31 @@
-import { Edit, Clock, Hourglass, MapPin, PhoneOff } from "lucide-react"
+import { Clock, Hourglass, Pencil, PhoneOff, ShieldCheck, CalendarClock } from "lucide-react"
 import { getFormatter, getTranslations } from "next-intl/server"
+import {
+  Button,
+  EmptyState,
+  PageHeader,
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@hawaleak/ui"
 import { Link } from "@/i18n/navigation"
 import { PlaceTypeBadge } from "@/components/places/PlaceTypeBadge"
 import { VerifyButton } from "@/components/places/VerifyButton"
-import { StatCard } from "@/components/ui/StatCard"
+import { StatCard, type StatTone } from "@/components/ui/StatCard"
 import { apiFetch } from "@/lib/api"
 import type { QaIssue, QaListResponse, QaSummary } from "@/lib/types/places"
 
 const PAGE_SIZE = 15
 
-const ISSUES: { key: QaIssue; icon: typeof Clock; tone: string; toneBg: string }[] = [
-  { key: "missingHours", icon: Clock, tone: "text-amber-500", toneBg: "bg-amber-500/10" },
-  { key: "missingPhone", icon: PhoneOff, tone: "text-rose-500", toneBg: "bg-rose-500/10" },
-  { key: "unverified", icon: Hourglass, tone: "text-sky-500", toneBg: "bg-sky-500/10" },
-  { key: "stale", icon: Clock, tone: "text-violet-500", toneBg: "bg-violet-500/10" },
+const ISSUES: { key: QaIssue; icon: typeof Clock; tone: StatTone }[] = [
+  { key: "missingHours", icon: Clock, tone: "warning" },
+  { key: "missingPhone", icon: PhoneOff, tone: "danger" },
+  { key: "unverified", icon: Hourglass, tone: "info" },
+  { key: "stale", icon: CalendarClock, tone: "neutral" },
 ]
 
 function parseIssue(value?: string): QaIssue {
@@ -21,133 +33,122 @@ function parseIssue(value?: string): QaIssue {
 }
 
 export default async function QaPage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ locale: string }>
   searchParams: Promise<{ issue?: string; page?: string }>
 }) {
-  const params = await searchParams
-  const issue = parseIssue(params.issue)
-  const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1)
+  const [{ locale }, query] = await Promise.all([params, searchParams])
+  const issue = parseIssue(query.issue)
+  const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1)
 
-  const t = await getTranslations("entry.qa")
-  const tTable = await getTranslations("entry.table")
-  const format = await getFormatter()
+  const [t, tTable, tCommon, format] = await Promise.all([
+    getTranslations("entry.qa"),
+    getTranslations("entry.table"),
+    getTranslations("common"),
+    getFormatter(),
+  ])
 
-  const query = new URLSearchParams({ issue, page: String(page), pageSize: String(PAGE_SIZE) })
+  const qs = new URLSearchParams({ issue, page: String(page), pageSize: String(PAGE_SIZE) })
   const [summary, data] = await Promise.all([
     apiFetch<QaSummary>("/places/qa/summary"),
-    apiFetch<QaListResponse>(`/places/qa?${query}`),
+    apiFetch<QaListResponse>(`/places/qa?${qs}`),
   ])
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize))
-  const pageHref = (p: number) => ({ pathname: "/entry/qa", query: { issue, page: String(p) } })
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="font-bold text-lg text-foreground">{t("title")}</h3>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+    <>
+      <PageHeader title={t("title")} description={t("subtitle")} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {ISSUES.map(({ key, icon, tone, toneBg }) => (
-          <Link
-            key={key}
-            href={{ pathname: "/entry/qa", query: { issue: key } }}
-            aria-current={key === issue ? "true" : undefined}
-            className={`block rounded-xl transition-shadow hover:shadow-md ${
-              key === issue ? "ring-2 ring-primary" : ""
-            }`}
-          >
-            <StatCard label={t(`issues.${key}.label`)} value={summary[key]} icon={icon} tone={tone} toneBg={toneBg} />
-          </Link>
-        ))}
-      </div>
+      <nav aria-label={t("issuesNav")} className="mb-8">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {ISSUES.map(({ key, icon, tone }) => (
+            <li key={key}>
+              <Link
+                href={{ pathname: "/entry/qa", query: { issue: key } }}
+                aria-current={key === issue ? "page" : undefined}
+                className="block h-full rounded-lg transition-shadow hover:shadow-raised"
+              >
+                <StatCard label={t(`issues.${key}.label`)} value={summary[key]} icon={icon} tone={tone} selected={key === issue} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <MapPin size={14} />
-        <span>{t("total", { total: summary.total })}</span>
-      </p>
-
-      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-border">
-          <h3 className="font-bold text-base text-foreground">{t(`issues.${issue}.label`)}</h3>
-          <p className="text-xs text-muted-foreground">{t("listCount", { count: data.total })}</p>
+      <section aria-labelledby="qa-list-title" className="space-y-4">
+        <div>
+          <h2 id="qa-list-title" className="text-lg font-bold text-ink">{t(`issues.${issue}.label`)}</h2>
+          <p className="text-sm text-ink-2">
+            {t("listCount", { count: data.total })} · {t("total", { total: summary.total })}
+          </p>
         </div>
 
         {data.items.length === 0 ? (
-          <div className="p-12 text-center text-muted-foreground">
-            <p className="text-sm">{t(`issues.${issue}.empty`)}</p>
-          </div>
+          <EmptyState icon={<ShieldCheck />} title={t(`issues.${issue}.empty`)} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm">
-              <thead className="bg-muted/50 text-muted-foreground border-b border-border">
-                <tr>
-                  <th className="p-3.5 font-medium text-start">{tTable("name")}</th>
-                  <th className="p-3.5 font-medium text-start">{tTable("type")}</th>
-                  <th className="p-3.5 font-medium text-start">{tTable("district")}</th>
-                  <th className="p-3.5 font-medium text-start">{tTable("phone")}</th>
-                  <th className="p-3.5 font-medium text-start">{t("updated")}</th>
-                  <th className="p-3.5 font-medium text-start">{tTable("actions")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>{tTable("name")}</TableHead>
+                  <TableHead>{tTable("type")}</TableHead>
+                  <TableHead>{tTable("district")}</TableHead>
+                  <TableHead>{tTable("phone")}</TableHead>
+                  <TableHead>{t("updated")}</TableHead>
+                  <TableHead>
+                    <span className="sr-only">{tTable("actions")}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.items.map((place) => (
-                  <tr key={place.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="p-3.5">
-                      <span className="font-semibold text-foreground">{place.name}</span>
-                      {place.nameAr && (
-                        <span className="block text-xs text-muted-foreground">{place.nameAr}</span>
-                      )}
-                    </td>
-                    <td className="p-3.5">
+                  <TableRow key={place.id}>
+                    <TableCell className="min-w-48">
+                      <span className="font-semibold text-ink">{place.name}</span>
+                      {place.nameAr && <span className="block text-[13px] text-ink-2">{place.nameAr}</span>}
+                    </TableCell>
+                    <TableCell>
                       <PlaceTypeBadge type={place.type} />
-                    </td>
-                    <td className="p-3.5 text-muted-foreground">{place.district || "—"}</td>
-                    <td className="p-3.5 text-muted-foreground" dir="ltr">
-                      {place.phone || "—"}
-                    </td>
-                    <td className="p-3.5 text-xs text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="text-ink-2">{place.district || "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap text-ink-2">
+                      <span dir="ltr">{place.phone || "—"}</span>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-[13px] text-ink-2">
                       {format.dateTime(new Date(place.updatedAt), { dateStyle: "medium" })}
-                    </td>
-                    <td className="p-3.5">
-                      <div className="flex items-center gap-2">
-                        <Link
-                          href={`/entry/places/${place.id}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-background hover:bg-accent text-xs font-medium"
-                        >
-                          <Edit size={14} />
-                          <span>{tTable("edit")}</span>
-                        </Link>
-                        {issue === "unverified" && <VerifyButton id={place.id} />}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-2">
+                        {issue === "unverified" && <VerifyButton id={place.id} name={place.name} />}
+                        <Button asChild variant="plain" size="sm">
+                          <Link href={`/entry/places/${place.id}`} aria-label={`${tTable("edit")}: ${place.name}`}>
+                            <Pencil aria-hidden />
+                            {tTable("edit")}
+                          </Link>
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+            <Pagination
+              page={data.page}
+              pageCount={totalPages}
+              hrefFor={(p) => `/${locale}/entry/qa?${new URLSearchParams({ issue, page: String(p) })}`}
+              labels={{
+                nav: tCommon("pagination"),
+                previous: tCommon("previous"),
+                next: tCommon("next"),
+                status: (p, count) => tCommon("pageOf", { page: p, pageCount: count }),
+              }}
+            />
+          </>
         )}
-
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-            <span>{t("pageInfo", { page: data.page, totalPages, total: data.total })}</span>
-            <div className="flex items-center gap-2">
-              {data.page > 1 && (
-                <Link href={pageHref(data.page - 1)} className="px-3 py-1.5 rounded-md border border-border bg-background hover:bg-accent">
-                  {t("prev")}
-                </Link>
-              )}
-              {data.page < totalPages && (
-                <Link href={pageHref(data.page + 1)} className="px-3 py-1.5 rounded-md border border-border bg-background hover:bg-accent">
-                  {t("next")}
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+      </section>
+    </>
   )
 }

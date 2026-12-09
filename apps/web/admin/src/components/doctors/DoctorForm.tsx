@@ -10,7 +10,9 @@ import {
   type DoctorFormData,
   type DoctorHoursRow,
 } from "@/lib/validations/doctor.schema"
-import { inputClass } from "@/components/forms/fields"
+import { Button, Field, Input, Textarea } from "@hawaleak/ui"
+import { checkboxClass, selectClass } from "@/components/forms/fieldStyles"
+import { InlineAlert } from "@/components/ui/InlineAlert"
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6]
 
@@ -68,8 +70,7 @@ export function DoctorForm({ placeId, doctor, onDone, onCancel }: DoctorFormProp
       values.hours.map((r, i) => (i === index ? { ...r, ...patch } : r)),
     )
 
-  const errorText = (key: string) =>
-    errors[key] ? <p className="text-xs text-destructive mt-1">{t(`errors.${errors[key]}`)}</p> : null
+  const errorFor = (key: string) => (errors[key] ? t(`errors.${errors[key]}`) : undefined)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -115,135 +116,76 @@ export function DoctorForm({ placeId, doctor, onDone, onCancel }: DoctorFormProp
   }
 
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      className="space-y-4 rounded-xl border border-border bg-background p-4"
-    >
-      <h4 className="font-semibold text-foreground">
-        {doctor ? t("editTitle") : t("addTitle")}
-      </h4>
+    <form onSubmit={submit} noValidate className="space-y-5 rounded-md border border-separator bg-canvas p-4 sm:p-5">
+      <h3 className="text-base font-bold text-ink">{doctor ? t("editTitle") : t("addTitle")}</h3>
 
       {apiError && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <InlineAlert>
           {t("saveError")}: {apiError}
-        </p>
+        </InlineAlert>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">
-            {t("fields.name")}
-            <span className="text-destructive ms-1">*</span>
-          </label>
-          <input
-            value={values.name}
-            onChange={(e) => set("name", e.target.value)}
-            className={inputClass}
-            maxLength={120}
-          />
-          {errorText("name")}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">{t("fields.nameAr")}</label>
-          <input
-            value={values.nameAr}
-            onChange={(e) => set("nameAr", e.target.value)}
-            className={inputClass}
-            dir="rtl"
-            maxLength={120}
-          />
-          {errorText("nameAr")}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">{t("fields.title")}</label>
-          <select
-            value={values.title}
-            onChange={(e) => set("title", e.target.value as DoctorTitle)}
-            className={inputClass}
-          >
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field label={t("fields.name")} required error={errorFor("name")}>
+          <Input value={values.name} onChange={(e) => set("name", e.target.value)} maxLength={120} />
+        </Field>
+        <Field label={t("fields.nameAr")} error={errorFor("nameAr")}>
+          <Input value={values.nameAr} onChange={(e) => set("nameAr", e.target.value)} dir="rtl" lang="ar" maxLength={120} />
+        </Field>
+        <Field label={t("fields.title")}>
+          <select value={values.title} onChange={(e) => set("title", e.target.value as DoctorTitle)} className={selectClass}>
             {Object.values(DoctorTitle).map((v) => (
               <option key={v} value={v}>
                 {t(`titles.${v}`)}
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">{t("fields.specialty")}</label>
-          <select
-            value={values.specialty}
-            onChange={(e) => set("specialty", e.target.value as Specialty)}
-            className={inputClass}
-          >
+        </Field>
+        <Field label={t("fields.specialty")}>
+          <select value={values.specialty} onChange={(e) => set("specialty", e.target.value as Specialty)} className={selectClass}>
             {Object.values(Specialty).map((v) => (
               <option key={v} value={v}>
                 {t(`specialties.${v}`)}
               </option>
             ))}
           </select>
-        </div>
-        <div className="md:col-span-2">
-          <label className="block text-sm font-medium text-foreground mb-1">{t("fields.notes")}</label>
-          <textarea
-            value={values.notes}
-            onChange={(e) => set("notes", e.target.value)}
-            rows={2}
-            maxLength={500}
-            className={inputClass}
-          />
-          {errorText("notes")}
-        </div>
+        </Field>
+        <Field label={t("fields.notes")} error={errorFor("notes")} className="md:col-span-2">
+          <Textarea value={values.notes} onChange={(e) => set("notes", e.target.value)} rows={2} maxLength={500} />
+        </Field>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-border pt-4">
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">{t("fields.fee")}</label>
-          <input
-            value={values.fee}
-            onChange={(e) => set("fee", e.target.value)}
-            inputMode="numeric"
-            dir="ltr"
-            className={inputClass}
-          />
-          {errorText("fee")}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">{t("fields.bookingPhone")}</label>
-          <input
-            value={values.bookingPhone}
-            onChange={(e) => set("bookingPhone", e.target.value)}
-            type="tel"
-            dir="ltr"
-            maxLength={30}
-            className={inputClass}
-          />
-          <span className="text-xs text-muted-foreground mt-1 block">{t("hints.bookingPhone")}</span>
-          {errorText("bookingPhone")}
-        </div>
-        <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer">
+      <div className="grid grid-cols-1 gap-4 border-t border-separator pt-5 md:grid-cols-2">
+        <Field label={t("fields.fee")} error={errorFor("fee")}>
+          <Input value={values.fee} onChange={(e) => set("fee", e.target.value)} inputMode="numeric" ltr />
+        </Field>
+        <Field label={t("fields.bookingPhone")} helper={t("hints.bookingPhone")} error={errorFor("bookingPhone")}>
+          <Input value={values.bookingPhone} onChange={(e) => set("bookingPhone", e.target.value)} type="tel" ltr maxLength={30} />
+        </Field>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-medium text-ink">
           <input
             type="checkbox"
             checked={values.bookingByPhone}
             onChange={(e) => set("bookingByPhone", e.target.checked)}
-            className="w-4 h-4 rounded border-input text-primary focus:ring-ring"
+            className={checkboxClass}
           />
           {t("fields.bookingByPhone")}
         </label>
       </div>
 
-      <fieldset className="space-y-2 border-t border-border pt-4">
-        <legend className="text-sm font-medium text-foreground mb-1">{t("fields.hours")}</legend>
-        <p className="text-xs text-muted-foreground">{t("hints.hours")}</p>
-        {values.hours.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t("noHours")}</p>
-        )}
+      <fieldset className="space-y-3 border-t border-separator pt-5">
+        <legend className="sr-only">{t("fields.hours")}</legend>
+        <div aria-hidden>
+          <p className="text-sm font-semibold text-ink">{t("fields.hours")}</p>
+          <p className="text-[13px] text-ink-2">{t("hints.hours")}</p>
+        </div>
+        {values.hours.length === 0 && <p className="text-sm text-ink-2">{t("noHours")}</p>}
         {values.hours.map((row, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-2">
+          <div key={i} className="flex flex-wrap items-center gap-2 rounded-sm bg-surface p-2">
             <select
               value={row.weekday}
               onChange={(e) => setRow(i, { weekday: Number(e.target.value) })}
-              className={`${inputClass} !w-auto`}
+              className={`${selectClass} w-auto`}
               aria-label={t("hoursDay")}
             >
               {DAYS.map((d) => (
@@ -252,65 +194,61 @@ export function DoctorForm({ placeId, doctor, onDone, onCancel }: DoctorFormProp
                 </option>
               ))}
             </select>
-            <label className="flex items-center gap-1 text-sm text-muted-foreground">
+            <label className="flex items-center gap-2 text-sm text-ink-2">
               {t("hoursFrom")}
-              <input
+              <Input
                 type="time"
                 value={minToTime(row.opensMin)}
                 onChange={(e) => setRow(i, { opensMin: timeToMin(e.target.value) })}
-                className={`${inputClass} !w-auto`}
-                dir="ltr"
+                className="w-auto"
+                ltr
               />
             </label>
-            <label className="flex items-center gap-1 text-sm text-muted-foreground">
+            <label className="flex items-center gap-2 text-sm text-ink-2">
               {t("hoursTo")}
-              <input
+              <Input
                 type="time"
                 value={minToTime(row.closesMin)}
                 onChange={(e) => setRow(i, { closesMin: timeToMin(e.target.value) })}
-                className={`${inputClass} !w-auto`}
-                dir="ltr"
+                className="w-auto"
+                ltr
               />
             </label>
-            <button
+            <Button
               type="button"
+              variant="plain"
+              size="icon"
               onClick={() => set("hours", values.hours.filter((_, j) => j !== i))}
-              className="p-2 rounded-lg text-destructive hover:bg-destructive/10"
+              className="ms-auto text-danger hover:bg-danger-soft"
               aria-label={t("hoursRemove")}
             >
-              <Trash2 size={16} />
-            </button>
+              <Trash2 aria-hidden />
+            </Button>
           </div>
         ))}
-        {errorText("hours")}
-        <button
+        {errors.hours && (
+          <p role="alert" className="text-[13px] text-danger">
+            {errorFor("hours")}
+          </p>
+        )}
+        <Button
           type="button"
-          onClick={() =>
-            set("hours", [...values.hours, { weekday: 6, opensMin: 16 * 60, closesMin: 20 * 60 }])
-          }
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm hover:bg-accent"
+          variant="secondary"
+          size="sm"
+          onClick={() => set("hours", [...values.hours, { weekday: 6, opensMin: 16 * 60, closesMin: 20 * 60 }])}
         >
-          <Plus size={14} />
+          <Plus aria-hidden />
           {t("hoursAdd")}
-        </button>
+        </Button>
       </fieldset>
 
-      <div className="flex justify-end gap-3 border-t border-border pt-4">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={saving}
-          className="px-4 py-2 rounded-lg border border-border text-sm hover:bg-accent disabled:opacity-50"
-        >
+      <div className="flex justify-end gap-2 border-t border-separator pt-4">
+        <Button type="button" variant="plain" onClick={onCancel} disabled={saving}>
           {t("cancel")}
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className="px-5 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" loading={saving}>
           {saving ? t("saving") : t("save")}
-        </button>
+        </Button>
       </div>
     </form>
   )

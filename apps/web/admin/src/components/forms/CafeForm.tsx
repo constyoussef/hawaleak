@@ -28,7 +28,7 @@ export function CafeForm({ defaultValues, onSubmit, isLoading }: PlaceFormProps)
         <ChoiceField name="cafeType" group="cafeType" />
         <ChoiceField name="avgOrderPrice" group="avgOrderPrice" />
         <ChoiceField name="noiseLevel" group="noiseLevel" />
-        <div className="space-y-3 pt-2">
+        <div className="space-y-0.5">
           <CheckboxField name="hasFreeWifi" />
           <CheckboxField name="suitableForWork" />
           <CheckboxField name="hasChargingSpots" />

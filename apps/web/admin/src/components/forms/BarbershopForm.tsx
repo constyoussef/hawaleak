@@ -29,7 +29,7 @@ export function BarbershopForm({ defaultValues, onSubmit, isLoading }: PlaceForm
           <TextField name="chairCount" placeholder />
           <ChoiceField name="avgWaitTime" group="avgWaitTime" />
           <ChoiceField name="priceRange" group="priceRange" />
-          <div className="space-y-3 pt-2">
+          <div className="space-y-0.5">
             <CheckboxField name="hasBooking" />
             <CheckboxField name="acceptsWalkIn" />
           </div>

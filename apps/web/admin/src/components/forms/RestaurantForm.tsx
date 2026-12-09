@@ -27,7 +27,7 @@ export function RestaurantForm({ defaultValues, onSubmit, isLoading }: PlaceForm
         <ChoiceField name="cuisineType" group="cuisineType" />
         <ChoiceField name="avgMealPrice" group="avgMealPrice" />
         <TextField name="menuUrl" type="url" placeholder />
-        <div className="space-y-3 pt-2">
+        <div className="space-y-0.5">
           <CheckboxField name="hasDelivery" />
           <CheckboxField name="hasTableReservation" />
           <CheckboxField name="hasOutdoorSeating" />
