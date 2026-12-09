@@ -12,7 +12,14 @@
     "places": "Places",
     "qa": "Data quality",
     "logout": "Log out",
-    "switchLocale": "العربية"
+    "switchLocale": "العربية",
+    "navigation": "Main navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "skipToContent": "Skip to content",
+    "closeNotice": "Dismiss notification"
   },
   "roles": {
     "ADMIN": "Super admin",

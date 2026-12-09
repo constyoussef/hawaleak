@@ -104,8 +104,19 @@ schema, navigation structure, state management, or adds a new dependency.
   **Quiet Heritage** design system. `@hawaleak/tokens` is the source of
   truth: apps import `@hawaleak/tokens/dist/tokens.css` (CSS variables,
   light by default, dark via `.dark` or the device's
-  `prefers-color-scheme`) and the Tailwind preset. Admin maps its
-  shadcn-style variables (`--background`, `--primary`…) to those tokens.
+  `prefers-color-scheme`). Apps using `@hawaleak/ui` take its Tailwind
+  preset (`packages/ui/tailwind.config.ts`, which wraps the tokens preset)
+  and `@import "@hawaleak/ui/src/globals.css"` after `tokens.css`. New
+  code uses the token class names (`bg-surface`, `text-ink-2`,
+  `border-separator`, `bg-brand`); the shadcn aliases (`bg-primary`,
+  `text-muted-foreground`…) are kept only for admin screens not yet
+  migrated (MD.5). Components: Button, Input/Textarea, Field, Select,
+  Checkbox, Switch, Tabs, Dialog, ConfirmDialog, DropdownMenu,
+  ToastProvider/useToast, Table (sortable heads), Pagination, Badge,
+  StatusPill, Card, Skeleton, EmptyState, PageHeader, AppShell (sidebar,
+  collapsible rail, drawer below `lg`). UI strings come in as props or
+  `labels` — the package has no copy of its own. A Dockerfile for an app
+  using the preset must install and build `@hawaleak/tokens`.
   Font: IBM Plex Sans Arabic (`next/font/google`, `--font-plex`).
 - **Dashboard gating**: the place-owner dashboard adapts its sidebar and
   routes to the logged-in owner's `place.type`. Never render a route that

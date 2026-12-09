@@ -1,44 +1,10 @@
 @import "@hawaleak/tokens/dist/tokens.css";
+/* shadcn alias variables, focus ring, reduced motion. */
+@import "@hawaleak/ui/src/globals.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@layer base {
-  /* shadcn-style names, mapped to the @hawaleak/tokens variables (rgb
-     triplets). Light/dark follows the device via tokens.css. */
-  :root {
-    --background: var(--hk-canvas-rgb);
-    --foreground: var(--hk-ink-rgb);
-
-    --card: var(--hk-surface-rgb);
-    --card-foreground: var(--hk-ink-rgb);
-
-    --popover: var(--hk-surface-rgb);
-    --popover-foreground: var(--hk-ink-rgb);
-
-    --primary: var(--hk-brand-rgb);
-    --primary-foreground: var(--hk-on-brand-rgb);
-
-    --secondary: var(--hk-surface-2-rgb);
-    --secondary-foreground: var(--hk-ink-rgb);
-
-    --muted: var(--hk-surface-2-rgb);
-    --muted-foreground: var(--hk-ink-2-rgb);
-
-    --accent: var(--hk-surface-2-rgb);
-    --accent-foreground: var(--hk-ink-rgb);
-
-    --destructive: var(--hk-danger-rgb);
-    --destructive-foreground: var(--hk-canvas-rgb);
-
-    --border: var(--hk-separator-rgb);
-    --input: var(--hk-separator-rgb);
-    --ring: var(--hk-brand-text-rgb);
-
-    --radius: 0.875rem;
-  }
-}
 
 /* Claim card printing: show only the card, hide all admin chrome. */
 @media print {

@@ -12,7 +12,14 @@
     "places": "الأماكن",
     "qa": "جودة البيانات",
     "logout": "تسجيل الخروج",
-    "switchLocale": "English"
+    "switchLocale": "English",
+    "navigation": "التنقل الرئيسي",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "collapse": "تصغير القائمة",
+    "expand": "توسيع القائمة",
+    "skipToContent": "انتقل للمحتوى",
+    "closeNotice": "إغلاق التنبيه"
   },
   "roles": {
     "ADMIN": "مشرف عام",
