@@ -12,7 +12,7 @@ Use this skill when developing, testing, or preparing production deployments for
 ## ⚡ Workflow Procedures
 
 ### 1. Database Schema Synchronization
-When modifying `apps/api/prisma/schema.prisma`:
+When modifying the Prisma schema (`apps/api/prisma/schema/*.prisma`, one file per domain):
 ```bash
 # Generate updated TypeScript Prisma Client (also required after any
 # fresh pnpm install — pnpm 10 blocks the auto-generate postinstall)
