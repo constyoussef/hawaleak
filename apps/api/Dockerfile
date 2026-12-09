@@ -11,6 +11,8 @@ COPY packages/types/package.json ./packages/types/
 COPY packages/utils/package.json ./packages/utils/
 COPY packages/ui/package.json ./packages/ui/
 COPY apps/api/package.json ./apps/api/
+# prisma.config.ts tells Prisma where the multi-file schema folder is.
+COPY apps/api/prisma.config.ts ./apps/api/
 COPY apps/api/prisma ./apps/api/prisma
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @hawaleak/api prisma:generate
