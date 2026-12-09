@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Link } from "@/i18n/navigation"
 import type { PlaceListItem } from "@/lib/types/places"
 import { PlaceStatusBadge } from "./PlaceStatusBadge"
-import { PlaceTypeBadge } from "./PlaceTypeBadge"
+import { CategoryBadge } from "../categories/CategoryBadge"
 
 interface PlacesTableProps {
   places: PlaceListItem[]
@@ -41,7 +41,7 @@ export function PlacesTable({ places, lastColumn, className }: PlacesTableProps)
               {place.nameAr && <span className="block text-[13px] text-ink-2">{place.nameAr}</span>}
             </TableCell>
             <TableCell>
-              <PlaceTypeBadge type={place.type} />
+              <CategoryBadge category={place.category} />
             </TableCell>
             <TableCell className="text-ink-2">{place.district || "—"}</TableCell>
             <TableCell className="whitespace-nowrap text-ink-2">

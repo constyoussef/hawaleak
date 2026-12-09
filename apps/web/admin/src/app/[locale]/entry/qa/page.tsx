@@ -13,7 +13,7 @@ import {
   TableRow,
 } from "@hawaleak/ui"
 import { Link } from "@/i18n/navigation"
-import { PlaceTypeBadge } from "@/components/places/PlaceTypeBadge"
+import { CategoryBadge } from "@/components/categories/CategoryBadge"
 import { VerifyButton } from "@/components/places/VerifyButton"
 import { StatCard, type StatTone } from "@/components/ui/StatCard"
 import { apiFetch } from "@/lib/api"
@@ -111,7 +111,7 @@ export default async function QaPage({
                       {place.nameAr && <span className="block text-[13px] text-ink-2">{place.nameAr}</span>}
                     </TableCell>
                     <TableCell>
-                      <PlaceTypeBadge type={place.type} />
+                      <CategoryBadge category={place.category} />
                     </TableCell>
                     <TableCell className="text-ink-2">{place.district || "—"}</TableCell>
                     <TableCell className="whitespace-nowrap text-ink-2">

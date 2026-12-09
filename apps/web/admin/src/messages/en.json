@@ -19,7 +19,8 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "skipToContent": "Skip to content",
-    "closeNotice": "Dismiss notification"
+    "closeNotice": "Dismiss notification",
+    "categories": "Categories"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -47,7 +48,8 @@
     "pagination": "Pagination",
     "previous": "Previous",
     "next": "Next",
-    "pageOf": "Page {page} of {pageCount}"
+    "pageOf": "Page {page} of {pageCount}",
+    "close": "Close"
   },
   "status": {
     "NOT_STARTED": "Not Started",
@@ -112,6 +114,125 @@
     "settings": {
       "title": "Settings",
       "subtitle": "Platform configuration"
+    },
+    "categories": {
+      "title": "Categories",
+      "subtitle": "Place categories and their fields. Changes reach the app and entry forms within a minute.",
+      "add": "Add category",
+      "empty": "No categories yet.",
+      "back": "Back to categories",
+      "newTitle": "New category",
+      "newSubtitle": "Once it's created you can add its fields.",
+      "placeCount": "{count, plural, =0 {No places} one {# place} other {# places}}",
+      "active": "Active",
+      "inactive": "Inactive",
+      "builtIn": "Built-in",
+      "doctors": "Doctors",
+      "builtInHint": "Built-in category: older app versions know it, so its places show there too. The slug is fixed.",
+      "table": {
+        "name": "Category",
+        "places": "Places",
+        "attributes": "Fields",
+        "status": "Status",
+        "edit": "Edit"
+      },
+      "form": {
+        "nameAr": "Arabic name",
+        "nameEn": "English name",
+        "pluralAr": "Arabic plural",
+        "pluralEn": "English plural",
+        "pluralHint": "Used in headings, like “Pharmacies nearby”.",
+        "slug": "Slug",
+        "slugHint": "Lowercase latin letters, digits and dashes, e.g. bakery. Can't change after creation.",
+        "slugFixed": "Fixed: links and filters use it.",
+        "slugInvalid": "Start with a letter; 2–40 lowercase latin letters, digits or dashes.",
+        "slugTaken": "Another category already uses this slug.",
+        "sort": "Order",
+        "sortHint": "Lower shows first.",
+        "color": "Colour",
+        "icon": "Icon",
+        "colors": {
+          "teal": "Teal",
+          "blue": "Blue",
+          "orange": "Orange",
+          "brown": "Brown",
+          "violet": "Violet",
+          "olive": "Olive",
+          "indigo": "Indigo",
+          "cyan": "Cyan"
+        },
+        "keywords": "Search keywords",
+        "keywordsHint": "Other words people search with, separated by commas.",
+        "supportsDoctors": "This category has doctors (like clinics)",
+        "active": "Active",
+        "activeHint": "When off: hidden in the app and when choosing a category for a new place. Its places aren't deleted.",
+        "create": "Create category",
+        "save": "Save",
+        "saving": "Saving…",
+        "created": "Category created. Now add its fields.",
+        "saved": "Category saved.",
+        "error": "Couldn't save. Please try again."
+      },
+      "attributes": {
+        "title": "{count, plural, =0 {Fields} other {Fields (#)}}",
+        "subtitle": "The fields shown in the place form and in the app.",
+        "add": "Add field",
+        "empty": "No fields yet.",
+        "emptyHint": "Add the fields that set this category’s places apart, like “Delivery” or “Cuisine”.",
+        "label": "Field",
+        "type": "Type",
+        "flags": "Settings",
+        "edit": "Edit",
+        "types": {
+          "BOOL": "Yes / no",
+          "CHOICE": "Single choice",
+          "MULTI_CHOICE": "Multiple choice",
+          "NUMBER": "Number",
+          "TEXT": "Short text"
+        },
+        "optionCount": "{count, plural, one {# option} other {# options}}",
+        "inactive": "Inactive",
+        "filterable": "Filter",
+        "showOnCard": "On card",
+        "filterableHint": "Offered as a search filter (choices and yes/no).",
+        "showOnCardHint": "Shown on the place card in lists.",
+        "active": "Active",
+        "activeHint": "When off: hidden from the form and the app; saved values are kept.",
+        "addTitle": "New field",
+        "editTitle": "Edit field {key}",
+        "addHint": "The key and type decide how the value is stored.",
+        "editHint": "The key is fixed. The type can't change once places have a value.",
+        "labelAr": "Arabic name",
+        "labelEn": "English name",
+        "key": "Key",
+        "keyHint": "camelCase latin, e.g. hasParking. Can't change later.",
+        "keyFixed": "Fixed.",
+        "typeHint": "Can't change once places have a value.",
+        "unit": "Unit",
+        "unitHint": "e.g. “EGP” or “min”.",
+        "sort": "Order",
+        "options": "Options",
+        "optionsHint": "The value is latin and stored on places, so it can't change after saving. If you remove an option, places that chose it keep it as an old value.",
+        "optionValue": "Value (latin)",
+        "optionKeywords": "Search keywords, comma-separated",
+        "addOption": "Add option",
+        "removeOption": "Remove option {value}",
+        "problems": {
+          "keyInvalid": "The key must start with a lowercase latin letter and contain only letters and digits.",
+          "labelsRequired": "Enter the Arabic and English names.",
+          "optionsRequired": "Add at least one option.",
+          "optionValueInvalid": "Option values: latin letters, digits, _ or - only.",
+          "optionLabelsRequired": "Every option needs an Arabic and an English name.",
+          "optionValueDuplicate": "Two options have the same value."
+        },
+        "keyTaken": "Another field in this category has this key.",
+        "typeLocked": "Can't change the type: places already have a value for this field.",
+        "save": "Save",
+        "saving": "Saving…",
+        "added": "Field added.",
+        "saved": "Field saved.",
+        "error": "Couldn't save. Please try again."
+      }
     }
   },
   "entry": {
@@ -164,14 +285,16 @@
         "CLINIC": "Specialty, doctor, online booking",
         "BARBERSHOP": "Services, booking, wait time",
         "GYM": "Activities, memberships, facilities"
-      }
+      },
+      "fieldCount": "{count, plural, =0 {No extra fields} one {# extra field} other {# extra fields}}"
     },
     "new": {
       "title": "Add a new place",
       "subtitle": "Fill in the details to enter this place into the system",
       "changeType": "Change place type",
       "error": "Couldn't save the place. Check the fields and try again.",
-      "created": "Place added."
+      "created": "Place added.",
+      "errorWithReason": "Couldn't save the place: {reason}"
     },
     "edit": {
       "title": "Edit: {name}",
@@ -185,7 +308,8 @@
       "deleted": "{name} was deleted.",
       "confirmDeleteTitle": "Delete {name}?",
       "dangerTitle": "Delete this place",
-      "dangerHint": "Removes the place and its data from the app. This can't be undone."
+      "dangerHint": "Removes the place and its data from the app. This can't be undone.",
+      "saveErrorWithReason": "Couldn't save the changes: {reason}"
     },
     "qa": {
       "title": "Data quality",
@@ -288,7 +412,8 @@
       "hasSauna": "Sauna / spa 🧖‍♀️",
       "hasLockers": "Lockers 🔐",
       "hasCafeteria": "Cafeteria / protein bar 🥤",
-      "hasParking": "Parking 🚗"
+      "hasParking": "Parking 🚗",
+      "category": "Category"
     },
     "placeholders": {
       "name": "e.g. Sukoon Cafe",
@@ -430,7 +555,8 @@
       "PHARMACY": "Pharmacy & medical services",
       "CLINIC": "Clinic & doctor details",
       "BARBERSHOP": "Salon details & services",
-      "GYM": "Gym details & activities"
+      "GYM": "Gym details & activities",
+      "category": "{name} details"
     },
     "errors": {
       "required": "This field is required.",
@@ -448,7 +574,16 @@
     "save": "Save place",
     "saving": "Saving...",
     "choose": "Choose...",
-    "noClosingDay": "No closing day"
+    "noClosingDay": "No closing day",
+    "legacyValue": "{value} (old value)",
+    "noAttributes": "This category has no extra fields.",
+    "moveCategory": {
+      "title": "Move this place to {name}?",
+      "dropped": "These fields don't exist in the new category and will be removed when you save: {fields}.",
+      "nothingDropped": "No data will be lost.",
+      "doctorsHidden": "The new category doesn't have doctors, so this place's doctors will be hidden in the app.",
+      "confirm": "Move"
+    }
   },
   "doctors": {
     "title": "Doctors",

@@ -2,38 +2,38 @@
 
 import { useState } from "react"
 import { useTranslations } from "next-intl"
-import type { PlaceType } from "@hawaleak/types"
+import type { Category } from "@hawaleak/types"
 import { useToast } from "@hawaleak/ui"
 import { useRouter } from "@/i18n/navigation"
-import { PLACE_FORMS } from "@/components/forms/formMap"
+import { PlaceForm } from "@/components/forms/PlaceForm"
 import { InlineAlert } from "@/components/ui/InlineAlert"
 import { createPlace } from "@/lib/actions/places"
 
-export function NewPlaceForm({ type }: { type: PlaceType }) {
+export function NewPlaceForm({ categories, categoryId }: { categories: Category[]; categoryId: string }) {
   const t = useTranslations("entry.new")
   const router = useRouter()
   const toast = useToast()
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState(false)
-  const Form = PLACE_FORMS[type]
+  // false: no error; null: generic error; string: the API's reason.
+  const [error, setError] = useState<string | null | false>(false)
 
-  const handleSubmit = async (data: Record<string, unknown>) => {
+  const handleSubmit = async (payload: Record<string, unknown>) => {
     setIsLoading(true)
     setError(false)
-    try {
-      await createPlace({ ...data, type })
+    const result = await createPlace(payload).catch(() => ({ ok: false as const, message: null }))
+    if (result.ok) {
       toast({ title: t("created"), tone: "success" })
       router.push("/entry/places")
-    } catch {
-      setError(true)
-      setIsLoading(false)
+      return
     }
+    setError(result.message)
+    setIsLoading(false)
   }
 
   return (
     <div className="space-y-4">
-      {error && <InlineAlert>{t("error")}</InlineAlert>}
-      <Form onSubmit={handleSubmit} isLoading={isLoading} />
+      {error !== false && <InlineAlert>{error ? t("errorWithReason", { reason: error }) : t("error")}</InlineAlert>}
+      <PlaceForm categories={categories} categoryId={categoryId} onSubmit={handleSubmit} isLoading={isLoading} />
     </div>
   )
 }

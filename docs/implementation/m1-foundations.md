@@ -1,7 +1,7 @@
 # M1 — Foundations
 
 Status: **in progress** — M1.1 built (2026-12-09); M1.2 API + migration
-built (2026-12-09), admin and app next.
+and admin built (2026-12-09), app next.
 Goal: the data foundations every later milestone needs — categories as
 data, managed areas, the change log, compatibility, operations — with no
 regression for installed apps.
@@ -103,6 +103,25 @@ old app versions working.
   places whose category has no legacy type (installed apps would crash on
   `type: null`).
 - `GET /area` adds `categories` (counts by slug) next to `types`.
+
+**As built (admin, 2026-12-09):**
+- `/categories` (ADMIN): list with place counts; create and edit a
+  category (names, plurals, slug fixed after creation, colour from the
+  eight `cat-*` keys, icon from a curated set of 60 Ionicons names that
+  each have a lucide twin, keywords, doctors, active); add and edit
+  attributes in a dialog. Order is a number field, not drag and drop.
+  Option values can't be edited once saved; removing an option leaves
+  places' values as "old value".
+- One place form for every category: shared fields, then fields built from
+  the category's definitions. `hasDelivery` and `menuUrl` moved to the
+  shared section (they're shared columns). Only changed attributes are
+  sent on edit, so migrated values that aren't options survive a save.
+- Moving a place to another category is a select on the edit form, behind
+  a confirmation that lists the fields that will be dropped (and warns
+  when doctors would be hidden).
+- Place list filter, table, QA page and new-place picker read categories;
+  old `?type=` links still work. The admin sends
+  `X-Client-Supports: categories`. Save errors show the API's reason.
 
 **Admin.** Categories module (list, edit, attributes with drag order,
 options editor, preview of the form); the place form renders the
