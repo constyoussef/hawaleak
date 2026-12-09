@@ -42,9 +42,13 @@ schema, navigation structure, state management, or adds a new dependency.
   | `GET /places/nearby?lat&lng&type&radiusKm&limit` | Nearest first, with `distanceKm` |
   | `GET /places/trending?type&limit` | By saves, then likes, then rating |
   | `GET /places/reels?page&pageSize&lat&lng&type` | Places with a video, `{ items, page, pageSize, hasMore }` |
-  | `GET /area` | Pilot area from env (`PILOT_AREA_*`, default Faqous): `{ id, name, nameAr, lat, lng, radiusKm, types: [{ type, count }] }` |
-  | `GET /places/browse?type&lat&lng&openNow&delivery&open24h&q&page&pageSize` | Category list inside the pilot area, open first then nearest (when `lat`+`lng` are inside the area + 5 km) or best rated; `{ items, total, page, pageSize, hasMore, usedLocation }`. With `q` it is **search v1** (`search.ts`): every item carries `match` (`name` / `category` / `offering` / `district`) and stronger matches sort first |
+  | `GET /areas` | Managed areas (M1.3): LIVE ones with `categories: [{ slug, count }]`; staff tokens get every area with `status` |
+  | `GET /areas/resolve?lat&lng` | The LIVE area containing the point, else the nearest with `distanceKm` to its edge, else `{ area: null }` |
+  | `GET /area` | Legacy, for installed apps: the default area (`PILOT_AREA_ID` slug, default `faqous`, else the first LIVE area) in the old shape `{ id: slug, name, nameAr, lat, lng, radiusKm, types, categories }` |
+  | `GET /places/browse?area&type&lat&lng&openNow&delivery&open24h&q&page&pageSize` | Category list for one area (`area` slug, default as `/area`; COLLECTING areas are staff only, otherwise 404), open first then nearest (when `lat`+`lng` are inside the area + 5 km) or best rated; `{ items, total, page, pageSize, hasMore, usedLocation }`. With `q` it is **search v1** (`search.ts`): every item carries `match` (`name` / `category` / `offering` / `district`) and stronger matches sort first |
   | `GET /places/:id` | One place |
+  | `POST /areas`, `PATCH /areas/:id` (ADMIN) | Create (COLLECTING by default) or edit an area; the slug never changes; first switch to LIVE sets `launchedAt`; status changes are logged |
+  | `GET /areas/:id/coverage` (ADMIN) | Per category: places, verified, with hours, with phone, plus totals |
   | `POST /places/:id/like` and `/save` `{ on }` | Counter up or down, never below 0 |
 
   Staff-only (JWT + role) data-quality endpoints on the same controller:
@@ -76,7 +80,7 @@ schema, navigation structure, state management, or adds a new dependency.
 
   | Endpoint | Purpose |
   | :--- | :--- |
-  | `GET /doctors?specialty&today&q&placeId&lat&lng&page&pageSize` | Doctors with a practice in the pilot area (out-of-area practices dropped), ordered seeing now → later today → other days → no hours, then nearest or name; `{ items, total, page, pageSize, hasMore, usedLocation }` |
+  | `GET /doctors?area&specialty&today&q&placeId&lat&lng&page&pageSize` | Doctors with a practice in one area (`area` as for browse; other practices dropped), ordered seeing now → later today → other days → no hours, then nearest or name; `{ items, total, page, pageSize, hasMore, usedLocation }` |
   | `GET /doctors/:id` | One doctor, every practice |
   | `POST /doctors` (staff) | Create, optionally with a first practice; `fieldCollected` records collector from the token |
   | `PATCH /doctors/:id`, `POST /doctors/:id/verify` (staff) | Edit, mark verified |

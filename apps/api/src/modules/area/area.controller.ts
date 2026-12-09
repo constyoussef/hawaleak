@@ -1,13 +1,72 @@
-import { Controller, Get } from '@nestjs/common';
-import { AreaService } from './area.service';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common'
+import { UserRole } from '@prisma/client'
+import { JwtAuthGuard } from '../auth/jwt-auth.guard'
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard'
+import { Roles, STAFF_ROLES } from '../auth/roles.decorator'
+import { RolesGuard } from '../auth/roles.guard'
+import type { JwtPayload } from '../auth/jwt-payload'
+import { AreaService } from './area.service'
+import { CreateAreaDto, ResolveAreaDto, UpdateAreaDto } from './dto/area.dto'
 
+const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role)
+
+/** Legacy: the default area in the pre-M1.3 shape, for installed apps. Public. */
 @Controller('area')
 export class AreaController {
-  constructor(private readonly areaService: AreaService) {}
+  constructor(private readonly areas: AreaService) {}
 
-  /** The pilot area the app serves by default, with place counts per type. Public. */
   @Get()
   getArea() {
-    return this.areaService.getArea();
+    return this.areas.legacyArea()
+  }
+}
+
+/** Managed areas (M1.3). */
+@Controller('areas')
+export class AreasController {
+  constructor(private readonly areas: AreaService) {}
+
+  /** LIVE areas with place counts per category; staff also see COLLECTING ones. */
+  @Get()
+  @UseGuards(OptionalJwtAuthGuard)
+  list(@Req() req: { user?: JwtPayload }) {
+    return this.areas.list(isStaff(req.user))
+  }
+
+  /** The LIVE area containing a point, else the nearest with its distance, else none. */
+  @Get('resolve')
+  resolve(@Query() q: ResolveAreaDto) {
+    return this.areas.resolve(q.lat, q.lng)
+  }
+
+  @Get(':id/coverage')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  coverage(@Param('id') id: string) {
+    return this.areas.coverage(id)
+  }
+
+  @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  create(@Body() dto: CreateAreaDto) {
+    return this.areas.create(dto)
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  update(@Param('id') id: string, @Body() dto: UpdateAreaDto) {
+    return this.areas.update(id, dto)
   }
 }

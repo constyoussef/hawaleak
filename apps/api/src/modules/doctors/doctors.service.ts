@@ -84,20 +84,20 @@ export class DoctorsService {
     };
   }
 
-  /** Doctors with a practice in the pilot area: filtered, ordered, paginated. */
+  /** Doctors with a practice in one area (`?area=` or the default): filtered, ordered, paginated. */
   async list(q: DoctorListQueryDto, staff = false): Promise<DoctorListResponse> {
     if ((q.lat === undefined) !== (q.lng === undefined)) {
       throw new BadRequestException('lat and lng must be sent together');
     }
-    const area = this.area.getConfig();
+    // A clinic's doctors are listed in the clinic's own area unless one is named.
+    const area =
+      q.placeId && !q.area
+        ? await this.area.ofPlace(q.placeId, staff)
+        : await this.area.forQuery(q.area, staff);
     const now = new Date();
-    const dLat = area.radiusKm / 110.5;
-    const dLng = area.radiusKm / (111.3 * Math.cos((area.lat * Math.PI) / 180));
-    const placeBox: Prisma.PlaceWhereInput = {
-      lat: { gte: area.lat - dLat, lte: area.lat + dLat },
-      lng: { gte: area.lng - dLng, lte: area.lng + dLng },
-    };
-    const practiceWhere: Prisma.DoctorPracticeWhereInput = { place: placeBox };
+    if (!area) return { items: [], total: 0, page: q.page, pageSize: q.pageSize, hasMore: false, usedLocation: false };
+    // Practices count when their place is in the area (M1.3: by areaId, not radius).
+    const practiceWhere: Prisma.DoctorPracticeWhereInput = { place: { areaId: area.id } };
     const rows = await this.prisma.doctor.findMany({
       where: {
         ...(q.specialty && { specialty: q.specialty }),
@@ -117,9 +117,8 @@ export class DoctorsService {
 
     const candidates = rows.flatMap((row) => {
       if (text && !matchDoctor(row, text)) return [];
-      // Practices outside the exact radius are dropped; the requested clinic goes first.
-      const inArea = row.practices
-        .filter((p) => haversineKm(area.lat, area.lng, p.place.lat, p.place.lng) <= area.radiusKm)
+      // Practices were already limited to the area; the requested clinic goes first.
+      const inArea = [...row.practices]
         .sort((a, b) => Number(b.placeId === q.placeId) - Number(a.placeId === q.placeId));
       if (inArea.length === 0) return [];
       if (q.placeId && !inArea.some((p) => p.placeId === q.placeId)) return [];

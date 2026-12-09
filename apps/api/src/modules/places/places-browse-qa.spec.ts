@@ -5,9 +5,10 @@ import { PrismaService } from '../../prisma.service';
 import { CategoriesService } from '../categories/categories.service';
 import { fakeCategoriesService } from '../categories/testing';
 import { AreaService } from '../area/area.service';
+import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
 import { PUBLIC_OMIT, PlacesService } from './places.service';
 
-const AREA = { id: 'faqous', name: 'Faqous', nameAr: 'فاقوس', lat: 30.7283, lng: 31.797, radiusKm: 12 };
+const AREA = FAQOUS_AREA;
 const row = (o: object) => ({ name: 'n', rating: 4, lat: 30.73, lng: 31.8, hours: [], hoursExceptions: [], isOpen24Hours: false, ...o });
 
 describe('PlacesService browse and QA', () => {
@@ -15,11 +16,11 @@ describe('PlacesService browse and QA', () => {
   const prisma = {
     place: { findMany: jest.fn(), findUnique: jest.fn(), count: jest.fn(), update: jest.fn() },
   };
-  const area = { getConfig: jest.fn() };
+  let area = fakeAreaService();
 
   beforeEach(async () => {
     jest.resetAllMocks();
-    area.getConfig.mockReturnValue(AREA);
+    area = fakeAreaService();
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlacesService,
@@ -72,10 +73,20 @@ describe('PlacesService browse and QA', () => {
       expect(ar.items[0]).not.toHaveProperty('menuItems');
     });
 
-    it('excludes places outside the area radius', async () => {
-      prisma.place.findMany.mockResolvedValue([row({ id: 'in' }), row({ id: 'out', lat: 30.3, lng: 31.8 })]);
+    it('lists one area by areaId: the default without ?area=, the requested one with it', async () => {
+      prisma.place.findMany.mockResolvedValue([]);
+      await service.browse(q);
+      expect(area.forQuery).toHaveBeenCalledWith(undefined, false);
+      expect(prisma.place.findMany.mock.calls[0][0].where).toMatchObject({ areaId: AREA.id });
+      await service.browse({ ...q, area: 'faqous' }, {}, false, true);
+      expect(area.forQuery).toHaveBeenLastCalledWith('faqous', true);
+    });
+
+    it('returns nothing when there is no area at all', async () => {
+      area.forQuery.mockResolvedValue(null);
       const res = await service.browse(q);
-      expect(res.items.map((p) => p.id)).toEqual(['in']);
+      expect(res.items).toEqual([]);
+      expect(prisma.place.findMany).not.toHaveBeenCalled();
     });
 
     it('open24h: structured hours decide; the legacy flag only counts without hours', async () => {

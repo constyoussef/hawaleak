@@ -99,6 +99,11 @@ const toBoolean = ({ value }: { value: unknown }) =>
   value === 'true' ? true : value === 'false' ? false : value;
 
 export class BrowseQueryDto extends PlaceTypeFilter {
+  /** Area slug (M1.3); defaults to the legacy pilot area. Non-LIVE areas: staff only. */
+  @IsOptional()
+  @Matches(/^[a-z][a-z0-9-]{1,39}$/)
+  area?: string;
+
   // lat and lng come together: if either is sent, both are validated (and required).
   @ValidateIf((o: BrowseQueryDto) => o.lat !== undefined || o.lng !== undefined)
   @Type(() => Number)

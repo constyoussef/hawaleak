@@ -221,6 +221,31 @@ staff.
 API → admin → OTA. `PILOT_AREA_*` env kept only as the legacy default
 until removed in M3.
 
+**As built (API, 2026-12-10) — decisions beyond the plan above:**
+- Areas are a cached table (60 s, cleared on write), like categories. The
+  pilot area is seeded by the migration as `area_faqous` (LIVE) with the old
+  `PILOT_AREA_*` defaults. `PILOT_AREA_ID` now only names the default area's
+  slug; the other `PILOT_AREA_*` variables are no longer read.
+- Lists are by `areaId`, not radius: browse and doctors take `?area=<slug>`
+  (default: the legacy area). Public nearby, trending, reels and the
+  `/places` list only return places in LIVE areas; staff tokens (now
+  accepted on nearby and browse too) see all. A doctors list scoped to
+  one clinic (`?placeId=` without `?area=`) uses that clinic's own area. `GET /places/:id` is not
+  filtered (M4 decides 410/redirect).
+- Create: the containing area (COLLECTING counts, so staff can survey
+  before launch), nearest centre on overlap. An explicit `areaId` is taken
+  when the point is inside some area, or from an ADMIN anywhere. Update: an
+  explicit `areaId` from staff wins; a moved point follows its new
+  containing area and keeps the old one if it lands outside all of them.
+- `resolve` returns `{ area, inside, distanceKm }`; outside, `distanceKm` is
+  to the nearest area's edge.
+- Until M1.4's change log, area status changes go to the API log.
+- The backfill moves every place into Faqous as planned and prints a
+  NOTICE with how many lie outside its radius. The Cairo demo set now lives
+  in a COLLECTING `demo-cairo` area (seed:demo creates it, `--remove`
+  drops it when empty), so it never shows publicly; re-running seed:demo
+  moves any existing demo rows there.
+
 ## M1.4 Change log (ADR-022)
 
 **Data.** `PlaceChange { id, placeId, actorId?, actorRole, source
