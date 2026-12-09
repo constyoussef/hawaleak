@@ -7,6 +7,10 @@ import { CategoriesService, type CategoryWithAttributes } from '../categories/ca
 import { builtInCategories, fakeCategoriesService } from '../categories/testing';
 import { attributeFilters } from './places.controller';
 import { PlacesService } from './places.service';
+import { PlacesDiscoveryService } from './places-discovery.service';
+import { PlacesQaService } from './places-qa.service';
+import { PlacesEngagementService } from './places-engagement.service';
+import { PlaceCategoryService } from './place-category.service';
 
 /** A new category (no legacy type) with two attributes, as an admin would add it. */
 function bakery(): CategoryWithAttributes {
@@ -37,6 +41,7 @@ function bakery(): CategoryWithAttributes {
 
 describe('PlacesService categories (M1.2)', () => {
   let service: PlacesService;
+  let discovery: PlacesDiscoveryService;
   const prisma = {
     place: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
   };
@@ -47,12 +52,17 @@ describe('PlacesService categories (M1.2)', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlacesService,
+        PlacesDiscoveryService,
+        PlacesQaService,
+        PlacesEngagementService,
+        PlaceCategoryService,
         { provide: PrismaService, useValue: prisma },
         { provide: AreaService, useValue: area },
         { provide: CategoriesService, useValue: fakeCategoriesService([...builtInCategories(), bakery()]) },
       ],
     }).compile();
     service = moduleRef.get(PlacesService);
+    discovery = moduleRef.get(PlacesDiscoveryService);
     prisma.place.create.mockResolvedValue({ id: 'n', hours: [], hoursExceptions: [] });
     prisma.place.findUnique.mockResolvedValue({ id: 'p', categoryId: 'cat_restaurant', attributes: {}, hours: [], hoursExceptions: [] });
   });
@@ -150,7 +160,7 @@ describe('PlacesService categories (M1.2)', () => {
     const q = { page: 1, pageSize: 20 };
 
     it('category slug + attr filters become JSON path conditions', async () => {
-      await service.browse({ ...q, category: 'bakery' }, { glutenFree: 'true', bread: 'fino' });
+      await discovery.browse({ ...q, category: 'bakery' }, { glutenFree: 'true', bread: 'fino' });
       expect(prisma.place.findMany.mock.calls[0][0].where).toMatchObject({
         categoryId: 'cat_bakery',
         AND: [
@@ -161,15 +171,15 @@ describe('PlacesService categories (M1.2)', () => {
     });
 
     it('legacy clients only get places from the six built-in categories', async () => {
-      await service.browse(q, {}, true);
+      await discovery.browse(q, {}, true);
       expect(prisma.place.findMany.mock.calls[0][0].where).toMatchObject({ type: { not: null } });
       prisma.place.findMany.mockClear();
-      await service.browse(q, {}, false);
+      await discovery.browse(q, {}, false);
       expect(prisma.place.findMany.mock.calls[0][0].where).not.toHaveProperty('type');
     });
 
     it('an unknown category slug returns nothing without querying', async () => {
-      const res = await service.browse({ ...q, category: 'nope' });
+      const res = await discovery.browse({ ...q, category: 'nope' });
       expect(res.items).toEqual([]);
       expect(prisma.place.findMany).not.toHaveBeenCalled();
     });
@@ -180,7 +190,7 @@ describe('PlacesService categories (M1.2)', () => {
       ['bad BOOL', { category: 'bakery' }, { glutenFree: 'yes' }],
       ['not an option', { category: 'bakery' }, { bread: 'croissant' }],
     ])('rejects %s', async (_, extra, filters) => {
-      await expect(service.browse({ ...q, ...extra }, filters)).rejects.toBeInstanceOf(BadRequestException);
+      await expect(discovery.browse({ ...q, ...extra }, filters)).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 });

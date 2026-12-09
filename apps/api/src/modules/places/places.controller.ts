@@ -14,7 +14,11 @@ import {
   BadRequestException,
 } from '@nestjs/common'
 import { UserRole } from '@prisma/client'
-import { PlacesService, type AttributeFilters } from './places.service'
+import { PlacesService } from './places.service'
+import { PlacesDiscoveryService } from './places-discovery.service'
+import { PlacesQaService } from './places-qa.service'
+import { PlacesEngagementService } from './places-engagement.service'
+import type { AttributeFilters } from './place-category.service'
 import { LegacyClient } from '../../common/client-supports'
 import { CreatePlaceDto } from './dto/create-place.dto'
 import { UpdatePlaceDto } from './dto/update-place.dto'
@@ -60,7 +64,12 @@ export function attributeFilters(
 
 @Controller('places')
 export class PlacesController {
-  constructor(private readonly placesService: PlacesService) {}
+  constructor(
+    private readonly placesService: PlacesService,
+    private readonly discovery: PlacesDiscoveryService,
+    private readonly qa: PlacesQaService,
+    private readonly engagement: PlacesEngagementService,
+  ) {}
 
   /** Admin list (full records for staff); anonymous callers get public fields. */
   @Get()
@@ -115,7 +124,7 @@ export class PlacesController {
     @Query() query: NearbyQueryDto,
     @LegacyClient() legacyOnly?: boolean,
   ) {
-    return this.placesService.findNearby(query, legacyOnly, isStaff(req.user))
+    return this.discovery.findNearby(query, legacyOnly, isStaff(req.user))
   }
 
   @Get('trending')
@@ -123,7 +132,7 @@ export class PlacesController {
     @Query() query: TrendingQueryDto,
     @LegacyClient() legacyOnly?: boolean,
   ) {
-    return this.placesService.findTrending(query, legacyOnly)
+    return this.discovery.findTrending(query, legacyOnly)
   }
 
   @Get('reels')
@@ -131,7 +140,7 @@ export class PlacesController {
     @Query() query: ReelsQueryDto,
     @LegacyClient() legacyOnly?: boolean,
   ) {
-    return this.placesService.getReelsFeed(query, legacyOnly)
+    return this.discovery.getReelsFeed(query, legacyOnly)
   }
 
   /** Category list: open first, then nearest (inside the area) or best rated. */
@@ -142,7 +151,7 @@ export class PlacesController {
     @Req() req: { query: Record<string, unknown>; user?: JwtPayload },
     @LegacyClient() legacyOnly?: boolean,
   ) {
-    return this.placesService.browse(
+    return this.discovery.browse(
       query,
       attributeFilters(req.query),
       legacyOnly,
@@ -155,7 +164,7 @@ export class PlacesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
   getQaSummary() {
-    return this.placesService.getQaSummary()
+    return this.qa.getSummary()
   }
 
   /** Staff: places with one data-quality problem, oldest update first. */
@@ -163,7 +172,7 @@ export class PlacesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
   getQaList(@Query() query: QaQueryDto) {
-    return this.placesService.getQaList(query)
+    return this.qa.getList(query)
   }
 
   @Get('stats')
@@ -177,14 +186,14 @@ export class PlacesController {
   @Post(':id/like')
   @HttpCode(200)
   setLiked(@Param('id') id: string, @Body() body: ToggleDto) {
-    return this.placesService.setLiked(id, body.on)
+    return this.engagement.setLiked(id, body.on)
   }
 
   /** Save (`on: true`) or undo (`on: false`). Public until mobile auth exists. */
   @Post(':id/save')
   @HttpCode(200)
   setSaved(@Param('id') id: string, @Body() body: ToggleDto) {
-    return this.placesService.setSaved(id, body.on)
+    return this.engagement.setSaved(id, body.on)
   }
 
   @Get(':id')

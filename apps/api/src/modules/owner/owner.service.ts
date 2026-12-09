@@ -6,7 +6,8 @@ import { PrismaService } from '../../prisma.service';
 import { DoctorsService } from '../doctors/doctors.service';
 import { PracticeInputDto } from '../doctors/dto/doctor.dto';
 import { SetHoursDto } from '../places/dto/hours.dto';
-import { LEGACY_ONLY, PUBLIC_OMIT, PlacesService, hoursInclude, withOpenStatus } from '../places/places.service';
+import { PlacesService } from '../places/places.service';
+import { LEGACY_ONLY, PUBLIC_OMIT, hoursInclude, withOpenStatus } from '../places/place-response';
 import { OwnerUpdatePlaceDto, StatusOverrideDto } from './dto/owner.dto';
 
 const MAX_OVERRIDE_MS = 24 * 3_600_000;

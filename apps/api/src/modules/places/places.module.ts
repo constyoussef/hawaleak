@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { PlacesService } from './places.service';
+import { PlacesDiscoveryService } from './places-discovery.service';
+import { PlacesQaService } from './places-qa.service';
+import { PlacesEngagementService } from './places-engagement.service';
+import { PlaceCategoryService } from './place-category.service';
 import { AreaModule } from '../area/area.module';
 import { CategoriesModule } from '../categories/categories.module';
 import { PlacesController } from './places.controller';
@@ -7,7 +11,7 @@ import { PlacesController } from './places.controller';
 @Module({
   imports: [AreaModule, CategoriesModule],
   controllers: [PlacesController],
-  providers: [PlacesService],
+  providers: [PlacesService, PlacesDiscoveryService, PlacesQaService, PlacesEngagementService, PlaceCategoryService],
   exports: [PlacesService],
 })
 export class PlacesModule {}
