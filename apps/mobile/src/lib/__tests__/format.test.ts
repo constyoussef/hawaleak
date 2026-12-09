@@ -1,5 +1,5 @@
-import { PlaceType } from '@hawaleak/types'
-import { crowdLabel, displayName, formatDistance, isNightInCairo, openStatusLabel, relativeUpdateLabel, placeTypeLabel, statusHeadline } from '../format'
+import type { AttributeDefinition } from '@hawaleak/types'
+import { crowdLabel, displayName, formatDistance, isNightInCairo, keyAttribute, openStatusLabel, relativeUpdateLabel, statusHeadline } from '../format'
 
 describe('formatDistance', () => {
   it('shows metres under 1 km, rounded to 10 m', () => {
@@ -19,10 +19,6 @@ describe('labels', () => {
   it('maps crowd levels and falls back to LOW', () => {
     expect(crowdLabel('HIGH')).toBe('مزدحم جداً')
     expect(crowdLabel('BOGUS' as 'LOW')).toBe('هادئ الآن')
-  })
-
-  it('maps every place type', () => {
-    for (const t of Object.values(PlaceType)) expect(placeTypeLabel(t)).not.toBe(t)
   })
 
   it('prefers the Arabic name', () => {
@@ -128,5 +124,31 @@ describe('statusHeadline', () => {
     const r = statusHeadline(null, now)
     expect(r.tone).toBe('unknown')
     expect(r.caption).toBeNull()
+  })
+})
+
+describe('keyAttribute', () => {
+  const defs: AttributeDefinition[] = [
+    {
+      key: 'bread', type: 'CHOICE', labelAr: 'نوع العيش', labelEn: 'Bread', unit: null,
+      options: [{ value: 'fino', labelAr: 'فينو', labelEn: 'Fino', keywords: [] }],
+      filterable: true, showOnCard: true, sort: 1,
+    },
+    { key: 'parking', type: 'BOOL', labelAr: 'جراج', labelEn: 'Parking', unit: null, options: [], filterable: false, showOnCard: false, sort: 2 },
+  ]
+  const base = { district: 'وسط البلد', isOpen24Hours: false, hasDelivery: false }
+
+  it('shows the showOnCard values, never the others', () => {
+    expect(keyAttribute({ ...base, attributes: { bread: 'fino', parking: true } }, defs)).toBe('فينو')
+  })
+
+  it('adds 24 h first and delivery last, at most two', () => {
+    expect(keyAttribute({ ...base, isOpen24Hours: true, hasDelivery: true, attributes: { bread: 'fino' } }, defs)).toBe('24 ساعة · فينو')
+    expect(keyAttribute({ ...base, hasDelivery: true, attributes: { bread: 'fino' } }, defs)).toBe('فينو · بيوصّل')
+  })
+
+  it('falls back to the district; hides values that are not options', () => {
+    expect(keyAttribute({ ...base, attributes: { bread: 'مش موجود' } }, defs)).toBe('وسط البلد')
+    expect(keyAttribute({ ...base, attributes: null }, [])).toBe('وسط البلد')
   })
 })

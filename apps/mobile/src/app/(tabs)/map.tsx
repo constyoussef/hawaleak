@@ -27,7 +27,8 @@ import {
 import { useNearbyPlaces } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useUserLocation } from '@/hooks/useUserLocation'
-import { CATEGORY_ORDER } from '@/lib/categories'
+import { placeCategory } from '@/lib/categories'
+import { useCategories } from '@/hooks/useCategories'
 import { openDirections } from '@/lib/directions'
 import { loadMapbox } from '@/lib/mapbox'
 import { useSavedStore } from '@/store/useSavedStore'
@@ -54,12 +55,17 @@ export default function MapScreen() {
     () => filterMapPlaces(nearby.places, filters),
     [nearby.places, filters],
   )
-  const types = useMemo(
-    () => CATEGORY_ORDER.filter((t) => nearby.places.some((p) => p.type === t)),
-    [nearby.places],
-  )
+  const allCategories = useCategories()
+  // Chips for the categories on the map, in admin order (unknown ones last).
+  const categories = useMemo(() => {
+    const order = new Map(allCategories.map((c) => [c.slug, c.sort]))
+    const seen = new Map(nearby.places.map((p) => [placeCategory(p).slug, placeCategory(p)]))
+    return [...seen.values()]
+      .filter((c) => c.slug)
+      .sort((a, b) => (order.get(a.slug) ?? 1e9) - (order.get(b.slug) ?? 1e9))
+  }, [nearby.places, allCategories])
   const selected = places.find((p) => p.id === selectedId)
-  const filtered = filters.openNow || filters.type !== null
+  const filtered = filters.openNow || filters.category !== null
 
   const goSearch = () => router.push('/search')
   const goDetails = (p: PublicPlace) => router.push(`/place/${p.id}`)
@@ -81,7 +87,7 @@ export default function MapScreen() {
           setFilters(next)
           setSelectedId(undefined)
         }}
-        types={types}
+        categories={categories}
         floating={hasMap}
       />
     </>

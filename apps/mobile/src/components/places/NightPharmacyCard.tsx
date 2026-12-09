@@ -26,7 +26,7 @@ export function NightPharmacyCard() {
       icon="moon"
       title="صيدليات فاتحة دلوقتي"
       caption={`${displayName(place)} · ${openStatusLabel(place.openStatus).text}`}
-      onPress={() => router.push('/category/PHARMACY?openNow=1')}
+      onPress={() => router.push('/category/pharmacy?openNow=1')}
     />
   )
 }

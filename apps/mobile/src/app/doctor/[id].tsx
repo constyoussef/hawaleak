@@ -17,7 +17,7 @@ import {
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { TodayLine } from '@/components/doctors/TodayLine'
 import { useDoctor } from '@/hooks/useDoctors'
-import { categoryColorKey } from '@/lib/categories'
+import { builtinCategory } from '@/lib/categories'
 import { callPlace, whatsappPlace } from '@/lib/contact'
 import { openDirections } from '@/lib/directions'
 import {
@@ -32,7 +32,7 @@ import { cairoDay, displayName, formatDistance } from '@/lib/format'
 import { WEEK, dayHoursLabel } from '@/lib/hoursForm'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
-const CLINIC_COLOR = categoryColorKey(PlaceType.CLINIC)
+const CLINIC_COLOR = builtinCategory(PlaceType.CLINIC).colorKey
 
 /** Doctor profile: who, then per clinic when and where, and a sticky call / WhatsApp / directions bar. */
 export default function DoctorScreen() {

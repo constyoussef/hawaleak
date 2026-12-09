@@ -7,7 +7,8 @@ import { AppText, CategoryIcon, ListRow, StatusPill } from '@/components/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { displayName, formatDistance, keyAttribute } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
-import { CATEGORY_META, categoryColorKey } from '@/lib/categories'
+import { definitionsFor, placeCategory } from '@/lib/categories'
+import { useCategories } from '@/hooks/useCategories'
 
 interface PlaceCardProps {
   place: PublicPlace
@@ -40,7 +41,8 @@ export function PlaceCard({
   const closed = place.openStatus?.openNow === false
   const distance =
     place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
-  const attribute = keyAttribute(place)
+  const category = placeCategory(place)
+  const attribute = keyAttribute(place, definitionsFor(useCategories(), category.id))
   const meta = [distance, attribute].filter(Boolean).join(' · ')
   const name = displayName(place)
 
@@ -82,8 +84,8 @@ export function PlaceCard({
       leading={
         compact ? (
           <CategoryIcon
-            icon={CATEGORY_META[place.type].icon}
-            colorKey={categoryColorKey(place.type)}
+            icon={category.icon}
+            colorKey={category.colorKey}
             size={40}
           />
         ) : undefined

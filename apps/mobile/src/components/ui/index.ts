@@ -24,6 +24,7 @@ export { StatusPill, type StatusPillProps, type StatusVariant } from './StatusPi
 export {
   CategoryIcon,
   isIconName,
+  useCategoryAccent,
   type CategoryIconProps,
   type IconName,
 } from './CategoryIcon'

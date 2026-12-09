@@ -1,4 +1,5 @@
-import { PlaceType, type OpenStatus } from '@hawaleak/types'
+import type { AttributeDefinition, OpenStatus, PlaceAttributes } from '@hawaleak/types'
+import { attributeChips } from './categories'
 
 /**
  * Display strings the client builds from API data (the server returns data
@@ -20,19 +21,6 @@ const CROWD_LABELS: Record<'LOW' | 'MODERATE' | 'HIGH', string> = {
 
 export function crowdLabel(status: 'LOW' | 'MODERATE' | 'HIGH'): string {
   return CROWD_LABELS[status] ?? CROWD_LABELS.LOW
-}
-
-const TYPE_LABELS: Record<PlaceType, string> = {
-  [PlaceType.RESTAURANT]: 'مطعم',
-  [PlaceType.CAFE]: 'كافيه',
-  [PlaceType.PHARMACY]: 'صيدلية',
-  [PlaceType.CLINIC]: 'عيادة',
-  [PlaceType.BARBERSHOP]: 'صالون',
-  [PlaceType.GYM]: 'جيم',
-}
-
-export function placeTypeLabel(type: PlaceType): string {
-  return TYPE_LABELS[type] ?? type
 }
 
 /** Arabic name when available, else the default name. */
@@ -136,34 +124,25 @@ export function openStatusLabel(
   return { text: `مقفول · يفتح ${when}`, tone: 'closed' }
 }
 
-/** Type-specific columns aren't in `PublicPlace`; read them defensively. */
-export function extraField<T = unknown>(
-  place: object,
-  key: string,
-): T | undefined {
-  const v = (place as Record<string, unknown>)[key]
-  return v === null || v === undefined || v === '' ? undefined : (v as T)
-}
-
-/** The one attribute that matters per type (card meta line). */
-export function keyAttribute(place: {
-  type: PlaceType
-  district: string | null
-  isOpen24Hours: boolean
-  hasDelivery: boolean
-}): string | null {
-  if (place.type === PlaceType.PHARMACY) {
-    return place.isOpen24Hours ? '24 ساعة' : place.hasDelivery ? 'بيوصّل' : null
-  }
-  if (place.type === PlaceType.RESTAURANT) {
-    const cuisine = extraField<string>(place, 'cuisineType')
-    return (
-      [cuisine, place.hasDelivery ? 'بيوصّل' : null]
-        .filter(Boolean)
-        .join(' · ') || null
-    )
-  }
-  return place.district
+/**
+ * The card's meta line after the distance: "24 ساعة", the category's
+ * `showOnCard` values, "بيوصّل" (at most two), else the district.
+ */
+export function keyAttribute(
+  place: {
+    district: string | null
+    isOpen24Hours: boolean
+    hasDelivery: boolean
+    attributes?: PlaceAttributes | null
+  },
+  definitions: AttributeDefinition[],
+): string | null {
+  const parts = [
+    place.isOpen24Hours ? '24 ساعة' : null,
+    ...attributeChips(definitions, place.attributes, { onlyCard: true }),
+    place.hasDelivery ? 'بيوصّل' : null,
+  ].filter((p): p is string => !!p)
+  return parts.length > 0 ? parts.slice(0, 2).join(' · ') : place.district
 }
 
 /** "آخر تحديث" phrase: النهارده / امبارح / من N يوم / من N شهر (Cairo calendar days). */

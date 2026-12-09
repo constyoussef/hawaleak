@@ -18,6 +18,14 @@ export const isIconName = (name: unknown): name is IconName =>
 const isColorKey = (key: unknown): key is ColorKey =>
   typeof key === 'string' && key in colorKeys
 
+/** A category's `{ fg, bg }` accent in the current scheme; neutral when the key is unknown. */
+export function useCategoryAccent(colorKey: string | null | undefined) {
+  const { colors, scheme } = useTheme()
+  return isColorKey(colorKey)
+    ? colorKeys[colorKey][scheme]
+    : colors.categoryNeutral
+}
+
 /** Tinted rounded square with a glyph. Unknown icon -> generic glyph; unknown colorKey -> neutral. */
 export function CategoryIcon({ icon, colorKey, size = 44 }: CategoryIconProps) {
   const { colors, scheme } = useTheme()
@@ -32,14 +40,15 @@ export function CategoryIcon({ icon, colorKey, size = 44 }: CategoryIconProps) {
       importantForAccessibility="no-hide-descendants"
       style={[
         styles.box,
-        { width: size, height: size, borderRadius: size * 0.3, backgroundColor: tone.bg },
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.3,
+          backgroundColor: tone.bg,
+        },
       ]}
     >
-      <Ionicons
-        name={name}
-        size={Math.round(size * 0.5)}
-        color={tone.fg}
-      />
+      <Ionicons name={name} size={Math.round(size * 0.5)} color={tone.fg} />
     </View>
   )
 }

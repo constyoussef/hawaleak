@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import { PlaceType } from '@hawaleak/types'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import {
   AppText,
@@ -21,6 +20,7 @@ import { PlaceCard } from '@/components/places/PlaceCard'
 import { useArea } from '@/hooks/useArea'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
+import { useCategories } from '@/hooks/useCategories'
 import { isDoctorsCardHours } from '@/lib/doctors'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
@@ -37,7 +37,8 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [showAll, setShowAll] = useState(false)
 
-  const types = useMemo(() => visibleCategories(area.data?.types), [area.data])
+  const allCategories = useCategories()
+  const categories = useMemo(() => visibleCategories(allCategories, area.data), [allCategories, area.data])
   const open = useMemo(() => flattenBrowse(openNow.data).items, [openNow.data])
 
   const refresh = async () => {
@@ -101,7 +102,7 @@ export default function HomeScreen() {
             </View>
           ) : area.isError ? (
             <ErrorState onRetry={area.refetch} />
-          ) : types.length === 0 ? (
+          ) : categories.length === 0 ? (
             <EmptyState
               title="لسه مفيش أماكن في المنطقة دي."
               icon="storefront-outline"
@@ -109,10 +110,10 @@ export default function HomeScreen() {
           ) : (
             <>
               <CategoryTiles
-                types={types}
-                onPress={(type) => router.push(`/category/${type}`)}
+                categories={categories}
+                onPress={(c) => router.push(`/category/${c.slug}`)}
                 onDoctorsPress={
-                  types.includes(PlaceType.CLINIC)
+                  categories.some((c) => c.supportsDoctors)
                     ? () => router.push('/doctors')
                     : undefined
                 }

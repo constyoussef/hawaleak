@@ -4,7 +4,7 @@ import { Stack, useRouter } from 'expo-router'
 import { CategoryIcon, ListRow, ListSection, Text } from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { ScreenTitle } from '@/components/navigation/ScreenTitle'
-import { categoryColorKey } from '@/lib/categories'
+import { builtinCategory } from '@/lib/categories'
 import { SPECIALTIES, SPECIALTY_META } from '@/lib/doctors'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
@@ -12,7 +12,7 @@ import { radius, space, useThemedStyles, type Theme } from '@/theme'
 export default function DoctorsHomeScreen() {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
-  const colorKey = categoryColorKey(PlaceType.CLINIC)
+  const colorKey = builtinCategory(PlaceType.CLINIC).colorKey
 
   return (
     <View style={styles.screen}>
