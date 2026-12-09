@@ -48,18 +48,28 @@ export class AreaService {
     };
   }
 
-  /** The area plus, per place type, how many places are inside it. */
+  /**
+   * The area plus how many places are inside it per category (`categories`,
+   * by slug) and, for installed apps, per legacy type (`types`; places in
+   * new categories have no type and are left out there).
+   */
   async getArea() {
     const area = this.getConfig();
     // Pilot dataset is hundreds of places, so counting in memory is fine.
-    const places = await this.prisma.place.findMany({ select: { type: true, lat: true, lng: true } });
-    const counts = new Map<PlaceType, number>();
+    const places = await this.prisma.place.findMany({
+      select: { type: true, lat: true, lng: true, category: { select: { slug: true } } },
+    });
+    const typeCounts = new Map<PlaceType, number>();
+    const categoryCounts = new Map<string, number>();
     for (const p of places) {
-      if (haversineKm(area.lat, area.lng, p.lat, p.lng) <= area.radiusKm) {
-        counts.set(p.type, (counts.get(p.type) ?? 0) + 1);
-      }
+      if (haversineKm(area.lat, area.lng, p.lat, p.lng) > area.radiusKm) continue;
+      if (p.type) typeCounts.set(p.type, (typeCounts.get(p.type) ?? 0) + 1);
+      categoryCounts.set(p.category.slug, (categoryCounts.get(p.category.slug) ?? 0) + 1);
     }
-    const types = [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => a.type.localeCompare(b.type));
-    return { ...area, types };
+    const types = [...typeCounts].map(([type, count]) => ({ type, count })).sort((a, b) => a.type.localeCompare(b.type));
+    const categories = [...categoryCounts]
+      .map(([slug, count]) => ({ slug, count }))
+      .sort((a, b) => a.slug.localeCompare(b.slug));
+    return { ...area, types, categories };
   }
 }

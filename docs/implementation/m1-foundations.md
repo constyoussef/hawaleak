@@ -1,6 +1,7 @@
 # M1 — Foundations
 
-Status: **in progress** — M1.1 built (2026-12-09).
+Status: **in progress** — M1.1 built (2026-12-09); M1.2 API + migration
+built (2026-12-09), admin and app next.
 Goal: the data foundations every later milestone needs — categories as
 data, managed areas, the change log, compatibility, operations — with no
 regression for installed apps.
@@ -86,6 +87,22 @@ old app versions working.
   `Category.keywords` and option `keywords`; matching includes choice
   labels.
 - **Doctors:** "is a clinic" becomes `category.supportsDoctors`.
+
+**As built (API, 2026-12-09) — decisions beyond the plan above:**
+- Legacy columns are kept **in sync on write** for the six built-in
+  categories (rather than derived per response), so every read path keeps
+  returning them unchanged.
+- `hasDelivery`, `menuUrl` and `isOpen24Hours` stay shared `Place` columns
+  (owners edit them for any category; browse filters on them).
+- Clinic's `specialty`, `doctorName`, `doctorTitle`, `consultationFee`,
+  `attendanceDays`, `hasMultipleDoctors` became **inactive** definitions
+  (the doctors module replaced them): data kept, hidden.
+- Option values are the admin's latin OPTIONS keys; stored Arabic values
+  map onto them, and values that aren't options are kept as-is.
+- New: `X-Client-Supports: categories`. Without it, place lists leave out
+  places whose category has no legacy type (installed apps would crash on
+  `type: null`).
+- `GET /area` adds `categories` (counts by slug) next to `types`.
 
 **Admin.** Categories module (list, edit, attributes with drag order,
 options editor, preview of the form); the place form renders the

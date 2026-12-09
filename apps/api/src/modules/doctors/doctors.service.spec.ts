@@ -220,7 +220,7 @@ describe('DoctorsService', () => {
     });
 
     it('creates the practice and hours in the same write', async () => {
-      prisma.place.findUnique.mockResolvedValue({ id: 'in', type: PlaceType.CLINIC });
+      prisma.place.findUnique.mockResolvedValue({ id: 'in', category: { supportsDoctors: true } });
       const hours = [{ weekday: 1, opensMin: 600, closesMin: 840 }];
       await service.create(
         { name: 'A', specialty: 'ENT' as never, practice: { placeId: 'in', fee: 100, hours } },
@@ -232,7 +232,7 @@ describe('DoctorsService', () => {
     });
 
     it('rejects a non-clinic or missing place', async () => {
-      prisma.place.findUnique.mockResolvedValueOnce({ id: 'ph', type: PlaceType.PHARMACY });
+      prisma.place.findUnique.mockResolvedValueOnce({ id: 'ph', category: { supportsDoctors: false } });
       await expect(
         service.create({ name: 'A', specialty: 'ENT' as never, practice: { placeId: 'ph' } }, actor),
       ).rejects.toBeInstanceOf(BadRequestException);
@@ -265,7 +265,7 @@ describe('DoctorsService', () => {
   describe('practices', () => {
     beforeEach(() => {
       prisma.doctor.findUnique.mockResolvedValue(doctor('d1', 'A', 'ENT', []));
-      prisma.place.findUnique.mockResolvedValue({ id: 'in', type: PlaceType.CLINIC });
+      prisma.place.findUnique.mockResolvedValue({ id: 'in', category: { supportsDoctors: true } });
       tx.doctorPractice.upsert.mockResolvedValue({ id: 'pr1' });
     });
 
@@ -287,7 +287,7 @@ describe('DoctorsService', () => {
     });
 
     it('PUT rejects a non-clinic and 404s an unknown doctor', async () => {
-      prisma.place.findUnique.mockResolvedValue({ id: 'ph', type: PlaceType.PHARMACY });
+      prisma.place.findUnique.mockResolvedValue({ id: 'ph', category: { supportsDoctors: false } });
       await expect(service.upsertPractice('d1', 'ph', {})).rejects.toBeInstanceOf(BadRequestException);
       prisma.doctor.findUnique.mockResolvedValue(null);
       await expect(service.upsertPractice('nope', 'in', {})).rejects.toBeInstanceOf(NotFoundException);

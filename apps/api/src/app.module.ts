@@ -12,6 +12,7 @@ import { HealthModule } from './modules/health/health.module';
 import { DoctorsModule } from './modules/doctors/doctors.module';
 import { ClaimsModule } from './modules/claims/claims.module';
 import { OwnerModule } from './modules/owner/owner.module';
+import { CategoriesModule } from './modules/categories/categories.module';
 import { AppVersionMiddleware } from './common/app-version.middleware';
 
 @Module({
@@ -32,6 +33,7 @@ import { AppVersionMiddleware } from './common/app-version.middleware';
     DoctorsModule,
     ClaimsModule,
     OwnerModule,
+    CategoriesModule,
   ],
 })
 export class AppModule implements NestModule {

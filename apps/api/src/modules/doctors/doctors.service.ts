@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { PlaceSource, PlaceType, Prisma } from '@prisma/client';
+import { PlaceSource, Prisma } from '@prisma/client';
 import type { DoctorListResponse, PublicDoctor } from '@hawaleak/types';
 import { PrismaService } from '../../prisma.service';
 import { AreaService } from '../area/area.service';
 import type { JwtPayload } from '../auth/jwt-payload';
+import { CATEGORY_PUBLIC_SELECT } from '../categories/categories.service';
 import { haversineKm } from '../places/geo';
 import { CreateDoctorDto, DoctorListQueryDto, PracticeInputDto, UpdateDoctorDto } from './dto/doctor.dto';
 import { matchDoctor, practiceStatus, sortDoctors, todaySessions } from './doctor-status';
@@ -14,6 +15,7 @@ const CANDIDATE_CAP = 1000;
 const PLACE_SELECT = {
   id: true,
   type: true,
+  category: { select: CATEGORY_PUBLIC_SELECT },
   name: true,
   nameAr: true,
   lat: true,
@@ -150,9 +152,13 @@ export class DoctorsService {
 
   /** The place must exist and be a clinic. */
   private async assertClinic(placeId: string) {
-    const place = await this.prisma.place.findUnique({ where: { id: placeId }, select: { id: true, type: true } });
+    const place = await this.prisma.place.findUnique({
+      where: { id: placeId },
+      select: { id: true, category: { select: { supportsDoctors: true } } },
+    });
     if (!place) throw new BadRequestException(`Place ${placeId} not found`);
-    if (place.type !== PlaceType.CLINIC) throw new BadRequestException('Doctors can only practise at a clinic');
+    // Was `type === CLINIC`; now any category that supports doctors (M1.2).
+    if (!place.category.supportsDoctors) throw new BadRequestException('Doctors can only practise at a clinic');
   }
 
   private async assertDoctor(id: string) {

@@ -10,14 +10,87 @@ import { BrowseQueryDto, NearbyQueryDto, QaQueryDto, ReelsQueryDto, TrendingQuer
 import { AreaService } from '../area/area.service';
 import { EARTH_RADIUS_KM, haversineKm } from './geo';
 import { browsePlaces, isAlwaysOpen } from './browse';
-import { matchPlace, type SearchMatch } from './search';
+import { attributeWords, categoryWords, matchPlace, type SearchMatch } from './search';
+import { CATEGORY_PUBLIC_SELECT, CategoriesService, type CategoryWithAttributes } from '../categories/categories.service';
+import {
+  LEGACY_COLUMNS,
+  asAttributes,
+  attributesFromLegacy,
+  keepDefined,
+  legacyColumnsFrom,
+  mergeAttributes,
+  optionsOf,
+  validateAttributes,
+  type AttributeValue,
+} from '../categories/attributes';
+
+/** `attr.<key>=<value>` browse filters, from the raw query string. */
+export type AttributeFilters = Record<string, string>;
 
 @Injectable()
 export class PlacesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly area: AreaService,
+    private readonly categories: CategoriesService,
   ) {}
+
+  /**
+   * Category filter from `category` (slug) or legacy `type`. undefined = no
+   * filter; null = nothing can match (unknown slug or type).
+   */
+  private async categoryFilter(q: { category?: string; type?: string }): Promise<string | null | undefined> {
+    if (q.category) return (await this.categories.bySlug(q.category))?.id ?? null;
+    if (q.type) {
+      if (!(q.type in PlaceType)) return null;
+      return (await this.categories.byLegacyType(q.type as PlaceType))?.id ?? null;
+    }
+    return undefined;
+  }
+
+  /**
+   * The category a write targets: `categoryId`, else the legacy `type`, else
+   * (updates) the current one.
+   */
+  private async resolveCategory(
+    dto: { categoryId?: string; type?: string },
+    currentId?: string,
+  ): Promise<CategoryWithAttributes> {
+    if (dto.categoryId) return this.categories.byId(dto.categoryId);
+    if (dto.type) {
+      if (!(dto.type in PlaceType)) throw new BadRequestException(`Unknown place type "${dto.type}"`);
+      const legacy = await this.categories.byLegacyType(dto.type as PlaceType);
+      if (!legacy) throw new BadRequestException(`No category for type "${dto.type}"`);
+      return legacy;
+    }
+    if (currentId) return this.categories.byId(currentId);
+    throw new BadRequestException('categoryId (or type) is required');
+  }
+
+  /**
+   * Category + attribute columns for a write. Legacy type-specific fields in
+   * the body are mapped onto attributes (compat), explicit `attributes` are
+   * validated against the category's active definitions, and for the six
+   * built-in categories the legacy columns are rewritten from the result so
+   * installed apps keep reading them.
+   */
+  private categoryData(
+    category: CategoryWithAttributes,
+    body: Record<string, unknown>,
+    current: Record<string, AttributeValue>,
+  ) {
+    const changes = {
+      ...attributesFromLegacy(category.legacyType, body),
+      ...validateAttributes(category.attributes, body.attributes),
+    };
+    const attributes = mergeAttributes(current, changes);
+    return {
+      categoryId: category.id,
+      type: category.legacyType,
+      attributes: attributes as Prisma.InputJsonValue,
+      ...legacyColumnsFrom(category.legacyType, attributes),
+    };
+  }
 
   async findAll(
     page = 1,
@@ -26,13 +99,15 @@ export class PlacesService {
     status?: string,
     search?: string,
     staff = false,
+    category?: string,
+    legacyOnly = false,
   ) {
     const skip = (page - 1) * pageSize;
 
-    const where: any = {};
-    if (type && type in PlaceType) {
-      where.type = type as PlaceType;
-    }
+    const where: Prisma.PlaceWhereInput = legacyOnly ? { ...LEGACY_ONLY } : {};
+    const categoryId = await this.categoryFilter({ category, type });
+    if (categoryId === null) return { items: [], total: 0, page, pageSize, totalPages: 0 };
+    if (categoryId) where.categoryId = categoryId;
     if (status && status in EntryStatus) {
       where.entryStatus = status as EntryStatus;
     }
@@ -50,6 +125,7 @@ export class PlacesService {
         take: pageSize,
         orderBy: { createdAt: 'desc' },
         omit: staff ? undefined : PUBLIC_OMIT,
+        include: { category: { select: CATEGORY_PUBLIC_SELECT } },
       }),
       this.prisma.place.count({ where }),
     ]);
@@ -78,7 +154,10 @@ export class PlacesService {
    * collection metadata comes from the token — the body can't set it.
    */
   async create(dto: CreatePlaceDto, actor?: JwtPayload) {
-    const { hours, fieldCollected, ...fields } = dto;
+    const { hours, fieldCollected, categoryId: _c, type: _t, attributes: _a, ...rest } = dto;
+    const fields = stripLegacy(rest);
+    const category = await this.resolveCategory(dto);
+    if (!category.active) throw new BadRequestException('This category is not active');
     const collection =
       fieldCollected && actor
         ? { source: PlaceSource.FIELD, collectedAt: new Date(), collectedById: actor.sub }
@@ -86,6 +165,7 @@ export class PlacesService {
     const place = await this.prisma.place.create({
       data: {
         ...(fields as Prisma.PlaceUncheckedCreateInput),
+        ...this.categoryData(category, dto as unknown as Record<string, unknown>, {}),
         ...collection,
         ...(hours && {
           hours: { create: hours.weekly },
@@ -98,11 +178,32 @@ export class PlacesService {
   }
 
   async update(id: string, dto: UpdatePlaceDto) {
-    await this.findOne(id); // throws if not found
-    const { hours, fieldCollected: _ignored, ...fields } = dto;
+    const current = await this.prisma.place.findUnique({
+      where: { id },
+      select: { categoryId: true, attributes: true },
+    });
+    if (!current) throw new NotFoundException(`Place ${id} not found`);
+    const { hours, fieldCollected: _ignored, categoryId: _c, type: _t, attributes: _a, ...rest } = dto;
+    const fields = stripLegacy(rest);
+    const body = dto as unknown as Record<string, unknown>;
+    const touchesCategory =
+      dto.categoryId !== undefined ||
+      dto.type !== undefined ||
+      dto.attributes !== undefined ||
+      Object.keys(body).some((k) => LEGACY_COLUMNS.has(k));
+    let categoryData = {};
+    if (touchesCategory) {
+      const category = await this.resolveCategory(dto, current.categoryId);
+      const moved = category.id !== current.categoryId;
+      // Moving category drops the values the new one doesn't define (the admin confirms first).
+      const base = moved
+        ? keepDefined(asAttributes(current.attributes), category.attributes)
+        : asAttributes(current.attributes);
+      categoryData = this.categoryData(category, body, base);
+    }
     await this.prisma.place.update({
       where: { id },
-      data: fields as Prisma.PlaceUncheckedUpdateInput,
+      data: { ...(fields as Prisma.PlaceUncheckedUpdateInput), ...categoryData },
     });
     return hours ? this.setHours(id, hours) : this.findOne(id);
   }
@@ -122,9 +223,10 @@ export class PlacesService {
   }
 
   /** Places this staff member collected recently (field tool "my entries"). */
-  async findMine(userId: string, since?: Date) {
+  async findMine(userId: string, since?: Date, legacyOnly = false) {
     const items = await this.prisma.place.findMany({
       where: {
+        ...(legacyOnly && LEGACY_ONLY),
         collectedById: userId,
         createdAt: { gte: since ?? new Date(Date.now() - 7 * 86_400_000) },
       },
@@ -152,7 +254,9 @@ export class PlacesService {
   }
 
   /** Places within `radiusKm` of a point, nearest first, with `distanceKm`. */
-  async findNearby(q: NearbyQueryDto) {
+  async findNearby(q: NearbyQueryDto, legacyOnly = false) {
+    const categoryId = await this.categoryFilter(q);
+    if (categoryId === null) return { items: [] };
     const rows = await this.prisma.$queryRaw<{ id: string; distanceKm: number }[]>(Prisma.sql`
       SELECT id, "distanceKm" FROM (
         SELECT id, (${EARTH_RADIUS_KM} * acos(least(1,
@@ -160,7 +264,9 @@ export class PlacesService {
           + sin(radians(${q.lat})) * sin(radians(lat))
         ))) AS "distanceKm"
         FROM "Place"
-        ${q.type ? Prisma.sql`WHERE type = ${q.type}::"PlaceType"` : Prisma.empty}
+        WHERE TRUE
+        ${categoryId ? Prisma.sql`AND "categoryId" = ${categoryId}` : Prisma.empty}
+        ${legacyOnly ? Prisma.sql`AND type IS NOT NULL` : Prisma.empty}
       ) AS d
       WHERE "distanceKm" <= ${q.radiusKm}
       ORDER BY "distanceKm" ASC
@@ -186,10 +292,15 @@ export class PlacesService {
   private static readonly BROWSE_CANDIDATE_CAP = 1000;
 
   /** Category list for the pilot area: filtered, open first, nearest or best rated. */
-  async browse(q: BrowseQueryDto) {
+  async browse(q: BrowseQueryDto, attrFilters: AttributeFilters = {}, legacyOnly = false) {
     if ((q.lat === undefined) !== (q.lng === undefined)) {
       throw new BadRequestException('lat and lng must be sent together');
     }
+    const categoryId = await this.categoryFilter(q);
+    const empty = { items: [], total: 0, page: q.page, pageSize: q.pageSize, hasMore: false, usedLocation: false };
+    if (categoryId === null) return empty;
+    const attributeWhere = await this.attributeWhere(categoryId, attrFilters);
+    const allCategories = new Map((await this.categories.all()).map((c) => [c.id, c]));
     const area = this.area.getConfig();
     const text = q.q?.trim();
     // Bounding box keeps the 1000-row cap meaningful; the exact radius is checked below.
@@ -198,8 +309,10 @@ export class PlacesService {
     const where: Prisma.PlaceWhereInput = {
       lat: { gte: area.lat - dLat, lte: area.lat + dLat },
       lng: { gte: area.lng - dLng, lte: area.lng + dLng },
-      ...(q.type && { type: q.type }),
+      ...(legacyOnly && LEGACY_ONLY),
+      ...(categoryId && { categoryId }),
       ...(q.delivery && { hasDelivery: true }),
+      ...(attributeWhere.length > 0 && { AND: attributeWhere }),
     };
     // Browse sorts in memory because open status is computed in code (not SQL),
     // which is fine at pilot scale (hundreds of places).
@@ -222,7 +335,16 @@ export class PlacesService {
     const candidates = inArea.flatMap(({ menuItems, ...p }) => {
       const place: ReturnType<typeof withOpenStatus<typeof p>> & { match?: SearchMatch } = withOpenStatus(p);
       if (!text) return [place];
-      const match = matchPlace({ ...p, menuItems }, text);
+      const category = allCategories.get(p.categoryId);
+      const match = matchPlace(
+        {
+          ...p,
+          menuItems,
+          categoryWords: category ? categoryWords(category) : [],
+          attributeWords: category ? attributeWords(category.attributes, asAttributes(p.attributes)) : [],
+        },
+        text,
+      );
       return match ? [{ ...place, match }] : [];
     });
 
@@ -236,6 +358,31 @@ export class PlacesService {
       page: q.page,
       pageSize: q.pageSize,
       distanceKm: haversineKm,
+    });
+  }
+
+  /**
+   * `attr.<key>=<value>` filters (M1.2). They need a category (the keys are
+   * per category) and only its active, filterable definitions: BOOL takes
+   * true/false, CHOICE an option value, MULTI_CHOICE an option value the
+   * place's list must contain.
+   */
+  private async attributeWhere(categoryId: string | undefined, filters: AttributeFilters): Promise<Prisma.PlaceWhereInput[]> {
+    const entries = Object.entries(filters);
+    if (entries.length === 0) return [];
+    if (!categoryId) throw new BadRequestException('Attribute filters need a category');
+    const category = await this.categories.byId(categoryId);
+    return entries.map(([key, raw]) => {
+      const def = category.attributes.find((d) => d.key === key && d.active && d.filterable);
+      if (!def) throw new BadRequestException(`Cannot filter by "${key}"`);
+      if (def.type === 'BOOL') {
+        if (raw !== 'true' && raw !== 'false') throw new BadRequestException(`"${key}" takes true or false`);
+        return { attributes: { path: [key], equals: raw === 'true' } };
+      }
+      if (!optionsOf(def).some((o) => o.value === raw)) throw new BadRequestException(`"${raw}" is not an option of "${key}"`);
+      if (def.type === 'CHOICE') return { attributes: { path: [key], equals: raw } };
+      if (def.type === 'MULTI_CHOICE') return { attributes: { path: [key], array_contains: [raw] } };
+      throw new BadRequestException(`Cannot filter by "${key}"`);
     });
   }
 
@@ -291,9 +438,11 @@ export class PlacesService {
   }
 
   /** Most saved/liked places, best rated first among equals. */
-  async findTrending(q: TrendingQueryDto) {
+  async findTrending(q: TrendingQueryDto, legacyOnly = false) {
+    const categoryId = await this.categoryFilter(q);
+    if (categoryId === null) return { items: [] };
     const items = await this.prisma.place.findMany({
-      where: q.type ? { type: q.type } : undefined,
+      where: { ...(legacyOnly && LEGACY_ONLY), ...(categoryId && { categoryId }) },
       orderBy: [{ saveCount: 'desc' }, { likeCount: 'desc' }, { rating: 'desc' }],
       take: q.limit,
       omit: PUBLIC_OMIT,
@@ -303,10 +452,13 @@ export class PlacesService {
   }
 
   /** Reels feed: only places that have a video, newest first. */
-  async getReelsFeed(q: ReelsQueryDto) {
+  async getReelsFeed(q: ReelsQueryDto, legacyOnly = false) {
+    const categoryId = await this.categoryFilter(q);
+    if (categoryId === null) return { items: [], page: q.page, pageSize: q.pageSize, hasMore: false };
     const where: Prisma.PlaceWhereInput = {
       videoUrl: { not: null },
-      ...(q.type && { type: q.type }),
+      ...(legacyOnly && LEGACY_ONLY),
+      ...(categoryId && { categoryId }),
     };
     const skip = (q.page - 1) * q.pageSize;
     const [places, total] = await Promise.all([
@@ -359,6 +511,12 @@ export class PlacesService {
   }
 }
 
+/**
+ * Places installed apps can render: the six legacy categories (they carry a
+ * `type`). See common/client-supports.ts.
+ */
+export const LEGACY_ONLY = { type: { not: null } } satisfies Prisma.PlaceWhereInput;
+
 /** Internal columns never sent to anonymous clients. */
 export const PUBLIC_OMIT = {
   notes: true,
@@ -368,9 +526,13 @@ export const PUBLIC_OMIT = {
   source: true,
 } as const;
 
-/** Weekly hours + exceptions that still matter (ended yesterday or later). */
+/**
+ * What every place response includes: weekly hours + exceptions that still
+ * matter (ended yesterday or later), and the category (M1.2).
+ */
 export const hoursInclude = () =>
   ({
+    category: { select: CATEGORY_PUBLIC_SELECT },
     hours: { orderBy: [{ weekday: 'asc' as const }, { opensMin: 'asc' as const }] },
     hoursExceptions: {
       where: { endsOn: { gte: new Date(Date.now() - 86_400_000) } },
@@ -409,5 +571,10 @@ const toExceptionData = (e: HoursExceptionDto) => ({
 });
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Drop legacy type-specific columns: they're written only from attributes. */
+function stripLegacy<T extends Record<string, unknown>>(fields: T): Partial<T> {
+  return Object.fromEntries(Object.entries(fields).filter(([k]) => !LEGACY_COLUMNS.has(k))) as Partial<T>;
+}
 
 export { haversineKm };

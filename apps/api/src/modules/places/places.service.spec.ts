@@ -2,6 +2,8 @@ import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PlaceType } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
+import { CategoriesService } from '../categories/categories.service';
+import { fakeCategoriesService } from '../categories/testing';
 import { PlaceSource } from '@prisma/client';
 import { AreaService } from '../area/area.service';
 import { PUBLIC_OMIT, PlacesService, haversineKm } from './places.service';
@@ -36,6 +38,7 @@ describe('PlacesService (public discovery)', () => {
         PlacesService,
         { provide: PrismaService, useValue: prisma },
         { provide: AreaService, useValue: area },
+        { provide: CategoriesService, useValue: fakeCategoriesService() },
       ],
     }).compile();
     service = moduleRef.get(PlacesService);
@@ -73,7 +76,7 @@ describe('PlacesService (public discovery)', () => {
     await service.findTrending({ type: PlaceType.CAFE, limit: 5 });
     expect(prisma.place.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { type: PlaceType.CAFE },
+        where: { categoryId: 'cat_cafe' }, // legacy type maps to its category
         orderBy: [{ saveCount: 'desc' }, { likeCount: 'desc' }, { rating: 'desc' }],
         take: 5,
         omit: PUBLIC_OMIT,

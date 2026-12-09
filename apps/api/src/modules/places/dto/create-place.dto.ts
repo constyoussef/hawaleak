@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsNumber,
   IsBoolean,
+  IsObject,
   MaxLength,
 } from 'class-validator';
 
@@ -27,8 +28,14 @@ export class CreatePlaceDto {
   @IsString()
   name!: string;
 
-  @IsString()
-  type!: string;
+  /** The place's category (M1.2). Either this or the legacy `type`. */
+  @IsOptional() @IsString() categoryId?: string;
+
+  /** Legacy (compat): one of the six built-in types; maps to its category. */
+  @IsOptional() @IsString() type?: string;
+
+  /** Category attribute values by key, checked against the category's definitions. */
+  @IsOptional() @IsObject() attributes?: Record<string, unknown>;
 
   @IsNumber()
   lat!: number;
@@ -54,6 +61,10 @@ export class CreatePlaceDto {
   @IsOptional() @IsString() entryStatus?: string;
   @IsOptional() @IsString() crowdStatus?: string;
   @IsOptional() @IsString() notes?: string;
+
+  // Legacy type-specific columns (compat for installed apps and the old admin
+  // forms): mapped onto `attributes` for the place's category, never stored
+  // directly. Kept until the columns are dropped after M3.
 
   // Restaurant
   @IsOptional() @IsString() cuisineType?: string;

@@ -1,4 +1,5 @@
 export * from "./place"
+export * from "./category"
 export * from "./user"
 export * from "./crowd"
 export * from "./api"

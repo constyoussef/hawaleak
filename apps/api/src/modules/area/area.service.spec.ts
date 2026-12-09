@@ -40,16 +40,33 @@ describe('AreaService', () => {
 
   it('counts per type only places inside the radius', async () => {
     prisma.place.findMany.mockResolvedValue([
-      { type: PlaceType.PHARMACY, lat: 30.73, lng: 31.8 },
-      { type: PlaceType.PHARMACY, lat: 30.74, lng: 31.79 },
-      { type: PlaceType.CLINIC, lat: 30.72, lng: 31.8 },
-      { type: PlaceType.CAFE, lat: 30.0444, lng: 31.2357 }, // Cairo, far outside
+      { type: PlaceType.PHARMACY, category: { slug: 'pharmacy' }, lat: 30.73, lng: 31.8 },
+      { type: PlaceType.PHARMACY, category: { slug: 'pharmacy' }, lat: 30.74, lng: 31.79 },
+      { type: PlaceType.CLINIC, category: { slug: 'clinic' }, lat: 30.72, lng: 31.8 },
+      { type: PlaceType.CAFE, category: { slug: 'cafe' }, lat: 30.0444, lng: 31.2357 }, // Cairo, far outside
     ]);
     const res = await service.getArea();
     expect(res.types).toEqual([
       { type: 'CLINIC', count: 1 },
       { type: 'PHARMACY', count: 2 },
     ]);
+    expect(res.categories).toEqual([
+      { slug: 'clinic', count: 1 },
+      { slug: 'pharmacy', count: 2 },
+    ]);
     expect(res).toMatchObject({ id: 'faqous', radiusKm: 12 });
+  });
+
+  it('counts places in new categories by slug only (they have no legacy type)', async () => {
+    prisma.place.findMany.mockResolvedValue([
+      { type: null, category: { slug: 'bakery' }, lat: 30.73, lng: 31.8 },
+      { type: PlaceType.PHARMACY, category: { slug: 'pharmacy' }, lat: 30.73, lng: 31.8 },
+    ]);
+    const res = await service.getArea();
+    expect(res.types).toEqual([{ type: 'PHARMACY', count: 1 }]);
+    expect(res.categories).toEqual([
+      { slug: 'bakery', count: 1 },
+      { slug: 'pharmacy', count: 1 },
+    ]);
   });
 });
