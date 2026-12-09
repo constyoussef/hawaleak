@@ -12,37 +12,50 @@ import {
   HttpCode,
   UseGuards,
   BadRequestException,
-} from '@nestjs/common';
-import { UserRole } from '@prisma/client';
-import { PlacesService, type AttributeFilters } from './places.service';
-import { LegacyClient } from '../../common/client-supports';
-import { CreatePlaceDto } from './dto/create-place.dto';
-import { UpdatePlaceDto } from './dto/update-place.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, STAFF_ROLES } from '../auth/roles.decorator';
-import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
-import type { JwtPayload } from '../auth/jwt-payload';
-import { SetHoursDto } from './dto/hours.dto';
-import { BrowseQueryDto, NearbyQueryDto, QaQueryDto, ReelsQueryDto, ToggleDto, TrendingQueryDto } from './dto/public-query.dto';
+} from '@nestjs/common'
+import { UserRole } from '@prisma/client'
+import { PlacesService, type AttributeFilters } from './places.service'
+import { LegacyClient } from '../../common/client-supports'
+import { CreatePlaceDto } from './dto/create-place.dto'
+import { UpdatePlaceDto } from './dto/update-place.dto'
+import { JwtAuthGuard } from '../auth/jwt-auth.guard'
+import { RolesGuard } from '../auth/roles.guard'
+import { Roles, STAFF_ROLES } from '../auth/roles.decorator'
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard'
+import type { JwtPayload } from '../auth/jwt-payload'
+import { SetHoursDto } from './dto/hours.dto'
+import {
+  BrowseQueryDto,
+  NearbyQueryDto,
+  QaQueryDto,
+  ReelsQueryDto,
+  ToggleDto,
+  TrendingQueryDto,
+} from './dto/public-query.dto'
 
-const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role);
+const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role)
 
 /**
  * `attr.<key>=<value>` pairs from the raw query (the DTO whitelist drops
  * them). Repeated keys or non-string values are rejected.
  */
-export function attributeFilters(query: Record<string, unknown>): AttributeFilters {
-  const out: AttributeFilters = {};
+export function attributeFilters(
+  query: Record<string, unknown>,
+): AttributeFilters {
+  const out: AttributeFilters = {}
   for (const [name, value] of Object.entries(query)) {
-    if (!name.startsWith('attr.')) continue;
-    const key = name.slice('attr.'.length);
-    if (!/^[a-z][a-zA-Z0-9]{0,39}$/.test(key) || typeof value !== 'string' || value.length > 40) {
-      throw new BadRequestException(`Invalid filter "${name}"`);
+    if (!name.startsWith('attr.')) continue
+    const key = name.slice('attr.'.length)
+    if (
+      !/^[a-z][a-zA-Z0-9]{0,39}$/.test(key) ||
+      typeof value !== 'string' ||
+      value.length > 40
+    ) {
+      throw new BadRequestException(`Invalid filter "${name}"`)
     }
-    out[key] = value;
+    out[key] = value
   }
-  return out;
+  return out
 }
 
 @Controller('places')
@@ -61,8 +74,9 @@ export class PlacesController {
     @Query('search') search?: string,
     @Query('category') category?: string,
     @LegacyClient() legacyOnly?: boolean,
+    @Query('area') area?: string,
   ) {
-    const staff = isStaff(req.user);
+    const staff = isStaff(req.user)
     return this.placesService.findAll(
       page ? Math.max(1, parseInt(page, 10) || 1) : 1,
       pageSize ? Math.min(100, Math.max(1, parseInt(pageSize, 10) || 20)) : 20,
@@ -72,41 +86,68 @@ export class PlacesController {
       staff,
       category,
       legacyOnly,
-    );
+      area,
+    )
   }
 
   /** Staff field tool: places I collected recently (default: last 7 days). */
   @Get('mine')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  findMine(@Req() req: { user: JwtPayload }, @Query('since') since?: string, @LegacyClient() legacyOnly?: boolean) {
-    const date = since ? new Date(since) : undefined;
-    return this.placesService.findMine(req.user.sub, date && !isNaN(date.getTime()) ? date : undefined, legacyOnly);
+  findMine(
+    @Req() req: { user: JwtPayload },
+    @Query('since') since?: string,
+    @LegacyClient() legacyOnly?: boolean,
+  ) {
+    const date = since ? new Date(since) : undefined
+    return this.placesService.findMine(
+      req.user.sub,
+      date && !isNaN(date.getTime()) ? date : undefined,
+      legacyOnly,
+    )
   }
 
+  /** Public: LIVE areas only. Staff (the quick add's duplicate check) see every area. */
   @Get('nearby')
-  findNearby(@Query() query: NearbyQueryDto, @LegacyClient() legacyOnly?: boolean) {
-    return this.placesService.findNearby(query, legacyOnly);
+  @UseGuards(OptionalJwtAuthGuard)
+  findNearby(
+    @Req() req: { user?: JwtPayload },
+    @Query() query: NearbyQueryDto,
+    @LegacyClient() legacyOnly?: boolean,
+  ) {
+    return this.placesService.findNearby(query, legacyOnly, isStaff(req.user))
   }
 
   @Get('trending')
-  findTrending(@Query() query: TrendingQueryDto, @LegacyClient() legacyOnly?: boolean) {
-    return this.placesService.findTrending(query, legacyOnly);
+  findTrending(
+    @Query() query: TrendingQueryDto,
+    @LegacyClient() legacyOnly?: boolean,
+  ) {
+    return this.placesService.findTrending(query, legacyOnly)
   }
 
   @Get('reels')
-  getReels(@Query() query: ReelsQueryDto, @LegacyClient() legacyOnly?: boolean) {
-    return this.placesService.getReelsFeed(query, legacyOnly);
+  getReels(
+    @Query() query: ReelsQueryDto,
+    @LegacyClient() legacyOnly?: boolean,
+  ) {
+    return this.placesService.getReelsFeed(query, legacyOnly)
   }
 
   /** Category list: open first, then nearest (inside the area) or best rated. */
   @Get('browse')
+  @UseGuards(OptionalJwtAuthGuard)
   browse(
     @Query() query: BrowseQueryDto,
-    @Req() req: { query: Record<string, unknown> },
+    @Req() req: { query: Record<string, unknown>; user?: JwtPayload },
     @LegacyClient() legacyOnly?: boolean,
   ) {
-    return this.placesService.browse(query, attributeFilters(req.query), legacyOnly);
+    return this.placesService.browse(
+      query,
+      attributeFilters(req.query),
+      legacyOnly,
+      isStaff(req.user),
+    )
   }
 
   /** Staff: counts of data-quality problems. */
@@ -114,7 +155,7 @@ export class PlacesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
   getQaSummary() {
-    return this.placesService.getQaSummary();
+    return this.placesService.getQaSummary()
   }
 
   /** Staff: places with one data-quality problem, oldest update first. */
@@ -122,41 +163,44 @@ export class PlacesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
   getQaList(@Query() query: QaQueryDto) {
-    return this.placesService.getQaList(query);
+    return this.placesService.getQaList(query)
   }
 
   @Get('stats')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
   getStats() {
-    return this.placesService.getStats();
+    return this.placesService.getStats()
   }
 
   /** Like (`on: true`) or undo (`on: false`). Public until mobile auth exists. */
   @Post(':id/like')
   @HttpCode(200)
   setLiked(@Param('id') id: string, @Body() body: ToggleDto) {
-    return this.placesService.setLiked(id, body.on);
+    return this.placesService.setLiked(id, body.on)
   }
 
   /** Save (`on: true`) or undo (`on: false`). Public until mobile auth exists. */
   @Post(':id/save')
   @HttpCode(200)
   setSaved(@Param('id') id: string, @Body() body: ToggleDto) {
-    return this.placesService.setSaved(id, body.on);
+    return this.placesService.setSaved(id, body.on)
   }
 
   @Get(':id')
   @UseGuards(OptionalJwtAuthGuard)
   findOne(@Req() req: { user?: JwtPayload }, @Param('id') id: string) {
-    return this.placesService.findOne(id, isStaff(req.user));
+    return this.placesService.findOne(id, isStaff(req.user))
   }
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  create(@Req() req: { user: JwtPayload }, @Body() createPlaceDto: CreatePlaceDto) {
-    return this.placesService.create(createPlaceDto, req.user);
+  create(
+    @Req() req: { user: JwtPayload },
+    @Body() createPlaceDto: CreatePlaceDto,
+  ) {
+    return this.placesService.create(createPlaceDto, req.user)
   }
 
   /** Staff: mark a place as checked now. */
@@ -165,7 +209,7 @@ export class PlacesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
   verify(@Param('id') id: string) {
-    return this.placesService.verify(id);
+    return this.placesService.verify(id)
   }
 
   /** Replace the structured opening hours (weekly + exceptions). */
@@ -173,20 +217,20 @@ export class PlacesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
   setHours(@Param('id') id: string, @Body() dto: SetHoursDto) {
-    return this.placesService.setHours(id, dto);
+    return this.placesService.setHours(id, dto)
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
   update(@Param('id') id: string, @Body() updatePlaceDto: UpdatePlaceDto) {
-    return this.placesService.update(id, updatePlaceDto);
+    return this.placesService.update(id, updatePlaceDto)
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   remove(@Param('id') id: string) {
-    return this.placesService.remove(id);
+    return this.placesService.remove(id)
   }
 }

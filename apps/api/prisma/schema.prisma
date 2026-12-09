@@ -42,6 +42,33 @@ enum PlaceSource {
   DEMO // fictional demo seed; never in the pilot environment
 }
 
+/// M1.3 (ADR-015): a COLLECTING area is being surveyed and is invisible to
+/// the public app; LIVE is open to everyone.
+enum AreaStatus {
+  COLLECTING
+  LIVE
+}
+
+/// A served town/district: a centre and a radius. Every place belongs to one.
+model Area {
+  id         String     @id @default(cuid())
+  /// Latin, unique; URLs and `?area=` use it.
+  slug       String     @unique
+  slugAr     String     @unique
+  nameAr     String
+  nameEn     String
+  lat        Float
+  lng        Float
+  radiusKm   Float
+  status     AreaStatus @default(COLLECTING)
+  /// First time the area went LIVE.
+  launchedAt DateTime?
+  sort       Int        @default(0)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  places     Place[]
+}
+
 /// Value type of a category attribute (M1.2, ADR-026).
 enum AttributeType {
   BOOL
@@ -135,6 +162,9 @@ model Place {
   type         PlaceType?
   categoryId   String
   category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  /// The area the place is in (M1.3): set from its point on create.
+  areaId       String
+  area         Area          @relation(fields: [areaId], references: [id], onDelete: Restrict)
   /// Category attribute values by key, validated against its definitions.
   attributes   Json          @default("{}")
   lat          Float
@@ -250,6 +280,7 @@ model Place {
   verifiedAt    DateTime?
 
   @@index([categoryId])
+  @@index([areaId])
   @@index([attributes(ops: JsonbPathOps)], type: Gin)
 }
 

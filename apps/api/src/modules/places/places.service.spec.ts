@@ -6,6 +6,7 @@ import { CategoriesService } from '../categories/categories.service';
 import { fakeCategoriesService } from '../categories/testing';
 import { PlaceSource } from '@prisma/client';
 import { AreaService } from '../area/area.service';
+import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
 import { PUBLIC_OMIT, PlacesService, haversineKm } from './places.service';
 
 /** Rows as findMany returns them with hoursInclude() (no structured hours). */
@@ -29,10 +30,11 @@ describe('PlacesService (public discovery)', () => {
     },
   };
 
-  const area = { getConfig: jest.fn() };
+  let area = fakeAreaService();
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    area = fakeAreaService();
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlacesService,
@@ -76,7 +78,8 @@ describe('PlacesService (public discovery)', () => {
     await service.findTrending({ type: PlaceType.CAFE, limit: 5 });
     expect(prisma.place.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { categoryId: 'cat_cafe' }, // legacy type maps to its category
+        // Legacy type maps to its category; the public only sees LIVE areas (M1.3).
+        where: { area: { status: 'LIVE' }, categoryId: 'cat_cafe' },
         orderBy: [{ saveCount: 'desc' }, { likeCount: 'desc' }, { rating: 'desc' }],
         take: 5,
         omit: PUBLIC_OMIT,
@@ -92,7 +95,7 @@ describe('PlacesService (public discovery)', () => {
       const res = await service.getReelsFeed({ page: 2, pageSize: 10 });
 
       expect(prisma.place.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { videoUrl: { not: null } }, skip: 10, take: 10, omit: PUBLIC_OMIT }),
+        expect.objectContaining({ where: { videoUrl: { not: null }, area: { status: 'LIVE' } }, skip: 10, take: 10, omit: PUBLIC_OMIT }),
       );
       expect(res).toEqual({
         items: [{ ...withHours({ id: 'r1', lat: 30, lng: 31 }), openStatus: null }],

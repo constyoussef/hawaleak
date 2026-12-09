@@ -3,10 +3,11 @@ import { Test } from '@nestjs/testing';
 import { PlaceSource, PlaceType, UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
 import { AreaService } from '../area/area.service';
+import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
 import { DOCTOR_PUBLIC_OMIT, DoctorsService } from './doctors.service';
 import { DoctorListQueryDto } from './dto/doctor.dto';
 
-const AREA = { id: 'faqous', name: 'Faqous', nameAr: 'فاقوس', lat: 30.7283, lng: 31.797, radiusKm: 12 };
+const AREA = FAQOUS_AREA;
 const placeAt = (id: string, lat: number, lng: number) => ({
   id,
   type: PlaceType.CLINIC,
@@ -66,11 +67,11 @@ describe('DoctorsService', () => {
     doctorPractice: { findUnique: jest.fn(), delete: jest.fn() },
     place: { findUnique: jest.fn() },
   };
-  const area = { getConfig: jest.fn() };
+  let area = fakeAreaService();
 
   beforeEach(async () => {
     jest.resetAllMocks();
-    area.getConfig.mockReturnValue(AREA);
+    area = fakeAreaService();
     prisma.$transaction.mockImplementation((cb: (t: typeof tx) => unknown) => cb(tx));
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -83,12 +84,16 @@ describe('DoctorsService', () => {
   });
 
   describe('list', () => {
-    it('drops practices outside the radius and doctors left with none', async () => {
+    it('limits doctors and their practices to places in the area (by areaId, M1.3)', async () => {
+      // The query returns only in-area practices; doctors left with none are dropped.
       prisma.doctor.findMany.mockResolvedValue([
-        doctor('d1', 'A', 'DENTISTRY', [practice('corner', NEAR_BOX_OUTSIDE_RADIUS), practice('in', IN_AREA)]),
-        doctor('d2', 'B', 'DENTISTRY', [practice('corner', NEAR_BOX_OUTSIDE_RADIUS)]),
+        doctor('d1', 'A', 'DENTISTRY', [practice('in', IN_AREA)]),
+        doctor('d2', 'B', 'DENTISTRY', []),
       ]);
       const res = await service.list(query());
+      const arg = prisma.doctor.findMany.mock.calls[0][0];
+      expect(arg.where.practices.some).toEqual({ place: { areaId: AREA.id } });
+      expect(arg.include.practices.where).toEqual({ place: { areaId: AREA.id } });
       expect(res.items.map((d) => d.id)).toEqual(['d1']);
       expect(res.items[0].practices.map((p) => p.place.id)).toEqual(['in']);
       expect(res.total).toBe(1);

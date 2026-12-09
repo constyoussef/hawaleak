@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma.service';
 import { AreaService } from '../area/area.service';
+import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
 import { CategoriesService, type CategoryWithAttributes } from '../categories/categories.service';
 import { builtInCategories, fakeCategoriesService } from '../categories/testing';
 import { attributeFilters } from './places.controller';
@@ -39,7 +40,7 @@ describe('PlacesService categories (M1.2)', () => {
   const prisma = {
     place: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
   };
-  const area = { getConfig: jest.fn(() => ({ lat: 30.73, lng: 31.8, radiusKm: 12 })) };
+  let area = fakeAreaService();
 
   beforeEach(async () => {
     jest.clearAllMocks();
