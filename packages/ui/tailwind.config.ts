@@ -2,9 +2,8 @@ import type { Config } from "tailwindcss"
 import tokensPreset from "@hawaleak/tokens/dist/tailwind-preset.js"
 
 // Shared web preset: the @hawaleak/tokens colours and radii, the Plex font,
-// elevation, and the shadcn-style aliases older admin screens still use
-// (mapped to the same tokens in src/globals.css; retire them in MD.5).
-const alias = (name: string) => `rgb(var(--${name}) / <alpha-value>)`
+// elevation and motion. Use token class names (bg-surface, text-ink-2,
+// border-separator, bg-brand…); there are no shadcn-style aliases.
 
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
@@ -17,20 +16,6 @@ const config: Config = {
       boxShadow: {
         raised: "0 1px 2px rgb(28 25 23 / 0.06), 0 8px 24px rgb(28 25 23 / 0.08)",
         overlay: "0 2px 6px rgb(28 25 23 / 0.08), 0 24px 64px rgb(28 25 23 / 0.16)",
-      },
-      colors: {
-        border: alias("border"),
-        input: alias("input"),
-        ring: alias("ring"),
-        background: alias("background"),
-        foreground: alias("foreground"),
-        primary: { DEFAULT: alias("primary"), foreground: alias("primary-foreground") },
-        secondary: { DEFAULT: alias("secondary"), foreground: alias("secondary-foreground") },
-        destructive: { DEFAULT: alias("destructive"), foreground: alias("destructive-foreground") },
-        muted: { DEFAULT: alias("muted"), foreground: alias("muted-foreground") },
-        accent: { DEFAULT: alias("accent"), foreground: alias("accent-foreground") },
-        popover: { DEFAULT: alias("popover"), foreground: alias("popover-foreground") },
-        card: { DEFAULT: alias("card"), foreground: alias("card-foreground") },
       },
       keyframes: {
         "hk-fade-in": { from: { opacity: "0" }, to: { opacity: "1" } },

@@ -29,13 +29,13 @@ export function PharmacyForm({ defaultValues, onSubmit, isLoading }: PlaceFormPr
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <TextField name="pharmacistName" placeholder />
         <TextField name="insuranceTypes" placeholder />
-        <div className="space-y-3 pt-2">
+        <div className="space-y-0.5">
           <CheckboxField name="isOpen24Hours" />
           <CheckboxField name="hasBloodPressure" />
           <CheckboxField name="hasBloodSugar" />
           <CheckboxField name="hasLabTests" />
         </div>
-        <div className="space-y-3 pt-2">
+        <div className="space-y-0.5">
           <CheckboxField name="hasCosmeticsSection" />
           <CheckboxField name="acceptsInsurance" />
         </div>

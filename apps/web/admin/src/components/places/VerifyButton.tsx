@@ -2,41 +2,30 @@
 
 import { BadgeCheck } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useState, useTransition } from "react"
+import { useTransition } from "react"
+import { Button, useToast } from "@hawaleak/ui"
 import { verifyPlace } from "@/lib/actions/places"
 
-export function VerifyButton({ id }: { id: string }) {
+export function VerifyButton({ id, name }: { id: string; name: string }) {
   const t = useTranslations("entry.qa")
+  const toast = useToast()
   const [pending, startTransition] = useTransition()
-  const [failed, setFailed] = useState(false)
 
   const onClick = () => {
-    setFailed(false)
     startTransition(async () => {
       try {
         await verifyPlace(id)
+        toast({ title: t("verified", { name }), tone: "success" })
       } catch {
-        setFailed(true)
+        toast({ title: t("verifyError"), tone: "error" })
       }
     })
   }
 
   return (
-    <div className="inline-flex flex-col items-start gap-1">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={pending}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 disabled:opacity-60 transition-opacity"
-      >
-        <BadgeCheck size={14} />
-        <span>{pending ? t("verifying") : t("markVerified")}</span>
-      </button>
-      {failed && (
-        <span role="alert" className="text-xs text-destructive">
-          {t("verifyError")}
-        </span>
-      )}
-    </div>
+    <Button type="button" variant="secondary" size="sm" onClick={onClick} loading={pending}>
+      {!pending && <BadgeCheck aria-hidden className="text-open" />}
+      {pending ? t("verifying") : t("markVerified")}
+    </Button>
   )
 }

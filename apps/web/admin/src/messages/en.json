@@ -41,7 +41,13 @@
     }
   },
   "common": {
-    "comingSoon": "Coming soon."
+    "comingSoon": "Coming soon.",
+    "comingSoonHint": "This screen isn't built yet. Nothing here is live data.",
+    "cancel": "Cancel",
+    "pagination": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pageCount}"
   },
   "status": {
     "NOT_STARTED": "Not Started",
@@ -67,7 +73,8 @@
       "crowdReports": "Crowd reports",
       "soon": "Soon",
       "entryProgress": "Data-entry progress",
-      "goToEntry": "Open data entry"
+      "goToEntry": "Open data entry",
+      "progressDetail": "{complete} of {total} places fully entered"
     },
     "users": {
       "title": "Users",
@@ -95,7 +102,8 @@
           "invalid": "Check the email and use a password of at least 8 characters.",
           "unknown": "Couldn't create the account. Try again."
         }
-      }
+      },
+      "listTitle": "All accounts ({total})"
     },
     "reports": {
       "title": "Crowd reports",
@@ -136,10 +144,15 @@
       "allStatuses": "All statuses",
       "filter": "Filter",
       "add": "Add place",
-      "empty": "No places match these filters",
+      "empty": "No places yet. Add the first one to start.",
       "pageInfo": "Page {page} of {totalPages} ({total} places)",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "title": "Places",
+      "total": "{total, plural, =0 {No places yet} one {# place} other {# places}}",
+      "clear": "Clear filters",
+      "noMatches": "No places match these filters",
+      "noMatchesHint": "Try a different name, or clear the type and status filters."
     },
     "typeSelector": {
       "title": "Choose the type of place to add",
@@ -157,7 +170,8 @@
       "title": "Add a new place",
       "subtitle": "Fill in the details to enter this place into the system",
       "changeType": "Change place type",
-      "error": "Couldn't save the place. Check the fields and try again."
+      "error": "Couldn't save the place. Check the fields and try again.",
+      "created": "Place added."
     },
     "edit": {
       "title": "Edit: {name}",
@@ -166,7 +180,12 @@
       "delete": "Delete place",
       "confirmDelete": "Delete this place permanently?",
       "saveError": "Couldn't save the changes. Try again.",
-      "deleteError": "Couldn't delete the place. Try again."
+      "deleteError": "Couldn't delete the place. Try again.",
+      "saved": "Changes saved.",
+      "deleted": "{name} was deleted.",
+      "confirmDeleteTitle": "Delete {name}?",
+      "dangerTitle": "Delete this place",
+      "dangerHint": "Removes the place and its data from the app. This can't be undone."
     },
     "qa": {
       "title": "Data quality",
@@ -197,7 +216,9 @@
           "label": "Stale (over 30 days)",
           "empty": "No places have gone more than 30 days without an update"
         }
-      }
+      },
+      "issuesNav": "Quality checks",
+      "verified": "{name} marked as verified."
     }
   },
   "errors": {
@@ -510,7 +531,9 @@
       "4": "Thursday",
       "5": "Friday",
       "6": "Saturday"
-    }
+    },
+    "confirmRemoveTitle": "Remove from clinic?",
+    "confirmDeleteTitle": "Delete doctor?"
   },
   "claim": {
     "title": "Owner",
@@ -545,6 +568,10 @@
       "lost": "If the card is lost, contact the Hawaleak team"
     },
     "oneTimeNoteEn": "This code is shown only now. Print it before leaving this page.",
-    "oneTimeNoteAr": "الكود ده بيظهر دلوقتي بس. اطبعه قبل ما تسيب الصفحة."
+    "oneTimeNoteAr": "الكود ده بيظهر دلوقتي بس. اطبعه قبل ما تسيب الصفحة.",
+    "confirmRemoveTitle": "Remove owner?",
+    "confirmNewTitle": "Issue a new card?",
+    "claimedBadge": "Claimed",
+    "unclaimedBadge": "Unclaimed"
   }
 }

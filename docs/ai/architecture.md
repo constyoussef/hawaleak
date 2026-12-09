@@ -109,8 +109,12 @@ schema, navigation structure, state management, or adds a new dependency.
   and `@import "@hawaleak/ui/src/globals.css"` after `tokens.css`. New
   code uses the token class names (`bg-surface`, `text-ink-2`,
   `border-separator`, `bg-brand`); the shadcn aliases (`bg-primary`,
-  `text-muted-foreground`…) are kept only for admin screens not yet
-  migrated (MD.5). Components: Button, Input/Textarea, Field, Select,
+  `text-muted-foreground`…) were removed in MD.5 and no longer exist.
+  Raw Tailwind palette colours (`emerald-500`, `rose-400`…) are not used
+  either: status tones are `open`, `closing-soon`, `danger`, `info`, and
+  place types use the `cat-*` tints that match the app. Destructive
+  actions confirm through ConfirmDialog (admin: `useConfirm`), never
+  `window.confirm`. Components: Button, Input/Textarea, Field, Select,
   Checkbox, Switch, Tabs, Dialog, ConfirmDialog, DropdownMenu,
   ToastProvider/useToast, Table (sortable heads), Pagination, Badge,
   StatusPill, Card, Skeleton, EmptyState, PageHeader, AppShell (sidebar,

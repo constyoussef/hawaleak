@@ -40,7 +40,7 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} dir={dir} className={plex.variable}>
-      <body className="min-h-screen bg-background text-foreground font-sans antialiased" suppressHydrationWarning>
+      <body className="min-h-screen bg-canvas font-sans text-ink antialiased" suppressHydrationWarning>
         <NextIntlClientProvider messages={messages}>
           {children}
         </NextIntlClientProvider>

@@ -1,88 +1,104 @@
+import { Users } from "lucide-react"
 import { getFormatter, getTranslations } from "next-intl/server"
-import type { PaginatedResponse, User } from "@hawaleak/types"
-import { Link } from "@/i18n/navigation"
+import { UserRole, type PaginatedResponse, type User } from "@hawaleak/types"
+import {
+  Badge,
+  EmptyState,
+  PageHeader,
+  Pagination,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  type BadgeProps,
+} from "@hawaleak/ui"
 import { apiFetch } from "@/lib/api"
 import { CreateStaffForm } from "./CreateStaffForm"
 
 const PAGE_SIZE = 20
 
+const ROLE_TONE: Partial<Record<string, NonNullable<BadgeProps["tone"]>>> = {
+  [UserRole.ADMIN]: "brand",
+  [UserRole.DATA_ENTRY]: "info",
+  [UserRole.PLACE_OWNER]: "success",
+}
+
 export default async function UsersPage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ locale: string }>
   searchParams: Promise<{ page?: string }>
 }) {
-  const page = Math.max(1, Number((await searchParams).page) || 1)
-  const [t, tRoles, format] = await Promise.all([
+  const [{ locale }, query] = await Promise.all([params, searchParams])
+  const page = Math.max(1, Number(query.page) || 1)
+  const [t, tRoles, tCommon, format] = await Promise.all([
     getTranslations("admin.users"),
     getTranslations("roles"),
+    getTranslations("common"),
     getFormatter(),
   ])
   const users = await apiFetch<PaginatedResponse<User>>(`/users?page=${page}&pageSize=${PAGE_SIZE}`)
   const totalPages = Math.max(1, Math.ceil(users.total / PAGE_SIZE))
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-foreground">{t("title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+    <>
+      <PageHeader title={t("title")} description={t("subtitle")} />
+
+      <div className="space-y-8">
+        <CreateStaffForm />
+
+        <section aria-labelledby="users-list-title" className="space-y-4">
+          <h2 id="users-list-title" className="text-lg font-bold text-ink">
+            {t("listTitle", { total: users.total })}
+          </h2>
+          {users.data.length === 0 ? (
+            <EmptyState icon={<Users />} title={t("empty")} />
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>{t("email")}</TableHead>
+                    <TableHead>{t("role")}</TableHead>
+                    <TableHead>{t("points")}</TableHead>
+                    <TableHead>{t("joined")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {users.data.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell className="font-medium">
+                        <span dir="ltr">{user.email}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge tone={ROLE_TONE[user.role] ?? "neutral"}>{tRoles(user.role)}</Badge>
+                      </TableCell>
+                      <TableCell className="text-ink-2 tabular-nums">{t("pointsValue", { count: user.loyaltyPoints })}</TableCell>
+                      <TableCell className="whitespace-nowrap text-[13px] text-ink-2">
+                        {format.dateTime(new Date(user.createdAt), { dateStyle: "medium" })}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <Pagination
+                page={page}
+                pageCount={totalPages}
+                hrefFor={(p) => `/${locale}/users?page=${p}`}
+                labels={{
+                  nav: tCommon("pagination"),
+                  previous: tCommon("previous"),
+                  next: tCommon("next"),
+                  status: (p, count) => tCommon("pageOf", { page: p, pageCount: count }),
+                }}
+              />
+            </>
+          )}
+        </section>
       </div>
-
-      <CreateStaffForm />
-
-      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-        {users.data.length === 0 ? (
-          <div className="p-12 text-center text-muted-foreground">{t("empty")}</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-muted-foreground border-b border-border">
-                <tr>
-                  <th className="p-3.5 font-medium text-start">{t("email")}</th>
-                  <th className="p-3.5 font-medium text-start">{t("role")}</th>
-                  <th className="p-3.5 font-medium text-start">{t("points")}</th>
-                  <th className="p-3.5 font-medium text-start">{t("joined")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {users.data.map((user) => (
-                  <tr key={user.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="p-3.5 font-medium text-foreground" dir="ltr">{user.email}</td>
-                    <td className="p-3.5">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-                        {tRoles(user.role)}
-                      </span>
-                    </td>
-                    <td className="p-3.5 font-semibold text-amber-500">
-                      {t("pointsValue", { count: user.loyaltyPoints })}
-                    </td>
-                    <td className="p-3.5 text-xs text-muted-foreground">
-                      {format.dateTime(new Date(user.createdAt), { dateStyle: "medium" })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {totalPages > 1 && (
-          <div className="p-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-            <span>{t("pageInfo", { page, totalPages, total: users.total })}</span>
-            <div className="flex items-center gap-2">
-              {page > 1 && (
-                <Link href={{ pathname: "/users", query: { page: page - 1 } }} className="px-3 py-1.5 rounded-md border border-border bg-background hover:bg-accent">
-                  {t("prev")}
-                </Link>
-              )}
-              {page < totalPages && (
-                <Link href={{ pathname: "/users", query: { page: page + 1 } }} className="px-3 py-1.5 rounded-md border border-border bg-background hover:bg-accent">
-                  {t("next")}
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+    </>
   )
 }

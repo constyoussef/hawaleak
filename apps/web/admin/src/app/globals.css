@@ -1,5 +1,5 @@
 @import "@hawaleak/tokens/dist/tokens.css";
-/* shadcn alias variables, focus ring, reduced motion. */
+/* Focus ring, RTL drawer direction, reduced motion. */
 @import "@hawaleak/ui/src/globals.css";
 
 @tailwind base;
