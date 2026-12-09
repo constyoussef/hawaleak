@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { browsePlaces, isAlwaysOpen } from './browse';
-import { haversineKm } from './places.service';
+import { haversineKm } from './geo';
 import { BrowseQueryDto, QaQueryDto } from './dto/public-query.dto';
 
 const place = (name: string, openNow: boolean | null, rating: number, lat = 30.73, lng = 31.8) => ({

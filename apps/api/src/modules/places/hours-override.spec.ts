@@ -1,5 +1,5 @@
 import { applyOverride, HoursRow, OpenStatus } from './hours';
-import { withOpenStatus } from './places.service';
+import { withOpenStatus } from './place-response';
 
 // Cairo is UTC+2 in January. 2027-01-04 is a Monday (weekday 1).
 const weekly: HoursRow[] = [1, 2, 3].map((weekday) => ({ weekday, opensMin: 9 * 60, closesMin: 17 * 60 }));
