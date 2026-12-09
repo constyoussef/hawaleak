@@ -59,13 +59,15 @@ place owners.
 | `apps/web/dashboard` | `@hawaleak/dashboard` | Next.js place-owner dashboard |
 | `packages/types` | `@hawaleak/types` | Shared TS types & enums (zod) |
 | `packages/utils` | `@hawaleak/utils` | Shared pure functions |
-| `packages/ui` | `@hawaleak/ui` | Shared Shadcn components (web-only) |
+| `packages/tokens` | `@hawaleak/tokens` | Design tokens (colour, space, radius, type) for mobile and web |
+| `packages/ui` | `@hawaleak/ui` | Shared web components on the tokens (web-only) |
 
 ## Where to read next
 
 Read extra docs only when relevant — don't load all of them for every task:
 
 - **Architecture / modules / data flow / new dependencies** → [`architecture.md`](./architecture.md)
+- **Any UI work (screens, components, colours, copy layout)** → [`docs/design/README.md`](../design/README.md)
 - **Behavior changes / validation / new tests** → [`testing-policy.md`](./testing-policy.md)
 - **Auth / permissions / PII / crowd-report verification / DB access** → [`security-policy.md`](./security-policy.md)
 - **Release / deploy / version bump / production-impacting change** → [`release-policy.md`](./release-policy.md)
