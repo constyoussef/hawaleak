@@ -2,19 +2,35 @@ import Image from "next/image"
 import type { LandingMessages, Locale } from "@/lib/landing"
 import { Container } from "./ui"
 
-export function SiteFooter({ t, nav, brand, locale }: { t: LandingMessages["footer"]; nav: LandingMessages["nav"]; brand: string; locale: Locale }) {
+export function SiteFooter({
+  t,
+  nav,
+  brand,
+  locale,
+  base = "",
+  path = "",
+}: {
+  t: LandingMessages["footer"]
+  nav: LandingMessages["nav"]
+  brand: string
+  locale: Locale
+  /** "" on the home page; "/ar" or "/en" on subpages. */
+  base?: string
+  /** Current subpage path, kept by the language switch. */
+  path?: string
+}) {
   const other: Locale = locale === "ar" ? "en" : "ar"
   const product = [
-    { href: "#discover", label: nav.discover },
-    { href: "#how", label: nav.how },
-    { href: "#business", label: nav.business },
-    { href: "#about", label: nav.about },
+    { href: `${base}#discover`, label: nav.discover },
+    { href: `${base}#how`, label: nav.how },
+    { href: `${base}#business`, label: nav.business },
+    { href: `${base}#about`, label: nav.about },
   ]
   return (
     <footer className="border-t border-separator bg-surface">
       <Container className="grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <a href="#top" className="inline-flex items-center gap-2.5" aria-label={nav.home}>
+          <a href={base ? `/${locale}` : "#top"} className="inline-flex items-center gap-2.5" aria-label={nav.home}>
             <Image src="/logo.png" alt="" width={36} height={36} className="rounded-[10px]" />
             <span className="text-xl font-bold text-ink">{brand}</span>
           </a>
@@ -40,7 +56,7 @@ export function SiteFooter({ t, nav, brand, locale }: { t: LandingMessages["foot
               <a href="mailto:privacy@hawaleak.com" className="ltr-nums text-[15px] text-ink-2 hover:text-ink">privacy@hawaleak.com</a>
             </li>
             <li>
-              <a href={`/${other}`} hrefLang={other} lang={other} className="text-[15px] text-ink-2 hover:text-ink">{nav.language}</a>
+              <a href={`/${other}${path}`} hrefLang={other} lang={other} className="text-[15px] text-ink-2 hover:text-ink">{nav.language}</a>
             </li>
           </ul>
         </nav>

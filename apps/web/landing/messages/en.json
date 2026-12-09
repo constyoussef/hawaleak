@@ -48,7 +48,11 @@
         "title": "Contact and deletion requests",
         "body": "To ask a question about your data, or to ask us to delete an owner account, write to privacy@hawaleak.com. If we change how the app handles data, we will update this page and its date."
       }
-    }
+    },
+    "kicker": "Privacy",
+    "toc": "On this page",
+    "contactTitle": "Questions about your data?",
+    "contactBody": "Email us and a person on the Hawaleak team will reply."
   },
   "landing": {
     "meta": {
@@ -367,6 +371,12 @@
       "privacy": "Privacy policy",
       "contact": "Contact",
       "rights": "© 2026 Hawaleak."
+    },
+    "explore": {
+      "metaTitle": "Explore places",
+      "title": "Browsing places on the web is coming soon.",
+      "body": "For now, Hawaleak is an app in a closed beta in Faqous. A web directory of places will come later.",
+      "home": "Back to home"
     }
   }
 }
