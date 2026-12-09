@@ -261,6 +261,21 @@ until removed in M3.
 - Not done: choosing a place's area in the admin place form (the API
   accepts `areaId`; the form still relies on the point).
 
+**As built (app, 2026-12-10):**
+- The selected area is persisted (`useAreaStore`); browse and doctors lists
+  send it as `?area=` (a clinic's own doctors list doesn't).
+- Launch decision, once per run (`startupArea` in `lib/areas.ts`): GPS
+  inside a live area selects it (the app follows a traveller); otherwise
+  the saved choice is kept; otherwise GPS outside every area shows "حواليك
+  لسه مش في منطقتك" on home with the nearest area and its distance, plus
+  the area list. Without a position and with one live area it is chosen
+  for the user; with several, home asks them to pick. A failed resolve
+  counts as no position.
+- Area switcher: the area name on home opens `/areas` (place counts,
+  distance when located; staff also see collecting areas, marked).
+- Not changed: the map tab still shows places near the user's GPS, not
+  the selected area.
+
 ## M1.4 Change log (ADR-022)
 
 **Data.** `PlaceChange { id, placeId, actorId?, actorRole, source

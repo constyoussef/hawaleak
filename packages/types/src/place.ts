@@ -192,6 +192,8 @@ export interface PilotArea {
 
 /** GET /places/browse query. All optional. */
 export interface BrowseQuery {
+  /** Area slug (M1.3). Absent: the API's default area (old apps). */
+  area?: string
   /** Legacy built-in type filter; prefer `category`. */
   type?: PlaceType
   /** Category slug (M1.2). Filterable fields go as `attr.<key>=<value>`. */
