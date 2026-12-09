@@ -1,19 +1,25 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { apiFetch } from "@/lib/api"
+import { ApiError, apiFetch, apiReason } from "@/lib/api"
 
-/** The API stores array-like fields as plain comma-separated strings. */
-function normalizePayload(data: Record<string, unknown>): Record<string, unknown> {
-  const ARRAY_FIELDS = ["services", "activities", "subscriptionSystems"] as const
-  const result = { ...data }
-  for (const field of ARRAY_FIELDS) {
-    if (Array.isArray(result[field])) {
-      result[field] = (result[field] as string[]).join(",")
-    }
+/**
+ * Save outcome. Server actions return it instead of throwing: Next replaces
+ * thrown messages with a generic one in production, and the API's 400 text
+ * ("Attribute \"x\" must be one of its options") is what staff need to see.
+ */
+export type SaveResult = { ok: true; id: string } | { ok: false; message: string | null }
+
+async function save(path: string, method: "POST" | "PATCH", data: unknown): Promise<SaveResult> {
+  try {
+    const place = await apiFetch<{ id: string }>(path, { method, body: JSON.stringify(data) })
+    return { ok: true, id: place.id }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 400) return { ok: false, message: apiReason(err) }
+    return { ok: false, message: null }
   }
-  return result
 }
+
 
 function revalidateEntry(id?: string) {
   revalidatePath("/[locale]/entry", "layout")
@@ -21,22 +27,16 @@ function revalidateEntry(id?: string) {
   revalidatePath("/[locale]/entry/qa", "page")
 }
 
-export async function createPlace(data: unknown) {
-  const place = await apiFetch("/places", {
-    method: "POST",
-    body: JSON.stringify(normalizePayload(data as Record<string, unknown>)),
-  })
-  revalidateEntry()
-  return place
+export async function createPlace(data: unknown): Promise<SaveResult> {
+  const result = await save("/places", "POST", data)
+  if (result.ok) revalidateEntry()
+  return result
 }
 
-export async function updatePlace(id: string, data: unknown) {
-  const place = await apiFetch(`/places/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify(normalizePayload(data as Record<string, unknown>)),
-  })
-  revalidateEntry(id)
-  return place
+export async function updatePlace(id: string, data: unknown): Promise<SaveResult> {
+  const result = await save(`/places/${encodeURIComponent(id)}`, "PATCH", data)
+  if (result.ok) revalidateEntry(id)
+  return result
 }
 
 /** ADMIN only — the API rejects DATA_ENTRY with 403. */

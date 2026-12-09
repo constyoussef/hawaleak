@@ -5,6 +5,7 @@ import {
   MapPin,
   ShieldCheck,
   Settings,
+  Shapes,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -22,6 +23,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/dashboard", key: "dashboard", icon: LayoutDashboard },
       { href: "/users", key: "users", icon: Users },
+      { href: "/categories", key: "categories", icon: Shapes },
       { href: "/reports", key: "reports", icon: BarChart3 },
       { href: "/settings", key: "settings", icon: Settings },
     ],

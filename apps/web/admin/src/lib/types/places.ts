@@ -1,10 +1,11 @@
-import type { EntryStatus, Place } from '@hawaleak/types'
+import type { EntryStatus, Place, PlaceCategory } from '@hawaleak/types'
 
 /** Fields the entry tables read, on top of the shared Place type. */
 export type PlaceListItem = Pick<
   Place,
-  'id' | 'name' | 'type' | 'createdAt'
+  'id' | 'name' | 'createdAt'
 > & {
+  category: PlaceCategory
   nameAr?: string | null
   district?: string | null
   phone?: string | null

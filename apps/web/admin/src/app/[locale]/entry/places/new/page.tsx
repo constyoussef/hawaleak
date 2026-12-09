@@ -2,27 +2,31 @@ import { ArrowRight } from "lucide-react"
 import { getTranslations } from "next-intl/server"
 import { Button, PageHeader } from "@hawaleak/ui"
 import { Link } from "@/i18n/navigation"
-import { PlaceTypeSelector } from "@/components/forms/PlaceTypeSelector"
-import { isPlaceType } from "@/components/forms/formMap"
-import { PlaceTypeIcon } from "@/components/places/PlaceTypeBadge"
+import { CategoryIcon } from "@/components/categories/CategoryBadge"
+import { CategorySelector } from "@/components/forms/CategorySelector"
+import { findCategory, getCategories } from "@/lib/categories"
 import { NewPlaceForm } from "./NewPlaceForm"
 
 export default async function NewPlacePage({
+  params,
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string }>
+  params: Promise<{ locale: string }>
+  // `type` is the pre-M1.2 link (?type=RESTAURANT); it still opens the right form.
+  searchParams: Promise<{ category?: string; type?: string }>
 }) {
-  const { type } = await searchParams
-  if (!isPlaceType(type)) return <PlaceTypeSelector />
+  const [{ locale }, ref, categories] = await Promise.all([params, searchParams, getCategories()])
+  const category = findCategory(categories, ref)
+  if (!category) return <CategorySelector categories={categories} />
 
-  const [t, tTypes] = await Promise.all([getTranslations("entry.new"), getTranslations("placeTypes")])
+  const t = await getTranslations("entry.new")
   return (
     <>
       <PageHeader
         eyebrow={
           <span className="inline-flex items-center gap-2">
-            <PlaceTypeIcon type={type} className="size-6 rounded-xs [&_svg]:size-3.5" />
-            {tTypes(type)}
+            <CategoryIcon category={category} className="size-6 rounded-xs [&_svg]:size-3.5" />
+            {locale === "ar" ? category.nameAr : category.nameEn}
           </span>
         }
         title={t("title")}
@@ -36,7 +40,7 @@ export default async function NewPlacePage({
           </Button>
         }
       />
-      <NewPlaceForm type={type} />
+      <NewPlaceForm categories={categories} categoryId={category.id} />
     </>
   )
 }

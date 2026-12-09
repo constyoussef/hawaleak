@@ -3,10 +3,9 @@
 import { useFormContext } from "react-hook-form"
 import { useTranslations } from "next-intl"
 import { Camera, MapPin, Phone, Settings2, Tag } from "lucide-react"
-import { CrowdStatus, EntryStatus, type PlaceType } from "@hawaleak/types"
+import { CrowdStatus, EntryStatus } from "@hawaleak/types"
 import { OPTIONS } from "@/lib/validations/options"
 import { FormSection } from "../../ui/FormSection"
-import { PlaceTypeBadge } from "../../places/PlaceTypeBadge"
 import {
   CheckboxField,
   SelectField,
@@ -14,8 +13,8 @@ import {
   TextareaField,
 } from "../fields"
 
-/** Fields every place type shares. Must render inside a <FormProvider>. */
-export function SharedPlaceFields({ type }: { type: PlaceType }) {
+/** Fields every place shares. Must render inside a <FormProvider>. */
+export function SharedPlaceFields({ categoryField }: { categoryField: React.ReactNode }) {
   const t = useTranslations("forms")
   const tStatus = useTranslations("status")
   const { watch } = useFormContext()
@@ -31,13 +30,7 @@ export function SharedPlaceFields({ type }: { type: PlaceType }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <TextField name="name" required placeholder dir="ltr" />
           <TextField name="nameAr" placeholder dir="rtl" />
-          <div className="flex flex-col gap-1.5">
-            {/* Type is chosen before the form opens and can't change here. */}
-            <span className="text-sm font-semibold text-ink">{t("fields.type")}</span>
-            <div className="flex h-11 items-center">
-              <PlaceTypeBadge type={type} />
-            </div>
-          </div>
+          {categoryField}
           <SelectField
             name="entryStatus"
             options={Object.values(EntryStatus).map((s) => ({ value: s, label: tStatus(s) }))}
@@ -94,8 +87,10 @@ export function SharedPlaceFields({ type }: { type: PlaceType }) {
             name="crowdStatus"
             options={Object.values(CrowdStatus).map((s) => ({ value: s, label: t(`options.crowdStatus.${s}`) }))}
           />
-          <div className="flex items-end">
+          <TextField name="menuUrl" type="url" placeholder />
+          <div className="space-y-0.5 self-end">
             <CheckboxField name="acceptsCards" />
+            <CheckboxField name="hasDelivery" />
           </div>
         </div>
       </FormSection>
