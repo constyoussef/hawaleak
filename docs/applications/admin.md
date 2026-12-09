@@ -4,6 +4,11 @@ Next.js admin for **ADMIN** (founder) and **REVIEWER** (ADR-023).
 Collectors (DATA_ENTRY) have no admin access (ADR-024). Status: **scope
 approved 2026-12-03**; detailed plan pending.
 
+Every screen is built on `@hawaleak/ui` and the design system
+([`docs/design/`](../design/README.md)); new modules follow it: PageHeader,
+Table + Pagination, Field-based forms, toasts after saves, ConfirmDialog
+for destructive actions, EmptyState for anything not built yet.
+
 | Module | Scope | Roles |
 | :--- | :--- | :--- |
 | Places | Built (entry, edit, doctors, claim cards) + co-owner list and remove (ADR-012) | ADMIN |

@@ -100,28 +100,35 @@ schema, navigation structure, state management, or adds a new dependency.
 - **i18n**: `next-intl` with `messages/en.json` + `messages/ar.json` per
   app. Arabic sets `dir="rtl"` on `<html>`. Use Tailwind **logical**
   properties (`ms-`, `me-`, `ps-`, `pe-`) — never `ml-`/`mr-`/`pl-`/`pr-`.
-- **UI**: Shadcn/ui + Tailwind (v3) via `@hawaleak/ui`, following the
-  **Quiet Heritage** design system. `@hawaleak/tokens` is the source of
-  truth: apps import `@hawaleak/tokens/dist/tokens.css` (CSS variables,
-  light by default, dark via `.dark` or the device's
-  `prefers-color-scheme`). Apps using `@hawaleak/ui` take its Tailwind
-  preset (`packages/ui/tailwind.config.ts`, which wraps the tokens preset)
-  and `@import "@hawaleak/ui/src/globals.css"` after `tokens.css`. New
-  code uses the token class names (`bg-surface`, `text-ink-2`,
-  `border-separator`, `bg-brand`); the shadcn aliases (`bg-primary`,
-  `text-muted-foreground`…) were removed in MD.5 and no longer exist.
-  Raw Tailwind palette colours (`emerald-500`, `rose-400`…) are not used
-  either: status tones are `open`, `closing-soon`, `danger`, `info`, and
-  place types use the `cat-*` tints that match the app. Destructive
-  actions confirm through ConfirmDialog (admin: `useConfirm`), never
-  `window.confirm`. Components: Button, Input/Textarea, Field, Select,
-  Checkbox, Switch, Tabs, Dialog, ConfirmDialog, DropdownMenu,
-  ToastProvider/useToast, Table (sortable heads), Pagination, Badge,
-  StatusPill, Card, Skeleton, EmptyState, PageHeader, AppShell (sidebar,
-  collapsible rail, drawer below `lg`). UI strings come in as props or
-  `labels` — the package has no copy of its own. A Dockerfile for an app
-  using the preset must install and build `@hawaleak/tokens`.
-  Font: IBM Plex Sans Arabic (`next/font/google`, `--font-plex`).
+- **UI**: Tailwind (v3) + `@hawaleak/ui` on the **Quiet Heritage** design
+  system — read [`docs/design/README.md`](../design/README.md) before any
+  UI work (tokens, components, patterns, do and don't, setup checklist).
+  The rules that break builds or reviews:
+  - `@hawaleak/tokens` is the source of truth. Apps import
+    `@hawaleak/tokens/dist/tokens.css` (light by default, dark from the
+    device), then `@hawaleak/ui/src/globals.css`, and take the ui
+    Tailwind preset (`packages/ui/tailwind.config.ts`). The landing site
+    uses the tokens preset directly.
+  - Style with token classes only (`bg-surface`, `text-ink-2`,
+    `border-separator`, `bg-brand`, `bg-cat-teal-soft`). The shadcn
+    aliases (`bg-primary`, `text-muted-foreground`…) were removed in MD.5;
+    raw palette colours and hex literals are not used.
+  - `@hawaleak/ui` has no copy of its own (strings come in as props or
+    `labels`). Components that use hooks, Radix or context — Button
+    included — are `"use client"`; server pages must not import plain
+    constants from a `"use client"` module (they arrive as client
+    references, not values).
+  - Destructive actions confirm through ConfirmDialog (admin:
+    `useConfirm`), never `window.confirm`.
+  - A Dockerfile for an app using either preset must install and build
+    `@hawaleak/tokens`.
+  - Font: IBM Plex Sans Arabic (`next/font/google`, `--font-plex`).
+- **Website shell** (`apps/web/landing`): the home page renders its own
+  header and footer; every other page wraps in `SiteShell`
+  (`src/components/site/`), whose nav points back to the home sections
+  and whose language switch keeps the current path. Pages read messages
+  directly (`src/lib/landing.ts`), not via next-intl. Directory pages
+  come in M4 (see `docs/applications/website.md`).
 - **Dashboard gating**: the place-owner dashboard adapts its sidebar and
   routes to the logged-in owner's `place.type`. Never render a route that
   doesn't belong to the place type — guard both the sidebar link and the
