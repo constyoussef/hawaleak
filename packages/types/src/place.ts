@@ -1,3 +1,8 @@
+import type { AttributeValue, PlaceAttributes, PlaceCategory } from "./category"
+
+/** null removes the value. */
+type AttributeValueInput = AttributeValue | null
+
 export enum PlaceType {
   RESTAURANT = "RESTAURANT",
   CAFE = "CAFE",
@@ -35,7 +40,17 @@ export interface Place {
  */
 export interface PublicPlace {
   id: string
+  /**
+   * Legacy (compat): always set for clients that don't send
+   * `X-Client-Supports: categories` (the API leaves other places out for
+   * them). Clients that send it get `CategoryAwarePlace`. Prefer `category`.
+   */
   type: PlaceType
+  categoryId: string
+  /** Present on every place response from M1.2. */
+  category: PlaceCategory
+  /** Category attribute values by key (M1.2). */
+  attributes: PlaceAttributes
   name: string
   nameAr: string | null
   lat: number
@@ -75,6 +90,12 @@ export interface PublicPlace {
   match?: SearchMatch
 }
 
+/**
+ * A place as clients sending `X-Client-Supports: categories` receive it:
+ * `type` is null for categories added as data (M1.2).
+ */
+export type CategoryAwarePlace = Omit<PublicPlace, "type"> & { type: PlaceType | null }
+
 /** How a search result matched: its name, its type, what it offers, or its district. */
 export type SearchMatch = "name" | "category" | "offering" | "district"
 
@@ -107,7 +128,11 @@ export interface OpenStatus {
 
 /** Body of POST /places from the staff field tool (subset of place fields). */
 export interface FieldPlaceInput {
-  type: PlaceType
+  /** Either `categoryId` (M1.2) or the legacy `type`. */
+  type?: PlaceType
+  categoryId?: string
+  /** Category attribute values, checked against its definitions. */
+  attributes?: Record<string, AttributeValueInput>
   name: string
   nameAr?: string
   lat: number

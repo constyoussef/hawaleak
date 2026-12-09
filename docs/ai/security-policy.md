@@ -119,6 +119,8 @@ replaced) by the admin UI:
 | `DELETE /places/:id` | — | — | ✅ |
 | `GET /users`, `POST /users/staff` | — | — | ✅ |
 | `GET /places/:id/owners`, `DELETE /places/:id/owners/:userId` | — | — | ✅ |
+| `GET /categories` (active categories and definitions) | ✅ | ✅ | ✅ |
+| `GET /categories/all`, `POST/PATCH /categories`, `POST/PATCH /categories/:id/attributes…` | — | — | ✅ |
 
 Owner and claim endpoints (`PLACE_OWNER` = the owner role; "own" means
 the token's user is in the place's owner list):
@@ -135,6 +137,13 @@ the token's user is in the place's owner list):
 `DATA_ENTRY` is a least-privilege role for helpers entering places: it can
 add and edit places but never delete them or see users. Widening it is a
 security-policy change.
+
+**Place attributes (M1.2):** `attributes` on `POST/PATCH /places` are
+checked server-side against the category's *active* definitions (unknown
+or inactive keys rejected; BOOL boolean; CHOICE / MULTI_CHOICE only their
+options; NUMBER 0–1e6; TEXT ≤ 200). Never trust the admin form or the app
+to have done it. Legacy type-specific columns sent by installed apps are
+mapped onto attributes, never written straight to the columns.
 
 ## Database access
 

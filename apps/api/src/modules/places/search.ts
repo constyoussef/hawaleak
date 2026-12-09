@@ -1,4 +1,4 @@
-import { PlaceType } from '@prisma/client';
+import { optionsOf, type AttributeValue } from '../categories/attributes';
 
 /**
  * Search v1 (docs/product/search.md): Arabic-aware matching done in code
@@ -20,40 +20,54 @@ const MATCH_TIER: Record<SearchMatch, number> = {
 export interface SearchablePlace {
   name: string;
   nameAr: string | null;
-  type: PlaceType;
   district: string | null;
-  cuisineType: string | null;
   offerings: string | null;
   menuItems?: { name: string; nameAr: string | null }[];
+  /** The category's names, slug and keywords (`categoryWords`). */
+  categoryWords: string[];
+  /** Labels and keywords of the place's choice values (`attributeWords`). */
+  attributeWords: string[];
+}
+
+/** What search reads from a category (M1.2: was TYPE_WORDS per PlaceType). */
+export interface SearchableCategory {
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  pluralAr: string;
+  pluralEn: string;
+  keywords: string[];
+}
+
+export function categoryWords(c: SearchableCategory): string[] {
+  return [c.slug, c.nameAr, c.nameEn, c.pluralAr, c.pluralEn, ...c.keywords];
 }
 
 /**
- * Words people use for each type, besides its name. Kept short and
- * Egyptian-colloquial; normalised before use.
+ * Words implied by a place's choice values: each chosen option's labels and
+ * keywords (M1.2: was CUISINE_WORDS, so "بيتزا" still finds Italian
+ * restaurants before staff fill in `offerings`). A stored value that isn't
+ * an option (migrated free text) counts as itself. Inactive definitions and
+ * non-choice types are skipped.
  */
-const TYPE_WORDS: Record<PlaceType, string[]> = {
-  PHARMACY: ['صيدلية', 'صيدليات', 'اجزخانة', 'اجزاخانة', 'دوا', 'دواء', 'pharmacy', 'drugstore'],
-  CLINIC: ['عيادة', 'عيادات', 'دكتور', 'دكاترة', 'طبيب', 'مركز طبي', 'clinic', 'doctor'],
-  RESTAURANT: ['مطعم', 'مطاعم', 'اكل', 'أكل', 'restaurant', 'food'],
-  CAFE: ['كافيه', 'كافيهات', 'قهوة', 'قهوه', 'مقهى', 'cafe', 'coffee'],
-  BARBERSHOP: ['حلاق', 'حلاقة', 'كوافير', 'barber', 'barbershop'],
-  GYM: ['جيم', 'نادي رياضي', 'جمانزيوم', 'gym', 'fitness'],
-};
-
-/**
- * Dishes implied by a stored cuisine value (the stored values are the
- * admin's OPTIONS.cuisineType), so "بيتزا" finds Italian restaurants before
- * staff fill in `offerings`.
- */
-const CUISINE_WORDS: Record<string, string[]> = {
-  'مصري': ['كشري', 'فول', 'طعمية', 'فلافل', 'محشي', 'egyptian', 'koshary'],
-  'إيطالي': ['بيتزا', 'باستا', 'مكرونة', 'italian', 'pizza', 'pasta'],
-  'أمريكي': ['برجر', 'بيرجر', 'فرايز', 'american', 'burger'],
-  'آسيوي': ['سوشي', 'نودلز', 'صيني', 'asian', 'sushi', 'chinese'],
-  'بحري': ['سمك', 'جمبري', 'سي فود', 'seafood', 'fish'],
-  'مشويات': ['كباب', 'كفتة', 'فراخ مشوية', 'مشوي', 'grill', 'grills', 'kebab'],
-  'مشكل': [],
-};
+export function attributeWords(
+  defs: { key: string; type: string; active: boolean; options: unknown }[],
+  attributes: Record<string, AttributeValue>,
+): string[] {
+  const out: string[] = [];
+  for (const def of defs) {
+    if (!def.active || (def.type !== 'CHOICE' && def.type !== 'MULTI_CHOICE')) continue;
+    const raw = attributes[def.key];
+    const values = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
+    const options = optionsOf(def);
+    for (const v of values) {
+      const option = options.find((o) => o.value === v);
+      if (option) out.push(option.labelAr, option.labelEn, ...(option.keywords ?? []));
+      else out.push(v);
+    }
+  }
+  return out;
+}
 
 const DIACRITICS = /[\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 const TATWEEL = /\u0640/g;
@@ -122,10 +136,9 @@ function fieldsOf(place: SearchablePlace): Record<SearchMatch, string[]> {
   const words = (...parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).flatMap(tokenize);
   return {
     name: words(place.name, place.nameAr),
-    category: words(...TYPE_WORDS[place.type], place.type),
+    category: words(...place.categoryWords),
     offering: words(
-      place.cuisineType,
-      ...(place.cuisineType ? (CUISINE_WORDS[place.cuisineType] ?? []) : []),
+      ...place.attributeWords,
       place.offerings,
       ...(place.menuItems ?? []).flatMap((m) => [m.name, m.nameAr]),
     ),

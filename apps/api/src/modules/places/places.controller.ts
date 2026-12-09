@@ -11,9 +11,11 @@ import {
   Req,
   HttpCode,
   UseGuards,
+  BadRequestException,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
-import { PlacesService } from './places.service';
+import { PlacesService, type AttributeFilters } from './places.service';
+import { LegacyClient } from '../../common/client-supports';
 import { CreatePlaceDto } from './dto/create-place.dto';
 import { UpdatePlaceDto } from './dto/update-place.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -25,6 +27,23 @@ import { SetHoursDto } from './dto/hours.dto';
 import { BrowseQueryDto, NearbyQueryDto, QaQueryDto, ReelsQueryDto, ToggleDto, TrendingQueryDto } from './dto/public-query.dto';
 
 const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role);
+
+/**
+ * `attr.<key>=<value>` pairs from the raw query (the DTO whitelist drops
+ * them). Repeated keys or non-string values are rejected.
+ */
+export function attributeFilters(query: Record<string, unknown>): AttributeFilters {
+  const out: AttributeFilters = {};
+  for (const [name, value] of Object.entries(query)) {
+    if (!name.startsWith('attr.')) continue;
+    const key = name.slice('attr.'.length);
+    if (!/^[a-z][a-zA-Z0-9]{0,39}$/.test(key) || typeof value !== 'string' || value.length > 40) {
+      throw new BadRequestException(`Invalid filter "${name}"`);
+    }
+    out[key] = value;
+  }
+  return out;
+}
 
 @Controller('places')
 export class PlacesController {
@@ -40,6 +59,8 @@ export class PlacesController {
     @Query('type') type?: string,
     @Query('status') status?: string,
     @Query('search') search?: string,
+    @Query('category') category?: string,
+    @LegacyClient() legacyOnly?: boolean,
   ) {
     const staff = isStaff(req.user);
     return this.placesService.findAll(
@@ -49,6 +70,8 @@ export class PlacesController {
       staff ? status : undefined, // entry status is internal
       search,
       staff,
+      category,
+      legacyOnly,
     );
   }
 
@@ -56,30 +79,34 @@ export class PlacesController {
   @Get('mine')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  findMine(@Req() req: { user: JwtPayload }, @Query('since') since?: string) {
+  findMine(@Req() req: { user: JwtPayload }, @Query('since') since?: string, @LegacyClient() legacyOnly?: boolean) {
     const date = since ? new Date(since) : undefined;
-    return this.placesService.findMine(req.user.sub, date && !isNaN(date.getTime()) ? date : undefined);
+    return this.placesService.findMine(req.user.sub, date && !isNaN(date.getTime()) ? date : undefined, legacyOnly);
   }
 
   @Get('nearby')
-  findNearby(@Query() query: NearbyQueryDto) {
-    return this.placesService.findNearby(query);
+  findNearby(@Query() query: NearbyQueryDto, @LegacyClient() legacyOnly?: boolean) {
+    return this.placesService.findNearby(query, legacyOnly);
   }
 
   @Get('trending')
-  findTrending(@Query() query: TrendingQueryDto) {
-    return this.placesService.findTrending(query);
+  findTrending(@Query() query: TrendingQueryDto, @LegacyClient() legacyOnly?: boolean) {
+    return this.placesService.findTrending(query, legacyOnly);
   }
 
   @Get('reels')
-  getReels(@Query() query: ReelsQueryDto) {
-    return this.placesService.getReelsFeed(query);
+  getReels(@Query() query: ReelsQueryDto, @LegacyClient() legacyOnly?: boolean) {
+    return this.placesService.getReelsFeed(query, legacyOnly);
   }
 
   /** Category list: open first, then nearest (inside the area) or best rated. */
   @Get('browse')
-  browse(@Query() query: BrowseQueryDto) {
-    return this.placesService.browse(query);
+  browse(
+    @Query() query: BrowseQueryDto,
+    @Req() req: { query: Record<string, unknown> },
+    @LegacyClient() legacyOnly?: boolean,
+  ) {
+    return this.placesService.browse(query, attributeFilters(req.query), legacyOnly);
   }
 
   /** Staff: counts of data-quality problems. */

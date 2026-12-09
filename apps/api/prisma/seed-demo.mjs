@@ -57,7 +57,9 @@ function toRow({ demo, hours, exceptions, ...place }) {
   const engagement = isProduction
     ? { likeCount: 0, saveCount: 0, crowdStatus: 'LOW', entryStatus: 'NEEDS_REVIEW' }
     : { ...demo, entryStatus: 'COMPLETE' };
-  return { ...place, ...engagement, source: 'DEMO' };
+  // M1.2: category from the legacy type; attributes are filled from the
+  // legacy columns below, with the migration's own mapping.
+  return { ...place, ...engagement, source: 'DEMO', categoryId: `cat_${place.type.toLowerCase()}`, attributes: {} };
 }
 
 try {
@@ -102,6 +104,17 @@ try {
           prisma.placeHoursException.createMany({ data: exc }),
         ]);
       }
+    }
+    // Same column -> attribute mapping as the categories migration, run for
+    // the demo rows only (their attributes were just reset to {}).
+    const migration = readFileSync(
+      new URL('./migrations/20261209120000_categories_as_data/migration.sql', import.meta.url),
+      'utf8',
+    );
+    const backfills = migration.match(/^UPDATE "Place" p SET "attributes" = [\s\S]*?;$/gm) ?? [];
+    if (backfills.length !== 6) throw new Error(`Expected 6 attribute backfills in the migration, found ${backfills.length}`);
+    for (const sql of backfills) {
+      await prisma.$executeRawUnsafe(sql.replace(' WHERE p."type" = ', ` WHERE p."id" LIKE '${DEMO_PREFIX}%' AND p."type" = `));
     }
     console.log(`Seeded ${places.length} ${faqous ? 'Faqous test' : 'demo'} places (${isProduction ? 'production: no engagement data' : 'dev'}).`);
   }

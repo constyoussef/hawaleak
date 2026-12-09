@@ -2,6 +2,8 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PlaceSource } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
+import { CategoriesService } from '../categories/categories.service';
+import { fakeCategoriesService } from '../categories/testing';
 import { AreaService } from '../area/area.service';
 import { PUBLIC_OMIT, PlacesService } from './places.service';
 
@@ -23,6 +25,7 @@ describe('PlacesService browse and QA', () => {
         PlacesService,
         { provide: PrismaService, useValue: prisma },
         { provide: AreaService, useValue: area },
+        { provide: CategoriesService, useValue: fakeCategoriesService() },
       ],
     }).compile();
     service = moduleRef.get(PlacesService);
@@ -37,7 +40,7 @@ describe('PlacesService browse and QA', () => {
       const arg = prisma.place.findMany.mock.calls[0][0];
       expect(arg).toMatchObject({ take: 1000, omit: PUBLIC_OMIT });
       expect(arg.where).toMatchObject({
-        type: 'PHARMACY',
+        categoryId: 'cat_pharmacy', // legacy type maps to its category
         hasDelivery: true,
       });
       // Text matching happens in code (search.ts), so it needs the menu names.

@@ -273,6 +273,30 @@ schema, navigation structure, state management, or adds a new dependency.
     Android-only ripple or iOS-only material. If it can't look the same on
     both platforms, don't use it.
 
+## Categories as data (M1.2, ADR-026)
+
+- `Category` + `AttributeDefinition` rows replace the `PlaceType` enum and
+  the per-type columns; a place has `categoryId` and `attributes` (JSONB,
+  validated in `apps/api/src/modules/categories/attributes.ts`). Never add a
+  type-specific column again: add an attribute definition.
+- **Compatibility with installed apps (ADR-034), until the old columns are
+  dropped after M3:**
+  - The six built-in categories carry `legacyType`. Writes keep `Place.type`
+    and the legacy columns in sync from `attributes`
+    (`legacyColumnsFrom`); old bodies with legacy columns are mapped onto
+    attributes (`attributesFromLegacy`). The mapping lives in the generated
+    `legacy-attributes.ts`, checked against the migration by a spec.
+  - `?type=` filters still work (mapped to the legacy category).
+  - Places in categories added as data have `type: null`. Installed apps
+    index icons by `type` and would crash, so place lists include them
+    only for clients sending `X-Client-Supports: categories`
+    (`common/client-supports.ts`). The admin and app versions built for
+    categories must send it; nothing else should.
+- Browse filters: `category=<slug>` and `attr.<key>=<value>` (active,
+  filterable definitions only). Search reads category names/keywords and
+  choice labels/keywords from the data, not from code.
+- Doctors practise at categories with `supportsDoctors`.
+
 ## Shared packages
 
 - `@hawaleak/types` — types and enums only. No logic, no imports from

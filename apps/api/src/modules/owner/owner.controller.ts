@@ -8,6 +8,7 @@ import { PracticeInputDto } from '../doctors/dto/doctor.dto';
 import { SetHoursDto } from '../places/dto/hours.dto';
 import { OwnerUpdatePlaceDto, StatusOverrideDto } from './dto/owner.dto';
 import { OwnerService } from './owner.service';
+import { LegacyClient } from '../../common/client-supports';
 
 type Req_ = { user: JwtPayload };
 
@@ -19,8 +20,8 @@ export class OwnerController {
   constructor(private readonly owner: OwnerService) {}
 
   @Get('places')
-  list(@Req() req: Req_) {
-    return this.owner.list(req.user.sub);
+  list(@Req() req: Req_, @LegacyClient() legacyOnly?: boolean) {
+    return this.owner.list(req.user.sub, legacyOnly);
   }
 
   @Get('places/:id')
