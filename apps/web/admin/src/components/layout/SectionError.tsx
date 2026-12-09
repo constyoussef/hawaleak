@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect } from "react"
+import { AlertTriangle, RotateCw } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { Button } from "@hawaleak/ui"
 
 /** Shared error boundary body for the admin and entry sections. */
 export function SectionError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -9,16 +11,16 @@ export function SectionError({ error, reset }: { error: Error & { digest?: strin
   useEffect(() => console.error(error), [error])
 
   return (
-    <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-8 text-center space-y-3">
-      <h2 className="font-bold text-foreground">{t("title")}</h2>
-      <p className="text-sm text-muted-foreground">{t("description")}</p>
-      <button
-        type="button"
-        onClick={reset}
-        className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90"
-      >
+    <div role="alert" className="flex flex-col items-center rounded-lg border border-danger/30 bg-danger-soft px-6 py-12 text-center">
+      <div aria-hidden className="mb-4 inline-flex size-12 items-center justify-center rounded-md bg-surface text-danger">
+        <AlertTriangle className="size-6" />
+      </div>
+      <h2 className="text-lg font-bold text-ink">{t("title")}</h2>
+      <p className="mt-1.5 max-w-sm text-[15px] leading-7 text-ink-2">{t("description")}</p>
+      <Button variant="secondary" className="mt-6" onClick={reset}>
+        <RotateCw aria-hidden />
         {t("retry")}
-      </button>
+      </Button>
     </div>
   )
 }

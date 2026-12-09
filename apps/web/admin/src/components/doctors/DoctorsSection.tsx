@@ -4,7 +4,10 @@ import { useState, useTransition } from "react"
 import { BadgeCheck, Pencil, Plus, Stethoscope, Trash2, UserMinus } from "lucide-react"
 import { useTranslations } from "next-intl"
 import type { PublicDoctor } from "@hawaleak/types"
+import { Badge, Button, Card } from "@hawaleak/ui"
 import { useRouter } from "@/i18n/navigation"
+import { InlineAlert } from "@/components/ui/InlineAlert"
+import { useConfirm } from "@/components/ui/useConfirm"
 import {
   deleteDoctor,
   removeDoctorFromClinic,
@@ -26,6 +29,7 @@ export function DoctorsSection({ placeId, doctors, canDelete }: DoctorsSectionPr
   const [editing, setEditing] = useState<PublicDoctor | "new" | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const { confirm, dialog } = useConfirm()
 
   const act = (fn: () => Promise<DoctorActionResult>) => {
     setError(null)
@@ -48,28 +52,26 @@ export function DoctorsSection({ placeId, doctors, canDelete }: DoctorsSectionPr
   }
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 font-semibold text-foreground">
-          <Stethoscope size={18} />
+    <Card className="space-y-4 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-3 text-base font-bold text-ink">
+          <span aria-hidden className="inline-flex size-10 items-center justify-center rounded-sm bg-cat-indigo-soft text-cat-indigo">
+            <Stethoscope className="size-5" />
+          </span>
           {t("title")}
-        </h3>
+        </h2>
         {editing === null && (
-          <button
-            type="button"
-            onClick={() => setEditing("new")}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90"
-          >
-            <Plus size={14} />
+          <Button type="button" size="sm" onClick={() => setEditing("new")}>
+            <Plus aria-hidden />
             {t("add")}
-          </button>
+          </Button>
         )}
       </div>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+        <InlineAlert>
           {t("actionError")}: {error}
-        </p>
+        </InlineAlert>
       )}
 
       {editing !== null && (
@@ -86,24 +88,24 @@ export function DoctorsSection({ placeId, doctors, canDelete }: DoctorsSectionPr
       )}
 
       {doctors.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("empty")}</p>
+        editing === null && <p className="text-sm text-ink-2">{t("empty")}</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-separator rounded-md border border-separator">
           {doctors.map((d) => {
             const practice = d.practices.find((p) => p.place.id === placeId)
             return (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="space-y-0.5">
-                  <p className="font-medium text-foreground">
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
                     {t(`titles.${d.title}`)} {d.name}
                     {d.verifiedAt && (
-                      <span className="ms-2 inline-flex items-center gap-1 text-xs text-primary">
-                        <BadgeCheck size={14} />
+                      <Badge tone="brand">
+                        <BadgeCheck aria-hidden />
                         {t("verified")}
-                      </span>
+                      </Badge>
                     )}
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-ink-2">
                     {t(`specialties.${d.specialty}`)}
                     {" · "}
                     {practice?.fee != null ? t("feeValue", { fee: practice.fee }) : t("noFee")}
@@ -111,52 +113,53 @@ export function DoctorsSection({ placeId, doctors, canDelete }: DoctorsSectionPr
                     {hoursSummary(d)}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => setEditing(d)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border text-xs hover:bg-accent disabled:opacity-60"
-                  >
-                    <Pencil size={14} />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => setEditing(d)}>
+                    <Pencil aria-hidden />
                     {t("edit")}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => act(() => verifyDoctor(placeId, d.id))}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 disabled:opacity-60"
-                  >
-                    <BadgeCheck size={14} />
+                  </Button>
+                  <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={() => act(() => verifyDoctor(placeId, d.id))}>
+                    <BadgeCheck aria-hidden />
                     {t("verify")}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="plain"
+                    size="sm"
                     disabled={pending}
-                    onClick={() => {
-                      if (confirm(t("confirmRemove", { name: d.name }))) {
-                        act(() => removeDoctorFromClinic(placeId, d.id))
-                      }
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: t("confirmRemoveTitle"),
+                        description: t("confirmRemove", { name: d.name }),
+                        confirmLabel: t("remove"),
+                        destructive: true,
+                      })
+                      if (ok) act(() => removeDoctorFromClinic(placeId, d.id))
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border text-xs hover:bg-accent disabled:opacity-60"
                   >
-                    <UserMinus size={14} />
+                    <UserMinus aria-hidden />
                     {t("remove")}
-                  </button>
+                  </Button>
                   {canDelete && (
-                    <button
+                    <Button
                       type="button"
+                      variant="plain"
+                      size="sm"
                       disabled={pending}
-                      onClick={() => {
-                        if (confirm(t("confirmDelete", { name: d.name }))) {
-                          act(() => deleteDoctor(placeId, d.id))
-                        }
+                      className="text-danger hover:bg-danger-soft"
+                      onClick={async () => {
+                        const ok = await confirm({
+                          title: t("confirmDeleteTitle"),
+                          description: t("confirmDelete", { name: d.name }),
+                          confirmLabel: t("delete"),
+                          destructive: true,
+                        })
+                        if (ok) act(() => deleteDoctor(placeId, d.id))
                       }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-destructive/10 text-destructive border border-destructive/20 text-xs hover:bg-destructive hover:text-destructive-foreground disabled:opacity-60"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 aria-hidden />
                       {t("delete")}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </li>
@@ -164,6 +167,7 @@ export function DoctorsSection({ placeId, doctors, canDelete }: DoctorsSectionPr
           })}
         </ul>
       )}
-    </section>
+      {dialog}
+    </Card>
   )
 }

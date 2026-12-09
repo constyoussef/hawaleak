@@ -1,10 +1,13 @@
-import { ArrowLeft } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 import { PlaceType, UserRole, type DoctorListResponse, type PlaceOwnerSummary } from "@hawaleak/types"
+import { Button, PageHeader } from "@hawaleak/ui"
 import { auth } from "@/auth"
 import { Link } from "@/i18n/navigation"
 import { isPlaceType } from "@/components/forms/formMap"
+import { PlaceTypeBadge } from "@/components/places/PlaceTypeBadge"
+import { PlaceStatusBadge } from "@/components/places/PlaceStatusBadge"
 import { ApiError, apiFetch } from "@/lib/api"
 import { ClaimCardSection } from "@/components/claims/ClaimCardSection"
 import { DoctorsSection } from "@/components/doctors/DoctorsSection"
@@ -64,22 +67,26 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3 border-b border-border pb-4">
-        <Link
-          href="/entry/places"
-          className="p-2 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground"
-          aria-label={t("back")}
-        >
-          <ArrowLeft size={16} className="rtl:rotate-180" />
-        </Link>
-        <div>
-          <h2 className="text-xl font-bold text-foreground">
-            {t("title", { name: String(place.name) })}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        className="mb-2"
+        eyebrow={
+          <Button asChild variant="link" size="sm" className="text-ink-2">
+            <Link href="/entry/places">
+              <ArrowRight aria-hidden className="ltr:rotate-180" />
+              {t("back")}
+            </Link>
+          </Button>
+        }
+        title={String(place.name)}
+        description={
+          <span className="mt-1 flex flex-wrap items-center gap-2">
+            <PlaceTypeBadge type={place.type} />
+            <PlaceStatusBadge status={typeof place.entryStatus === "string" ? place.entryStatus : undefined} />
+            {place.nameAr ? <span lang="ar" className="text-ink-2">{String(place.nameAr)}</span> : null}
+          </span>
+        }
+      />
 
       <ClaimCardSection
         placeId={id}
@@ -99,6 +106,7 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
       <EditPlaceForm
         id={id}
         type={place.type}
+        name={String(place.name)}
         place={place}
         canDelete={isAdmin}
       />

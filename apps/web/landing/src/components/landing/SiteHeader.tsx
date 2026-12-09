@@ -11,10 +11,14 @@ interface SiteHeaderProps {
   nav: LandingMessages["nav"]
   brand: string
   ctaHref: string
+  /** "" on the home page (anchors stay in-page); "/ar" or "/en" on subpages. */
+  base?: string
+  /** The current subpage path ("/privacy"), so the language switch stays on it. */
+  path?: string
 }
 
 /** Sticky header: transparent over the hero, a solid hairline bar once scrolled. */
-export function SiteHeader({ locale, nav, brand, ctaHref }: SiteHeaderProps) {
+export function SiteHeader({ locale, nav, brand, ctaHref, base = "", path = "" }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -40,10 +44,10 @@ export function SiteHeader({ locale, nav, brand, ctaHref }: SiteHeaderProps) {
   }, [open])
 
   const links = [
-    { href: "#discover", label: nav.discover },
-    { href: "#how", label: nav.how },
-    { href: "#business", label: nav.business },
-    { href: "#about", label: nav.about },
+    { href: `${base}#discover`, label: nav.discover },
+    { href: `${base}#how`, label: nav.how },
+    { href: `${base}#business`, label: nav.business },
+    { href: `${base}#about`, label: nav.about },
   ]
 
   return (
@@ -62,7 +66,7 @@ export function SiteHeader({ locale, nav, brand, ctaHref }: SiteHeaderProps) {
         {nav.skip}
       </a>
       <div className="mx-auto flex h-16 max-w-grid items-center gap-6 px-5 sm:px-8">
-        <a href="#top" aria-label={nav.home} className="flex items-center gap-2.5">
+        <a href={base ? `/${locale}` : "#top"} aria-label={nav.home} className="flex items-center gap-2.5">
           <Image src="/logo.png" alt="" width={32} height={32} className="rounded-[9px]" priority />
           <span className="text-xl font-bold text-ink">{brand}</span>
         </a>
@@ -81,7 +85,7 @@ export function SiteHeader({ locale, nav, brand, ctaHref }: SiteHeaderProps) {
 
         <div className="ms-auto flex items-center gap-2 lg:ms-0">
           <a
-            href={`/${other}`}
+            href={`/${other}${path}`}
             hrefLang={other}
             lang={other}
             className="hidden rounded-pill px-3 py-2 text-sm font-medium text-ink-2 hover:text-ink sm:inline-flex"
@@ -129,7 +133,7 @@ export function SiteHeader({ locale, nav, brand, ctaHref }: SiteHeaderProps) {
               {nav.cta}
             </a>
             <a
-              href={`/${other}`}
+              href={`/${other}${path}`}
               hrefLang={other}
               lang={other}
               className="inline-flex min-h-12 items-center rounded-pill border border-separator px-5 font-medium text-ink"

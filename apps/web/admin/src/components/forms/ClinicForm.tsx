@@ -24,7 +24,7 @@ export function ClinicForm({ defaultValues, onSubmit, isLoading }: PlaceFormProp
     <PlaceFormShell form={form} type={PlaceType.CLINIC} onSubmit={onSubmit} isLoading={isLoading}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <TextField name="clinicInsuranceTypes" placeholder />
-        <div className="space-y-3 pt-2">
+        <div className="space-y-0.5">
           <CheckboxField name="hasOnlineBooking" />
           <CheckboxField name="acceptsClinicInsurance" />
         </div>

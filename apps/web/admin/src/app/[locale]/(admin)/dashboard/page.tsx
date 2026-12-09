@@ -1,6 +1,7 @@
-import { CheckCircle2, ClipboardList, MapPin, Radio, Users } from "lucide-react"
+import { ArrowLeft, CheckCircle2, MapPin, Radio, Users } from "lucide-react"
 import { getTranslations } from "next-intl/server"
 import type { PaginatedResponse, User } from "@hawaleak/types"
+import { Button, Card, CardContent, PageHeader } from "@hawaleak/ui"
 import { Link } from "@/i18n/navigation"
 import { StatCard } from "@/components/ui/StatCard"
 import { apiFetch } from "@/lib/api"
@@ -15,33 +16,42 @@ export default async function AdminDashboardPage() {
   const progress = stats.total ? Math.round((stats.complete / stats.total) * 100) : 0
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-foreground">{t("title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+    <>
+      <PageHeader title={t("title")} description={t("subtitle")} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t("totalUsers")} value={users.total} icon={Users} />
-        <StatCard label={t("totalPlaces")} value={stats.total} icon={MapPin} />
-        <StatCard label={t("completePlaces")} value={stats.complete} icon={CheckCircle2} tone="text-emerald-500" toneBg="bg-emerald-500/10" />
-        {/* Crowd-report endpoints don't exist yet. */}
-        <StatCard label={t("crowdReports")} value={t("soon")} icon={Radio} tone="text-muted-foreground" toneBg="bg-muted" />
+        <StatCard label={t("totalPlaces")} value={stats.total} icon={MapPin} tone="info" />
+        <StatCard label={t("completePlaces")} value={stats.complete} icon={CheckCircle2} tone="success" />
+        {/* Crowd-report endpoints don't exist yet: say so, don't show a number. */}
+        <StatCard label={t("crowdReports")} value={t("soon")} icon={Radio} tone="neutral" placeholder />
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-base text-foreground">{t("entryProgress")}</h3>
-          <span className="text-sm font-semibold text-foreground">{progress}%</span>
-        </div>
-        <div className="h-2 rounded-full bg-muted overflow-hidden">
-          <div className="h-full bg-emerald-500" style={{ width: `${progress}%` }} />
-        </div>
-        <Link href="/entry" className="inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline">
-          <ClipboardList size={14} />
-          {t("goToEntry")}
-        </Link>
-      </div>
-    </div>
+      <Card className="mt-6">
+        <CardContent className="space-y-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="progress-title" className="text-base font-bold text-ink">{t("entryProgress")}</h2>
+            <span className="text-lg font-bold text-ink tabular-nums">{progress}%</span>
+          </div>
+          <div
+            role="progressbar"
+            aria-labelledby="progress-title"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-2.5 overflow-hidden rounded-pill bg-surface-2"
+          >
+            <div className="h-full rounded-pill bg-open" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="text-sm text-ink-2">{t("progressDetail", { complete: stats.complete, total: stats.total })}</p>
+          <Button asChild variant="link" size="sm">
+            <Link href="/entry">
+              {t("goToEntry")}
+              <ArrowLeft aria-hidden className="ltr:rotate-180" />
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </>
   )
 }

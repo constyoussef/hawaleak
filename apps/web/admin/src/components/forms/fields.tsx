@@ -2,7 +2,10 @@
 
 import { Controller, useFormContext } from 'react-hook-form'
 import { useTranslations } from 'next-intl'
+import { Label } from '@hawaleak/ui'
+import { cn } from '@hawaleak/utils'
 import { OPTIONS, type OptionGroup } from '@/lib/validations/options'
+import { checkboxClass, inputClass, selectClass, textareaClass } from './fieldStyles'
 
 /**
  * Form fields bound to the surrounding <FormProvider>. Each field's label
@@ -10,34 +13,58 @@ import { OPTIONS, type OptionGroup } from '@/lib/validations/options'
  * `forms.placeholders.<name>`, and its error from `forms.errors.<message>`.
  */
 
-export const inputClass =
-  'w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60'
-
 const KNOWN_ERRORS = ['required', 'invalidUrl', 'invalidLat', 'invalidLng']
 
-function FieldError({ name }: { name: string }) {
-  const t = useTranslations('forms.errors')
+const noteId = (name: string) => `${name}-note`
+
+function useFieldError(name: string) {
   const { formState } = useFormContext()
-  const message = formState.errors[name]?.message
-  if (!formState.errors[name]) return null
-  const key =
-    typeof message === 'string' && KNOWN_ERRORS.includes(message)
-      ? message
-      : 'invalid'
-  return <p className="text-xs text-destructive mt-1">{t(key)}</p>
+  const err = formState.errors[name]
+  if (!err) return null
+  const message = err.message
+  return typeof message === 'string' && KNOWN_ERRORS.includes(message) ? message : 'invalid'
 }
 
-function Label({ name, required }: { name: string; required?: boolean }) {
+/** Error (preferred) or hint under a field, linked via aria-describedby. */
+function Note({ name, hint }: { name: string; hint?: boolean }) {
+  const t = useTranslations('forms')
+  const error = useFieldError(name)
+  if (error) {
+    return (
+      <p id={noteId(name)} role="alert" className="text-[13px] leading-5 text-danger">
+        {t(`errors.${error}`)}
+      </p>
+    )
+  }
+  if (!hint) return null
+  return (
+    <p id={noteId(name)} className="text-[13px] leading-5 text-ink-2">
+      {t(`hints.${name}`)}
+    </p>
+  )
+}
+
+function FieldLabel({ name, required }: { name: string; required?: boolean }) {
   const t = useTranslations('forms.fields')
   return (
-    <label
-      htmlFor={name}
-      className="block text-sm font-medium text-foreground mb-1"
-    >
+    <Label htmlFor={name}>
       {t(name)}
-      {required && <span className="text-destructive ms-1">*</span>}
-    </label>
+      {required && (
+        <span aria-hidden className="ms-1 text-danger">
+          *
+        </span>
+      )}
+    </Label>
   )
+}
+
+function useAria(name: string, hint?: boolean, required?: boolean) {
+  const error = useFieldError(name)
+  return {
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': error || hint ? noteId(name) : undefined,
+    'aria-required': required || undefined,
+  }
 }
 
 interface TextFieldProps {
@@ -50,38 +77,24 @@ interface TextFieldProps {
   hint?: boolean
 }
 
-export function TextField({
-  name,
-  type = 'text',
-  placeholder,
-  required,
-  dir,
-  hint,
-}: TextFieldProps) {
+export function TextField({ name, type = 'text', placeholder, required, dir, hint }: TextFieldProps) {
   const t = useTranslations('forms')
   const { register } = useFormContext()
   const isNumber = type === 'number'
   return (
-    <div>
-      <Label name={name} required={required} />
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel name={name} required={required} />
       <input
         id={name}
         {...register(name, isNumber ? { valueAsNumber: true } : undefined)}
+        {...useAria(name, hint, required)}
         type={type}
         step={isNumber ? 'any' : undefined}
-        dir={
-          dir ??
-          (type === 'url' || type === 'tel' || isNumber ? 'ltr' : undefined)
-        }
+        dir={dir ?? (type === 'url' || type === 'tel' || isNumber ? 'ltr' : undefined)}
         placeholder={placeholder ? t(`placeholders.${name}`) : undefined}
-        className={inputClass}
+        className={cn(inputClass, (dir === 'ltr' || type !== 'text') && 'text-start')}
       />
-      {hint && (
-        <span className="text-xs text-muted-foreground mt-1 block">
-          {t(`hints.${name}`)}
-        </span>
-      )}
-      <FieldError name={name} />
+      <Note name={name} hint={hint} />
     </div>
   )
 }
@@ -100,21 +113,17 @@ export function TextareaField({
   const t = useTranslations('forms')
   const { register } = useFormContext()
   return (
-    <div>
-      <Label name={name} />
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel name={name} />
       <textarea
         id={name}
         {...register(name)}
+        {...useAria(name, hint)}
         rows={rows}
         placeholder={placeholder ? t(`placeholders.${name}`) : undefined}
-        className={inputClass}
+        className={textareaClass}
       />
-      {hint && (
-        <span className="text-xs text-muted-foreground mt-1 block">
-          {t(`hints.${name}`)}
-        </span>
-      )}
-      <FieldError name={name} />
+      <Note name={name} hint={hint} />
     </div>
   )
 }
@@ -140,9 +149,9 @@ interface SelectFieldProps {
 export function SelectField({ name, options, emptyLabel }: SelectFieldProps) {
   const { register } = useFormContext()
   return (
-    <div>
-      <Label name={name} />
-      <select id={name} {...register(name)} className={inputClass}>
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel name={name} />
+      <select id={name} {...register(name)} {...useAria(name)} className={selectClass}>
         {emptyLabel !== undefined && <option value="">{emptyLabel}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -150,98 +159,77 @@ export function SelectField({ name, options, emptyLabel }: SelectFieldProps) {
           </option>
         ))}
       </select>
-      <FieldError name={name} />
+      <Note name={name} />
     </div>
   )
 }
 
 /** Optional single choice from an OPTIONS group, with a "Choose…" empty option. */
-export function ChoiceField({
-  name,
-  group,
-}: {
-  name: string
-  group: OptionGroup
-}) {
+export function ChoiceField({ name, group }: { name: string; group: OptionGroup }) {
   const t = useTranslations('forms')
-  return (
-    <SelectField
-      name={name}
-      options={useChoiceOptions(group)}
-      emptyLabel={t('choose')}
-    />
-  )
+  return <SelectField name={name} options={useChoiceOptions(group)} emptyLabel={t('choose')} />
 }
 
 export function CheckboxField({ name }: { name: string }) {
   const t = useTranslations('forms.fields')
   const { register } = useFormContext()
   return (
-    <div className="flex items-center gap-2">
-      <input
-        id={name}
-        {...register(name)}
-        type="checkbox"
-        className="w-4 h-4 rounded border-input text-primary focus:ring-ring"
-      />
-      <label
-        htmlFor={name}
-        className="text-sm font-medium text-foreground cursor-pointer"
-      >
-        {t(name)}
-      </label>
-    </div>
+    <label
+      htmlFor={name}
+      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-1 text-[15px] font-medium text-ink hover:bg-surface-2/60"
+    >
+      <input id={name} {...register(name)} type="checkbox" className={checkboxClass} />
+      {t(name)}
+    </label>
   )
 }
 
 /** Multi-select stored as an array of OPTIONS values. */
-export function CheckboxGroupField({
-  name,
-  group,
-}: {
-  name: string
-  group: OptionGroup
-}) {
+export function CheckboxGroupField({ name, group }: { name: string; group: OptionGroup }) {
   const options = useChoiceOptions(group)
   const { control } = useFormContext()
   const t = useTranslations('forms.fields')
   return (
-    <fieldset>
-      <legend className="block text-sm font-medium text-foreground mb-2">
-        {t(name)}
-      </legend>
+    <fieldset className="flex flex-col gap-2" aria-describedby={useFieldError(name) ? noteId(name) : undefined}>
+      <legend className="mb-2 text-sm font-semibold text-ink">{t(name)}</legend>
       <Controller
         control={control}
         name={name}
         render={({ field }) => {
           const selected: string[] = field.value ?? []
           return (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {options.map((o) => (
-                <label
-                  key={o.value}
-                  className="flex items-center gap-2 p-2 rounded-lg border border-border bg-background text-sm cursor-pointer hover:bg-accent"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(o.value)}
-                    onChange={(e) =>
-                      field.onChange(
-                        e.target.checked
-                          ? [...selected, o.value]
-                          : selected.filter((v) => v !== o.value),
-                      )
-                    }
-                    className="w-4 h-4 rounded border-input text-primary focus:ring-ring"
-                  />
-                  <span>{o.label}</span>
-                </label>
-              ))}
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              {options.map((o) => {
+                const checked = selected.includes(o.value)
+                return (
+                  <label
+                    key={o.value}
+                    className={cn(
+                      'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm border px-3 py-2 text-sm transition-colors',
+                      checked
+                        ? 'border-brand-text/40 bg-brand-soft text-ink'
+                        : 'border-separator bg-surface text-ink hover:bg-surface-2',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        field.onChange(
+                          e.target.checked ? [...selected, o.value] : selected.filter((v) => v !== o.value),
+                        )
+                      }
+                      className={checkboxClass}
+                    />
+                    <span>{o.label}</span>
+                  </label>
+                )
+              })}
             </div>
           )
         }}
       />
-      <FieldError name={name} />
+      <Note name={name} />
     </fieldset>
   )
 }
