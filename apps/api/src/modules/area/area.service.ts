@@ -122,6 +122,20 @@ export class AreaService {
   }
 
   /**
+   * The area of one place, for lists scoped to it (`?placeId=` without
+   * `?area=`): its clinic's doctors must not depend on the default area.
+   * Null when the place is unknown or its area is hidden from the caller.
+   */
+  async ofPlace(placeId: string, staff: boolean): Promise<Area | null> {
+    const place = await this.prisma.place.findUnique({
+      where: { id: placeId },
+      select: { areaId: true },
+    })
+    const area = place && (await this.all()).find((a) => a.id === place.areaId)
+    return area && (staff || area.status === AreaStatus.LIVE) ? area : null
+  }
+
+  /**
    * The area a new place goes in. The point's containing area (nearest
    * centre on overlap). Outside every area only an ADMIN may save, and only
    * with an explicit area. An explicit area is otherwise taken as given.

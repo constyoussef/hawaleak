@@ -111,6 +111,23 @@ describe('DoctorsService', () => {
       expect(arg.take).toBe(1000);
     });
 
+    it('scopes a placeId list to the place\'s own area unless ?area= is given', async () => {
+      prisma.doctor.findMany.mockResolvedValue([]);
+      await service.list(query({ placeId: 'in' }), true);
+      expect(area.ofPlace).toHaveBeenCalledWith('in', true);
+      expect(area.forQuery).not.toHaveBeenCalled();
+
+      await service.list(query({ placeId: 'in', area: 'faqous' }));
+      expect(area.forQuery).toHaveBeenCalledWith('faqous', false);
+    });
+
+    it('returns nothing when the place is unknown or its area is hidden', async () => {
+      area.ofPlace.mockResolvedValue(null);
+      const res = await service.list(query({ placeId: 'x' }));
+      expect(res).toMatchObject({ items: [], total: 0 });
+      expect(prisma.doctor.findMany).not.toHaveBeenCalled();
+    });
+
     it('staff get everything', async () => {
       prisma.doctor.findMany.mockResolvedValue([]);
       await service.list(query(), true);

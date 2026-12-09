@@ -229,7 +229,8 @@ until removed in M3.
 - Lists are by `areaId`, not radius: browse and doctors take `?area=<slug>`
   (default: the legacy area). Public nearby, trending, reels and the
   `/places` list only return places in LIVE areas; staff tokens (now
-  accepted on nearby and browse too) see all. `GET /places/:id` is not
+  accepted on nearby and browse too) see all. A doctors list scoped to
+  one clinic (`?placeId=` without `?area=`) uses that clinic's own area. `GET /places/:id` is not
   filtered (M4 decides 410/redirect).
 - Create: the containing area (COLLECTING counts, so staff can survey
   before launch), nearest centre on overlap. An explicit `areaId` is taken

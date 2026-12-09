@@ -45,7 +45,7 @@ describe('area lookup (resolve.ts)', () => {
 describe('AreaService', () => {
   const prisma = {
     area: { findMany: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
-    place: { groupBy: jest.fn(), findMany: jest.fn() },
+    place: { groupBy: jest.fn(), findMany: jest.fn(), findUnique: jest.fn() },
     category: { findMany: jest.fn() },
   };
   let env: Record<string, string>;
@@ -133,6 +133,18 @@ describe('AreaService', () => {
       await expect(service.forQuery('zagazig', false)).rejects.toThrow(NotFoundException);
       expect((await service.forQuery('zagazig', true))?.id).toBe(COLLECTING.id);
       await expect(service.forQuery('nowhere', true)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('ofPlace (lists scoped to one place)', () => {
+    it("returns the place's area; COLLECTING only for staff; null when unknown", async () => {
+      prisma.place.findUnique.mockResolvedValue({ areaId: COLLECTING.id });
+      expect(await service.ofPlace('p1', false)).toBeNull();
+      expect((await service.ofPlace('p1', true))?.id).toBe(COLLECTING.id);
+      prisma.place.findUnique.mockResolvedValue({ areaId: ABU_HAMMAD.id });
+      expect((await service.ofPlace('p1', false))?.id).toBe(ABU_HAMMAD.id);
+      prisma.place.findUnique.mockResolvedValue(null);
+      expect(await service.ofPlace('nope', true)).toBeNull();
     });
   });
 

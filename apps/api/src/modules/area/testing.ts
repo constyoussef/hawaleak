@@ -26,6 +26,7 @@ export function fakeAreaService(areas: Area[] = [FAQOUS_AREA]) {
     ),
     defaultArea: jest.fn(async (): Promise<Area | null> => areas[0] ?? null),
     forQuery: jest.fn(async (): Promise<Area | null> => areas[0] ?? null),
+    ofPlace: jest.fn(async (): Promise<Area | null> => areas[0] ?? null),
     areaForPlace: jest.fn(async () => areas[0].id),
     containing: jest.fn(async (): Promise<string | null> => areas[0]?.id ?? null),
   }

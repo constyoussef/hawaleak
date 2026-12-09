@@ -89,7 +89,11 @@ export class DoctorsService {
     if ((q.lat === undefined) !== (q.lng === undefined)) {
       throw new BadRequestException('lat and lng must be sent together');
     }
-    const area = await this.area.forQuery(q.area, staff);
+    // A clinic's doctors are listed in the clinic's own area unless one is named.
+    const area =
+      q.placeId && !q.area
+        ? await this.area.ofPlace(q.placeId, staff)
+        : await this.area.forQuery(q.area, staff);
     const now = new Date();
     if (!area) return { items: [], total: 0, page: q.page, pageSize: q.pageSize, hasMore: false, usedLocation: false };
     // Practices count when their place is in the area (M1.3: by areaId, not radius).
