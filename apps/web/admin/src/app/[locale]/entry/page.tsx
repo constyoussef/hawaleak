@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, MapPin, Plus } from "lucide-react"
 import { getTranslations } from "next-intl/server"
-import { Button, EmptyState } from "@hawaleak/ui"
+import { Button, EmptyState, PageHeader } from "@hawaleak/ui"
 import { Link } from "@/i18n/navigation"
 import { PlacesTable } from "@/components/places/PlacesTable"
 import { StatCard } from "@/components/ui/StatCard"
@@ -9,6 +9,7 @@ import type { EntryStats, PlacesPage } from "@/lib/types/places"
 
 export default async function EntryOverviewPage() {
   const t = await getTranslations("entry.overview")
+  const tNav = await getTranslations("nav")
   const [stats, recent] = await Promise.all([
     apiFetch<EntryStats>("/places/stats"),
     apiFetch<PlacesPage>("/places?pageSize=10"),
@@ -16,6 +17,7 @@ export default async function EntryOverviewPage() {
 
   return (
     <div className="space-y-8">
+      <PageHeader title={tNav("entryOverview")} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label={t("total")} value={stats.total} icon={MapPin} />
         <StatCard label={t("complete")} value={stats.complete} icon={CheckCircle2} tone="success" />

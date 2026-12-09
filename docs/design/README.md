@@ -53,6 +53,9 @@ the web, or the system setting or Profile choice in the app.
 | Gym | olive | Dumbbell / `barbell` |
 
 The icon sits on the soft tint (`bg-cat-teal-soft text-cat-teal`).
+`cat-*` foregrounds are icon colours (3:1), not text colours: orange and
+olive miss 4.5:1 on their own tint. A label on a tint (the place-type
+badge) is `text-ink`; only the glyph takes the `cat-*` colour.
 Types never use emoji.
 
 ## Type
@@ -121,7 +124,8 @@ list states (`components/states/ListStates.tsx`). See
 
 - **One primary action per screen or section.** Everything else is
   `secondary` or `plain`. A table of 15 rows does not get 15 red buttons.
-- **Destructive actions** use the `destructive` button and always confirm
+- **Destructive actions** use the `destructive` button (soft red fill with
+  `danger` text, as on mobile; white on dark-scheme `danger` fails AA) and always confirm
   through ConfirmDialog (`useConfirm` in the admin), never
   `window.confirm`. Name the thing being deleted.
 - **Feedback:** a toast after saving or verifying. Use an inline
@@ -155,6 +159,7 @@ list states (`components/states/ListStates.tsx`). See
 | `dir="ltr"` on phones, times and emails | Letting digits reorder inside Arabic text |
 | `ConfirmDialog` with the item's name | `window.confirm("Are you sure?")` |
 | "Coming soon" with no numbers | Placeholder figures that look real |
+| One `h1` per page (PageHeader); Card and EmptyState titles are `h2` | Skipping heading levels |
 
 ## Web setup checklist
 
