@@ -36,6 +36,7 @@ import {
   ToggleDto,
   TrendingQueryDto,
 } from './dto/public-query.dto'
+import { staffActor } from '../changes/change-diff'
 
 const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role)
 
@@ -217,23 +218,31 @@ export class PlacesController {
   @HttpCode(200)
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  verify(@Param('id') id: string) {
-    return this.placesService.verify(id)
+  verify(@Req() req: { user: JwtPayload }, @Param('id') id: string) {
+    return this.placesService.verify(id, staffActor(req.user))
   }
 
   /** Replace the structured opening hours (weekly + exceptions). */
   @Put(':id/hours')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  setHours(@Param('id') id: string, @Body() dto: SetHoursDto) {
-    return this.placesService.setHours(id, dto)
+  setHours(
+    @Req() req: { user: JwtPayload },
+    @Param('id') id: string,
+    @Body() dto: SetHoursDto,
+  ) {
+    return this.placesService.setHours(id, dto, staffActor(req.user))
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  update(@Param('id') id: string, @Body() updatePlaceDto: UpdatePlaceDto) {
-    return this.placesService.update(id, updatePlaceDto)
+  update(
+    @Req() req: { user: JwtPayload },
+    @Param('id') id: string,
+    @Body() updatePlaceDto: UpdatePlaceDto,
+  ) {
+    return this.placesService.update(id, updatePlaceDto, staffActor(req.user))
   }
 
   @Delete(':id')

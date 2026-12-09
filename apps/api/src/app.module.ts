@@ -13,6 +13,7 @@ import { DoctorsModule } from './modules/doctors/doctors.module';
 import { ClaimsModule } from './modules/claims/claims.module';
 import { OwnerModule } from './modules/owner/owner.module';
 import { CategoriesModule } from './modules/categories/categories.module';
+import { ChangesModule } from './modules/changes/changes.module';
 import { AppVersionMiddleware } from './common/app-version.middleware';
 
 @Module({
@@ -33,6 +34,7 @@ import { AppVersionMiddleware } from './common/app-version.middleware';
     DoctorsModule,
     ClaimsModule,
     OwnerModule,
+    ChangesModule,
     CategoriesModule,
   ],
 })

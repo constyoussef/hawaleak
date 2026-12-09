@@ -303,6 +303,24 @@ phone change flagged.
 **Acceptance.** Editing a place from the owner app shows up in the admin
 history with old → new, and revert restores it.
 
+**As built (API, 2026-12-11) — decisions beyond the plan above:**
+- Read access is ADMIN only: the plan's REVIEWER role does not exist yet
+  (roles are USER, PLACE_OWNER, ADMIN, DATA_ENTRY).
+- Sources: COLLECTOR for `fieldCollected` writes and every data-entry
+  account (the field app), STAFF for admins, OWNER, SYSTEM for reverts.
+- Attributes are logged per key (`attributes.<key>`); the legacy columns
+  written alongside them aren't logged twice. Practices are logged on the
+  clinic as `practice:<doctorId>` with fee, booking and hours.
+- Verification (`verifiedAt`) is logged too. Not logged: likes/saves
+  counters and place deletion (the history is deleted with the place).
+- Not revertible (400): `created`, `categoryId`, `areaId`, `lat`/`lng`
+  (moves carry other fields along), `verifiedAt`, the status override and
+  practices. A revert checks no later change of the same field exists
+  (409) and also closes a pending review. Ack adds `reviewedAt`/`reviewedBy`
+  (not in the plan's data list).
+- A superseded owner phone change can't be reverted (409) but can be
+  acked, so the review queue can always be emptied.
+
 ## M1.5 Ops baseline (ADR-031)
 
 - **Sentry** in API (`@sentry/nestjs`), admin and website

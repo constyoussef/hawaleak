@@ -5,6 +5,8 @@ import { PrismaService } from '../../prisma.service';
 import { AreaService } from '../area/area.service';
 import type { JwtPayload } from '../auth/jwt-payload';
 import { CATEGORY_PUBLIC_SELECT } from '../categories/categories.service';
+import { SYSTEM_ACTOR, staffActor, type ChangeActor } from '../changes/change-diff';
+import { ChangesService } from '../changes/changes.service';
 import { haversineKm } from '../places/geo';
 import { CreateDoctorDto, DoctorListQueryDto, PracticeInputDto, UpdateDoctorDto } from './dto/doctor.dto';
 import { matchDoctor, practiceStatus, sortDoctors, todaySessions } from './doctor-status';
@@ -27,6 +29,31 @@ const PLACE_SELECT = {
   whatsapp: true,
 } as const;
 
+/** What the change log keeps of a practice (M1.4). */
+const PRACTICE_LOG_SELECT = {
+  placeId: true,
+  fee: true,
+  bookingByPhone: true,
+  bookingPhone: true,
+  hours: { select: { weekday: true, opensMin: true, closesMin: true } },
+} as const;
+
+type LoggedPractice = Prisma.DoctorPracticeGetPayload<{ select: typeof PRACTICE_LOG_SELECT }>;
+
+function practiceValue(p: LoggedPractice) {
+  const hours = [...p.hours].sort((a, b) => a.weekday - b.weekday || a.opensMin - b.opensMin);
+  return { fee: p.fee, bookingByPhone: p.bookingByPhone, bookingPhone: p.bookingPhone, hours };
+}
+
+/** One `practice:<doctorId>` change on the clinic, or none when nothing changed. */
+function practiceChange(doctorId: string, before: LoggedPractice | null, after: LoggedPractice | null) {
+  const oldValue = before && practiceValue(before);
+  const newValue = after && practiceValue(after);
+  return JSON.stringify(oldValue) === JSON.stringify(newValue)
+    ? []
+    : [{ field: `practice:${doctorId}`, oldValue, newValue }];
+}
+
 /** Internal columns never sent to anonymous clients. */
 export const DOCTOR_PUBLIC_OMIT = { notes: true, source: true, collectedById: true, collectedAt: true } as const;
 
@@ -41,6 +68,7 @@ export class DoctorsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly area: AreaService,
+    private readonly changes: ChangesService,
   ) {}
 
   private practiceInclude(where?: Prisma.DoctorPracticeWhereInput) {
@@ -185,21 +213,31 @@ export class DoctorsService {
       fieldCollected && actor
         ? { source: PlaceSource.FIELD, collectedAt: new Date(), collectedById: actor.sub }
         : {};
-    const created = await this.prisma.doctor.create({
-      data: {
-        ...fields,
-        ...collection,
-        ...(practice && {
-          practices: {
-            create: {
-              placeId: practice.placeId,
-              ...this.practiceFields(practice),
-              ...(practice.hours && { hours: { create: practice.hours } }),
+    const by = actor ? staffActor(actor, fieldCollected) : SYSTEM_ACTOR;
+    const created = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.doctor.create({
+        data: {
+          ...fields,
+          ...collection,
+          ...(practice && {
+            practices: {
+              create: {
+                placeId: practice.placeId,
+                ...this.practiceFields(practice),
+                ...(practice.hours && { hours: { create: practice.hours } }),
+              },
             },
-          },
-        }),
-      },
-      select: { id: true },
+          }),
+        },
+        select: { id: true, practices: { select: PRACTICE_LOG_SELECT } },
+      });
+      // A first practice is a change to the clinic's page (M1.4).
+      for (const p of row.practices) {
+        await this.changes.record(tx, p.placeId, by, [
+          { field: `practice:${row.id}`, oldValue: null, newValue: practiceValue(p) },
+        ]);
+      }
+      return row;
     });
     return this.findOne(created.id, true);
   }
@@ -211,11 +249,15 @@ export class DoctorsService {
   }
 
   /** Create or update a doctor's practice at a clinic; `hours`, when sent, replaces its schedule. */
-  async upsertPractice(id: string, placeId: string, dto: PracticeInputDto) {
+  async upsertPractice(id: string, placeId: string, dto: PracticeInputDto, actor: ChangeActor = SYSTEM_ACTOR) {
     await this.assertDoctor(id);
     await this.assertClinic(placeId);
     const fields = this.practiceFields(dto);
     await this.prisma.$transaction(async (tx) => {
+      const before = await tx.doctorPractice.findUnique({
+        where: { doctorId_placeId: { doctorId: id, placeId } },
+        select: PRACTICE_LOG_SELECT,
+      });
       const practice = await tx.doctorPractice.upsert({
         where: { doctorId_placeId: { doctorId: id, placeId } },
         create: { doctorId: id, placeId, ...fields },
@@ -226,17 +268,25 @@ export class DoctorsService {
         await tx.practiceHours.deleteMany({ where: { practiceId: practice.id } });
         await tx.practiceHours.createMany({ data: dto.hours.map((h) => ({ ...h, practiceId: practice.id })) });
       }
+      const after = await tx.doctorPractice.findUniqueOrThrow({
+        where: { id: practice.id },
+        select: PRACTICE_LOG_SELECT,
+      });
+      await this.changes.record(tx, placeId, actor, practiceChange(id, before, after));
     });
     return this.findOne(id, true);
   }
 
-  async removePractice(id: string, placeId: string) {
+  async removePractice(id: string, placeId: string, actor: ChangeActor = SYSTEM_ACTOR) {
     const practice = await this.prisma.doctorPractice.findUnique({
       where: { doctorId_placeId: { doctorId: id, placeId } },
-      select: { id: true },
+      select: { id: true, ...PRACTICE_LOG_SELECT },
     });
     if (!practice) throw new NotFoundException(`Doctor ${id} has no practice at place ${placeId}`);
-    await this.prisma.doctorPractice.delete({ where: { id: practice.id } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.doctorPractice.delete({ where: { id: practice.id } });
+      await this.changes.record(tx, placeId, actor, practiceChange(id, practice, null));
+    });
     return this.findOne(id, true);
   }
 

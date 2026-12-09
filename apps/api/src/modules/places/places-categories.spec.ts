@@ -11,6 +11,8 @@ import { PlacesDiscoveryService } from './places-discovery.service';
 import { PlacesQaService } from './places-qa.service';
 import { PlacesEngagementService } from './places-engagement.service';
 import { PlaceCategoryService } from './place-category.service';
+import { ChangesService } from '../changes/changes.service';
+import { fakeChangesService } from '../changes/testing';
 
 /** A new category (no legacy type) with two attributes, as an admin would add it. */
 function bakery(): CategoryWithAttributes {
@@ -47,8 +49,13 @@ describe('PlacesService categories (M1.2)', () => {
   };
   let area = fakeAreaService();
 
+  let changes = fakeChangesService();
+
   beforeEach(async () => {
     jest.clearAllMocks();
+    changes = fakeChangesService();
+    // Write paths run in an interactive transaction; the fake runs it on prisma itself.
+    (prisma as { $transaction?: unknown }).$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
     const moduleRef = await Test.createTestingModule({
       providers: [
         PlacesService,
@@ -57,6 +64,7 @@ describe('PlacesService categories (M1.2)', () => {
         PlacesEngagementService,
         PlaceCategoryService,
         { provide: PrismaService, useValue: prisma },
+        { provide: ChangesService, useValue: changes },
         { provide: AreaService, useValue: area },
         { provide: CategoriesService, useValue: fakeCategoriesService([...builtInCategories(), bakery()]) },
       ],

@@ -21,6 +21,11 @@ work starts (see `docs/ai/context.md`).
 - **`CrowdUpdate`:** place, user, status, verificationMethod. The model
   exists; there is no submission endpoint yet.
 - **`MenuItem`, `Product`, `Appointment`:** models exist, unused by the apps.
+- **`PlaceChange`** (M1.4, ADR-022): one row per changed place field —
+  place, actor (+ role), source (OWNER, STAFF, COLLECTOR, SYSTEM), field,
+  old/new value (JSON), `needsReview` (owner phone/WhatsApp), reverted
+  and reviewed by/at. Deleted with its place. History starts when M1.4
+  ships (no backfill).
 
 ## Gaps the features need
 

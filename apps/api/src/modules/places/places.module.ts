@@ -7,9 +7,10 @@ import { PlaceCategoryService } from './place-category.service';
 import { AreaModule } from '../area/area.module';
 import { CategoriesModule } from '../categories/categories.module';
 import { PlacesController } from './places.controller';
+import { ChangesModule } from '../changes/changes.module';
 
 @Module({
-  imports: [AreaModule, CategoriesModule],
+  imports: [AreaModule, CategoriesModule, ChangesModule],
   controllers: [PlacesController],
   providers: [PlacesService, PlacesDiscoveryService, PlacesQaService, PlacesEngagementService, PlaceCategoryService],
   exports: [PlacesService],

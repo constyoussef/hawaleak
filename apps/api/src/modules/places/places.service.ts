@@ -13,6 +13,15 @@ import {
   asAttributes,
   keepDefined,
 } from '../categories/attributes'
+import {
+  SYSTEM_ACTOR,
+  diffFields,
+  diffSchedule,
+  scheduleValue,
+  staffActor,
+  type ChangeActor,
+} from '../changes/change-diff'
+import { ChangesService } from '../changes/changes.service'
 import { CreatePlaceDto } from './dto/create-place.dto'
 import { UpdatePlaceDto } from './dto/update-place.dto'
 import { SetHoursDto } from './dto/hours.dto'
@@ -37,6 +46,7 @@ export class PlacesService {
     private readonly prisma: PrismaService,
     private readonly area: AreaService,
     private readonly placeCategory: PlaceCategoryService,
+    private readonly changes: ChangesService,
   ) {}
 
   async findAll(
@@ -130,33 +140,44 @@ export class PlacesService {
             collectedById: actor.sub,
           }
         : {}
-    const place = await this.prisma.place.create({
-      data: {
-        ...(fields as Prisma.PlaceUncheckedCreateInput),
-        ...this.placeCategory.data(
-          category,
-          dto as unknown as Record<string, unknown>,
-          {},
-        ),
-        areaId,
-        ...collection,
-        ...(hours && {
-          hours: { create: hours.weekly },
-          hoursExceptions: {
-            create: (hours.exceptions ?? []).map(toExceptionData),
-          },
-        }),
-      },
-      include: hoursInclude(),
+    const by = actor ? staffActor(actor, fieldCollected) : SYSTEM_ACTOR
+    // The place and its "created" change in one transaction (M1.4).
+    const place = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.place.create({
+        data: {
+          ...(fields as Prisma.PlaceUncheckedCreateInput),
+          ...this.placeCategory.data(
+            category,
+            dto as unknown as Record<string, unknown>,
+            {},
+          ),
+          areaId,
+          ...collection,
+          ...(hours && {
+            hours: { create: hours.weekly },
+            hoursExceptions: {
+              create: (hours.exceptions ?? []).map(toExceptionData),
+            },
+          }),
+        },
+        include: hoursInclude(),
+      })
+      const { name, nameAr, categoryId, areaId: area, lat, lng } = created
+      await this.changes.record(tx, created.id, by, [
+        {
+          field: 'created',
+          oldValue: null,
+          newValue: { name, nameAr, categoryId, areaId: area, lat, lng },
+        },
+      ])
+      return created
     })
     return withOpenStatus(place)
   }
 
-  async update(id: string, dto: UpdatePlaceDto) {
-    const current = await this.prisma.place.findUnique({
-      where: { id },
-      select: { categoryId: true, attributes: true, lat: true, lng: true },
-    })
+  /** Staff edit; every changed field is logged with `actor` (M1.4). */
+  async update(id: string, dto: UpdatePlaceDto, actor: ChangeActor = SYSTEM_ACTOR) {
+    const current = await this.prisma.place.findUnique({ where: { id } })
     if (!current) throw new NotFoundException(`Place ${id} not found`)
     const {
       hours,
@@ -204,33 +225,42 @@ export class PlacesService {
       })
       if (moved) areaData = { areaId: moved }
     }
-    await this.prisma.place.update({
-      where: { id },
-      data: {
-        ...(fields as Prisma.PlaceUncheckedUpdateInput),
-        ...categoryData,
-        ...areaData,
-      },
+    const data = {
+      ...(fields as Prisma.PlaceUncheckedUpdateInput),
+      ...categoryData,
+      ...areaData,
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.place.update({ where: { id }, data })
+      await this.changes.record(tx, id, actor, diffFields(current, data))
     })
-    return hours ? this.setHours(id, hours) : this.findOne(id)
+    return hours ? this.setHours(id, hours, actor) : this.findOne(id)
   }
 
-  /** Replace a place's whole schedule (weekly rows and exceptions). */
-  async setHours(id: string, dto: SetHoursDto) {
-    await this.findOne(id)
-    await this.prisma.$transaction([
-      this.prisma.placeHours.deleteMany({ where: { placeId: id } }),
-      this.prisma.placeHoursException.deleteMany({ where: { placeId: id } }),
-      this.prisma.placeHours.createMany({
+  /**
+   * Replace a place's whole schedule (weekly rows and exceptions). Logged
+   * as one `hours` change with the old and new schedules.
+   */
+  async setHours(id: string, dto: SetHoursDto, actor: ChangeActor = SYSTEM_ACTOR) {
+    const current = await this.prisma.place.findUnique({
+      where: { id },
+      select: { hours: true, hoursExceptions: true },
+    })
+    if (!current) throw new NotFoundException(`Place ${id} not found`)
+    const exceptions = (dto.exceptions ?? []).map(toExceptionData)
+    const before = scheduleValue(current.hours, current.hoursExceptions)
+    const after = scheduleValue(dto.weekly, exceptions)
+    await this.prisma.$transaction(async (tx) => {
+      await tx.placeHours.deleteMany({ where: { placeId: id } })
+      await tx.placeHoursException.deleteMany({ where: { placeId: id } })
+      await tx.placeHours.createMany({
         data: dto.weekly.map((r) => ({ ...r, placeId: id })),
-      }),
-      this.prisma.placeHoursException.createMany({
-        data: (dto.exceptions ?? []).map((e) => ({
-          ...toExceptionData(e),
-          placeId: id,
-        })),
-      }),
-    ])
+      })
+      await tx.placeHoursException.createMany({
+        data: exceptions.map((e) => ({ ...e, placeId: id })),
+      })
+      await this.changes.record(tx, id, actor, diffSchedule(before, after))
+    })
     return this.findOne(id)
   }
 
@@ -266,15 +296,16 @@ export class PlacesService {
   }
 
   /** Staff checked this place just now. */
-  async verify(id: string) {
-    const exists = await this.prisma.place.findUnique({
+  async verify(id: string, actor: ChangeActor = SYSTEM_ACTOR) {
+    const current = await this.prisma.place.findUnique({
       where: { id },
-      select: { id: true },
+      select: { verifiedAt: true },
     })
-    if (!exists) throw new NotFoundException(`Place ${id} not found`)
-    await this.prisma.place.update({
-      where: { id },
-      data: { verifiedAt: new Date() },
+    if (!current) throw new NotFoundException(`Place ${id} not found`)
+    const data = { verifiedAt: new Date() }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.place.update({ where: { id }, data })
+      await this.changes.record(tx, id, actor, diffFields(current, data))
     })
     return this.findOne(id)
   }
