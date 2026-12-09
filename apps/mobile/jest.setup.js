@@ -20,3 +20,10 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 )
+
+// Categories come from GET /categories (M1.2). Component tests get the six
+// built-ins without a QueryClient; a test file can mock it differently, and
+// hooks/__tests__/useCategories.test.tsx covers the real hook.
+jest.mock('@/hooks/useCategories', () => ({
+  useCategories: () => require('@/lib/categories').BUILTIN_CATEGORIES,
+}))

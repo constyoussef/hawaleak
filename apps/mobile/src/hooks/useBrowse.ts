@@ -3,7 +3,10 @@ import type { BrowseQuery, BrowseResponse } from '@hawaleak/types'
 import { api } from '@/lib/api'
 import { useUserLocation } from './useUserLocation'
 
-export type BrowseParams = Omit<BrowseQuery, 'lat' | 'lng' | 'page'>
+export type BrowseParams = Omit<BrowseQuery, 'lat' | 'lng' | 'page'> & {
+  /** Filterable category fields: key -> value (sent as `attr.<key>`; BOOL as "true"). */
+  attrs?: Record<string, string>
+}
 
 /** Round to ~100 m so tiny GPS jitter doesn't refetch. */
 const coarse = (n: number) => Math.round(n * 1000) / 1000
@@ -15,12 +18,15 @@ const coarse = (n: number) => Math.round(n * 1000) / 1000
  */
 export function useBrowse(params: BrowseParams = {}, { enabled = true }: { enabled?: boolean } = {}) {
   const { location, resolved } = useUserLocation()
-  const { type, openNow, delivery, open24h, q, pageSize = 20 } = params
+  const { type, category, attrs, openNow, delivery, open24h, q, pageSize = 20 } = params
+  const attrParams = Object.fromEntries(
+    Object.entries(attrs ?? {}).map(([key, value]) => [`attr.${key}`, value]),
+  )
   const lat = location ? coarse(location.lat) : undefined
   const lng = location ? coarse(location.lng) : undefined
 
   return useInfiniteQuery({
-    queryKey: ['places', 'browse', { type, openNow: !!openNow, delivery: !!delivery, open24h: !!open24h, q, pageSize, lat, lng }],
+    queryKey: ['places', 'browse', { type, category, attrs: attrParams, openNow: !!openNow, delivery: !!delivery, open24h: !!open24h, q, pageSize, lat, lng }],
     enabled: enabled && resolved,
     initialPageParam: 1,
     queryFn: async ({ pageParam }) =>
@@ -28,6 +34,8 @@ export function useBrowse(params: BrowseParams = {}, { enabled = true }: { enabl
         await api.get<BrowseResponse>('/places/browse', {
           params: {
             type,
+            category,
+            ...attrParams,
             lat,
             lng,
             openNow: openNow ? true : undefined,

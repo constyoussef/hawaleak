@@ -41,11 +41,11 @@ export interface Place {
 export interface PublicPlace {
   id: string
   /**
-   * Legacy (compat): always set for clients that don't send
-   * `X-Client-Supports: categories` (the API leaves other places out for
-   * them). Clients that send it get `CategoryAwarePlace`. Prefer `category`.
+   * Legacy (compat): null for categories added as data (M1.2). Clients
+   * that don't send `X-Client-Supports: categories` never see those places,
+   * so for them it's always set. Read `category` instead.
    */
-  type: PlaceType
+  type: PlaceType | null
   categoryId: string
   /** Present on every place response from M1.2. */
   category: PlaceCategory
@@ -89,12 +89,6 @@ export interface PublicPlace {
   /** Browse with `q` only: how the place matched, strongest first. */
   match?: SearchMatch
 }
-
-/**
- * A place as clients sending `X-Client-Supports: categories` receive it:
- * `type` is null for categories added as data (M1.2).
- */
-export type CategoryAwarePlace = Omit<PublicPlace, "type"> & { type: PlaceType | null }
 
 /** How a search result matched: its name, its type, what it offers, or its district. */
 export type SearchMatch = "name" | "category" | "offering" | "district"
@@ -190,13 +184,18 @@ export interface PilotArea {
   lat: number
   lng: number
   radiusKm: number
-  /** Place types that have at least one place in the area, with counts. */
+  /** Built-in place types that have at least one place in the area, with counts. */
   types: { type: PlaceType; count: number }[]
+  /** Every category with at least one place in the area, by slug (M1.2). */
+  categories?: { slug: string; count: number }[]
 }
 
 /** GET /places/browse query. All optional. */
 export interface BrowseQuery {
+  /** Legacy built-in type filter; prefer `category`. */
   type?: PlaceType
+  /** Category slug (M1.2). Filterable fields go as `attr.<key>=<value>`. */
+  category?: string
   /** The user's position. Ignored (usedLocation=false) when outside the area. */
   lat?: number
   lng?: number

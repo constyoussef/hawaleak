@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Button, EmptyState, ErrorState, ListRow, ListSection } from '@/components/ui'
+import { Button, EmptyState, ErrorState, ListRow, ListSection, isIconName, type IconName } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlaces } from '@/hooks/useOwner'
-import { CATEGORY_META, categoryColorKey } from '@/lib/categories'
-import { displayName, placeTypeLabel } from '@/lib/format'
+import { placeCategory } from '@/lib/categories'
+import { displayName } from '@/lib/format'
 import { useAuthStore } from '@/store/useAuthStore'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
@@ -52,9 +52,9 @@ export default function OwnerHomeScreen() {
           <ListRow
             key={p.id}
             title={displayName(p)}
-            subtitle={placeTypeLabel(p.type)}
-            icon={CATEGORY_META[p.type].icon}
-            colorKey={categoryColorKey(p.type)}
+            subtitle={placeCategory(p).nameAr}
+            icon={isIconName(placeCategory(p).icon) ? (placeCategory(p).icon as IconName) : 'ellipse-outline'}
+            colorKey={placeCategory(p).colorKey}
             chevron
             onPress={() => router.push({ pathname: '/owner/[id]', params: { id: p.id } })}
           />

@@ -28,6 +28,7 @@ import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { useArea } from '@/hooks/useArea'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
+import { useCategories } from '@/hooks/useCategories'
 import {
   groupSearchResults,
   withDoctorsSection,
@@ -51,7 +52,8 @@ export default function SearchScreen() {
   }, [text])
 
   const area = useArea()
-  const types = useMemo(() => visibleCategories(area.data?.types), [area.data])
+  const allCategories = useCategories()
+  const categories = useMemo(() => visibleCategories(allCategories, area.data), [allCategories, area.data])
   const query = useBrowse({ q, openNow, delivery }, { enabled: q.length > 0 })
   const items = useMemo(() => flattenBrowse(query.data).items, [query.data])
   const doctorsQuery = useDoctors(
@@ -114,10 +116,10 @@ export default function SearchScreen() {
 
         {!searching ? (
           <View style={styles.shortcuts}>
-            {types.length > 0 ? (
+            {categories.length > 0 ? (
               <CategoryTiles
-                types={types}
-                onPress={(t) => router.push(`/category/${t}`)}
+                categories={categories}
+                onPress={(c) => router.push(`/category/${c.slug}`)}
               />
             ) : null}
           </View>

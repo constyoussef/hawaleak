@@ -1,23 +1,23 @@
-import type { PlaceType, PublicPlace } from '@hawaleak/types'
-import { categoryKey } from '@/lib/categories'
-import type { Theme } from '@/theme'
+import type { PublicPlace } from '@hawaleak/types'
+import { placeCategory } from '@/lib/categories'
+import { colorKeys, type ColorKey, type Theme } from '@/theme'
 
 export interface MapFilters {
   /** Only places open right now (unknown hours count as not open). */
   openNow: boolean
-  /** One category, or every category. */
-  type: PlaceType | null
+  /** One category (slug), or every category. */
+  category: string | null
 }
 
-export const DEFAULT_MAP_FILTERS: MapFilters = { openNow: false, type: null }
+export const DEFAULT_MAP_FILTERS: MapFilters = { openNow: false, category: null }
 
 export function filterMapPlaces(
   places: PublicPlace[],
-  { openNow, type }: MapFilters,
+  { openNow, category }: MapFilters,
 ): PublicPlace[] {
   return places.filter(
     (p) =>
-      (!type || p.type === type) &&
+      (!category || placeCategory(p).slug === category) &&
       (!openNow || p.openStatus?.openNow === true),
   )
 }
@@ -48,9 +48,8 @@ export function toPinCollection(
     type: 'FeatureCollection',
     features: places.map((p) => {
       const closed = p.openStatus?.openNow !== true
-      const accent =
-        theme.colors.category[categoryKey(p.type)] ??
-        theme.colors.categoryNeutral
+      const key = placeCategory(p).colorKey as ColorKey
+      const accent = colorKeys[key]?.[theme.scheme] ?? theme.colors.categoryNeutral
       return {
         type: 'Feature',
         id: p.id,

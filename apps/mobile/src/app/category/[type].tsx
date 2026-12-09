@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react'
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native'
+import {
+  ActivityIndicator,
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
-import { PlaceType } from '@hawaleak/types'
 import {
   AppText,
   Chip,
@@ -16,15 +21,24 @@ import { ScreenTitle } from '@/components/navigation/ScreenTitle'
 import { GroupedItem } from '@/components/places/GroupedItem'
 import { PlaceCard } from '@/components/places/PlaceCard'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
-import { CATEGORY_META, isPlaceType } from '@/lib/categories'
+import {
+  attributeFilterChips,
+  findCategory,
+  type AttrChip,
+} from '@/lib/categories'
+import { useCategories } from '@/hooks/useCategories'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 type ChipKey = 'openNow' | 'open24h' | 'delivery'
 
-/** One list pattern for every place type: title and chips on top, place rows below. */
+/**
+ * One list pattern for every category: title and chips on top, place rows
+ * below. The route param is a category slug, or an old `PHARMACY`-style type
+ * from links made before M1.2.
+ */
 export default function CategoryScreen() {
   const params = useLocalSearchParams<{ type: string; openNow?: string }>()
-  const type = isPlaceType(params.type) ? params.type : undefined
+  const category = findCategory(useCategories(), params.type)
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
   const router = useRouter()
@@ -35,20 +49,41 @@ export default function CategoryScreen() {
     delivery: false,
   })
   const toggle = (k: ChipKey) => setFilters((f) => ({ ...f, [k]: !f[k] }))
-  const anyFilter = filters.openNow || filters.open24h || filters.delivery
+  // Field filters: one value per field (picking another option replaces it).
+  const [attrs, setAttrs] = useState<Record<string, string>>({})
+  const toggleAttr = (chip: AttrChip) =>
+    setAttrs(({ [chip.key]: current, ...rest }) =>
+      current === chip.value ? rest : { ...rest, [chip.key]: chip.value },
+    )
+  const attrChips = useMemo(
+    () => attributeFilterChips(category?.attributes ?? []),
+    [category],
+  )
+  const anyFilter =
+    filters.openNow ||
+    filters.open24h ||
+    filters.delivery ||
+    Object.keys(attrs).length > 0
 
-  const query = useBrowse({ type, ...filters }, { enabled: !!type })
+  const query = useBrowse(
+    { category: category?.slug, attrs, ...filters },
+    { enabled: !!category },
+  )
   const { items, usedLocation, total } = useMemo(
     () => flattenBrowse(query.data),
     [query.data],
   )
 
-  const title = type ? CATEGORY_META[type].label : 'الأماكن'
+  const title = category ? category.pluralAr : 'الأماكن'
+  // 24 h and delivery are shared columns; they only mean something here.
+  const show24h = category?.slug === 'pharmacy'
   const showDelivery =
-    type === PlaceType.PHARMACY || type === PlaceType.RESTAURANT
+    category?.slug === 'pharmacy' || category?.slug === 'restaurant'
 
-  const clearFilters = () =>
+  const clearFilters = () => {
     setFilters({ openNow: false, open24h: false, delivery: false })
+    setAttrs({})
+  }
 
   return (
     <View style={styles.screen}>
@@ -56,16 +91,24 @@ export default function CategoryScreen() {
       <ScreenSafeArea>
         <ScreenTitle
           title={title}
-          subtitle={type && !query.isPending && total > 0 ? `${total} مكان` : undefined}
+          subtitle={
+            category && !query.isPending && total > 0
+              ? `${total} مكان`
+              : undefined
+          }
           onBack={() => router.back()}
         />
-        <View style={styles.chips}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+        >
           <Chip
             label="فاتح دلوقتي"
             selected={filters.openNow}
             onPress={() => toggle('openNow')}
           />
-          {type === PlaceType.PHARMACY ? (
+          {show24h ? (
             <Chip
               label="24 ساعة"
               selected={filters.open24h}
@@ -79,9 +122,17 @@ export default function CategoryScreen() {
               onPress={() => toggle('delivery')}
             />
           ) : null}
-        </View>
+          {attrChips.map((chip) => (
+            <Chip
+              key={chip.id}
+              label={chip.label}
+              selected={attrs[chip.key] === chip.value}
+              onPress={() => toggleAttr(chip)}
+            />
+          ))}
+        </ScrollView>
 
-        {!type ? (
+        {!category ? (
           <View style={styles.pad}>
             <EmptyState
               title="النوع ده مش موجود."
@@ -151,7 +202,10 @@ export default function CategoryScreen() {
             }
             ListFooterComponent={
               query.isFetchingNextPage ? (
-                <ActivityIndicator color={colors.accent} style={styles.footer} />
+                <ActivityIndicator
+                  color={colors.accent}
+                  style={styles.footer}
+                />
               ) : query.isError ? (
                 <ErrorState onRetry={query.fetchNextPage} />
               ) : null
@@ -168,7 +222,6 @@ const makeStyles = (t: Theme) =>
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     chips: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
       gap: space.sm,
       paddingHorizontal: space.lg,
       paddingBottom: space.md,

@@ -61,14 +61,24 @@ beforeEach(() => jest.clearAllMocks())
 
 describe('staff add', () => {
   it('a saved place is confirmed with a toast', async () => {
-    mockSaveEntry.mockResolvedValue({ id: 'p1', type: PlaceType.PHARMACY, nameAr: 'صيدلية النور' })
+    mockSaveEntry.mockResolvedValue({
+      id: 'p1',
+      type: PlaceType.PHARMACY,
+      category: { slug: 'pharmacy', supportsDoctors: false },
+      nameAr: 'صيدلية النور',
+    })
     render(<AddPlaceScreen />)
     await act(async () => fireEvent.press(screen.getByText('submit')))
     expect(screen.getByText('اتحفظ: صيدلية النور')).toBeTruthy()
   })
 
   it('a saved clinic offers to add its doctors', async () => {
-    mockSaveEntry.mockResolvedValue({ id: 'c9', type: PlaceType.CLINIC, nameAr: 'عيادة' })
+    mockSaveEntry.mockResolvedValue({
+      id: 'c9',
+      type: PlaceType.CLINIC,
+      category: { slug: 'clinic', supportsDoctors: true },
+      nameAr: 'عيادة',
+    })
     render(<AddPlaceScreen />)
     await act(async () => fireEvent.press(screen.getByText('submit')))
     fireEvent.press(screen.getByText('ضيف دكاترة'))

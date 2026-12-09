@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
-import { PlaceType, StatusOverride, type OwnerPlace } from '@hawaleak/types'
+import { StatusOverride, type OwnerPlace } from '@hawaleak/types'
+import { placeCategory } from '@/lib/categories'
 import {
   AppText,
   Banner,
@@ -108,7 +109,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
           chevron
           onPress={() => go('details')}
         />
-        {place.type === PlaceType.CLINIC ? (
+        {placeCategory(place).supportsDoctors ? (
           <ListRow icon="medkit-outline" title="الدكاترة" chevron onPress={() => go('doctors')} />
         ) : null}
       </ListSection>

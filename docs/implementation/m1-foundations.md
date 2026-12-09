@@ -1,7 +1,7 @@
 # M1 — Foundations
 
-Status: **in progress** — M1.1 built (2026-12-09); M1.2 API + migration
-and admin built (2026-12-09), app next.
+Status: **in progress** — M1.1 built (2026-12-09); M1.2 API + migration,
+admin and app built (2026-12-09); app ships as OTA `JS_BUILD` 2.
 Goal: the data foundations every later milestone needs — categories as
 data, managed areas, the change log, compatibility, operations — with no
 regression for installed apps.
@@ -122,6 +122,32 @@ old app versions working.
 - Place list filter, table, QA page and new-place picker read categories;
   old `?type=` links still work. The admin sends
   `X-Client-Supports: categories`. Save errors show the API's reason.
+
+**As built (app, 2026-12-09):**
+- Categories from `GET /categories`, kept in AsyncStorage for offline
+  launches; until the first fetch, the six built-ins and their active
+  fields, generated from the migration (`lib/builtinCategories.ts`; a test
+  checks it still matches). Sends `X-Client-Supports: categories`.
+- `PublicPlace.type` is now `PlaceType | null` in `@hawaleak/types`; every
+  screen draws a place from `place.category` (icon, colour, name), and
+  doctors follow `supportsDoctors`. `CategoryAwarePlace` is gone.
+- Home/search tiles from the area's `categories` counts in admin order;
+  the category screen takes a slug (old `/category/PHARMACY` links still
+  open) and adds one chip per filterable yes/no field and per option of a
+  filterable choice field (`attr.<key>=<value>`). The map filters by slug
+  and colours pins from the category's `colorKey`.
+- Card line: "24 ساعة", `showOnCard` values, "بيوصّل" (at most two), else
+  the district. Detail "تفاصيل": 24 h, delivery, then every field with a
+  public value; values that aren't options are hidden from the public.
+- Staff quick add: category tiles from data and fields from definitions
+  (old values that aren't options show as "(قيمة قديمة)"); edits send only
+  changed fields. Old persisted drafts migrate (type → category, the three
+  fixed fields → attributes). `isOpen24Hours` is now sent for every
+  category (from "24 ساعة" hours). The menu photo stays restaurant-only.
+- **Not done:** owners can't edit category fields — `PATCH /owner/places`
+  doesn't accept `attributes`, and adding it changes the owner contract in
+  `security-policy.md` (needs approval). Owner screens use the category
+  for icon, doctors and menu.
 
 **Admin.** Categories module (list, edit, attributes with drag order,
 options editor, preview of the form); the place form renders the
