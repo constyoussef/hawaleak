@@ -12,8 +12,11 @@ schema, navigation structure, state management, or adds a new dependency.
   Controllers are thin; business logic lives in services; DTOs validate
   with `class-validator` decorators on every request body.
 - **ORM**: Prisma (v7) via `@prisma/adapter-pg` over `pg`, PostgreSQL.
-  Single schema at `apps/api/prisma/schema.prisma`, loaded via
-  `prisma.config.ts` in the package root. Primary keys use `cuid()`.
+  Multi-file schema in `apps/api/prisma/schema/`: `schema.prisma` holds
+  the generator and datasource; each domain has its own file (`place`,
+  `category`, `area`, `user`, `doctor`, `owner`). Prisma reads the whole
+  folder via `prisma.config.ts` in the package root; put a new model in
+  the file of its domain (or a new file). Primary keys use `cuid()`.
   Migrations live in `prisma/migrations/` (`0_init` is a baseline of the
   schema that predates them — see [`release-policy.md`](./release-policy.md)).
 - **Auth**: Passport.js + JWT (access token only), in
