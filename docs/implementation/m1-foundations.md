@@ -246,6 +246,21 @@ until removed in M3.
   drops it when empty), so it never shows publicly; re-running seed:demo
   moves any existing demo rows there.
 
+**As built (admin, 2026-12-10):**
+- Areas module under Administration (ADMIN only): list (status, places,
+  radius, first launch), create, edit. The slug is fixed after creation;
+  new areas start COLLECTING. Coordinates accept Arabic digits and a pasted
+  "lat, lng" pair.
+- Map preview: a static Mapbox image of the circle and centre, with nearby
+  areas in grey so overlaps show, plus an OpenStreetMap link. It uses the
+  place form's `NEXT_PUBLIC_MAPBOX_TOKEN`; without a token, or when Mapbox
+  refuses the image, it says so instead of showing a broken picture.
+- Status panel on the edit page: coverage per category (places, verified,
+  with hours, with phone, with shares) and a switch to LIVE or back to
+  COLLECTING behind a confirmation that quotes those numbers.
+- Not done: choosing a place's area in the admin place form (the API
+  accepts `areaId`; the form still relies on the point).
+
 ## M1.4 Change log (ADR-022)
 
 **Data.** `PlaceChange { id, placeId, actorId?, actorRole, source

@@ -20,7 +20,8 @@
     "expand": "Expand sidebar",
     "skipToContent": "Skip to content",
     "closeNotice": "Dismiss notification",
-    "categories": "Categories"
+    "categories": "Categories",
+    "areas": "Areas"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -232,6 +233,90 @@
         "added": "Field added.",
         "saved": "Field saved.",
         "error": "Couldn't save. Please try again."
+      }
+    },
+    "areas": {
+      "title": "Areas",
+      "subtitle": "Towns Hawaleak serves. A collecting area is visible to staff only, while its places are being added; a live one is open to everyone.",
+      "add": "Add area",
+      "empty": "No areas yet.",
+      "back": "Back to areas",
+      "newTitle": "New area",
+      "newSubtitle": "New areas start as collecting: staff can add places there before anyone else sees it.",
+      "placeCount": "{count, plural, =0 {No places} one {# place} other {# places}}",
+      "km": "{value} km",
+      "status": {
+        "COLLECTING": "Collecting",
+        "LIVE": "Live"
+      },
+      "table": {
+        "name": "Area",
+        "status": "Status",
+        "places": "Places",
+        "radius": "Radius",
+        "launched": "Launched",
+        "edit": "Edit"
+      },
+      "form": {
+        "nameAr": "Arabic name",
+        "nameEn": "English name",
+        "slug": "Slug",
+        "slugHint": "Lowercase latin letters, digits and dashes, e.g. abu-hammad. Can't change after creation.",
+        "slugFixed": "Fixed: links and the app use it.",
+        "slugInvalid": "Start with a letter; 2–40 lowercase latin letters, digits or dashes.",
+        "slugTaken": "Another area already uses this slug or Arabic slug.",
+        "slugAr": "Arabic slug",
+        "slugArHint": "For Arabic links, e.g. أبو-حماد. Spaces become dashes.",
+        "lat": "Centre latitude",
+        "lng": "Centre longitude",
+        "pointHint": "You can paste “30.7283, 31.797” from a map app into either field.",
+        "latInvalid": "A number between −90 and 90.",
+        "lngInvalid": "A number between −180 and 180.",
+        "radiusKm": "Radius (km)",
+        "radiusHint": "New places inside this circle go to this area. 0.5–50 km.",
+        "radiusInvalid": "A number between 0.5 and 50.",
+        "sort": "Order",
+        "sortHint": "Lower shows first in the app's area list.",
+        "required": "Required.",
+        "create": "Create area",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "created": "Area created",
+        "saved": "Changes saved",
+        "error": "Couldn't save. Try again."
+      },
+      "map": {
+        "needCentre": "Enter the centre and radius to see the area on a map.",
+        "alt": "Map of the area's circle",
+        "noToken": "Map preview needs NEXT_PUBLIC_MAPBOX_TOKEN. The link opens the centre on OpenStreetMap.",
+        "legend": "Teal: this area.",
+        "legendOthers": "Teal: this area. Grey: nearby areas; where circles overlap, a new place goes to the nearer centre.",
+        "openOsm": "Open on OpenStreetMap",
+        "unavailable": "Couldn't load the map preview (the Mapbox token may not allow static images). The link opens the centre on OpenStreetMap."
+      },
+      "statusPanel": {
+        "title": "Status",
+        "collectingHint": "Only staff see this area and its places.",
+        "liveHint": "Everyone sees this area and its places in the app.",
+        "launched": "First live {date}.",
+        "goLive": "Make live",
+        "hide": "Back to collecting",
+        "confirmLiveTitle": "Make {name} live?",
+        "confirmLive": "Everyone will see it in the app. {counts}",
+        "confirmLiveEmpty": "It has no places yet, so people there will see empty lists.",
+        "counts": "{places} places: {verified} verified, {withHours} with hours, {withPhone} with a phone.",
+        "confirmHideTitle": "Take {name} back to collecting?",
+        "confirmHide": "{count, plural, =0 {It has no places.} one {Its # place disappears} other {Its # places disappear}} from the public app until it goes live again. Staff still see everything.",
+        "wentLive": "{name} is live",
+        "hidden": "{name} is back to collecting",
+        "error": "Couldn't change the status. Try again.",
+        "noPlaces": "No places in this area yet.",
+        "category": "Category",
+        "places": "Places",
+        "verified": "Verified",
+        "withHours": "With hours",
+        "withPhone": "With phone",
+        "total": "Total"
       }
     }
   },
