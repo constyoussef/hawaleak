@@ -157,6 +157,12 @@ schema, navigation structure, state management, or adds a new dependency.
   global state (auth/user) in Zustand stores under `src/store/`, server
   state through TanStack Query hooks under `src/hooks/`. HTTP goes through
   the axios instance with a JWT interceptor — never `fetch()` directly.
+  The same client sends `X-App-Version: <native>+<JS_BUILD>` on every
+  request; a 426 `UPDATE_REQUIRED` from the API sets `useUpdateGate` and
+  the root layout covers the app with the update screen (M1.1, ADR-034).
+  API changes stay additive so installed builds keep working; the gate
+  (`MIN_APP_JS_BUILD` on the API, default 0 = off) is the safety valve,
+  not the plan.
   Request location permissions before using `expo-location`; handle denial
   gracefully. Never hardcode coordinates or place IDs.
 - **Consumer app (Sprint 2)**: 4 tabs, الرئيسية · الخريطة · المحفوظات ·

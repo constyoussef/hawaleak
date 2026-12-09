@@ -95,6 +95,17 @@ Until there's revenue for the VPS:
   - `apps/mobile/scripts/ota-publish.mjs` builds `@hawaleak/types` first,
     sets `EXPO_NO_DOTENV=1` to neutralize local `.env` overrides, and
     injects `EXPO_PUBLIC_API_URL=https://api.hawaleak.com`.
+  - **Bump `JS_BUILD`** (`apps/mobile/src/lib/appVersion.ts`) by one in
+    the PR that ships an OTA. The script refuses a build that isn't higher
+    than the one recorded for the channel in `apps/mobile/ota-builds.json`,
+    and records the new value after publishing: commit that file.
+- **Minimum-version gate (ADR-034):** the API answers 426
+  `UPDATE_REQUIRED` to apps whose `JS_BUILD` is below `MIN_APP_JS_BUILD`
+  (`apps/api/.env`, unset/0 = off; restart the API to apply). Raise it only
+  after the build that fixes the problem is published and `ota-builds.json`
+  shows it; to undo, set it back to 0. Requests without `X-App-Version`
+  (builds from before the gate, admin, website) and `/health` always pass,
+  so the gate can only reach builds that already have the update screen.
 - **When a native rebuild is required:** Because `apps/mobile/ios/` and
   `apps/mobile/android/` are committed, changes to native dependencies,
   permissions, or native config cannot ship over OTA. Bump `APP_VERSION`
