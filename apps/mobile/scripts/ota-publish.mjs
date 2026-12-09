@@ -10,6 +10,10 @@
  * (EXPO_PUBLIC_MAPBOX_TOKEN, from the shell or else apps/mobile/.env), and
  * only when it is a real `pk.` token. Without it the map tab shows a list.
  *
+ * JS_BUILD (src/lib/appVersion.ts, the M1.1 version gate) must be higher
+ * than the last build published to the channel, recorded in
+ * ota-builds.json. A real publish writes the new value there: commit it.
+ *
  * Usage:
  *   node scripts/ota-publish.mjs production [--message "..."] [--dry-run]
  */
@@ -71,6 +75,25 @@ function readMapboxToken() {
 }
 
 const mapboxToken = readMapboxToken()
+
+// --- JS_BUILD check (M1.1): every OTA needs a higher build than the last one.
+const buildsFile = path.join(mobileDir, 'ota-builds.json')
+const appVersionSrc = fs.readFileSync(path.join(mobileDir, 'src/lib/appVersion.ts'), 'utf8')
+const jsBuildMatch = /export const JS_BUILD = (\d+)/.exec(appVersionSrc)
+if (!jsBuildMatch) {
+  console.error('Could not read JS_BUILD from src/lib/appVersion.ts')
+  process.exit(1)
+}
+const jsBuild = Number(jsBuildMatch[1])
+const publishedBuilds = fs.existsSync(buildsFile) ? JSON.parse(fs.readFileSync(buildsFile, 'utf8')) : {}
+const lastBuild = Number(publishedBuilds[channel] ?? 0)
+if (jsBuild <= lastBuild) {
+  console.error(
+    `JS_BUILD is ${jsBuild} but ${channel} already has ${lastBuild}. Bump JS_BUILD in src/lib/appVersion.ts to ${lastBuild + 1}.`,
+  )
+  process.exit(1)
+}
+console.log(`JS_BUILD ${jsBuild} (last published to ${channel}: ${lastBuild}).`)
 
 const targetApiUrl = CHANNEL_API_URLS[channel]
 const sanitizedEnv = { ...process.env }
@@ -183,4 +206,7 @@ if (dryRun) {
       stdio: 'inherit',
     },
   )
+  publishedBuilds[channel] = jsBuild
+  fs.writeFileSync(buildsFile, `${JSON.stringify(publishedBuilds, null, 2)}\n`)
+  console.log(`Recorded JS_BUILD ${jsBuild} for ${channel} in ota-builds.json: commit it.`)
 }

@@ -1,6 +1,6 @@
 # M1 — Foundations
 
-Status: **planned, not started** (needs the founder's go-ahead after M0).
+Status: **in progress** — M1.1 built (2026-12-09).
 Goal: the data foundations every later milestone needs — categories as
 data, managed areas, the change log, compatibility, operations — with no
 regression for installed apps.

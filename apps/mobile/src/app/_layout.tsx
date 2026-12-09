@@ -11,11 +11,13 @@ import {
   IBMPlexSansArabic_600SemiBold,
   IBMPlexSansArabic_700Bold,
 } from '@expo-google-fonts/ibm-plex-sans-arabic'
-import { I18nManager } from 'react-native'
+import { I18nManager, StyleSheet, View } from 'react-native'
 import { ThemeProvider, useTheme } from '@/theme'
 import { useAuthStore } from '@/store/useAuthStore'
 import { ToastProvider } from '@/components/ui'
 import { AppHeader } from '@/components/navigation/AppHeader'
+import { UpdateRequiredScreen } from '@/components/layout/UpdateRequiredScreen'
+import { useUpdateGate } from '@/store/useUpdateGate'
 
 // Native startup (AppDelegate / MainApplication) makes the first launch RTL; this is only a fallback for Expo Go or a stale native build.
 if (!I18nManager.isRTL) {
@@ -27,38 +29,54 @@ SplashScreen.preventAutoHideAsync().catch(() => {})
 
 function ThemedStack() {
   const { scheme, colors } = useTheme()
+  // The API answered 426: the update screen covers the app (M1.1). The
+  // navigator stays mounted (expo-router needs it) but hidden from screen readers.
+  const updateRequired = useUpdateGate((s) => s.required)
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          contentStyle: { backgroundColor: colors.canvas },
-          // Our own header everywhere: the system one differs per platform.
-          header: (props) => <AppHeader {...props} />,
-        }}
+      <View
+        style={styles.fill}
+        importantForAccessibility={updateRequired ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={updateRequired}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* Themed profile with its own floating back/save buttons over the cover. */}
-        <Stack.Screen name="place/[id]" options={{ headerShown: false }} />
-        {/* Reels left the tab bar; the screen stays as an always-dark stack route. */}
-        <Stack.Screen name="reels" options={{ headerShown: false }} />
-        <Stack.Screen name="category/[type]" />
-        <Stack.Screen name="search" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="login"
-          options={{
-            title: 'دخول فريق العمل',
-            presentation: 'modal',
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: colors.canvas },
+            // Our own header everywhere: the system one differs per platform.
+            header: (props) => <AppHeader {...props} />,
           }}
-        />
-        <Stack.Screen name="staff" options={{ headerShown: false }} />
-        <Stack.Screen name="owner" options={{ headerShown: false }} />
-        {/* Dev-only primitives gallery; redirects home in production. */}
-        <Stack.Screen name="dev-gallery" options={{ title: 'Gallery' }} />
-      </Stack>
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          {/* Themed profile with its own floating back/save buttons over the cover. */}
+          <Stack.Screen name="place/[id]" options={{ headerShown: false }} />
+          {/* Reels left the tab bar; the screen stays as an always-dark stack route. */}
+          <Stack.Screen name="reels" options={{ headerShown: false }} />
+          <Stack.Screen name="category/[type]" />
+          <Stack.Screen name="search" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="login"
+            options={{
+              title: 'دخول فريق العمل',
+              presentation: 'modal',
+            }}
+          />
+          <Stack.Screen name="staff" options={{ headerShown: false }} />
+          <Stack.Screen name="owner" options={{ headerShown: false }} />
+          {/* Dev-only primitives gallery; redirects home in production. */}
+          <Stack.Screen name="dev-gallery" options={{ title: 'Gallery' }} />
+        </Stack>
+      </View>
+      {updateRequired ? (
+        <View style={StyleSheet.absoluteFill}>
+          <UpdateRequiredScreen />
+        </View>
+      ) : null}
     </>
   )
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } })
 
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient())
