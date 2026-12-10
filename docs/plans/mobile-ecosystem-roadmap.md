@@ -110,6 +110,8 @@ and decisions recorded in ADR-035–047 and these documents.
 
 ## P2: Business lifecycle, claims and verification
 
+Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 2026-12-10).
+
 - **Objective:** businesses can be created by owners or admins and
   claimed online, under separate state machines.
 - **Prerequisites:** P1.
