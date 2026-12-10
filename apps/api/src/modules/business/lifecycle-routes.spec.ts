@@ -21,6 +21,7 @@ describe('business lifecycle routes (P2.2)', () => {
     businessMembership: { findUnique: jest.fn(), findMany: jest.fn() },
     place: { findUnique: jest.fn(), update: jest.fn() },
     auditEvent: { create: jest.fn(), findMany: jest.fn() },
+    claimRequest: { findMany: jest.fn() },
     $executeRaw: jest.fn(),
     $transaction: jest.fn(),
   }
@@ -69,6 +70,7 @@ describe('business lifecycle routes (P2.2)', () => {
     })
     prisma.place.findUnique.mockResolvedValue({ businessId: 'b1', branchStatus: 'ACTIVE', reopensAt: null })
     prisma.auditEvent.findMany.mockResolvedValue([])
+    prisma.claimRequest.findMany.mockResolvedValue([])
     const moduleRef = await Test.createTestingModule({
       providers: [BusinessesService, PlatformBusinessesService, BusinessAccess, { provide: PrismaService, useValue: prisma }],
     }).compile()
@@ -274,7 +276,35 @@ describe('business lifecycle routes (P2.2)', () => {
       prisma.auditEvent.findMany.mockResolvedValue([
         { id: 'e1', at: new Date('2026-12-02T00:00:00Z'), actorId: 'admin', actorDomain: 'platform', action: 'business.suspended', reason: 'x', before: {}, after: {} },
       ])
+      prisma.claimRequest.findMany.mockResolvedValue([
+        {
+          id: 'cr1',
+          channel: 'CARD',
+          status: 'APPROVED',
+          placeId: 'p1',
+          claimantId: 'u1',
+          claimant: { phone: '+201012345678' },
+          createdAt: new Date('2026-12-03T00:00:00Z'),
+          decidedAt: new Date('2026-12-03T00:00:00Z'),
+          reason: null,
+        },
+      ])
       const { data } = await platform.get('b1')
+      expect(prisma.claimRequest.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { businessId: 'b1' }, take: 20 }),
+      )
+      expect(data.claims).toEqual([
+        {
+          id: 'cr1',
+          channel: 'CARD',
+          status: 'APPROVED',
+          placeId: 'p1',
+          claimant: { userId: 'u1', phoneMasked: expect.not.stringContaining('1234567') },
+          createdAt: '2026-12-03T00:00:00.000Z',
+          decidedAt: '2026-12-03T00:00:00.000Z',
+          reason: null,
+        },
+      ])
       expect(data).toMatchObject({
         id: 'b1',
         status: 'SUSPENDED',

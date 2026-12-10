@@ -24,7 +24,8 @@ describe('AuthService owner flows', () => {
     claimCode: { updateMany: jest.fn() },
     businessInvite: { updateMany: jest.fn() },
     place: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
-    business: { create: jest.fn() },
+    business: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+    claimRequest: { create: jest.fn() },
     businessMembership: {
       findUnique: jest.fn(),
       count: jest.fn(),
@@ -90,6 +91,9 @@ describe('AuthService owner flows', () => {
       where.id.in.filter((id: string) => id !== 'gone').map((id: string) => ({ id })),
     )
     tx.business.create.mockResolvedValue({ id: 'b-new' })
+    tx.business.findUnique.mockResolvedValue({ verification: 'UNVERIFIED' })
+    tx.business.update.mockResolvedValue({})
+    tx.claimRequest.create.mockResolvedValue({ id: 'cr1' })
     tx.businessMembership.findUnique.mockResolvedValue(null)
     cardMembers = 0
     owners = 0
@@ -233,6 +237,80 @@ describe('AuthService owner flows', () => {
         'owner',
         { refresh: false, audience: 'app' },
       )
+    })
+
+    describe('claim request (P2.3)', () => {
+      const verifiedAudits = () =>
+        tx.auditEvent.create.mock.calls
+          .map((c) => c[0].data)
+          .filter((d) => d.action === 'business.verified')
+
+      it('writes one APPROVED CARD claim request carrying the code id', async () => {
+        prisma.claimCode.findUnique.mockResolvedValue(validCode())
+        prisma.user.findUnique.mockResolvedValue(null)
+        await service.claim(dto)
+        expect(tx.claimRequest.create).toHaveBeenCalledTimes(1)
+        const data = tx.claimRequest.create.mock.calls[0][0].data
+        expect(data).toEqual({
+          businessId: 'b1',
+          placeId: 'p1',
+          claimantId: 'new1',
+          channel: 'CARD',
+          status: 'APPROVED',
+          claimCodeId: 'c1',
+          decidedAt: expect.any(Date),
+        })
+        expect(data.decidedById).toBeUndefined()
+      })
+
+      it('verifies an UNVERIFIED business and audits it', async () => {
+        prisma.claimCode.findUnique.mockResolvedValue(validCode())
+        prisma.user.findUnique.mockResolvedValue(null)
+        await service.claim(dto)
+        expect(tx.business.update).toHaveBeenCalledWith({
+          where: { id: 'b1' },
+          data: {
+            verification: 'VERIFIED',
+            verifiedAt: expect.any(Date),
+            version: { increment: 1 },
+          },
+        })
+        expect(verifiedAudits()).toEqual([
+          expect.objectContaining({
+            actorId: 'new1',
+            actorDomain: 'business',
+            entityType: 'Business',
+            entityId: 'b1',
+            before: { verification: 'UNVERIFIED' },
+            after: { verification: 'VERIFIED' },
+          }),
+        ])
+      })
+
+      it('a second card on an already VERIFIED business writes a claim request but no second verification', async () => {
+        prisma.claimCode.findUnique.mockResolvedValue(validCode())
+        prisma.user.findUnique.mockResolvedValue(owner())
+        owners = 1
+        cardMembers = 1
+        tx.business.findUnique.mockResolvedValue({ verification: 'VERIFIED' })
+        await service.claim(dto)
+        expect(tx.claimRequest.create).toHaveBeenCalledTimes(1)
+        expect(tx.business.update).not.toHaveBeenCalled()
+        expect(verifiedAudits()).toHaveLength(0)
+      })
+
+      it.each([
+        ['already a member', () => tx.businessMembership.findUnique.mockResolvedValue({ id: 'm', status: 'ACTIVE', businessId: 'b1', userId: 'o1', role: 'EDITOR', source: 'INVITE', branches: [] }), 'o1'],
+        ['max owners', () => { cardMembers = 3 }, 'o1'],
+        ['an invalid code', () => prisma.claimCode.findUnique.mockResolvedValue(validCode({ usedAt: new Date() })), 'o1'],
+      ])('writes no claim request on a refusal: %s', async (_n, arrange) => {
+        prisma.claimCode.findUnique.mockResolvedValue(validCode())
+        prisma.user.findUnique.mockResolvedValue(owner())
+        ;(arrange as () => void)()
+        await expect(service.claim(dto)).rejects.toBeDefined()
+        expect(tx.claimRequest.create).not.toHaveBeenCalled()
+        expect(tx.business.update).not.toHaveBeenCalled()
+      })
     })
 
     it('makes a later claimer an Admin when the business already has an Owner', async () => {

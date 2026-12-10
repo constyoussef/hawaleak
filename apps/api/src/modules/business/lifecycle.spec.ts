@@ -5,6 +5,7 @@ import {
   canMoveBranch,
   canMoveBusiness,
   changeBranchStatus,
+  markVerified,
   type Mover,
   resolveReopensAt,
   transitionBusiness,
@@ -321,6 +322,48 @@ describe('business lifecycle (P2.2)', () => {
       await expect(run(B.INACTIVE)).rejects.toThrow('archived')
       expect(tx.place.update).not.toHaveBeenCalled()
       expect(tx.auditEvent.create).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('markVerified', () => {
+    const tx = {
+      business: { findUnique: jest.fn(), update: jest.fn() },
+      auditEvent: { create: jest.fn() },
+    }
+    const actor: Actor = { id: 'u1', domain: 'business' }
+    const run = () => markVerified(tx as never, { businessId: 'b1', actor, reason: ' Claim card ' })
+    beforeEach(() => jest.clearAllMocks())
+
+    it.each(['UNVERIFIED', 'PENDING', 'REJECTED'])('verifies a %s business, bumps the version and audits', async (v) => {
+      tx.business.findUnique.mockResolvedValue({ verification: v })
+      await run()
+      expect(tx.business.update).toHaveBeenCalledWith({
+        where: { id: 'b1' },
+        data: { verification: 'VERIFIED', verifiedAt: expect.any(Date), version: { increment: 1 } },
+      })
+      expect(tx.auditEvent.create).toHaveBeenCalledTimes(1)
+      expect(tx.auditEvent.create.mock.calls[0][0].data).toMatchObject({
+        actorId: 'u1',
+        actorDomain: 'business',
+        action: 'business.verified',
+        entityType: 'Business',
+        entityId: 'b1',
+        before: { verification: v },
+        after: { verification: 'VERIFIED' },
+        reason: 'Claim card',
+      })
+    })
+
+    it('does nothing when already VERIFIED', async () => {
+      tx.business.findUnique.mockResolvedValue({ verification: 'VERIFIED' })
+      await run()
+      expect(tx.business.update).not.toHaveBeenCalled()
+      expect(tx.auditEvent.create).not.toHaveBeenCalled()
+    })
+
+    it('404s for a missing business', async () => {
+      tx.business.findUnique.mockResolvedValue(null)
+      await expect(run()).rejects.toBeInstanceOf(NotFoundException)
     })
   })
 })

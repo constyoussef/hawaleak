@@ -13,6 +13,14 @@ export type VerificationStatus =
   | 'PENDING'
   | 'VERIFIED'
   | 'REJECTED'
+export type ClaimChannel = 'CARD' | 'ONLINE'
+export type ClaimStatus =
+  | 'PENDING'
+  | 'UNDER_REVIEW'
+  | 'MORE_INFO_REQUIRED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'WITHDRAWN'
 export type BranchStatus =
   | 'DRAFT'
   | 'ACTIVE'
@@ -95,6 +103,17 @@ export interface PlatformBusinessDetail {
     email: string | null
   } | null
   memberCount: number
+  /** Latest claim requests, newest first, at most 20. */
+  claims: {
+    id: string
+    channel: ClaimChannel
+    status: ClaimStatus
+    placeId: string
+    claimant: { userId: string; phoneMasked: string }
+    createdAt: string
+    decidedAt: string | null
+    reason: string | null
+  }[]
   /** Newest first, at most 20. */
   audit: {
     id: string

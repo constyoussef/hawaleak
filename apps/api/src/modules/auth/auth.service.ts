@@ -5,11 +5,12 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { BusinessRole, MembershipStatus, Prisma, UserRole } from '@prisma/client';
+import { BusinessRole, ClaimChannel, ClaimStatus, MembershipStatus, Prisma, UserRole } from '@prisma/client';
 import type { AuthResponse, AuthUser, MfaBackupCodes, MfaChallengeResponse, MfaSetup } from '@hawaleak/types';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma.service';
 import { AcceptInviteDto } from '../business/dto/business.dto';
+import { markVerified } from '../business/lifecycle';
 import { CARD_SOURCES, isMember, joinBusiness, lockBusiness, lockPlaceBusiness } from '../business/memberships';
 import { hashClaimCode, normalizeClaimCode } from '../claims/claim-code';
 import { ClaimDto } from './dto/claim.dto';
@@ -227,6 +228,24 @@ export class AuthService {
         actor: { id: owner.id, domain: 'business' },
         reason: `Claim card for place ${claimCode.placeId}`,
         conflictMessage: ALREADY_OWNER,
+      });
+      // The card is the proof: an APPROVED claim request (no decider) and a
+      // verified business.
+      await tx.claimRequest.create({
+        data: {
+          businessId,
+          placeId: claimCode.placeId,
+          claimantId: owner.id,
+          channel: ClaimChannel.CARD,
+          status: ClaimStatus.APPROVED,
+          claimCodeId: claimCode.id,
+          decidedAt: now,
+        },
+      });
+      await markVerified(tx, {
+        businessId,
+        actor: { id: owner.id, domain: 'business' },
+        reason: `Claim card for place ${claimCode.placeId}`,
       });
     });
     return this.respond(user, 'owner', client);

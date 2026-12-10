@@ -27,6 +27,8 @@ model User {
   memberships       BusinessMembership[] @relation("BusinessMembershipUser")
   createdInvites    BusinessInvite[]     @relation("BusinessInviteCreatedBy")
   usedInvites       BusinessInvite[]     @relation("BusinessInviteUsedBy")
+  claimRequests     ClaimRequest[]       @relation("ClaimRequestClaimant")
+  decidedClaims     ClaimRequest[]       @relation("ClaimRequestDecidedBy")
   placeChanges      PlaceChange[]        @relation("PlaceChangeActor")
   revertedChanges   PlaceChange[]        @relation("PlaceChangeRevertedBy")
   reviewedChanges   PlaceChange[]        @relation("PlaceChangeReviewedBy")

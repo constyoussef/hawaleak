@@ -26,7 +26,7 @@ export class PlatformBusinessesService {
 
   /** GET /platform/businesses/:id */
   async get(businessId: string): Promise<{ data: PlatformBusinessDetail }> {
-    const [b, events] = await Promise.all([
+    const [b, events, claims] = await Promise.all([
       this.prisma.business.findUnique({
         where: { id: businessId },
         select: {
@@ -67,6 +67,22 @@ export class PlatformBusinessesService {
         orderBy: [{ at: 'desc' }, { id: 'desc' }],
         take: 20,
       }),
+      this.prisma.claimRequest.findMany({
+        where: { businessId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 20,
+        select: {
+          id: true,
+          channel: true,
+          status: true,
+          placeId: true,
+          claimantId: true,
+          claimant: { select: { phone: true } },
+          createdAt: true,
+          decidedAt: true,
+          reason: true,
+        },
+      }),
     ])
     if (!b) throw new NotFoundException(`Business ${businessId} not found`)
     const owner = b.memberships.find((m) => m.role === BusinessRole.OWNER)
@@ -95,6 +111,19 @@ export class PlatformBusinessesService {
             }
           : null,
         memberCount: b.memberships.length,
+        claims: claims.map((c) => ({
+          id: c.id,
+          channel: c.channel,
+          status: c.status,
+          placeId: c.placeId,
+          claimant: {
+            userId: c.claimantId,
+            phoneMasked: maskPhone(c.claimant.phone),
+          },
+          createdAt: c.createdAt.toISOString(),
+          decidedAt: c.decidedAt?.toISOString() ?? null,
+          reason: c.reason,
+        })),
         audit: events.map((e) => ({
           id: e.id,
           at: e.at.toISOString(),

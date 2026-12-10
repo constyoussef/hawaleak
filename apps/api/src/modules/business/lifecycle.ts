@@ -3,7 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common'
-import { BranchStatus, BusinessStatus, Prisma } from '@prisma/client'
+import { BranchStatus, BusinessStatus, Prisma, VerificationStatus } from '@prisma/client'
 import { type Actor, audit, lockBusiness } from './memberships'
 
 type Tx = Prisma.TransactionClient
@@ -277,4 +277,41 @@ export function resolveReopensAt(
       `reopensAt can be at most ${MAX_CLOSURE_DAYS} days ahead`,
     )
   return at
+}
+
+/**
+ * Marks a business VERIFIED (a redeemed claim card or an approved claim,
+ * P2.3) and audits it; does nothing if it already is. The caller holds the
+ * business lock (`lockBusiness`).
+ */
+export async function markVerified(
+  tx: Tx,
+  args: { businessId: string; actor: Actor; reason?: string },
+): Promise<void> {
+  const { businessId, actor } = args
+  const cur = await tx.business.findUnique({
+    where: { id: businessId },
+    select: { verification: true },
+  })
+  if (!cur) throw new NotFoundException(`Business ${businessId} not found`)
+  if (cur.verification === VerificationStatus.VERIFIED) return
+  await tx.business.update({
+    where: { id: businessId },
+    data: {
+      verification: VerificationStatus.VERIFIED,
+      verifiedAt: new Date(),
+      version: { increment: 1 },
+    },
+  })
+  await audit(
+    tx,
+    actor,
+    'business.verified',
+    { type: 'Business', id: businessId },
+    {
+      before: { verification: cur.verification },
+      after: { verification: VerificationStatus.VERIFIED },
+      reason: reasonOf(args.reason),
+    },
+  )
 }
