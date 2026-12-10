@@ -1,0 +1,21 @@
+import { clientContext } from './client-context';
+
+describe('clientContext', () => {
+  it('defaults to an app client without refresh support (installed apps)', () => {
+    expect(clientContext({})).toEqual({ refresh: false, audience: 'app', userAgent: undefined });
+  });
+
+  it('reads refresh support from X-Client-Supports among other features', () => {
+    expect(clientContext({ 'x-client-supports': 'categories, refresh' }).refresh).toBe(true);
+    expect(clientContext({ 'x-client-supports': 'categories' }).refresh).toBe(false);
+  });
+
+  it('only recognises the admin audience; anything else is the app', () => {
+    expect(clientContext({ 'x-client-app': 'Admin' }).audience).toBe('admin');
+    expect(clientContext({ 'x-client-app': 'superuser' }).audience).toBe('app');
+  });
+
+  it('keeps the user agent', () => {
+    expect(clientContext({ 'user-agent': 'okhttp/4' }).userAgent).toBe('okhttp/4');
+  });
+});

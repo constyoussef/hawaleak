@@ -22,6 +22,7 @@ model User {
   placeOwnerships   PlaceOwner[]  @relation("PlaceOwnerUser")
   createdClaimCodes ClaimCode[]   @relation("ClaimCodeCreatedBy")
   usedClaimCodes    ClaimCode[]   @relation("ClaimCodeUsedBy")
+  sessions          Session[]
   placeChanges      PlaceChange[] @relation("PlaceChangeActor")
   revertedChanges   PlaceChange[] @relation("PlaceChangeRevertedBy")
   reviewedChanges   PlaceChange[] @relation("PlaceChangeReviewedBy")

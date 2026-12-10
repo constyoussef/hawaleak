@@ -6,10 +6,32 @@ verification, the admin module, or direct database access.
 ## Authentication
 
 - Passport JWT strategy (`AuthGuard('jwt')`) for authenticated routes,
-  `RolesGuard` + `@Roles(UserRole.X)` for role checks. Access token only
-  (no refresh token) — payload `{ sub, role, email? , phone? }`: staff
-  tokens carry the email, owner tokens the phone. Nothing may assume an
-  email exists for non-staff.
+  `RolesGuard` + `@Roles(UserRole.X)` for role checks. Payload
+  `{ sub, role, email?, phone?, sid?, aud }`: staff tokens carry the email,
+  owner tokens the phone. Nothing may assume an email exists for non-staff.
+- **Sessions (P1.1, ADR-045):** every sign-in opens a `Session` row; the
+  token's `sid` names it.
+  - **Per request:** `JwtStrategy` loads the session and refuses a revoked
+    one. It also replaces the token's `role` with the account's
+    **current** role, so a demoted account loses access on its next call.
+    A staff session also ends if the account is no longer staff, and an
+    owner session if it is no longer an owner. Tokens without `sid`
+    (issued before P1.1) are accepted until they expire.
+  - **Token lifetimes:** a client sending `X-Client-Supports: refresh`
+    gets a 15-minute access token (`ACCESS_TOKEN_TTL`) plus a refresh
+    token. Others (installed apps, old admin) get the long token
+    (`JWT_EXPIRES_IN`, 7 days) as before. `REFRESH_TOKENS=off` sends
+    everyone back to long tokens.
+  - **Refresh tokens:** 256-bit random, stored only as sha256, valid 30
+    days (`REFRESH_TOKEN_DAYS`). `POST /auth/refresh` (throttled 30/min)
+    spends one and returns a new pair. A spent token shown again more than
+    10 s later revokes the whole session (`refresh_reuse`); within 10 s it
+    is treated as a client race.
+  - **Sign-out:** `POST /auth/logout` revokes the current session;
+    `POST /auth/logout-all` revokes every session of the account.
+  - **Audience:** `X-Client-App: admin` sets `aud: admin`, anything else
+    `aud: app`. It only ever narrows what a token can do; enforcement on
+    admin-only routes comes in P1.5.
 - `POST /auth/login` admits **staff only** (`ADMIN`, `DATA_ENTRY`) and
   returns 403 for `USER`/`PLACE_OWNER`. There is no public sign-up: the first
   `ADMIN` comes from `prisma db seed` (`SEED_ADMIN_EMAIL` /
