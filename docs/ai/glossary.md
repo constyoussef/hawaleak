@@ -30,7 +30,7 @@ Domain terms in this codebase likely to confuse a fresh session.
   [`release-policy.md`](./release-policy.md).
 - **Offering** *(planned)* — something a place sells or does ("بيتزا",
   "فني تكييف"). Search by need matches offerings, not just place names.
-  See [`docs/product/data-model.md`](../product/data-model.md#offerings).
+  See [`docs/product/data-model.md`](../product/data-model.md#offerings--v1-built-as-free-text-sprint-3).
 - **Ask around** *(planned)* — when search finds nothing, the user's
   question goes to nearby places in that category, and places reply
   "we have it". The pharmacy variant asks about medicine availability

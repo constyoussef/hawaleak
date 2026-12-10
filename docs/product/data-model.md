@@ -16,8 +16,17 @@ work starts (see `docs/ai/context.md`).
   - `rating` (**schema default 4.5, not real**)
   - type-specific columns (cuisineType, gymType, specialty, …)
   - internal fields: notes, wifiSsid, entryStatus
-- **`User`:** email, password hash, role (USER, PLACE_OWNER, ADMIN,
-  DATA_ENTRY), loyaltyPoints.
+- **`Category` + `AttributeDefinition`** (M1.2, ADR-026): categories as
+  data with typed attribute definitions; values in `Place.attributes`
+  (JSONB). `Place.categoryId` is the source of truth; `type` and the
+  type-specific columns stay in sync for the six built-in categories only,
+  for installed apps.
+- **`Area`** (M1.3, ADR-015/032): centre + radius, status COLLECTING or
+  LIVE; every place has an `areaId`, set from its point.
+- **`ClaimCode` + `PlaceOwner`:** claim cards and up to 3 co-owners per
+  place (ADR-012); see Ownership below.
+- **`User`:** email (staff) or phone (owners), password hash, role (USER,
+  PLACE_OWNER, ADMIN, DATA_ENTRY), loyaltyPoints.
 - **`CrowdUpdate`:** place, user, status, verificationMethod. The model
   exists; there is no submission endpoint yet.
 - **`MenuItem`, `Product`, `Appointment`:** models exist, unused by the apps.
@@ -36,7 +45,7 @@ work starts (see `docs/ai/context.md`).
 | Reviews | Profiles, ranking | No review model; `rating` is a default |
 | Questions | Ask around, pharmacy (UC2, UC4) | No model |
 | Freshness | Trust ("updated 2 h ago") | No per-fact timestamps |
-| Ownership | Owner dashboard (UC6) | Claim cards + owner mode (Sprint 5, see below) |
+| Ownership | Owner mode (UC6) | Built: claim cards + owner mode (see below) |
 
 ## Proposals
 
