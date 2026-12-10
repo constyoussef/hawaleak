@@ -23,6 +23,10 @@ export const PLATFORM_PERMISSIONS = [
   'changes.review', // change history, revert, acknowledge
   'ops.sentry_test',
   'account.mfa', // own two-step sign-in (P1.6)
+  // The platform's own 'business.suspend' / 'business.archive' are separate
+  // from the business roles' map of the same names (business-permissions.ts).
+  'business.suspend', // suspend, lift, hide or unhide a business (P2.2)
+  'business.archive', // platform archive and restore of a business (P2.2)
   // PLACE_OWNER: the app's owner mode.
   'owner.places',
   'business.access',
@@ -63,6 +67,8 @@ export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'changes.review',
   'ops.sentry_test',
   'account.mfa',
+  'business.suspend',
+  'business.archive',
 ])
 
 export function roleHas(role: UserRole | undefined, permission: PlatformPermission): boolean {

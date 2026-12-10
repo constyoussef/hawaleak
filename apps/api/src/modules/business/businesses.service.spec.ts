@@ -38,6 +38,7 @@ describe('BusinessesService (P1.4)', () => {
       status,
       version: 0,
       branches: [],
+      business: { status: 'ACTIVE' },
     })
   /** The member a route acts on. */
   const target = (over = {}) =>

@@ -1,12 +1,15 @@
-import { BusinessRole } from '@prisma/client';
+import { BranchStatus, BusinessRole } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsIn,
   IsInt,
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Length,
   MaxLength,
   Min,
   MinLength,
@@ -78,4 +81,50 @@ export class AcceptInviteDto {
   @MinLength(8)
   @MaxLength(72)
   password!: string;
+}
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+
+/** Body of every hide, unhide, archive, suspend, lift and restore route. */
+export class BusinessVersionDto {
+  /** The business version the caller last read (`businessVersion`); a stale one gives 409. */
+  @IsInt()
+  @Min(0)
+  version!: number;
+}
+
+/** A change with an optional reason (3-500 characters once trimmed). */
+export class OptionalReasonDto extends BusinessVersionDto {
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Length(3, 500)
+  reason?: string;
+}
+
+/** A change that must say why (platform suspend, archive and hide). */
+export class RequiredReasonDto extends BusinessVersionDto {
+  @Transform(trim)
+  @IsString()
+  @Length(3, 500)
+  reason!: string;
+}
+
+/** The branch states a caller may ask for (DRAFT is never a target). */
+export const SETTABLE_BRANCH_STATUSES = [
+  BranchStatus.ACTIVE,
+  BranchStatus.TEMPORARILY_CLOSED,
+  BranchStatus.INACTIVE,
+] as const;
+export type SettableBranchStatus = (typeof SETTABLE_BRANCH_STATUSES)[number];
+
+/** PATCH .../branches/:placeId/status */
+export class BranchStatusDto {
+  @IsIn(SETTABLE_BRANCH_STATUSES)
+  status!: SettableBranchStatus;
+
+  /** Required for TEMPORARILY_CLOSED: in the future, at most 180 days ahead. */
+  @IsOptional()
+  @IsISO8601()
+  reopensAt?: string;
 }

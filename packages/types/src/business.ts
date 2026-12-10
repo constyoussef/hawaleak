@@ -8,6 +8,16 @@ export type BusinessRole =
   | 'STAFF'
   | 'VIEWER'
 export type BusinessStatus = 'DRAFT' | 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED'
+export type VerificationStatus =
+  | 'UNVERIFIED'
+  | 'PENDING'
+  | 'VERIFIED'
+  | 'REJECTED'
+export type BranchStatus =
+  | 'DRAFT'
+  | 'ACTIVE'
+  | 'TEMPORARILY_CLOSED'
+  | 'INACTIVE'
 export type MembershipStatus = 'INVITED' | 'ACTIVE' | 'SUSPENDED' | 'REMOVED'
 
 /** A business's place, as members see it in lists. */
@@ -15,6 +25,9 @@ export interface BusinessBranch {
   id: string
   name: string
   nameAr: string | null
+  branchStatus: BranchStatus
+  /** ISO; when a TEMPORARILY_CLOSED branch is expected back. */
+  reopensAt: string | null
 }
 
 /** GET /businesses/:id */
@@ -23,6 +36,13 @@ export interface BusinessDetail {
   name: string
   nameAr: string | null
   status: BusinessStatus
+  verification: VerificationStatus
+  /** ISO; set while hidden from the public. */
+  hiddenAt: string | null
+  /** Who hid it: `owner` or `platform`. */
+  hiddenBy: string | null
+  /** Send it back as `version` on hide, archive and the like; a stale one gives 409. */
+  businessVersion: number
   primaryCategoryId: string
   branches: BusinessBranch[]
   /** The caller's own membership. */
@@ -46,8 +66,46 @@ export interface MyBusiness {
     name: string
     nameAr: string | null
     status: BusinessStatus
+    verification: VerificationStatus
+    hiddenAt: string | null
+    hiddenBy: string | null
+    /** The business's version (`version` above is the membership's). */
+    businessVersion: number
     branches: BusinessBranch[]
   }
+}
+
+/** The platform's view of a business (GET /platform/businesses/:id and its actions). */
+export interface PlatformBusinessDetail {
+  id: string
+  name: string
+  nameAr: string | null
+  status: BusinessStatus
+  verification: VerificationStatus
+  verifiedAt: string | null
+  hiddenAt: string | null
+  hiddenBy: string | null
+  suspendedFrom: BusinessStatus | null
+  archivedAt: string | null
+  version: number
+  branches: (BusinessBranch & { areaId: string })[]
+  owner: {
+    userId: string
+    phoneMasked: string
+    email: string | null
+  } | null
+  memberCount: number
+  /** Newest first, at most 20. */
+  audit: {
+    id: string
+    at: string
+    actorId: string | null
+    actorDomain: string
+    action: string
+    reason: string | null
+    before: unknown
+    after: unknown
+  }[]
 }
 
 /** GET /businesses/:id/members (Owner, Admin). */

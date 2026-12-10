@@ -81,6 +81,7 @@ describe('OwnerService', () => {
       status,
       version: 0,
       branches: placeIds.map((placeId) => ({ placeId })),
+      business: { status: 'ACTIVE' },
     })
   }
   const owns = () => member('OWNER')
@@ -144,9 +145,9 @@ describe('OwnerService', () => {
 
     it("lists only the places the caller's memberships may edit", async () => {
       prisma.businessMembership.findMany.mockResolvedValue([
-        { businessId: 'b1', role: 'OWNER', status: 'ACTIVE', branches: [] },
-        { businessId: 'b2', role: 'EDITOR', status: 'ACTIVE', branches: [{ placeId: 'p7' }] },
-        { businessId: 'b3', role: 'VIEWER', status: 'ACTIVE', branches: [] },
+        { businessId: 'b1', role: 'OWNER', status: 'ACTIVE', branches: [], business: { status: 'ACTIVE' } },
+        { businessId: 'b2', role: 'EDITOR', status: 'ACTIVE', branches: [{ placeId: 'p7' }], business: { status: 'ACTIVE' } },
+        { businessId: 'b3', role: 'VIEWER', status: 'ACTIVE', branches: [], business: { status: 'ACTIVE' } },
       ])
       prisma.place.findMany.mockResolvedValue([row])
       const res = await service.list('me')
@@ -167,7 +168,7 @@ describe('OwnerService', () => {
 
     it('lists nothing, without a place query, for a user with no editing membership', async () => {
       prisma.businessMembership.findMany.mockResolvedValue([
-        { businessId: 'b3', role: 'VIEWER', status: 'ACTIVE', branches: [] },
+        { businessId: 'b3', role: 'VIEWER', status: 'ACTIVE', branches: [], business: { status: 'ACTIVE' } },
       ])
       await expect(service.list('me')).resolves.toEqual({ items: [] })
       expect(prisma.place.findMany).not.toHaveBeenCalled()

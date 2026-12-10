@@ -97,6 +97,18 @@ POST /auth/mfa/setup | JwtAuthGuard,PermissionGuard | ADMIN
 POST /auth/mfa/enable | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
 POST /auth/mfa/backup-codes | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
 POST /auth/mfa/disable | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
+POST /businesses/:id/hide | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:id/unhide | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:id/archive | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+PATCH /businesses/:id/branches/:placeId/status | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /platform/businesses/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/suspend | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/lift | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/hide | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/unhide | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/archive | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/restore | JwtAuthGuard,PermissionGuard | ADMIN
+PATCH /platform/businesses/:id/branches/:placeId/status | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
