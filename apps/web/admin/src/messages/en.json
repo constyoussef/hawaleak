@@ -21,7 +21,8 @@
     "skipToContent": "Skip to content",
     "closeNotice": "Dismiss notification",
     "categories": "Categories",
-    "areas": "Areas"
+    "areas": "Areas",
+    "changes": "Contact changes"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -318,6 +319,83 @@
         "withPhone": "With phone",
         "total": "Total"
       }
+    },
+    "changes": {
+      "historyTitle": "History: {name}",
+      "historySubtitle": "Every change to this place's details, newest first. Revert puts a field back to its earlier value.",
+      "historyEmpty": "No changes recorded yet. History starts with this release.",
+      "backToPlace": "Back to the place",
+      "reviewTitle": "Contact changes to review",
+      "reviewSubtitle": "Phone and WhatsApp numbers owners changed in the app. Check each one, then keep it or revert it.",
+      "reviewEmpty": "Nothing to review. New owner phone or WhatsApp changes will show up here.",
+      "table": {
+        "when": "When",
+        "place": "Place",
+        "by": "By",
+        "field": "Field",
+        "from": "Before",
+        "to": "After",
+        "actions": "Actions"
+      },
+      "source": {
+        "OWNER": "Owner",
+        "STAFF": "Admin",
+        "COLLECTOR": "Field team",
+        "SYSTEM": "Revert"
+      },
+      "fields": {
+        "created": "Created",
+        "name": "Name",
+        "nameAr": "Arabic name",
+        "phone": "Phone",
+        "whatsapp": "WhatsApp",
+        "instagram": "Instagram",
+        "facebook": "Facebook",
+        "coverImage": "Cover photo",
+        "images": "Photos",
+        "videoUrl": "Video",
+        "menuUrl": "Menu link",
+        "offerings": "Offerings",
+        "hasDelivery": "Delivery",
+        "address": "Address",
+        "addressAr": "Arabic address",
+        "district": "District",
+        "lat": "Latitude",
+        "lng": "Longitude",
+        "categoryId": "Category",
+        "areaId": "Area",
+        "hours": "Opening hours",
+        "verifiedAt": "Verified",
+        "statusOverride": "Open/closed override",
+        "overrideUntil": "Override until",
+        "notes": "Team notes",
+        "entryStatus": "Entry status",
+        "practice": "Doctor's practice"
+      },
+      "value": {
+        "yes": "Yes",
+        "no": "No",
+        "photo": "Photo",
+        "photos": "{count, plural, one {# photo} other {# photos}}",
+        "allDay": "24 hours",
+        "noHours": "No hours",
+        "open": "Open",
+        "closed": "Closed",
+        "exceptions": "{count, plural, one {+ # exception} other {+ # exceptions}}",
+        "fee": "Fee: {fee}",
+        "sessions": "{count, plural, =0 {No sessions} one {# session} other {# sessions}}"
+      },
+      "revert": "Revert",
+      "ack": "Keep",
+      "needsReview": "To review",
+      "revertedOn": "Reverted {date}",
+      "confirmRevertTitle": "Revert {field}?",
+      "confirmRevert": "The field goes back to its value before this change. The revert is recorded in the history too.",
+      "reverted": "Change reverted.",
+      "acked": "Marked as reviewed.",
+      "conflict": "This field changed again after this change, so it can't be reverted. Revert the newer change instead.",
+      "notRevertible": "This kind of change can't be reverted.",
+      "error": "Couldn't complete that. Try again."
     }
   },
   "entry": {
@@ -394,7 +472,8 @@
       "confirmDeleteTitle": "Delete {name}?",
       "dangerTitle": "Delete this place",
       "dangerHint": "Removes the place and its data from the app. This can't be undone.",
-      "saveErrorWithReason": "Couldn't save the changes: {reason}"
+      "saveErrorWithReason": "Couldn't save the changes: {reason}",
+      "history": "History"
     },
     "qa": {
       "title": "Data quality",
