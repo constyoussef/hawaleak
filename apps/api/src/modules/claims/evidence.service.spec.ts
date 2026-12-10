@@ -98,6 +98,43 @@ describe('EvidenceService.delete', () => {
   })
 })
 
+describe('EvidenceService.readHead', () => {
+  const body = (bytes: number[]) => ({ transformToByteArray: async () => Uint8Array.from(bytes) })
+
+  it('reads the first 128 KiB with a ranged GET and returns a Buffer', async () => {
+    send.mockResolvedValue({ Body: body([1, 2, 3]) })
+    const got = await (await serviceWith(CONFIG)).readHead('evidence/u/a.jpg')
+    expect(got).toEqual(Buffer.from([1, 2, 3]))
+    expect(send.mock.calls[0][0].input).toEqual({
+      Bucket: 'hawaleak-evidence',
+      Key: 'evidence/u/a.jpg',
+      Range: 'bytes=0-131071',
+    })
+  })
+
+  it('returns null when the object is missing (NoSuchKey or 404)', async () => {
+    const svc = await serviceWith(CONFIG)
+    send.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'NoSuchKey' }))
+    await expect(svc.readHead('k')).resolves.toBeNull()
+    send.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'NotFound', $metadata: { httpStatusCode: 404 } }))
+    await expect(svc.readHead('k')).resolves.toBeNull()
+  })
+
+  it('returns an empty buffer for an empty object (416)', async () => {
+    send.mockRejectedValue(Object.assign(new Error('x'), { $metadata: { httpStatusCode: 416 } }))
+    await expect((await serviceWith(CONFIG)).readHead('k')).resolves.toEqual(Buffer.alloc(0))
+  })
+
+  it('rethrows any other failure', async () => {
+    send.mockRejectedValue(Object.assign(new Error('boom'), { $metadata: { httpStatusCode: 500 } }))
+    await expect((await serviceWith(CONFIG)).readHead('k')).rejects.toThrow('boom')
+  })
+
+  it('answers 503 without config', async () => {
+    await expect((await serviceWith({})).readHead('k')).rejects.toBeInstanceOf(ServiceUnavailableException)
+  })
+})
+
 describe('isEvidenceKeyOf', () => {
   it('accepts a key under the claimant', () => {
     expect(isEvidenceKeyOf('u1', 'evidence/u1/3f2c-ab.jpg')).toBe(true)

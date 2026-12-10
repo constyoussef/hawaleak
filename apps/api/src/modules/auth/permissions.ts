@@ -28,6 +28,8 @@ export const PLATFORM_PERMISSIONS = [
   'business.suspend', // suspend, lift, hide or unhide a business (P2.2)
   'business.archive', // platform archive and restore of a business (P2.2)
   'claims.review', // claim evidence: the signed photo URL (P2.4)
+  // Claimants: the app's online claim flow (P2.5). Staff never claim.
+  'claims.submit',
   // PLACE_OWNER: the app's owner mode.
   'owner.places',
   'business.access',
@@ -47,10 +49,12 @@ const STAFF: PlatformPermission[] = [
 ]
 
 const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<PlatformPermission>> = {
-  [UserRole.ADMIN]: new Set(PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access')),
+  [UserRole.ADMIN]: new Set(
+    PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access' && p !== 'claims.submit'),
+  ),
   [UserRole.DATA_ENTRY]: new Set(STAFF),
-  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign']),
-  [UserRole.USER]: new Set(),
+  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign', 'claims.submit']),
+  [UserRole.USER]: new Set(['claims.submit']),
 }
 
 /**

@@ -17,6 +17,8 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 export const EVIDENCE_URL_TTL_SECONDS = 300
 /** The largest evidence photo, in bytes (signed into the upload URL). */
 export const EVIDENCE_MAX_BYTES = 8 * 1024 * 1024
+/** EXIF lives in the first segments of a JPEG: 128 KiB is plenty. */
+export const EVIDENCE_HEAD_BYTES = 128 * 1024
 const CONTENT_TYPE = 'image/jpeg'
 const PREFIX = 'evidence'
 
@@ -103,6 +105,31 @@ export class EvidenceService {
       new GetObjectCommand({ Bucket: bucket, Key: key }),
       { expiresIn: EVIDENCE_URL_TTL_SECONDS },
     )
+  }
+
+  /**
+   * The first 128 KiB of an object (a ranged GET), enough to read EXIF, or
+   * null when it was never uploaded.
+   */
+  async readHead(key: string): Promise<Buffer | null> {
+    const bucket = this.bucket()
+    try {
+      const res = await this.s3().send(
+        new GetObjectCommand({
+          Bucket: bucket,
+          Key: key,
+          Range: `bytes=0-${EVIDENCE_HEAD_BYTES - 1}`,
+        }),
+      )
+      if (!res.Body) return Buffer.alloc(0)
+      return Buffer.from(await res.Body.transformToByteArray())
+    } catch (e) {
+      const err = e as { name?: string; $metadata?: { httpStatusCode?: number } }
+      if (err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) return null
+      // A range on an empty object: it exists, it just has no bytes.
+      if (err.$metadata?.httpStatusCode === 416) return Buffer.alloc(0)
+      throw e
+    }
   }
 
   /** Deletes an object. S3 answers 204 for a key that is already gone. */

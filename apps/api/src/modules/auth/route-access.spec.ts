@@ -110,6 +110,11 @@ POST /platform/businesses/:id/archive | JwtAuthGuard,PermissionGuard | ADMIN
 POST /platform/businesses/:id/restore | JwtAuthGuard,PermissionGuard | ADMIN
 PATCH /platform/businesses/:id/branches/:placeId/status | JwtAuthGuard,PermissionGuard | ADMIN
 GET /platform/claims/:id/evidence | JwtAuthGuard,PermissionGuard | ADMIN
+POST /claims/evidence | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /claims | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+GET /claims/mine | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /claims/:id/withdraw | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /claims/:id/answer | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -263,14 +268,25 @@ describe('permission map', () => {
   it('ADMIN holds every staff and admin permission; nobody else holds an admin-app one', () => {
     for (const p of PLATFORM_PERMISSIONS) {
       if (p === 'owner.places' || p === 'business.access') continue
+      // Staff never claim a business.
+      if (p === 'claims.submit') {
+        expect(roleHas(UserRole.ADMIN, p)).toBe(false)
+        expect(roleHas(UserRole.DATA_ENTRY, p)).toBe(false)
+        continue
+      }
       expect(roleHas(UserRole.ADMIN, p)).toBe(true)
     }
     for (const p of ADMIN_AUDIENCE_ONLY)
       for (const role of ROLES) expect(roleHas(role, p)).toBe(role === UserRole.ADMIN)
   })
 
-  it('USER holds nothing', () => {
-    for (const p of PLATFORM_PERMISSIONS) expect(roleHas(UserRole.USER, p)).toBe(false)
+  it('claims.submit is held by PLACE_OWNER and USER only, and works from the app', () => {
+    for (const role of ROLES) expect(roleHas(role, 'claims.submit')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
+    expect(ADMIN_AUDIENCE_ONLY.has('claims.submit')).toBe(false)
+  })
+
+  it('USER holds nothing but claims.submit', () => {
+    for (const p of PLATFORM_PERMISSIONS) expect(roleHas(UserRole.USER, p)).toBe(p === 'claims.submit')
     expect(roleHas(undefined, 'places.write')).toBe(false)
   })
 })
