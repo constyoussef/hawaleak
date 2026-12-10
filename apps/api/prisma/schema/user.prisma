@@ -23,6 +23,7 @@ model User {
   createdClaimCodes ClaimCode[]          @relation("ClaimCodeCreatedBy")
   usedClaimCodes    ClaimCode[]          @relation("ClaimCodeUsedBy")
   sessions          Session[]
+  mfaFactor         MfaFactor?
   memberships       BusinessMembership[] @relation("BusinessMembershipUser")
   createdInvites    BusinessInvite[]     @relation("BusinessInviteCreatedBy")
   usedInvites       BusinessInvite[]     @relation("BusinessInviteUsedBy")

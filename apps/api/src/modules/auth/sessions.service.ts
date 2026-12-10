@@ -20,6 +20,9 @@ export type IssuedTokens = {
   accessTokenExpiresAt?: string;
 };
 
+/** The session fields its tokens are signed from. */
+type SessionRef = { id: string; kind: string; audience: string; mfa: boolean };
+
 /** A refresh token presented again within this window is a client race, not theft. */
 export const REUSE_GRACE_MS = 10_000;
 /** `lastUsedAt` is written at most this often per session. */
@@ -76,10 +79,11 @@ export class SessionsService {
     return kind === 'staff' ? { email: user.email } : { phone: user.phone };
   }
 
-  private async sign(user: SessionUser, kind: string, sessionId: string, audience: string, ttl: string) {
-    const payload: JwtPayload = { sub: user.id, role: user.role, ...this.claimsFor(user, kind), sid: sessionId };
+  private async sign(user: SessionUser, s: SessionRef, ttl: string) {
+    const payload: JwtPayload = { sub: user.id, role: user.role, ...this.claimsFor(user, s.kind), sid: s.id };
+    if (s.mfa) payload.amr = ['pwd', 'otp'];
     // `expiresIn` accepts the ms-style strings JWT_EXPIRES_IN already uses.
-    return this.jwt.signAsync(payload, { expiresIn: ttl as never, audience });
+    return this.jwt.signAsync(payload, { expiresIn: ttl as never, audience: s.audience });
   }
 
   private async newRefreshToken(sessionId: string, now: Date) {
@@ -90,25 +94,41 @@ export class SessionsService {
     return token;
   }
 
-  private async tokens(user: SessionUser, kind: string, sessionId: string, audience: string, refresh: boolean, now: Date) {
+  private async tokens(user: SessionUser, s: SessionRef, refresh: boolean, now: Date) {
     if (!refresh) {
-      return { accessToken: await this.sign(user, kind, sessionId, audience, this.longTtl) } satisfies IssuedTokens;
+      return { accessToken: await this.sign(user, s, this.longTtl) } satisfies IssuedTokens;
     }
-    const accessToken = await this.sign(user, kind, sessionId, audience, this.shortTtl);
+    const accessToken = await this.sign(user, s, this.shortTtl);
     return {
       accessToken,
-      refreshToken: await this.newRefreshToken(sessionId, now),
+      refreshToken: await this.newRefreshToken(s.id, now),
       accessTokenExpiresAt: new Date(now.getTime() + durationMs(this.shortTtl)).toISOString(),
     } satisfies IssuedTokens;
   }
 
-  /** Open a session at sign-in and issue its tokens. */
-  async start(user: SessionUser, kind: SessionKind, client: ClientContext, now = new Date()): Promise<IssuedTokens> {
+  /**
+   * Open a session at sign-in and issue its tokens. `mfa`: the second
+   * factor was checked for this sign-in (P1.6); the session's tokens say so.
+   */
+  async start(
+    user: SessionUser,
+    kind: SessionKind,
+    client: ClientContext,
+    now = new Date(),
+    opts: { mfa?: boolean } = {},
+  ): Promise<IssuedTokens> {
     const session = await this.prisma.session.create({
-      data: { userId: user.id, audience: client.audience, kind, userAgent: client.userAgent?.slice(0, 300) ?? null },
+      data: {
+        userId: user.id,
+        audience: client.audience,
+        kind,
+        userAgent: client.userAgent?.slice(0, 300) ?? null,
+        mfaAt: opts.mfa ? now : null,
+      },
       select: { id: true },
     });
-    return this.tokens(user, kind, session.id, client.audience, client.refresh && this.refreshEnabled, now);
+    const ref = { id: session.id, kind, audience: client.audience, mfa: !!opts.mfa };
+    return this.tokens(user, ref, client.refresh && this.refreshEnabled, now);
   }
 
   /**
@@ -144,7 +164,8 @@ export class SessionsService {
       throw denied();
     }
     await this.prisma.session.update({ where: { id: session.id }, data: { lastUsedAt: now } });
-    const issued = await this.tokens(session.user, session.kind, session.id, session.audience, true, now);
+    const ref = { id: session.id, kind: session.kind, audience: session.audience, mfa: !!session.mfaAt };
+    const issued = await this.tokens(session.user, ref, true, now);
     return { ...issued, user: session.user };
   }
 

@@ -9,10 +9,54 @@ import {
   type ApiTokens,
 } from "@/lib/auth/tokens"
 import { inProxy } from "@/lib/auth/proxy-scope"
+import { mfaFailure, type MfaFailure } from "@/lib/auth/mfa-errors"
+import type { MfaChallenge } from "@hawaleak/types"
 
 /** Distinct from bad credentials so the login page can say the API is down. */
 export class ApiUnreachable extends CredentialsSignin {
   code = "api_unreachable"
+}
+
+/**
+ * The password was right and the account has two-step sign-in (P1.6): the
+ * login action asks for a code. The challenge token stays off the error's
+ * message, which Auth.js logs.
+ */
+export class MfaRequired extends CredentialsSignin {
+  code = "mfa_required"
+  constructor(readonly challenge: MfaChallenge) {
+    super()
+  }
+}
+
+/** The code step failed: wrong code, expired step, locked. */
+export class MfaRejected extends CredentialsSignin {
+  code = "mfa_rejected"
+  constructor(readonly reason: MfaFailure) {
+    super()
+  }
+}
+
+type Credentials = Partial<Record<"email" | "password" | "mfaToken" | "code", unknown>>
+
+/** POST /auth/login, or /auth/login/mfa for the code step. */
+async function signInRequest(credentials: Credentials) {
+  const codeStep = typeof credentials.mfaToken === "string" && typeof credentials.code === "string"
+  const res = await fetch(`${process.env.API_URL}/auth/login${codeStep ? "/mfa" : ""}`, {
+    method: "POST",
+    headers: SIGN_IN_HEADERS,
+    body: JSON.stringify(
+      codeStep
+        ? { mfaToken: credentials.mfaToken, code: credentials.code }
+        : { email: credentials.email, password: credentials.password },
+    ),
+    cache: "no-store",
+  }).catch(() => null)
+  if (!res) throw new ApiUnreachable()
+  if (!res.ok) throw codeStep ? new MfaRejected(await mfaFailure(res)) : new CredentialsSignin()
+  const { data } = await res.json()
+  if (!codeStep && typeof data?.mfa === "string") throw new MfaRequired(data as MfaChallenge)
+  return data
 }
 
 declare module "next-auth" {
@@ -37,21 +81,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   session: { strategy: "jwt" },
   providers: [
     Credentials({
-      credentials: { email: {}, password: {} },
+      credentials: { email: {}, password: {}, mfaToken: {}, code: {} },
       async authorize(credentials) {
-        const res = await fetch(`${process.env.API_URL}/auth/login`, {
-          method: "POST",
-          headers: SIGN_IN_HEADERS,
-          body: JSON.stringify({
-            email: credentials?.email,
-            password: credentials?.password,
-          }),
-          cache: "no-store",
-        }).catch(() => null)
-        if (!res) throw new ApiUnreachable()
-        if (!res.ok) throw new CredentialsSignin()
-
-        const { data } = await res.json()
+        const data = await signInRequest(credentials ?? {})
         if (!STAFF_ROLES.includes(data?.user?.role)) throw new CredentialsSignin()
 
         return {

@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { BusinessRole, MembershipStatus, Prisma, UserRole } from '@prisma/client';
-import type { AuthResponse, AuthUser } from '@hawaleak/types';
+import type { AuthResponse, AuthUser, MfaBackupCodes, MfaChallengeResponse, MfaSetup } from '@hawaleak/types';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma.service';
 import { AcceptInviteDto } from '../business/dto/business.dto';
@@ -14,6 +14,8 @@ import { CARD_SOURCES, isMember, joinBusiness, lockBusiness, lockPlaceBusiness }
 import { hashClaimCode, normalizeClaimCode } from '../claims/claim-code';
 import { ClaimDto } from './dto/claim.dto';
 import { LoginDto } from './dto/login.dto';
+import { MfaChallengeDto, MfaLoginDto } from './dto/mfa.dto';
+import { MfaService } from './mfa/mfa.service';
 import { OwnerLoginDto } from './dto/owner-login.dto';
 import type { ClientContext } from './client-context';
 import { normalizePhone } from './phone';
@@ -39,6 +41,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
+    private readonly mfa: MfaService,
   ) {}
 
   /** The response every sign-in route returns (and refresh, with a new pair). */
@@ -62,8 +65,13 @@ export class AuthService {
     return AuthService.response(user, tokens);
   }
 
-  /** Staff-only login for the admin panel and the staff field tool. */
-  async login(dto: LoginDto, client: ClientContext = LEGACY_CLIENT) {
+  /**
+   * Staff-only login for the admin panel and the staff field tool. On the
+   * admin app, an account with two-step sign-in (or an ADMIN without it
+   * while it is required) gets a challenge instead of tokens (P1.6). The
+   * mobile app never does: its tokens can't reach admin-app permissions.
+   */
+  async login(dto: LoginDto, client: ClientContext = LEGACY_CLIENT): Promise<AuthResponse | MfaChallengeResponse> {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
     });
@@ -74,7 +82,43 @@ export class AuthService {
     if (!STAFF_ROLES.includes(user.role)) {
       throw new ForbiddenException('Not allowed to access the admin panel');
     }
+    if (client.audience === 'admin') {
+      const step = await this.mfa.loginStep(user);
+      if (step) return { data: await this.mfa.challenge(user.id, step) };
+    }
     return this.respond(user, 'staff', client);
+  }
+
+  /** The staff account behind a challenge, still allowed to sign in. */
+  private async challengedStaff(userId: string): Promise<AccountRow> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, email: true, phone: true },
+    });
+    if (!user || !STAFF_ROLES.includes(user.role)) throw new UnauthorizedException('Invalid credentials');
+    return user;
+  }
+
+  /** POST /auth/login/mfa: the code step; opens an admin-app session marked as checked. */
+  async loginMfa(dto: MfaLoginDto, client: ClientContext = LEGACY_CLIENT): Promise<AuthResponse> {
+    // `enroll` too: after enrolling during sign-in, the next code finishes it.
+    const userId = await this.mfa.readChallenge(dto.mfaToken, ['verify', 'enroll']);
+    await this.mfa.verifyLogin(userId, dto.code);
+    const user = await this.challengedStaff(userId);
+    const tokens = await this.sessions.start(user, 'staff', { ...client, audience: 'admin' }, new Date(), { mfa: true });
+    return AuthService.response(user, tokens);
+  }
+
+  /** POST /auth/login/mfa/setup (required mode, not yet enrolled). */
+  async loginMfaSetup(dto: MfaChallengeDto): Promise<{ data: MfaSetup }> {
+    const user = await this.challengedStaff(await this.mfa.readChallenge(dto.mfaToken, ['enroll']));
+    return { data: await this.mfa.setup(user) };
+  }
+
+  /** POST /auth/login/mfa/enable: turns it on; the sign-in then needs the next code. */
+  async loginMfaEnable(dto: MfaLoginDto): Promise<{ data: MfaBackupCodes }> {
+    const user = await this.challengedStaff(await this.mfa.readChallenge(dto.mfaToken, ['enroll']));
+    return { data: await this.mfa.enable(user.id, dto.code) };
   }
 
   /** Place-owner login by phone. */

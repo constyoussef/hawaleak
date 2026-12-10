@@ -25,6 +25,9 @@ services:
         value: 7d
       - key: DATABASE_URL
         sync: false
+      # Admin two-step sign-in (P1.6): `openssl rand -hex 32`, set once.
+      - key: MFA_KEY
+        sync: false
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ACCESS_KEY_ID

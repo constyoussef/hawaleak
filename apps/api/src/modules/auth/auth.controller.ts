@@ -5,9 +5,11 @@ import { AuthService } from './auth.service';
 import { Client, type ClientContext } from './client-context';
 import { ClaimDto } from './dto/claim.dto';
 import { LoginDto } from './dto/login.dto';
+import { MfaChallengeDto, MfaLoginDto } from './dto/mfa.dto';
 import { OwnerLoginDto } from './dto/owner-login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { MFA_CODE_LIMIT } from './mfa/mfa.controller';
 import type { JwtPayload } from './jwt-payload';
 import { SessionsService } from './sessions.service';
 
@@ -33,6 +35,33 @@ export class AuthController {
   @Throttle(LOGIN_LIMIT)
   login(@Body() dto: LoginDto, @Client() client: ClientContext) {
     return this.authService.login(dto, client);
+  }
+
+  /** The code step of an admin-app sign-in (P1.6): returns the tokens. */
+  @Post('login/mfa')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle(MFA_CODE_LIMIT)
+  loginMfa(@Body() dto: MfaLoginDto, @Client() client: ClientContext) {
+    return this.authService.loginMfa(dto, client);
+  }
+
+  /** Required-mode enrolment during sign-in: a new authenticator secret. */
+  @Post('login/mfa/setup')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle(MFA_CODE_LIMIT)
+  loginMfaSetup(@Body() dto: MfaChallengeDto) {
+    return this.authService.loginMfaSetup(dto);
+  }
+
+  /** Required-mode enrolment: first code turns it on; returns the backup codes. */
+  @Post('login/mfa/enable')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle(MFA_CODE_LIMIT)
+  loginMfaEnable(@Body() dto: MfaLoginDto) {
+    return this.authService.loginMfaEnable(dto);
   }
 
   @Post('owner/login')

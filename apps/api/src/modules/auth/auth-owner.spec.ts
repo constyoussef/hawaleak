@@ -11,6 +11,7 @@ import { PrismaService } from '../../prisma.service'
 import { hashClaimCode } from '../claims/claim-code'
 import { AuthService } from './auth.service'
 import { SessionsService } from './sessions.service'
+import { MfaService } from './mfa/mfa.service'
 
 const PHONE = '+201012345678'
 const CODE = 'ABCD2345'
@@ -46,6 +47,7 @@ describe('AuthService owner flows', () => {
   const sessions = {
     start: jest.fn().mockResolvedValue({ accessToken: 'signed-token' }),
   }
+  const mfa = {}
 
   const owner = (over = {}) => ({
     id: 'o1',
@@ -107,6 +109,7 @@ describe('AuthService owner flows', () => {
         AuthService,
         { provide: PrismaService, useValue: prisma },
         { provide: SessionsService, useValue: sessions },
+        { provide: MfaService, useValue: mfa },
       ],
     }).compile()
     service = moduleRef.get(AuthService)

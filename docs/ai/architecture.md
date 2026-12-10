@@ -25,6 +25,8 @@ schema, navigation structure, state management, or adds a new dependency.
   role-to-permission map is `auth/permissions.ts` (P1.5), and a new route
   must be added to the table in `auth/route-access.spec.ts`.
   `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) lists who may sign in to the admin. `POST /auth/login` is staff-only for now.
+  Admin two-step sign-in (TOTP + backup codes, P1.6) is in `auth/mfa/`;
+  the secret is sealed with `MFA_KEY`.
 - **API responses**: success `{ data: T, message? }`, paginated
   `{ data: T[], total, page, pageSize }`; errors are the NestJS default
   exception filter shape. Never leak raw Prisma errors to clients.

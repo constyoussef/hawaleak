@@ -10,7 +10,7 @@ verification, the admin module, or direct database access.
   a platform permission, and the code-defined map in
   `auth/permissions.ts` says which roles hold it. A route with the guard
   but no permission is refused. Payload
-  `{ sub, role, email?, phone?, sid?, aud }`: staff tokens carry the email,
+  `{ sub, role, email?, phone?, sid?, aud, amr? }`: staff tokens carry the email,
   owner tokens the phone. Nothing may assume an email exists for non-staff.
 - **Sessions (P1.1, ADR-045):** every sign-in opens a `Session` row; the
   token's `sid` names it.
@@ -39,6 +39,42 @@ verification, the admin module, or direct database access.
     app token, or one from before P1.1 with no `aud`, gets **401** and
     signs in again through the admin. Routes open to `DATA_ENTRY` accept
     either audience, because field staff collect places in the app.
+  - **Two-step sign-in (P1.6):** TOTP (RFC 6238: SHA-1, 6 digits, 30 s,
+    ±1 step) plus 8 one-time backup codes.
+    - **Storage:** the secret is sealed with AES-256-GCM under `MFA_KEY`
+      (32 bytes, env only; unset means it can't be turned on, 503). Backup
+      codes are stored as sha256 salted with the account id.
+    - **Settings:** `/auth/mfa/*` needs `account.mfa` (`ADMIN`, admin app
+      only). Turning it on needs a correct first code. It ends every
+      other session of the account and marks the current one as checked.
+      New backup codes and turning it off need a code. Off is refused
+      while it is required.
+    - **Sign-in:** only admin-app sign-ins are asked. A correct password
+      then gets `{ mfa: 'verify', mfaToken }` instead of tokens.
+      `POST /auth/login/mfa` takes the token and a code (or a backup code)
+      and opens a session with `mfaAt` set; its tokens carry
+      `amr: ['pwd','otp']`, kept on refresh. The `mfaToken` lasts 5 min.
+      It is signed with a key derived from `JWT_SECRET` but different
+      from it, so it never passes as an access token.
+    - **Code limits:** each code is used once (its time step must be
+      newer than the last accepted one), and each backup code once. 5
+      wrong codes in a row lock code entry for 15 minutes (429). The code
+      routes are also throttled to 5/min per IP. A wrong code is 401 at
+      sign-in and 400 in settings, because the admin reads a 401 as
+      "session over".
+    - **Mobile app:** never asked. Its tokens (`aud: app`) can't reach
+      admin-app permissions, so an `ADMIN` there has field-staff rights
+      only.
+    - **`MFA_REQUIRED=on`** (rollout, after the founder enrolled):
+      admin-app permissions also need `amr` with `otp` (otherwise 401,
+      and the admin signs in again). An `ADMIN` without it gets
+      `{ mfa: 'enroll' }` at sign-in and sets it up there
+      (`/auth/login/mfa/setup`, `/enable`). The next code then finishes
+      the sign-in.
+    - **Lockout:** an admin with no backup codes left is reset with
+      `pnpm --filter @hawaleak/api mfa:reset <email> --reason "…"`. This
+      runs on the server, after confirming the person out of band
+      (`deploy/vps/RUNBOOK.md` §10), and writes an `mfa.reset` audit event.
   - **Clients (P1.2):**
     - The mobile app (JS build 4+) sends `refresh`. On a 401 it refreshes
       once, with one refresh in flight at a time (`src/lib/refresh.ts`),
@@ -191,6 +227,8 @@ replaced) by the admin UI:
 | `GET /areas/:id/coverage`, `POST /areas`, `PATCH /areas/:id` | — | — | ✅ |
 | `GET /places/:id/changes`, `GET /changes`, `POST /changes/:id/revert`, `POST /changes/:id/ack` | — | — | ✅ |
 | `POST /health/sentry-test` (deliberate 500 for the Sentry check) | — | — | ✅ |
+| `POST /auth/login/mfa`, `/auth/login/mfa/setup`, `/auth/login/mfa/enable` (challenge token; throttled) | ✅ | ✅ | ✅ |
+| `GET /auth/mfa`, `POST /auth/mfa/setup`, `/enable`, `/backup-codes`, `/disable` (own account) | — | — | ✅ |
 
 Owner, claim and business endpoints (`PLACE_OWNER` = the app's business
 account role; "own" means an active membership of the place's business

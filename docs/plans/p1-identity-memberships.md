@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **approved 2026-12-10; in progress** (P1.1–P1.5 built). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1–P1.6 built). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -447,6 +447,55 @@ starts.
     32 checks pass. They cover admin with admin and app tokens, an admin
     token after refresh, data entry from both apps, owner, and anonymous
     requests.
+
+**P1.6 (2026-12-10):**
+- `MfaFactor` (sealed secret, `enabledAt`, `lastStep`, failure count and
+  lock) and `MfaBackupCode` (sha256), plus `Session.mfaAt`. Added by
+  migration `20261215120000_admin_mfa` (additive). TOTP, base32 and the
+  AES-256-GCM box are hand-written on `node:crypto` (RFC 6238 test
+  vectors in the spec), so the API gets no new dependency. The admin
+  adds `qrcode` to draw the QR code on the server.
+- **Admin-app sign-in only.** A correct password on the admin app gets a
+  5-minute challenge instead of tokens. The code step opens a session
+  marked as checked, and its tokens carry `amr: ['pwd','otp']`. The
+  mobile app is never asked: since P1.5 its tokens can't reach
+  admin-only permissions, so an `ADMIN` there has field-staff rights.
+  Asking there would need a mobile release; it's left for when an admin
+  role exists in the app.
+- **Rollout switch:** `MFA_REQUIRED=on` makes admin-only permissions
+  also need `amr` with `otp`, so password-only admin sessions get a 401
+  and sign in again. An `ADMIN` without two-step sign-in sets it up
+  during sign-in (QR, first code, backup codes, then the next code).
+  Turning it off is refused while it is required. Default `off`.
+- **Choices beyond the plan:**
+  - Turning it on ends the account's other sessions: they were opened
+    with the password alone.
+  - 5 wrong codes lock code entry for 15 minutes (429), on top of the
+    5/min per-IP throttle.
+  - Each code works once (replay check on the time step).
+  - The challenge token is signed with a key derived from `JWT_SECRET`
+    but different from it: the JWT strategy still accepts tokens without
+    `sid`, so a challenge signed with the same secret would have passed
+    as an access token.
+  - A wrong code in settings is a 400, not a 401, because the admin's
+    `apiFetch` signs the user out on any 401.
+- **Lockout:** `pnpm --filter @hawaleak/api mfa:reset <email> --reason
+  "…"` removes the factor, ends the sessions and writes an `mfa.reset`
+  audit event (runbook §10).
+- **Verification:**
+  - API: 597 tests and the typecheck pass. `route-access.spec.ts` gains a
+    table of routes added since P1.5 and the required-mode guard cases.
+  - Admin: typecheck and `next build` pass.
+  - Live run against the API on the Neon check branch (Docker was down),
+    with a throwaway `MFA_KEY`: 37 checks pass.
+    - **Optional mode:** setup and enable; other sessions ended; challenge
+      at sign-in; the mobile app is not asked; a wrong code; replay; a
+      backup code used once; refresh keeps `amr`; new backup codes.
+    - **Required mode:** a password-only token refused; turning it off
+      refused; enrolment during sign-in for a new admin.
+    - **Reset command:** sessions ended; sign-in asks to enrol again.
+  - Not yet clicked through in a browser: the admin login code step and
+    the Settings card.
 
 ## Acceptance
 

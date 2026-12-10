@@ -22,6 +22,7 @@ export const PLATFORM_PERMISSIONS = [
   'users.manage',
   'changes.review', // change history, revert, acknowledge
   'ops.sentry_test',
+  'account.mfa', // own two-step sign-in (P1.6)
   // PLACE_OWNER: the app's owner mode.
   'owner.places',
   'business.access',
@@ -61,6 +62,7 @@ export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'users.manage',
   'changes.review',
   'ops.sentry_test',
+  'account.mfa',
 ])
 
 export function roleHas(role: UserRole | undefined, permission: PlatformPermission): boolean {
@@ -70,4 +72,18 @@ export function roleHas(role: UserRole | undefined, permission: PlatformPermissi
 /** Whether a token's `aud` claim names the admin app. */
 export function isAdminAudience(aud: string | string[] | undefined): boolean {
   return Array.isArray(aud) ? aud.includes('admin') : aud === 'admin'
+}
+
+/**
+ * `MFA_REQUIRED=on` (P1.6 rollout): admin-app permissions also need a
+ * session that passed the second factor (`amr` includes `otp`). Off by
+ * default until the founder has enrolled.
+ */
+export function mfaRequired(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.MFA_REQUIRED?.trim().toLowerCase() === 'on'
+}
+
+/** Whether a token's `amr` claim shows the second factor was checked. */
+export function passedMfa(amr: string[] | undefined): boolean {
+  return Array.isArray(amr) && amr.includes('otp')
 }

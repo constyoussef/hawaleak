@@ -87,6 +87,18 @@ PUT /owner/places/:id/status | JwtAuthGuard,PermissionGuard | PLACE_OWNER
 PUT /places/:id/hours | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 `
 
+/** Routes added since P1.5, in the same form. */
+const ADDED = `
+POST /auth/login/mfa | ThrottlerGuard | -
+POST /auth/login/mfa/setup | ThrottlerGuard | -
+POST /auth/login/mfa/enable | ThrottlerGuard | -
+GET /auth/mfa | JwtAuthGuard,PermissionGuard | ADMIN
+POST /auth/mfa/setup | JwtAuthGuard,PermissionGuard | ADMIN
+POST /auth/mfa/enable | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
+POST /auth/mfa/backup-codes | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
+POST /auth/mfa/disable | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
+`
+
 type Route = { key: string; guards: string; handler: object; controller: object }
 
 function routes(): Route[] {
@@ -123,7 +135,7 @@ function routes(): Route[] {
 }
 
 const guard = new PermissionGuard(new Reflector())
-const ctx = (r: Route, user?: { role: UserRole; aud?: string | string[] }) =>
+const ctx = (r: Route, user?: { role: UserRole; aud?: string | string[]; amr?: string[] }) =>
   ({
     getHandler: () => r.handler,
     getClass: () => r.controller,
@@ -141,8 +153,11 @@ function admits(r: Route, role: UserRole, aud?: string | string[]): boolean {
 
 const ROLES = Object.values(UserRole)
 const expected = new Map(
-  BEFORE.trim()
+  [BEFORE, ADDED]
+    .join('\n')
+    .trim()
     .split('\n')
+    .filter(Boolean)
     .map((l) => {
       const [key, guards, roles] = l.split(' | ').map((s) => s.trim())
       return [key, { guards, roles: roles === '-' ? null : roles.split(',') }] as const
@@ -203,6 +218,31 @@ describe('PermissionGuard', () => {
   it('lets field staff use collection routes from the app', () => {
     expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.DATA_ENTRY, aud: 'app' }))).toBe(true)
     expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.ADMIN, aud: 'app' }))).toBe(true)
+  })
+
+  describe('MFA_REQUIRED=on (P1.6)', () => {
+    const saved = process.env.MFA_REQUIRED
+    beforeEach(() => (process.env.MFA_REQUIRED = 'on'))
+    afterEach(() => (saved === undefined ? delete process.env.MFA_REQUIRED : (process.env.MFA_REQUIRED = saved)))
+
+    it('needs a session that passed the second factor for admin-app permissions, with a 401', () => {
+      const r = route('users.manage')
+      expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'admin' }))).toThrow('Two-step sign-in required')
+      expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'admin', amr: ['pwd'] }))).toThrow(
+        UnauthorizedException,
+      )
+      expect(guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'admin', amr: ['pwd', 'otp'] }))).toBe(true)
+    })
+
+    it('leaves staff permissions alone', () => {
+      expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.ADMIN, aud: 'app' }))).toBe(true)
+      expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.DATA_ENTRY, aud: 'admin' }))).toBe(true)
+    })
+  })
+
+  it('does not ask for the second factor while MFA is optional', () => {
+    expect(process.env.MFA_REQUIRED).toBeUndefined()
+    expect(guard.canActivate(ctx(route('users.manage'), { role: UserRole.ADMIN, aud: 'admin' }))).toBe(true)
   })
 })
 

@@ -33,7 +33,7 @@ describe('SessionsService.start', () => {
     const { prisma, jwt, service } = setup();
     const res = await service.start(owner, 'owner', { refresh: false, audience: 'app', userAgent: 'okhttp' }, NOW);
     expect(prisma.session.create).toHaveBeenCalledWith({
-      data: { userId: 'o1', audience: 'app', kind: 'owner', userAgent: 'okhttp' },
+      data: { userId: 'o1', audience: 'app', kind: 'owner', userAgent: 'okhttp', mfaAt: null },
       select: { id: true },
     });
     expect(jwt.signAsync).toHaveBeenCalledWith(
@@ -58,6 +58,16 @@ describe('SessionsService.start', () => {
     expect(stored.tokenHash).toBe(hashToken(res.refreshToken!));
     expect(stored.tokenHash).not.toContain(res.refreshToken);
     expect(stored.expiresAt).toEqual(new Date(NOW.getTime() + 30 * 86_400_000));
+  });
+
+  it('marks a session that passed the second factor, and its tokens say so (amr)', async () => {
+    const { prisma, jwt, service } = setup();
+    await service.start(staff, 'staff', { refresh: true, audience: 'admin' }, NOW, { mfa: true });
+    expect(prisma.session.create.mock.calls[0][0].data.mfaAt).toEqual(NOW);
+    expect(jwt.signAsync).toHaveBeenCalledWith(
+      { sub: 's1', role: UserRole.ADMIN, email: 'staff@hawaleak.com', sid: 'sess1', amr: ['pwd', 'otp'] },
+      { expiresIn: '15m', audience: 'admin' },
+    );
   });
 
   it('falls back to long tokens for everyone when REFRESH_TOKENS=off', async () => {
@@ -88,6 +98,22 @@ describe('SessionsService.refresh', () => {
     expect(res.refreshToken).toBeDefined();
     expect(res.user).toBe(owner);
     expect(prisma.session.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps amr across refresh for a session that passed the second factor', async () => {
+    const { prisma, jwt, service } = setup();
+    prisma.refreshToken.findUnique.mockResolvedValue(
+      row({}, { kind: 'staff', audience: 'admin', user: staff, mfaAt: new Date(NOW.getTime() - 60_000) }),
+    );
+    await service.refresh('old-token-value-xxxxxxxx', NOW);
+    expect(jwt.signAsync.mock.calls[0][0]).toMatchObject({ sid: 'sess1', amr: ['pwd', 'otp'] });
+  });
+
+  it('gives no amr on refresh of a password-only session', async () => {
+    const { prisma, jwt, service } = setup();
+    prisma.refreshToken.findUnique.mockResolvedValue(row({}, { kind: 'staff', audience: 'admin', user: staff, mfaAt: null }));
+    await service.refresh('old-token-value-xxxxxxxx', NOW);
+    expect(jwt.signAsync.mock.calls[0][0]).not.toHaveProperty('amr');
   });
 
   it.each([

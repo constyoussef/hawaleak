@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { PERMISSION_KEY } from './permission.decorator'
-import { ADMIN_AUDIENCE_ONLY, isAdminAudience, roleHas, type PlatformPermission } from './permissions'
+import { ADMIN_AUDIENCE_ONLY, isAdminAudience, mfaRequired, passedMfa, roleHas, type PlatformPermission } from './permissions'
 import type { JwtPayload } from './jwt-payload'
 
 /**
@@ -13,6 +13,8 @@ import type { JwtPayload } from './jwt-payload'
  * presents a token for the wrong app gets 401 (RFC 6750 `invalid_token`):
  * the token, not the account, is wrong, and the admin web answers a 401 by
  * sending the user to sign in again, which issues an admin-app token.
+ * With `MFA_REQUIRED=on`, an admin-app permission also needs a session
+ * that passed the second factor (P1.6); without it, the same 401.
  */
 @Injectable()
 export class PermissionGuard implements CanActivate {
@@ -28,6 +30,9 @@ export class PermissionGuard implements CanActivate {
     if (!user || !roleHas(user.role, permission)) return false
     if (ADMIN_AUDIENCE_ONLY.has(permission) && !isAdminAudience(user.aud)) {
       throw new UnauthorizedException('Sign in to the admin app for this')
+    }
+    if (ADMIN_AUDIENCE_ONLY.has(permission) && mfaRequired() && !passedMfa(user.amr)) {
+      throw new UnauthorizedException('Two-step sign-in required')
     }
     return true
   }
