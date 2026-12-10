@@ -9,8 +9,13 @@ import { PrismaService } from '../../prisma.service'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { Permission } from '../auth/permission.decorator'
 import { PermissionGuard } from '../auth/permission.guard'
+import { onlineClaimsEnabled } from '../claims/online-claims.guard'
 
-/** Liveness + DB check for the hosting platform's health probe. */
+/**
+ * Liveness + DB check for the hosting platform's health probe. It also says
+ * whether online claims are on (P2.8), so the app can hide its entry points
+ * without probing a 404: the version gate never blocks this route.
+ */
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
@@ -19,7 +24,7 @@ export class HealthController {
   async check() {
     try {
       await this.prisma.$queryRaw`SELECT 1`
-      return { status: 'ok' }
+      return { status: 'ok', onlineClaims: onlineClaimsEnabled() }
     } catch {
       throw new ServiceUnavailableException({ status: 'db_unreachable' })
     }

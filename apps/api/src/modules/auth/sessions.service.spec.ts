@@ -188,7 +188,7 @@ describe('SessionsService.check', () => {
     ['missing', null],
     ['revoked', session({ revokedAt: NOW })],
     ['a staff session of a demoted account', session({ user: { role: UserRole.USER } })],
-    ['an owner session of a non-owner', session({ kind: 'owner', user: { role: UserRole.USER } })],
+    ['an owner session of a staff account', session({ kind: 'owner', user: { role: UserRole.DATA_ENTRY } })],
   ])('refuses a session that is %s', async (_label, found) => {
     const { prisma, service } = setup();
     prisma.session.findUnique.mockResolvedValue(found);
@@ -214,7 +214,9 @@ describe('helpers', () => {
     expect(kindAllows('staff', UserRole.DATA_ENTRY)).toBe(true);
     expect(kindAllows('staff', UserRole.PLACE_OWNER)).toBe(false);
     expect(kindAllows('owner', UserRole.PLACE_OWNER)).toBe(true);
+    expect(kindAllows('owner', UserRole.USER)).toBe(true);
     expect(kindAllows('owner', UserRole.ADMIN)).toBe(false);
+    expect(kindAllows('owner', UserRole.DATA_ENTRY)).toBe(false);
     expect(kindAllows('other', UserRole.ADMIN)).toBe(false);
   });
 

@@ -11,13 +11,14 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma.service';
 import { AcceptInviteDto } from '../business/dto/business.dto';
 import { markVerified } from '../business/lifecycle';
-import { CARD_SOURCES, isMember, joinBusiness, lockBusiness, lockPlaceBusiness } from '../business/memberships';
+import { CARD_SOURCES, audit, isMember, joinBusiness, lockBusiness, lockPlaceBusiness } from '../business/memberships';
 import { hashClaimCode, normalizeClaimCode } from '../claims/claim-code';
 import { ClaimDto } from './dto/claim.dto';
 import { LoginDto } from './dto/login.dto';
 import { MfaChallengeDto, MfaLoginDto } from './dto/mfa.dto';
 import { MfaService } from './mfa/mfa.service';
 import { OwnerLoginDto } from './dto/owner-login.dto';
+import { OwnerSignupDto } from './dto/owner-signup.dto';
 import type { ClientContext } from './client-context';
 import { normalizePhone } from './phone';
 import { STAFF_ROLES } from './permissions';
@@ -128,10 +129,41 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { phone } });
     const ok = await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH);
     if (!user || !ok) throw new UnauthorizedException('Invalid credentials');
-    if (user.role !== UserRole.PLACE_OWNER) {
+    // A USER (signed up in the app, P2.8) may follow their claims and drafts.
+    if (user.role !== UserRole.PLACE_OWNER && user.role !== UserRole.USER) {
       throw new ForbiddenException('Not an owner account');
     }
     return this.respond(user, 'owner', client);
+  }
+
+  /**
+   * Sign-up for a new owner with no card (P2.8): phone and password, no SMS
+   * code yet. Creates a plain USER, who can do nothing beyond claims and
+   * drafts until an officer approves (the officer's call to the listed number
+   * is the real check, D1). A taken phone gets the same 409 whatever the
+   * account is, including when two sign-ups race on the unique index.
+   */
+  async ownerSignup(dto: OwnerSignupDto, client: ClientContext = LEGACY_CLIENT) {
+    const phone = normalizePhone(dto.phone);
+    const taken = () => new ConflictException('This phone number is already registered');
+    if (await this.prisma.user.findUnique({ where: { phone }, select: { id: true } })) throw taken();
+    const password = await bcrypt.hash(dto.password, 10);
+    try {
+      const user = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: { phone, password, role: UserRole.USER },
+          select: { id: true, role: true, email: true, phone: true },
+        });
+        await audit(tx, { id: created.id, domain: 'business' }, 'user.signed_up', { type: 'User', id: created.id }, {
+          after: { role: UserRole.USER },
+        });
+        return created;
+      });
+      return this.respond(user, 'owner', client);
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw taken();
+      throw e;
+    }
   }
 
   /**
