@@ -2,7 +2,8 @@
 
 hawaleak.com as a **public SEO directory** (ADR-009), built on the
 existing landing app and the same API; no web accounts. Status: **scope
-approved 2026-12-03**; detailed plan pending.
+approved 2026-12-03**; detailed plan pending (M4). Error reporting
+(Sentry) since M1.5.
 
 **Built so far (MD.6):** the landing page, the shared site shell (header,
 footer, light/dark from the device) and the privacy page. `/explore` is a

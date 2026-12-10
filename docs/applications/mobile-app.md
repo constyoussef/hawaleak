@@ -1,7 +1,9 @@
 # Mobile app — approved scope
 
 One Expo app, one store listing, three modes (ADR-014). Status:
-**scope approved 2026-12-03**; detailed plan pending.
+**scope approved 2026-12-03**. Built in M1 (Dec 2026): the update screen
+(M1.1), categories from data (M1.2) and areas with a switcher (M1.3),
+shipped by OTA up to JS build 3.
 
 ## Consumer mode (no sign-in — ADR-008)
 

@@ -1,7 +1,10 @@
 # M1 — Foundations
 
-Status: **in progress** — M1.1 built (2026-12-09); M1.2 API + migration,
-admin and app built (2026-12-09); app ships as OTA `JS_BUILD` 2.
+Status: **built, finishing** (2026-12-10). M1.1–M1.3 are in production
+(app on OTA `JS_BUILD` 3). M1.4 and M1.5 are merged into `dev`, not
+deployed. M1.6 and M1.7 are in review. Left for the exit criteria: deploy
+(with `prisma migrate deploy`), the production Sentry test, the website
+uptime monitor and a Neon restore test.
 Goal: the data foundations every later milestone needs — categories as
 data, managed areas, the change log, compatibility, operations — with no
 regression for installed apps.
@@ -390,6 +393,20 @@ Update `docs/ai/architecture.md` (categories, areas, change log,
 compatibility), `docs/ai/security-policy.md` (category/area admin
 endpoints, change-log access, version gate), `docs/product/data-model.md`
 (built statuses), and the application docs' statuses.
+
+**As built (2026-12-10):**
+- `docs/ai/architecture.md`: the API side of the version gate and
+  `X-Client-Supports`, error reporting (Sentry), and the `change` schema
+  file. Categories, areas and the change log were documented by their own
+  PRs.
+- `docs/ai/security-policy.md`: area and change-log endpoints, the Sentry
+  test route, COLLECTING areas hidden from the public, change-log access
+  (ADMIN only), and a "Version gate and error reports" section.
+- `docs/product/data-model.md`: categories, areas, claim codes and
+  co-owners listed as built.
+- Application docs: what M1 built in the admin, app and website.
+- Not changed: `docs/ai/context.md` still names the Faqous 3-month plan as
+  "Current plan (rule)". Changing that rule needs the founder's approval.
 
 ## M1 exit criteria
 - Installed apps work unchanged; the update screen is on phones.
