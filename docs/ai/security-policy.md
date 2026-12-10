@@ -6,8 +6,11 @@ verification, the admin module, or direct database access.
 ## Authentication
 
 - Passport JWT strategy (`AuthGuard('jwt')`) for authenticated routes,
-  `RolesGuard` + `@Roles(UserRole.X)` for role checks. Payload
-  `{ sub, role, email?, phone?, sid?, aud }`: staff tokens carry the email,
+  `PermissionGuard` + `@Permission('…')` for role checks (P1.5): routes name
+  a platform permission, and the code-defined map in
+  `auth/permissions.ts` says which roles hold it. A route with the guard
+  but no permission is refused. Payload
+  `{ sub, role, email?, phone?, sid?, aud, amr? }`: staff tokens carry the email,
   owner tokens the phone. Nothing may assume an email exists for non-staff.
 - **Sessions (P1.1, ADR-045):** every sign-in opens a `Session` row; the
   token's `sid` names it.
@@ -30,8 +33,61 @@ verification, the admin module, or direct database access.
   - **Sign-out:** `POST /auth/logout` revokes the current session;
     `POST /auth/logout-all` revokes every session of the account.
   - **Audience:** `X-Client-App: admin` sets `aud: admin`, anything else
-    `aud: app`. It only ever narrows what a token can do; enforcement on
-    admin-only routes comes in P1.5.
+    `aud: app`; refresh keeps the session's audience. It only ever narrows
+    what a token can do. **ADMIN-only routes** (rows with ✅ only under `ADMIN` in
+    the staff matrix below) need an `aud: admin` token: an `ADMIN` with an
+    app token, or one from before P1.1 with no `aud`, gets **401** and
+    signs in again through the admin. Routes open to `DATA_ENTRY` accept
+    either audience, because field staff collect places in the app.
+  - **Two-step sign-in (P1.6):** TOTP (RFC 6238: SHA-1, 6 digits, 30 s,
+    ±1 step) plus 8 one-time backup codes.
+    - **Storage:** the secret is sealed with AES-256-GCM under `MFA_KEY`
+      (32 bytes, env only; unset means it can't be turned on, 503). Backup
+      codes are stored as sha256 salted with the account id.
+    - **Settings:** `/auth/mfa/*` needs `account.mfa` (`ADMIN`, admin app
+      only). Turning it on needs a correct first code. It ends every
+      other session of the account and marks the current one as checked.
+      New backup codes and turning it off need a code. Off is refused
+      while it is required.
+    - **Sign-in:** only admin-app sign-ins are asked. A correct password
+      then gets `{ mfa: 'verify', mfaToken }` instead of tokens.
+      `POST /auth/login/mfa` takes the token and a code (or a backup code)
+      and opens a session with `mfaAt` set; its tokens carry
+      `amr: ['pwd','otp']`, kept on refresh. The `mfaToken` lasts 5 min.
+      It is signed with a key derived from `JWT_SECRET` but different
+      from it, so it never passes as an access token.
+    - **Code limits:** each code is used once (its time step must be
+      newer than the last accepted one), and each backup code once. 5
+      wrong codes in a row lock code entry for 15 minutes (429). The code
+      routes are also throttled to 5/min per IP. A wrong code is 401 at
+      sign-in and 400 in settings, because the admin reads a 401 as
+      "session over".
+    - **Mobile app:** never asked. Its tokens (`aud: app`) can't reach
+      admin-app permissions, so an `ADMIN` there has field-staff rights
+      only.
+    - **`MFA_REQUIRED=on`** (rollout, after the founder enrolled):
+      admin-app permissions also need `amr` with `otp` (otherwise 401,
+      and the admin signs in again). An `ADMIN` without it gets
+      `{ mfa: 'enroll' }` at sign-in and sets it up there
+      (`/auth/login/mfa/setup`, `/enable`). The next code then finishes
+      the sign-in.
+    - **Lockout:** an admin with no backup codes left is reset with
+      `pnpm --filter @hawaleak/api mfa:reset <email> --reason "…"`. This
+      runs on the server, after confirming the person out of band
+      (`deploy/vps/RUNBOOK.md` §10), and writes an `mfa.reset` audit event.
+  - **Clients (P1.2):**
+    - The mobile app (JS build 4+) sends `refresh`. On a 401 it refreshes
+      once, with one refresh in flight at a time (`src/lib/refresh.ts`),
+      and retries. It signs out only when the refresh is refused or there
+      is no refresh token. A network error keeps the session. "Sign out"
+      calls `POST /auth/logout` first.
+    - The admin sends `refresh` and `X-Client-App: admin`. Only the proxy
+      refreshes, in the NextAuth `jwt` callback, a minute before expiry:
+      server components can't write the cookie, so a refresh there would
+      spend the token and lose the new one (`src/lib/auth/proxy-scope.ts`).
+      When `apiFetch` gets a 401, it redirects to `/api/session-ended`,
+      which clears the NextAuth session (same-site requests only). Sign-out
+      revokes the API session.
 - `POST /auth/login` admits **staff only** (`ADMIN`, `DATA_ENTRY`) and
   returns 403 for `USER`/`PLACE_OWNER`. There is no public sign-up: the first
   `ADMIN` comes from `prisma db seed` (`SEED_ADMIN_EMAIL` /
@@ -41,8 +97,9 @@ verification, the admin module, or direct database access.
 - **Where tokens live:**
   - Mobile: memory plus the OS secure store (`expo-secure-store`: iOS
     Keychain / Android Keystore), so staff stay signed in out in the field.
-    **Never AsyncStorage.**
-  - Web: the encrypted NextAuth session.
+    The refresh token is kept the same way. **Never AsyncStorage.**
+  - Web: the encrypted NextAuth session cookie (access and refresh token),
+    never copied onto the session object.
   - Never `localStorage` or `sessionStorage`.
   - Never expose `DATABASE_URL`, `JWT_SECRET` or R2 keys to any client
     bundle.
@@ -66,12 +123,20 @@ verification, the admin module, or direct database access.
   place's earlier unused ones. Redeeming runs in one transaction with an
   `updateMany` guarded on `usedAt: null, revokedAt: null, expiresAt > now`
   and requires `count === 1` (race-safe). The same transaction first locks
-  the place row (`FOR UPDATE`), then refuses with a 409 **without consuming
-  the code** if the user already owns the place (`Already an owner of this
-  place`) or it already has 3 owners (`This place already has the maximum
-  number of owners`), and finally inserts the `PlaceOwner` row. A 409 rolls
-  back a just-created account. A claim adds a co-owner; it never replaces
-  one, and issuing a new code never affects existing owners.
+  the place row and then its business (`FOR UPDATE`), then refuses with a
+  409 **without consuming the code** if the user is already a member of the
+  business (`Already an owner of this place`) or it already has 3
+  card-created members (`This place already has the maximum number of
+  owners`), and finally creates the membership (P1.4): **Owner** if the
+  business has no active Owner, else **Business Admin**, audited. A 409
+  rolls back a just-created account. A claim adds a member; it never
+  replaces one, and issuing a new code never affects existing members.
+- **Business invites** (P1.4) use the same code mechanics: an Owner or
+  Admin creates one with `POST /businesses/:id/invites` (role and branch
+  limit; never Owner), valid **7 days**, single use, only the hash stored.
+  `POST /auth/invite/accept {code, phone, password}` follows the claim
+  flow (same 400 for bad codes, same account rules, 409 `Already a member
+  of this business` without consuming the invite).
 - `POST /auth/owner/claim {code, phone, password}`: a new phone creates a
   `PLACE_OWNER` (bcrypt); an existing phone must be a `PLACE_OWNER` with
   the right password (else 401). Staff accounts can never be claimed into.
@@ -84,19 +149,33 @@ verification, the admin module, or direct database access.
   non-owner roles get 403.
 - **Rate limits** (`@nestjs/throttler`, per client IP, applied only to
   these routes, not globally): staff login and owner login 10/min, owner
-  claim 5/min. Behind nginx / Render the IP comes from `X-Forwarded-For`,
+  claim and invite accept 5/min. Behind nginx / Render the IP comes from `X-Forwarded-For`,
   so `main.ts` sets `trust proxy` to 1 hop.
 
 ## Owner role scope
 
-- A place has 0–3 owners with equal rights (`PlaceOwner` rows). `PLACE_OWNER`
-  may only touch **places they are an owner of** (a `PlaceOwner` row for
-  the token `sub`), enforced server-side by one helper in `OwnerService`.
-  Only `ADMIN` can list a place's owners (phone **masked**, e.g.
-  `+20 10•••••678`) or remove one; owners never see each other's phones and
-  no public response includes owners. A removed owner gets 404 on their
-  next call.
-  Other owners' or missing places both return **404**, never 403.
+- Since P1.4 a place belongs to a **business**, and people act on it
+  through a **business membership** (roles and permissions in
+  [identity-access §3](../architecture/identity-access.md#3-business-roles-and-permissions-proposed),
+  a fixed map in `business-permissions.ts`). `PlaceOwner` is frozen (no
+  reads or writes) until it is dropped in P1.7.
+- One `BusinessAccess` service answers every business check: an
+  **active** membership whose role has the permission and whose branch
+  limit (if any) includes the place. Owner-mode routes need "edit
+  branches" (Owner, Admin, Branch Manager, Editor). Anything else, other
+  businesses and missing ids included, is **404**, never 403. Membership
+  is checked on every call, so a removed member gets 404 on their next
+  call without a session revoke.
+- Exactly one active Owner per business (a partial unique index). The
+  Owner role is never given or taken by a role change or an invite; the
+  Owner can't be removed by members and can't leave (ownership transfer is
+  P2). Role and branch changes carry the row's `version` (409 when
+  stale). Every membership change writes an `AuditEvent`.
+- Only `ADMIN` can list a place's members through the owners panel (phone
+  **masked**, e.g. `+20 10•••••678`) or remove one; removing the Owner
+  promotes the oldest Business Admin (audited). Inside a business, only
+  Owners and Admins list members, with phones masked except the caller's
+  own. No public response includes members.
 - Editable by an owner: `phone`, `whatsapp`, `coverImage`, `images` (max
   10 URLs), `menuUrl`, `offerings` (max 300), `hasDelivery`; weekly hours
   and exceptions; a temporary open/closed override (at most 24 h, always
@@ -130,7 +209,8 @@ Anything touching `apps/web/admin` or admin-only API endpoints is a
 security-sensitive change, not a routine feature change — flag it
 explicitly and be conservative about scope.
 
-Staff role matrix — enforced by the API's `RolesGuard`, mirrored (not
+Staff role matrix — enforced by the API's `PermissionGuard` (a test,
+`route-access.spec.ts`, holds every route to this table), mirrored (not
 replaced) by the admin UI:
 
 | Endpoint | Public | `DATA_ENTRY` | `ADMIN` |
@@ -147,18 +227,25 @@ replaced) by the admin UI:
 | `GET /areas/:id/coverage`, `POST /areas`, `PATCH /areas/:id` | — | — | ✅ |
 | `GET /places/:id/changes`, `GET /changes`, `POST /changes/:id/revert`, `POST /changes/:id/ack` | — | — | ✅ |
 | `POST /health/sentry-test` (deliberate 500 for the Sentry check) | — | — | ✅ |
+| `POST /auth/login/mfa`, `/auth/login/mfa/setup`, `/auth/login/mfa/enable` (challenge token; throttled) | ✅ | ✅ | ✅ |
+| `GET /auth/mfa`, `POST /auth/mfa/setup`, `/enable`, `/backup-codes`, `/disable` (own account) | — | — | ✅ |
 
-Owner and claim endpoints (`PLACE_OWNER` = the owner role; "own" means
-the token's user is in the place's owner list):
+Owner, claim and business endpoints (`PLACE_OWNER` = the app's business
+account role; "own" means an active membership of the place's business
+that may edit that branch):
 
 | Endpoint | Public | Staff | `PLACE_OWNER` |
 | :--- | :---: | :---: | :---: |
-| `POST /auth/owner/login`, `POST /auth/owner/claim` (throttled) | ✅ | ✅ | ✅ |
+| `POST /auth/owner/login`, `POST /auth/owner/claim`, `POST /auth/invite/accept` (throttled) | ✅ | ✅ | ✅ |
 | `POST /places/:id/claim-code` | — | ✅ | — |
 | `GET /owner/places`, `GET/PATCH /owner/places/:id` | — | — | own |
 | `PUT /owner/places/:id/hours`, `/status` | — | — | own |
 | `PUT /owner/places/:id/doctors/:doctorId` (existing practice) | — | — | own |
 | `POST /uploads/presign` | — | ✅ | ✅ |
+| `GET /me/businesses` | — | — | own memberships |
+| `GET /businesses/:id` | — | — | any member |
+| `PATCH /businesses/:id`, `GET /businesses/:id/members`, `PATCH /businesses/:id/members/:membershipId`, `POST /businesses/:id/invites` | — | — | Owner, Admin |
+| `DELETE /businesses/:id/members/:membershipId` | — | — | Owner, Admin (not the Owner); any member for themselves (not the Owner) |
 
 `DATA_ENTRY` is a least-privilege role for helpers entering places: it can
 add and edit places but never delete them or see users. Widening it is a

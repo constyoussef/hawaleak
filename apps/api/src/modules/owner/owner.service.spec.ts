@@ -5,7 +5,8 @@ import { validate } from 'class-validator'
 import { plainToInstance } from 'class-transformer'
 import { UserRole } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
-import { ROLES_KEY } from '../auth/roles.decorator'
+import { PERMISSION_KEY } from '../auth/permission.decorator'
+import { roleHas } from '../auth/permissions'
 import { DoctorsService } from '../doctors/doctors.service'
 import { PlacesService } from '../places/places.service'
 import { UploadsController } from '../uploads/uploads.controller'
@@ -15,6 +16,7 @@ import { OwnerService } from './owner.service'
 import { ChangesService } from '../changes/changes.service'
 import { fakeChangesService } from '../changes/testing'
 import { ownerActor } from '../changes/change-diff'
+import { BusinessAccess } from '../business/business-access.service'
 
 describe('OwnerService', () => {
   const R2 = 'https://photos.hawaleak.com'
@@ -31,7 +33,7 @@ describe('OwnerService', () => {
       findUniqueOrThrow: jest.fn(),
       update: jest.fn(),
     },
-    placeOwner: { findUnique: jest.fn() },
+    businessMembership: { findUnique: jest.fn(), findMany: jest.fn() },
     doctorPractice: { findUnique: jest.fn() },
   }
   const places = { setHours: jest.fn() }
@@ -62,29 +64,70 @@ describe('OwnerService', () => {
         { provide: PlacesService, useValue: places },
         { provide: DoctorsService, useValue: doctors },
         { provide: ConfigService, useValue: config },
+        BusinessAccess,
       ],
     }).compile()
     service = moduleRef.get(OwnerService)
   })
 
-  const owns = () =>
-    prisma.placeOwner.findUnique.mockResolvedValue({ id: 'po1' })
+  // The real BusinessAccess runs on the prisma fake: place p1 is in business b1.
+  const member = (role: string, placeIds: string[] = [], status = 'ACTIVE') => {
+    prisma.place.findUnique.mockResolvedValue({ businessId: 'b1' })
+    prisma.businessMembership.findUnique.mockResolvedValue({
+      id: 'm1',
+      businessId: 'b1',
+      userId: 'me',
+      role,
+      status,
+      version: 0,
+      branches: placeIds.map((placeId) => ({ placeId })),
+    })
+  }
+  const owns = () => member('OWNER')
 
-  describe('ownership', () => {
-    it('checks membership of the owner list, by (placeId, userId)', async () => {
+  describe('ownership (P1.4: memberships)', () => {
+    it("checks the caller's membership of the place's business", async () => {
       owns()
       await service.assertOwns('p1', 'me')
-      expect(prisma.placeOwner.findUnique).toHaveBeenCalledWith({
-        where: { placeId_userId: { placeId: 'p1', userId: 'me' } },
-        select: { id: true },
+      expect(prisma.place.findUnique).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        select: { businessId: true },
       })
+      expect(prisma.businessMembership.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { businessId_userId: { businessId: 'b1', userId: 'me' } },
+        }),
+      )
+    })
+
+    it.each([
+      ['OWNER', []],
+      ['ADMIN', []],
+      ['BRANCH_MANAGER', ['p1']],
+      ['EDITOR', []],
+    ])('lets a %s with branches %j edit the place', async (role, placeIds) => {
+      member(role, placeIds)
+      await expect(service.assertOwns('p1', 'me')).resolves.toBeUndefined()
+    })
+
+    it.each([
+      ['a STAFF member', () => member('STAFF')],
+      ['a VIEWER', () => member('VIEWER')],
+      ['an EDITOR limited to another branch', () => member('EDITOR', ['p2'])],
+      ['a removed member', () => member('OWNER', [], 'REMOVED')],
+      ['a suspended member', () => member('OWNER', [], 'SUSPENDED')],
+      ['a place without a business', () => prisma.place.findUnique.mockResolvedValue({ businessId: null })],
+    ])('404s for %s', async (_n, setup) => {
+      setup()
+      await expect(service.assertOwns('p1', 'me')).rejects.toBeInstanceOf(NotFoundException)
     })
 
     it.each([
       ['a non-owner (or a removed owner)', null],
       ['a missing place', null],
     ])('404s for %s on every route', async (_n, found) => {
-      prisma.placeOwner.findUnique.mockResolvedValue(found)
+      prisma.place.findUnique.mockResolvedValue({ businessId: 'b1' })
+      prisma.businessMembership.findUnique.mockResolvedValue(found)
       const calls = [
         service.findOne('p1', 'me'),
         service.update('p1', 'me', { phone: '1' }),
@@ -99,11 +142,20 @@ describe('OwnerService', () => {
       expect(doctors.upsertPractice).not.toHaveBeenCalled()
     })
 
-    it("lists only the caller's places", async () => {
+    it("lists only the places the caller's memberships may edit", async () => {
+      prisma.businessMembership.findMany.mockResolvedValue([
+        { businessId: 'b1', role: 'OWNER', status: 'ACTIVE', branches: [] },
+        { businessId: 'b2', role: 'EDITOR', status: 'ACTIVE', branches: [{ placeId: 'p7' }] },
+        { businessId: 'b3', role: 'VIEWER', status: 'ACTIVE', branches: [] },
+      ])
       prisma.place.findMany.mockResolvedValue([row])
       const res = await service.list('me')
+      expect(prisma.businessMembership.findMany.mock.calls[0][0].where).toEqual({
+        userId: 'me',
+        status: 'ACTIVE',
+      })
       expect(prisma.place.findMany.mock.calls[0][0].where).toEqual({
-        owners: { some: { userId: 'me' } },
+        OR: [{ businessId: 'b1' }, { businessId: 'b2', id: { in: ['p7'] } }],
       })
       expect(res.items[0]).toMatchObject({
         id: 'p1',
@@ -111,6 +163,14 @@ describe('OwnerService', () => {
         overrideUntil: null,
         openStatus: null,
       })
+    })
+
+    it('lists nothing, without a place query, for a user with no editing membership', async () => {
+      prisma.businessMembership.findMany.mockResolvedValue([
+        { businessId: 'b3', role: 'VIEWER', status: 'ACTIVE', branches: [] },
+      ])
+      await expect(service.list('me')).resolves.toEqual({ items: [] })
+      expect(prisma.place.findMany).not.toHaveBeenCalled()
     })
   })
 
@@ -315,24 +375,17 @@ describe('OwnerService', () => {
   })
 })
 
-describe('role metadata', () => {
-  it('owner routes are PLACE_OWNER only', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, OwnerController)).toEqual([
-      UserRole.PLACE_OWNER,
-    ])
+describe('permission metadata', () => {
+  it('owner routes need owner.places, which only PLACE_OWNER holds', () => {
+    expect(Reflect.getMetadata(PERMISSION_KEY, OwnerController)).toBe('owner.places')
+    for (const role of Object.values(UserRole))
+      expect(roleHas(role, 'owner.places')).toBe(role === UserRole.PLACE_OWNER)
   })
   it('presign admits staff and place owners, not plain users', () => {
-    const roles = Reflect.getMetadata(
-      ROLES_KEY,
-      UploadsController,
-    ) as UserRole[]
-    expect(roles).toEqual(
-      expect.arrayContaining([
-        UserRole.ADMIN,
-        UserRole.DATA_ENTRY,
-        UserRole.PLACE_OWNER,
-      ]),
-    )
-    expect(roles).not.toContain(UserRole.USER)
+    expect(Reflect.getMetadata(PERMISSION_KEY, UploadsController)).toBe('uploads.presign')
+    expect(roleHas(UserRole.ADMIN, 'uploads.presign')).toBe(true)
+    expect(roleHas(UserRole.DATA_ENTRY, 'uploads.presign')).toBe(true)
+    expect(roleHas(UserRole.PLACE_OWNER, 'uploads.presign')).toBe(true)
+    expect(roleHas(UserRole.USER, 'uploads.presign')).toBe(false)
   })
 })

@@ -1,7 +1,8 @@
 import createMiddleware from "next-intl/middleware"
-import { NextResponse } from "next/server"
+import { NextResponse, type NextRequest } from "next/server"
 import { auth } from "./auth"
 import { routing } from "./i18n/routing"
+import { forwardSessionCookie, runInProxy } from "./lib/auth/proxy-scope"
 import { DATA_ENTRY_SECTIONS, homeFor } from "./lib/auth/roles"
 
 const intl = createMiddleware(routing)
@@ -11,7 +12,7 @@ const intl = createMiddleware(routing)
  * kept inside /entry. The real authorization boundary is requireRole() in
  * each section layout plus the API's own role guards.
  */
-export default auth((req) => {
+const gate = auth((req) => {
   const [, locale, section] = req.nextUrl.pathname.split("/")
 
   // No locale prefix yet — let next-intl add it, then we run again.
@@ -35,6 +36,13 @@ export default auth((req) => {
   }
   return intl(req)
 })
+
+/** Runs the gate where the API token may be refreshed (P1.2). */
+export default async function proxy(req: NextRequest) {
+  // The gate ignores its route context; NextAuth's type requires one.
+  const res = await runInProxy(() => gate(req, { params: Promise.resolve({}) }))
+  return res ? forwardSessionCookie(res) : res
+}
 
 export const config = {
   matcher: ["/((?!api|_next|_vercel|.*\\..*).*)"],

@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **approved 2026-12-10; in progress** (P1.1 started). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1–P1.6 built). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -299,6 +299,203 @@ starts.
   when the token expires.
 - Sessions from long-token clients are never cleaned up. They're kept
   until the scheduler (ADR-028) can delete those older than their token.
+
+**P1.2 (2026-12-10):**
+- Mobile, `JS_BUILD` 4:
+  - sends `X-Client-Supports: categories,refresh`;
+  - keeps the refresh token in SecureStore;
+  - on a 401, refreshes once (one request in flight at a time), then
+    retries;
+  - "Sign out" calls `/auth/logout`.
+- Admin:
+  - signs in with `refresh` and `X-Client-App: admin`;
+  - refreshes in the NextAuth `jwt` callback, **in the proxy only**;
+  - a 401 from the API ends the admin session through
+    `/api/session-ended`;
+  - sign-out revokes the API session.
+- Found while testing the admin against a 90-second token: Next only
+  passes cookies set with `NextResponse.cookies` from the proxy to the
+  page. A refresh in the proxy therefore didn't reach server components,
+  which then refreshed again with the spent token (saved only by the 10 s
+  grace) or, after an idle gap, called the API with the expired token.
+  Now the proxy re-sets the cookie through `NextResponse`, and server
+  components never refresh.
+- Admin sessions from before P1.2 have no refresh token and keep working
+  until their 7-day token ends.
+
+**P1.3 (2026-12-10):**
+- Migration `20261213120000_businesses` (additive). It adds:
+  - `Business`, `BusinessMembership`, `MembershipBranch` and `AuditEvent`;
+  - the nullable `Place.businessId`;
+  - the partial unique index for one active Owner per business.
+- Beyond the plan:
+  - `Business.primaryCategoryId` is a foreign key to `Category`.
+  - `AuditEvent` also has an index on `(actorId, at)`.
+- The backfill is safe to run again. It only adds a business for places
+  without one, and a membership for `PlaceOwner` rows without one.
+  - Run it again in P1.4, to pick up card claims made between the P1.3
+    and P1.4 deploys (they still write `PlaceOwner`).
+  - Run it again in P1.7, before `NOT NULL`, for places created by seed
+    scripts.
+- Every place created through the API now also creates its business, with
+  the same name and category, in the same transaction.
+- `businessId` is left out of public place responses (`PUBLIC_OMIT`).
+- Checked on a local copy of the schema with demo places and made-up
+  co-owners:
+  - places = businesses;
+  - `PlaceOwner` rows = memberships = audit events;
+  - the earliest co-owner is Owner and the rest are Admins;
+  - a second run only added the new co-owner;
+  - a second active Owner is refused by the index;
+  - `prisma migrate diff` shows no drift.
+- On a Neon branch of production (2026-12-10), applied together with the
+  P1.1 migration: production has 2 places and no owners yet. Result: 2
+  businesses, no unlinked places, names and categories match, the
+  Owner index exists. The co-owner rules were checked only on the local
+  data above.
+
+**P1.4 (2026-12-10):**
+- Migration `20261214120000_business_invites`:
+  - adds `BusinessInvite`: code hash, role, `placeIds` (the branch
+    limit), creator, expiry, use and revocation;
+  - runs the P1.3 backfill again, unchanged apart from its audit reason,
+    for card claims and places added between the two deploys.
+- `BusinessAccess` (`apps/api/src/modules/business`) with the permission
+  map from identity-access §3. Beyond the plan:
+  - The Branch Manager's partial member management ("own branch, roles
+    below own") waits for P4. In P1 only Owners and Admins manage
+    members.
+  - Only Branch Managers, Editors and Staff can have a branch limit,
+    matching footnote ¹. A limit on any other role gives a 400.
+- Owner routes (`/owner/places*`) need "edit branches" on that branch.
+  Paths and responses are unchanged.
+- Claim cards:
+  - They lock the place, then its business. A place without a business
+    gets one on the spot.
+  - The limit of 3 counts active members with source `CARD` or
+    `MIGRATION`, because migrated members came from cards. Removing a
+    member frees a place, as before.
+  - The error messages are unchanged.
+- A `SUSPENDED` member counts as a member (409). A `REMOVED` member who
+  comes back by card or invite gets the same row back, with the new role
+  and no branch limit (an invite's limit applies), and `version` goes up.
+  `@@unique([businessId, userId])` stays.
+- The Owner can't leave or be removed by members (409): that needs the
+  ownership transfer in P2. Only the admin panel removes an Owner, and it
+  promotes the oldest Admin. Admins are promoted, other roles are not.
+- When an invite is accepted, branches deleted since it was created are
+  dropped. An invite with no branches left is invalid.
+- Route responses:
+  - `GET /me/businesses` and `GET /businesses/:id/members` return
+    `{ items }`;
+  - `GET` and `PATCH /businesses/:id` return `{ data }`;
+  - `DELETE` returns 204;
+  - the member PATCH returns the member list.
+  - The types are in `@hawaleak/types` (`business.ts`).
+- Rollback: `apps/api/prisma/rollback/p1-4-resync-place-owners.sql`
+  rebuilds `PlaceOwner` from active members who can edit (Owner, Admin,
+  Branch Manager, Editor) on the branches they reach. It also deletes the
+  rows of members removed since. Tested locally both ways; a second run
+  changes nothing.
+- Checks:
+  - API unit tests: 468 pass. They cover the permission table row by row,
+    role × branch limits, last Owner and promotion, version conflicts,
+    invites and claims.
+  - Local DB: the migration re-run picked up a late co-owner as Admin and
+    gave a business to a place without one. `prisma migrate diff` shows
+    no drift.
+  - curl e2e against the local API: 54 checks pass. They cover claims
+    (Owner, then Admin), owner edits through memberships, cross-business
+    404s, invites (role and branch rules, reuse, existing member), version
+    conflicts, the Owner rules, admin removal with promotion, re-claiming
+    after removal, an app token on the admin route (403), and a legacy
+    owner login.
+  - Neon check branch (2026-12-10): the migration applied; 2 places, 2
+    businesses, none unlinked.
+
+**P1.5 (2026-12-10):**
+- `@Permission('…')` and `PermissionGuard` replace `@Roles` and
+  `RolesGuard` on every route; both old files are gone. The map is in
+  `auth/permissions.ts`:
+  - staff (`ADMIN`, `DATA_ENTRY`): `places.view_internal`,
+    `places.write`, `doctors.write`, `claims.issue`, `uploads.presign`;
+  - `ADMIN` only: `places.delete`, `doctors.delete`, `owners.manage`,
+    `areas.manage`, `categories.manage`, `users.manage`,
+    `changes.review`, `ops.sentry_test`;
+  - `PLACE_OWNER`: `owner.places`, `business.access`, `uploads.presign`.
+- **Audience:** the `ADMIN`-only permissions also need an `aud: admin`
+  token. Staff permissions accept both audiences, because field staff use
+  the app (`/places/mine`, create, edit, photos).
+- **Choices beyond the plan:**
+  - A wrong audience answers **401**, not 403 (RFC 6750
+    `invalid_token`). The admin web already sends a 401 to sign-in, so an
+    old admin session re-signs in by itself with no admin change. A role
+    without the permission still gets 403.
+  - The guard fails closed: a route with the guard but no `@Permission`
+    is refused.
+  - Inline staff checks inside handlers (`isStaff` for COLLECTING areas,
+    the ADMIN area override) stay role-based; they aren't route guards.
+- **Verification:**
+  - `route-access.spec.ts` lists every route with its guards and the
+    roles `@Roles` admitted just before the swap. For each route and role
+    it checks the new guard with an admin token (same roles) and an app
+    token (same, except `ADMIN`-only routes admit nobody). It also fails
+    on a route that isn't in the table. A deliberate mutation (giving
+    `DATA_ENTRY` a delete) made it fail.
+  - API: 541 tests and the typecheck pass.
+  - curl e2e against the API on the Neon check branch (Docker was down):
+    32 checks pass. They cover admin with admin and app tokens, an admin
+    token after refresh, data entry from both apps, owner, and anonymous
+    requests.
+
+**P1.6 (2026-12-10):**
+- `MfaFactor` (sealed secret, `enabledAt`, `lastStep`, failure count and
+  lock) and `MfaBackupCode` (sha256), plus `Session.mfaAt`. Added by
+  migration `20261215120000_admin_mfa` (additive). TOTP, base32 and the
+  AES-256-GCM box are hand-written on `node:crypto` (RFC 6238 test
+  vectors in the spec), so the API gets no new dependency. The admin
+  adds `qrcode` to draw the QR code on the server.
+- **Admin-app sign-in only.** A correct password on the admin app gets a
+  5-minute challenge instead of tokens. The code step opens a session
+  marked as checked, and its tokens carry `amr: ['pwd','otp']`. The
+  mobile app is never asked: since P1.5 its tokens can't reach
+  admin-only permissions, so an `ADMIN` there has field-staff rights.
+  Asking there would need a mobile release; it's left for when an admin
+  role exists in the app.
+- **Rollout switch:** `MFA_REQUIRED=on` makes admin-only permissions
+  also need `amr` with `otp`, so password-only admin sessions get a 401
+  and sign in again. An `ADMIN` without two-step sign-in sets it up
+  during sign-in (QR, first code, backup codes, then the next code).
+  Turning it off is refused while it is required. Default `off`.
+- **Choices beyond the plan:**
+  - Turning it on ends the account's other sessions: they were opened
+    with the password alone.
+  - 5 wrong codes lock code entry for 15 minutes (429), on top of the
+    5/min per-IP throttle.
+  - Each code works once (replay check on the time step).
+  - The challenge token is signed with a key derived from `JWT_SECRET`
+    but different from it: the JWT strategy still accepts tokens without
+    `sid`, so a challenge signed with the same secret would have passed
+    as an access token.
+  - A wrong code in settings is a 400, not a 401, because the admin's
+    `apiFetch` signs the user out on any 401.
+- **Lockout:** `pnpm --filter @hawaleak/api mfa:reset <email> --reason
+  "…"` removes the factor, ends the sessions and writes an `mfa.reset`
+  audit event (runbook §10).
+- **Verification:**
+  - API: 597 tests and the typecheck pass. `route-access.spec.ts` gains a
+    table of routes added since P1.5 and the required-mode guard cases.
+  - Admin: typecheck and `next build` pass.
+  - Live run against the API on the Neon check branch (Docker was down),
+    with a throwaway `MFA_KEY`: 37 checks pass.
+    - **Optional mode:** setup and enable; other sessions ended; challenge
+      at sign-in; the mobile app is not asked; a wrong code; replay; a
+      backup code used once; refresh keeps `amr`; new backup codes.
+    - **Required mode:** a password-only token refused; turning it off
+      refused; enrolment during sign-in for a new admin.
+    - **Reset command:** sessions ended; sign-in asks to enrol again.
+  - Not yet clicked through in a browser: the admin login code step and
+    the Settings card.
 
 ## Acceptance
 

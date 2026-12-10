@@ -17,6 +17,9 @@ model Session {
   lastUsedAt    DateTime       @default(now())
   revokedAt     DateTime?
   revokeReason  String?
+  /// When the second factor was checked at sign-in (P1.6); null for a
+  /// password-only session. Tokens carry it as `amr`.
+  mfaAt         DateTime?
   refreshTokens RefreshToken[]
 
   @@index([userId])

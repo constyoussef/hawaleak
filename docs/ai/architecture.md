@@ -21,9 +21,12 @@ schema, navigation structure, state management, or adds a new dependency.
   schema that predates them — see [`release-policy.md`](./release-policy.md)).
 - **Auth**: Passport.js + JWT with revocable sessions and opt-in refresh tokens (P1.1, see `docs/ai/security-policy.md`), in
   `src/modules/auth/`. Protect a route with
-  `@UseGuards(JwtAuthGuard, RolesGuard)` + `@Roles(UserRole.X)`;
-  `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) is the shared list for
-  admin-panel endpoints. `POST /auth/login` is staff-only for now.
+  `@UseGuards(JwtAuthGuard, PermissionGuard)` + `@Permission('…')`; the
+  role-to-permission map is `auth/permissions.ts` (P1.5), and a new route
+  must be added to the table in `auth/route-access.spec.ts`.
+  `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) lists who may sign in to the admin. `POST /auth/login` is staff-only for now.
+  Admin two-step sign-in (TOTP + backup codes, P1.6) is in `auth/mfa/`;
+  the secret is sealed with `MFA_KEY`.
 - **API responses**: success `{ data: T, message? }`, paginated
   `{ data: T[], total, page, pageSize }`; errors are the NestJS default
   exception filter shape. Never leak raw Prisma errors to clients.
@@ -179,7 +182,9 @@ schema, navigation structure, state management, or adds a new dependency.
   `proxy.ts` redirects are UX, not authz. All API calls go through the
   server-only `apiFetch()` (`src/lib/api.ts`), which attaches the staff
   JWT from the encrypted NextAuth session cookie — the token is never put
-  on the session object, so it never reaches the browser. Place-form
+  on the session object, so it never reaches the browser. The proxy
+  refreshes that token (P1.2; see `docs/ai/security-policy.md`), and a 401
+  ends the admin session. Place-form
   choice fields store fixed values (existing Arabic data) behind stable
   keys in `src/lib/validations/options.ts`; only the labels are
   translated, so never change a stored value to "fix" a label.

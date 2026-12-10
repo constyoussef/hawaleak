@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { ListRow, ListSection } from '@/components/ui'
+import { logout } from '@/lib/api'
 import { isOwner, useAuthStore } from '@/store/useAuthStore'
 
 /** Account tab entry for place owners: sign in / claim a card, or open "مكاني". */
@@ -8,7 +9,6 @@ export function OwnerEntry() {
   const router = useRouter()
   const qc = useQueryClient()
   const user = useAuthStore((s) => s.user)
-  const signOut = useAuthStore((s) => s.signOut)
 
   if (isOwner(user)) {
     return (
@@ -24,7 +24,7 @@ export function OwnerEntry() {
           icon="log-out-outline"
           title="خروج"
           onPress={async () => {
-            await signOut()
+            await logout()
             qc.removeQueries({ queryKey: ['owner'] })
           }}
         />

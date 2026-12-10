@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router'
 import { ListRow, ListSection } from '@/components/ui'
+import { logout } from '@/lib/api'
 import { isOwner, isStaff, useAuthStore } from '@/store/useAuthStore'
 
 /** Account tab entry to the staff field tool (not in the consumer navigation). */
 export function StaffEntry() {
   const router = useRouter()
   const user = useAuthStore((s) => s.user)
-  const signOut = useAuthStore((s) => s.signOut)
 
   if (!isStaff(user)) {
     if (isOwner(user)) return null
@@ -36,7 +36,7 @@ export function StaffEntry() {
         chevron
         onPress={() => router.push('/staff/recent')}
       />
-      <ListRow icon="log-out-outline" title="خروج" onPress={() => signOut()} />
+      <ListRow icon="log-out-outline" title="خروج" onPress={() => logout()} />
     </ListSection>
   )
 }

@@ -61,7 +61,7 @@ export default function OwnerStartScreen() {
             phone: phone.trim(),
             password,
           } satisfies OwnerLoginInput)
-      await setSession(data.data.accessToken, data.data.user)
+      await setSession(data.data.accessToken, data.data.user, data.data.refreshToken)
       router.replace('/owner')
     } catch (e) {
       setError(ownerAuthError(e))

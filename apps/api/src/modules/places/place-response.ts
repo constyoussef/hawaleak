@@ -18,6 +18,7 @@ export const PUBLIC_OMIT = {
   entryStatus: true,
   collectedById: true,
   source: true,
+  businessId: true,
 } as const
 
 /**

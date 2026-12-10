@@ -1,14 +1,13 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { UserRole } from '@prisma/client';
-import { Roles, STAFF_ROLES } from '../auth/roles.decorator';
+import { PermissionGuard } from '../auth/permission.guard';
+import { Permission } from '../auth/permission.decorator';
 import { PresignDto } from './dto/presign.dto';
 import { UploadsService } from './uploads.service';
 
 @Controller('uploads')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(...STAFF_ROLES, UserRole.PLACE_OWNER)
+@UseGuards(JwtAuthGuard, PermissionGuard)
+@Permission('uploads.presign')
 export class UploadsController {
   constructor(private readonly uploadsService: UploadsService) {}
 

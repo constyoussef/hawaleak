@@ -5,6 +5,8 @@ import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
+import { MfaController } from './mfa/mfa.controller';
+import { MfaService } from './mfa/mfa.service';
 import { SessionsService } from './sessions.service';
 
 @Module({
@@ -20,8 +22,8 @@ import { SessionsService } from './sessions.service';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, SessionsService, JwtStrategy],
+  controllers: [AuthController, MfaController],
+  providers: [AuthService, SessionsService, MfaService, JwtStrategy],
   exports: [AuthService, SessionsService],
 })
 export class AuthModule {}
