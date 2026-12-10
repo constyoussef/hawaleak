@@ -29,6 +29,15 @@ enum PlaceSource {
   DEMO // fictional demo seed; never in the pilot environment
 }
 
+/// A branch's own lifecycle (P2.1). Only ACTIVE and TEMPORARILY_CLOSED show
+/// to the public.
+enum BranchStatus {
+  DRAFT
+  ACTIVE
+  TEMPORARILY_CLOSED
+  INACTIVE
+}
+
 enum EntryStatus {
   NOT_STARTED
   IN_PROGRESS
@@ -69,19 +78,22 @@ model Place {
   instagram    String?
   facebook     String?
   coverImage   String?
-  images       String[]    @default([])
+  images       String[]     @default([])
   videoUrl     String?
-  likeCount    Int         @default(0)
-  saveCount    Int         @default(0)
-  rating       Float       @default(4.5)
+  likeCount    Int          @default(0)
+  saveCount    Int          @default(0)
+  rating       Float        @default(4.5)
   openHours    String?
   closingDay   String?
   wifiSsid     String?
-  acceptsCards Boolean     @default(false)
+  acceptsCards Boolean      @default(false)
   /// What the place sells or does, free text ("بيتزا، كريب، شاورما"); searched.
   offerings    String?
-  entryStatus  EntryStatus @default(NOT_STARTED)
+  entryStatus  EntryStatus  @default(NOT_STARTED)
   notes        String?
+  branchStatus BranchStatus @default(ACTIVE)
+  /// When a TEMPORARILY_CLOSED branch is expected back.
+  reopensAt    DateTime?
 
   // Restaurant-specific
   cuisineType         String?
@@ -173,6 +185,7 @@ model Place {
   @@index([categoryId])
   @@index([areaId])
   @@index([businessId])
+  @@index([branchStatus])
   @@index([attributes(ops: JsonbPathOps)], type: Gin)
 }
 

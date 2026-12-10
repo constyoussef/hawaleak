@@ -1,7 +1,12 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
-import { AreaService, LIVE_AREA } from '../area/area.service'
+import {
+  AreaService,
+  PUBLIC_PLACE,
+  PUBLISHED_PLACE,
+  PUBLISHED_PLACE_SQL,
+} from '../area/area.service'
 import { CategoriesService } from '../categories/categories.service'
 import { asAttributes } from '../categories/attributes'
 import {
@@ -63,7 +68,7 @@ export class PlacesDiscoveryService {
         WHERE TRUE
         ${categoryId ? Prisma.sql`AND "categoryId" = ${categoryId}` : Prisma.empty}
         ${legacyOnly ? Prisma.sql`AND type IS NOT NULL` : Prisma.empty}
-        ${staff ? Prisma.empty : Prisma.sql`AND "areaId" IN (SELECT id FROM "Area" WHERE status = 'LIVE')`}
+        ${staff ? Prisma.empty : Prisma.sql`AND "areaId" IN (SELECT id FROM "Area" WHERE status = 'LIVE') ${PUBLISHED_PLACE_SQL}`}
       ) AS d
       WHERE "distanceKm" <= ${q.radiusKm}
       ORDER BY "distanceKm" ASC
@@ -119,6 +124,7 @@ export class PlacesDiscoveryService {
     const text = q.q?.trim()
     const where: Prisma.PlaceWhereInput = {
       areaId: area.id,
+      ...(!staff && PUBLISHED_PLACE),
       ...(legacyOnly && LEGACY_ONLY),
       ...(categoryId && { categoryId }),
       ...(q.delivery && { hasDelivery: true }),
@@ -185,7 +191,7 @@ export class PlacesDiscoveryService {
     if (categoryId === null) return { items: [] }
     const items = await this.prisma.place.findMany({
       where: {
-        ...LIVE_AREA,
+        ...PUBLIC_PLACE,
         ...(legacyOnly && LEGACY_ONLY),
         ...(categoryId && { categoryId }),
       },
@@ -208,7 +214,7 @@ export class PlacesDiscoveryService {
       return { items: [], page: q.page, pageSize: q.pageSize, hasMore: false }
     const where: Prisma.PlaceWhereInput = {
       videoUrl: { not: null },
-      ...LIVE_AREA,
+      ...PUBLIC_PLACE,
       ...(legacyOnly && LEGACY_ONLY),
       ...(categoryId && { categoryId }),
     }

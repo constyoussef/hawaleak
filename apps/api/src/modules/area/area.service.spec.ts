@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { AreaStatus, PlaceType, UserRole, type Area } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
-import { AreaService } from './area.service';
+import { AreaService, PUBLISHED_PLACE } from './area.service';
 import { containingArea, nearestArea, resolveArea } from './resolve';
 import { FAQOUS_AREA } from './testing';
 
@@ -198,7 +198,7 @@ describe('AreaService', () => {
           { slug: 'pharmacy', count: 2 },
         ],
       });
-      expect(prisma.place.groupBy.mock.calls[0][0].where).toEqual({ areaId: { in: [FAQOUS.id] } });
+      expect(prisma.place.groupBy.mock.calls[0][0].where).toEqual({ areaId: { in: [FAQOUS.id] }, ...PUBLISHED_PLACE });
     });
   });
 

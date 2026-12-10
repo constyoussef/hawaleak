@@ -8,6 +8,8 @@ import {
 import { ConfigService } from '@nestjs/config'
 import {
   AreaStatus,
+  BranchStatus,
+  BusinessStatus,
   Prisma,
   UserRole,
   type Area,
@@ -57,6 +59,26 @@ const toPublic = ({
 export const LIVE_AREA = {
   area: { status: AreaStatus.LIVE },
 } satisfies Prisma.PlaceWhereInput
+
+/** Business and branch half of public visibility (P2.1). Until P1.7 makes
+ *  businessId required, a place with no business counts as published. */
+export const PUBLISHED_PLACE = {
+  branchStatus: { in: [BranchStatus.ACTIVE, BranchStatus.TEMPORARILY_CLOSED] },
+  OR: [
+    { businessId: null },
+    { business: { is: { status: BusinessStatus.ACTIVE, hiddenAt: null } } },
+  ],
+} satisfies Prisma.PlaceWhereInput
+
+/** Places the public may see: LIVE area and published (P2.1). Has an `OR`
+ *  key: never spread it next to another `OR`; put that one inside `AND`. */
+export const PUBLIC_PLACE = {
+  ...LIVE_AREA,
+  ...PUBLISHED_PLACE,
+} satisfies Prisma.PlaceWhereInput
+
+/** PUBLISHED_PLACE for raw SQL on "Place" (findNearby). */
+export const PUBLISHED_PLACE_SQL = Prisma.sql`AND "branchStatus" IN ('ACTIVE', 'TEMPORARILY_CLOSED') AND ("businessId" IS NULL OR "businessId" IN (SELECT id FROM "Business" WHERE status = 'ACTIVE' AND "hiddenAt" IS NULL))`
 
 /**
  * Managed areas (M1.3, ADR-015/016/032). A short in-memory cache (writes
@@ -173,11 +195,11 @@ export class AreaService {
   }
 
   /** Place counts per area and category slug (and legacy type, for /area). */
-  private async counts(areaIds: string[]) {
+  private async counts(areaIds: string[], published: boolean) {
     const [rows, categories] = await Promise.all([
       this.prisma.place.groupBy({
         by: ['areaId', 'categoryId', 'type'],
-        where: { areaId: { in: areaIds } },
+        where: { areaId: { in: areaIds }, ...(published && PUBLISHED_PLACE) },
         _count: { _all: true },
       }),
       this.prisma.category.findMany({ select: { id: true, slug: true } }),
@@ -218,7 +240,7 @@ export class AreaService {
   /** GET /areas: LIVE areas for the public; every area, with status, for staff. */
   async list(staff: boolean) {
     const areas = staff ? await this.all() : await this.live()
-    const countsFor = await this.counts(areas.map((a) => a.id))
+    const countsFor = await this.counts(areas.map((a) => a.id), !staff)
     return areas.map((a) => ({
       ...toPublic(a),
       ...(staff && { status: a.status, sort: a.sort }),
@@ -233,7 +255,7 @@ export class AreaService {
   async legacyArea() {
     const area = await this.defaultArea()
     if (!area) throw new NotFoundException('No area')
-    const { categories, types } = (await this.counts([area.id]))(area.id)
+    const { categories, types } = (await this.counts([area.id], true))(area.id)
     return {
       id: area.slug,
       name: area.nameEn,
