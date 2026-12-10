@@ -110,6 +110,14 @@ POST /platform/businesses/:id/archive | JwtAuthGuard,PermissionGuard | ADMIN
 POST /platform/businesses/:id/restore | JwtAuthGuard,PermissionGuard | ADMIN
 PATCH /platform/businesses/:id/branches/:placeId/status | JwtAuthGuard,PermissionGuard | ADMIN
 GET /platform/claims/:id/evidence | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/claims | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/claims/counts | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/claims/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/start-review | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/more-info | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/phone-check | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/approve | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/reject | JwtAuthGuard,PermissionGuard | ADMIN
 POST /claims/evidence | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 POST /claims | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 GET /claims/mine | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER

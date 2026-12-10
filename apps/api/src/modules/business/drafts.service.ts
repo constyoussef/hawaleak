@@ -17,7 +17,6 @@ import {
   MembershipStatus,
   PlaceSource,
   Prisma,
-  UserRole,
   VerificationStatus,
 } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
@@ -28,7 +27,7 @@ import { EvidenceService, isEvidenceKeyOf } from '../claims/evidence.service'
 import { haversineKm } from '../places/geo'
 import { nameSimilarity } from '../places/search'
 import type { CreateDraftDto, DuplicatesQueryDto, SubmitDraftDto } from './dto/draft.dto'
-import { type Actor, audit, joinBusiness, lockBusiness } from './memberships'
+import { type Actor, audit, joinBusiness, lockBusiness, upgradeToPlaceOwner } from './memberships'
 
 /** A place this close to the new one may be the same place. */
 export const DUPLICATE_RADIUS_M = 150
@@ -236,24 +235,7 @@ export class DraftsService {
         conflictMessage: 'You already manage this business',
       })
 
-      // A plain user becomes a place owner, as a redeemed card makes one.
-      // Sessions re-read the account's role on every request (JwtStrategy),
-      // so the owner routes work at once, without signing in again.
-      const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } })
-      if (user?.role === UserRole.USER) {
-        await tx.user.update({ where: { id: userId }, data: { role: UserRole.PLACE_OWNER } })
-        await audit(
-          tx,
-          business(userId),
-          'user.role_changed',
-          { type: 'User', id: userId },
-          {
-            before: { role: UserRole.USER },
-            after: { role: UserRole.PLACE_OWNER },
-            reason: `Created draft business ${biz.id}`,
-          },
-        )
-      }
+      await upgradeToPlaceOwner(tx, userId, business(userId), `Created draft business ${biz.id}`)
 
       await audit(
         tx,

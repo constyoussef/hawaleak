@@ -21,7 +21,7 @@ describe('BusinessesService (P1.4)', () => {
     },
     membershipBranch: { deleteMany: jest.fn(), createMany: jest.fn() },
     businessInvite: { create: jest.fn() },
-    place: { count: jest.fn() },
+    place: { count: jest.fn(), findMany: jest.fn(), update: jest.fn() },
     auditEvent: { create: jest.fn() },
     $executeRaw: jest.fn(),
     $transaction: jest.fn(),
@@ -115,6 +115,42 @@ describe('BusinessesService (P1.4)', () => {
         after: { name: 'New', nameAr: null },
       }),
     ])
+  })
+
+  describe('PATCH /businesses/:id name sync (P2.7)', () => {
+    it('writes the new name to the only branch while the business is a draft', async () => {
+      iAm('ADMIN')
+      prisma.business.findUniqueOrThrow.mockResolvedValueOnce({ name: 'Old', nameAr: null, status: 'DRAFT' })
+      prisma.place.findMany.mockResolvedValue([{ id: 'p1' }])
+      await service.update('b1', 'me', { name: 'New', nameAr: 'جديد' })
+      expect(prisma.place.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { name: 'New', nameAr: 'جديد' } })
+      // the status is not part of the audit
+      expect(audits()[0]).toMatchObject({ before: { name: 'Old', nameAr: null }, after: { name: 'New', nameAr: 'جديد' } })
+    })
+
+    it('only writes the fields that were sent', async () => {
+      iAm('ADMIN')
+      prisma.business.findUniqueOrThrow.mockResolvedValueOnce({ name: 'Old', nameAr: null, status: 'DRAFT' })
+      prisma.place.findMany.mockResolvedValue([{ id: 'p1' }])
+      await service.update('b1', 'me', { name: 'New' })
+      expect(prisma.place.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { name: 'New' } })
+    })
+
+    it('leaves the branch alone when there are several', async () => {
+      iAm('ADMIN')
+      prisma.business.findUniqueOrThrow.mockResolvedValueOnce({ name: 'Old', nameAr: null, status: 'DRAFT' })
+      prisma.place.findMany.mockResolvedValue([{ id: 'p1' }, { id: 'p2' }])
+      await service.update('b1', 'me', { name: 'New' })
+      expect(prisma.place.update).not.toHaveBeenCalled()
+    })
+
+    it.each(['ACTIVE', 'SUSPENDED', 'ARCHIVED'])('never touches branches of a %s business', async (status) => {
+      iAm('ADMIN')
+      prisma.business.findUniqueOrThrow.mockResolvedValueOnce({ name: 'Old', nameAr: null, status })
+      await service.update('b1', 'me', { name: 'New' })
+      expect(prisma.place.findMany).not.toHaveBeenCalled()
+      expect(prisma.place.update).not.toHaveBeenCalled()
+    })
   })
 
   it('members: phones masked except the caller’s own', async () => {

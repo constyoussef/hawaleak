@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common'
-import { BusinessRole, MembershipStatus, Prisma } from '@prisma/client'
+import { BusinessRole, MembershipStatus, Prisma, UserRole } from '@prisma/client'
 
 type Tx = Prisma.TransactionClient
 
@@ -10,7 +10,7 @@ export interface Actor {
 }
 
 /** How a membership came to be (BusinessMembership.source). */
-export type MembershipSource = 'CARD' | 'INVITE' | 'MIGRATION' | 'ADMIN' | 'OWNER_DRAFT'
+export type MembershipSource = 'CARD' | 'INVITE' | 'MIGRATION' | 'ADMIN' | 'OWNER_DRAFT' | 'ONLINE_CLAIM'
 
 /** Members created by claim cards; MIGRATION rows were card claims before P1.3. */
 export const CARD_SOURCES: MembershipSource[] = ['CARD', 'MIGRATION']
@@ -34,6 +34,34 @@ export async function audit(
       reason: change.reason ?? null,
     },
   })
+}
+
+/**
+ * A plain user who becomes an Owner turns into a place owner, as a redeemed
+ * card makes one. Sessions re-read the account's role on every request
+ * (JwtStrategy), so the owner routes work at once. Any other role is left
+ * alone. Audited as `user.role_changed` by the given actor.
+ */
+export async function upgradeToPlaceOwner(
+  tx: Tx,
+  userId: string,
+  actor: Actor,
+  reason: string,
+) {
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true } })
+  if (user?.role !== UserRole.USER) return
+  await tx.user.update({ where: { id: userId }, data: { role: UserRole.PLACE_OWNER } })
+  await audit(
+    tx,
+    actor,
+    'user.role_changed',
+    { type: 'User', id: userId },
+    {
+      before: { role: UserRole.USER },
+      after: { role: UserRole.PLACE_OWNER },
+      reason,
+    },
+  )
 }
 
 /**

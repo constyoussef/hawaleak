@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { BranchStatus, BusinessRole, MembershipStatus, Prisma } from '@prisma/client'
+import { BranchStatus, BusinessRole, BusinessStatus, MembershipStatus, Prisma } from '@prisma/client'
 import type {
   BusinessDetail,
   BusinessMember,
@@ -173,17 +173,35 @@ export class BusinessesService {
       await this.prisma.$transaction(async (tx) => {
         const before = await tx.business.findUniqueOrThrow({
           where: { id: businessId },
-          select: { name: true, nameAr: true },
+          select: { name: true, nameAr: true, status: true },
         })
+        const { status, ...old } = before
         await tx.business.update({ where: { id: businessId }, data })
+        // A draft is reviewed and duplicate-searched through its branch, so
+        // while it is a draft with a single branch the branch keeps the name.
+        if (status === BusinessStatus.DRAFT) {
+          const branches = await tx.place.findMany({
+            where: { businessId },
+            select: { id: true },
+            take: 2,
+          })
+          if (branches.length === 1)
+            await tx.place.update({
+              where: { id: branches[0].id },
+              data: {
+                ...(dto.name !== undefined ? { name: dto.name } : {}),
+                ...(dto.nameAr !== undefined ? { nameAr: dto.nameAr } : {}),
+              },
+            })
+        }
         await audit(
           tx,
           business(userId),
           'business.updated',
           { type: 'Business', id: businessId },
           {
-            before,
-            after: { ...before, ...data },
+            before: old,
+            after: { ...old, ...data },
           },
         )
       })
