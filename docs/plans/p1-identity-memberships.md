@@ -1,0 +1,367 @@
+# P1: Identity, sessions and memberships (detailed plan)
+
+Status: **planned, not started** (written 2026-12-10). It starts after M1
+is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
+the founder's go-ahead on this plan. Each numbered part below is its own
+PR into `dev`.
+
+Decisions it builds on:
+
+- [ADR-038](../decisions/ADR-038.md): businesses, ownership vs roles.
+- [ADR-041](../decisions/ADR-041.md): permission-based platform roles.
+- [ADR-044](../decisions/ADR-044.md): modular monolith.
+- [ADR-045](../decisions/ADR-045.md): sessions.
+- [ADR-034](../decisions/ADR-034.md): additive changes.
+
+Design background: [identity and access](../architecture/identity-access.md),
+[backend domain architecture](../architecture/backend-domain-architecture.md).
+
+**Decided 2026-12-10 for this phase:**
+
+- ADR-044–047 are approved.
+- Today's co-owners: the one who redeemed a card **first** becomes Owner;
+  the others become Business Admins.
+- Sign-in stays **phone/email + password**. OTP waits for a provider
+  (P2/P6).
+- Customer accounts are built with ordering (P6), not here.
+
+## Goal
+
+1. Sessions that can be revoked, with short access tokens and refresh
+   tokens, without breaking installed apps.
+2. Every place belongs to a **Business**, and owners reach their places
+   through **memberships** with roles, not `PlaceOwner` rows.
+3. Platform routes are checked by **permission**, and admin-only routes
+   accept only admin-audience tokens.
+
+Owners notice nothing: the app's owner mode keeps working, through the
+same endpoints.
+
+## Today (what changes)
+
+| Area | Today (EXISTING) | After P1 |
+| :--- | :--- | :--- |
+| Tokens | One JWT, 7 days, payload `{ sub, role, email?, phone? }` (`auth.module.ts`, `jwt-payload.ts`); no refresh, no revocation | Same JWT shape + `sid` (session) + `aud`; 15-minute tokens with rotating refresh tokens for clients that opt in; every token tied to a revocable session |
+| Token check | `JwtStrategy.validate` returns the payload; no DB lookup | Also checks the session isn't revoked (one indexed lookup) |
+| Mobile client | `apps/mobile/src/lib/api.ts` signs out on any 401 | Refreshes once on 401, then retries; signs out only if refresh fails |
+| Admin client | NextAuth keeps the API token in its session (`apps/web/admin/src/auth.ts`) | Keeps access + refresh tokens and refreshes in the `jwt` callback |
+| Ownership | `PlaceOwner` (≤ 3 per place), checked in `OwnerService.assertOwns` | `BusinessMembership` (role, status), checked by a `BusinessAccess` service; `PlaceOwner` frozen, then dropped |
+| Claim cards | Redeem → `PlaceOwner` row | Redeem → membership: Owner if the business has none, else Business Admin (still ≤ 3 card-created members) |
+| Platform roles | `@Roles(ADMIN, DATA_ENTRY)` on routes | `@Permission('…')`, with a code-defined map from role to permissions |
+
+## Design
+
+### Sessions (P1.1)
+
+```prisma
+model Session {
+  id          String    @id @default(cuid())
+  userId      String
+  audience    String    // 'app' | 'admin' (later: business, delivery, dashboard)
+  userAgent   String?
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime  @default(now())
+  revokedAt   DateTime?
+  revokeReason String?
+  refreshTokens RefreshToken[]
+  @@index([userId])
+}
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  sessionId   String
+  tokenHash   String    @unique   // sha256 of a 256-bit random token
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime            // 30 days
+  usedAt      DateTime?           // set when rotated
+}
+```
+
+**Sign-in.** The existing login and claim routes, unchanged in path and
+body:
+
+- They always create a `Session`.
+- A client that sends `X-Client-Supports: refresh` (the **EXISTING**
+  mechanism in `src/common/client-supports.ts`) receives:
+  - `accessToken`: 15 minutes, `aud` set, `sid` set;
+  - `refreshToken`.
+- Any other client receives today's 7-day `accessToken` (with `sid`, so
+  it is revocable too). Installed apps keep working.
+
+**New routes:**
+
+| Route | Behaviour |
+| :--- | :--- |
+| `POST /auth/refresh` `{ refreshToken }` | Rotates: marks the old token used and returns a new pair in the same session. If a token that was already used is presented again, the whole session is revoked (theft detection). Throttled. |
+| `POST /auth/logout` | Revokes the current session. |
+| `POST /auth/logout-all` | Revokes all of the user's sessions. |
+
+**Every request:**
+
+- `JwtStrategy` loads the session by `sid` and refuses it if revoked.
+- `lastUsedAt` is updated at most once a minute.
+- Tokens issued before P1 have no `sid`. They are accepted until they
+  expire (at most 7 days after the deploy).
+
+**Audience:**
+
+- Admin web tokens get `aud: 'admin'`; app tokens get `aud: 'app'`.
+- Admin-only routes require `aud: 'admin'`. These are: users, category
+  and area writes, the change log, owners/members management, and
+  `/health/sentry-test`. The mobile app calls none of them; checked in
+  `apps/mobile/src` on 2026-12-10.
+- Old admin sessions (no `aud`) sign in again once after the deploy.
+
+**Revocation triggers:**
+
+- password change;
+- account disabled;
+- an admin revoking a user's sessions;
+- refresh-token reuse.
+
+Removing a member does **not** revoke sessions: membership is checked on
+every business call instead (P1.4).
+
+### Businesses and memberships (P1.3, P1.4)
+
+```prisma
+enum BusinessStatus   { DRAFT ACTIVE SUSPENDED ARCHIVED }
+enum BusinessRole     { OWNER ADMIN BRANCH_MANAGER EDITOR STAFF VIEWER }
+enum MembershipStatus { INVITED ACTIVE SUSPENDED REMOVED }
+
+model Business {
+  id                String         @id @default(cuid())
+  name              String
+  nameAr            String?
+  primaryCategoryId String
+  status            BusinessStatus @default(ACTIVE)
+  places            Place[]
+  memberships       BusinessMembership[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  archivedAt        DateTime?
+}
+
+model BusinessMembership {
+  id          String           @id @default(cuid())
+  businessId  String
+  userId      String
+  role        BusinessRole
+  status      MembershipStatus @default(ACTIVE)
+  version     Int              @default(0)   // optimistic concurrency
+  source      String           // 'CARD' | 'INVITE' | 'MIGRATION' | 'ADMIN'
+  branches    MembershipBranch[]             // empty = all branches
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  removedAt   DateTime?
+  @@unique([businessId, userId])
+  @@index([userId])
+}
+
+model MembershipBranch {
+  membershipId String
+  placeId      String
+  @@id([membershipId, placeId])
+}
+
+model AuditEvent {
+  id          String   @id @default(cuid())
+  at          DateTime @default(now())
+  actorId     String?
+  actorDomain String   // platform | business | system
+  action      String   // e.g. membership.role_changed, session.revoked
+  entityType  String
+  entityId    String
+  before      Json?
+  after       Json?
+  reason      String?
+  @@index([entityType, entityId, at])
+}
+```
+
+- `Place.businessId String?` is added. It becomes `NOT NULL` in P1.7,
+  after every place has one.
+- The migration also adds a partial unique index: one `ACTIVE` `OWNER`
+  per business (`WHERE role = 'OWNER' AND status = 'ACTIVE'`).
+- `Business.status` is the only lifecycle field P1 adds. Every existing
+  business starts `ACTIVE`. Verification and publication states come in
+  P2.
+
+**Backfill**, in the same migration, as SQL:
+
+1. One `Business` per `Place`, with the same name, `nameAr` and
+   `primaryCategoryId` as the place.
+2. Set `Place.businessId`.
+3. For each place's `PlaceOwner` rows ordered by `createdAt`: the first
+   becomes `OWNER`, the rest become `ADMIN`. All get `status ACTIVE`,
+   `source MIGRATION`.
+4. One `AuditEvent` per created membership.
+
+**Permissions** (business), a fixed map in code, as in
+[identity and access §3](../architecture/identity-access.md#3-business-roles-and-permissions-proposed).
+A `BusinessAccess` service gives the answer for (user, business, branch?,
+permission):
+
+- active membership + role permission + branch limit → allowed;
+- anything else → **404**, as owner mode does today.
+
+`OwnerService.assertOwns(placeId, userId)` becomes "has an active
+membership of this place's business, with permission to edit branches,
+for this branch". All existing `/owner/places/*` routes keep their paths
+and responses.
+
+**Claim cards** (`AuthService.claim`):
+
+- The same transaction and race guards as today.
+- Redeeming creates an `OWNER` membership if the business has no active
+  Owner, else `ADMIN`.
+- The limit stays at 3 card-created members per business.
+- "Already a member" gives a 409 without consuming the code, as today.
+
+**Admin owners panel:**
+
+- `GET /places/:id/owners` and `DELETE /places/:id/owners/:userId` keep
+  their paths and responses, reading and writing memberships.
+- Removing the Owner while Admins remain promotes the oldest Admin to
+  Owner, with an audit event. If nobody remains, the business has no
+  members.
+
+**New business routes** (business audience: the app for now). They are
+used by the Business app in P4; in P1 they are covered by tests and
+curl.
+
+| Route | Permission |
+| :--- | :--- |
+| `GET /me/businesses` | Signed in: the user's active memberships with role and business |
+| `GET /businesses/:id` | Any member |
+| `PATCH /businesses/:id` (name, nameAr) | Owner, Admin |
+| `GET /businesses/:id/members` | Owner, Admin (phones masked except own) |
+| `PATCH /businesses/:id/members/:membershipId` (role, branches; with `version`) | Owner, Admin (never to or from Owner) |
+| `DELETE /businesses/:id/members/:membershipId` | Owner, Admin (not the Owner); a member may remove themselves |
+| `POST /businesses/:id/invites` (role, branches) → one-time invite code | Owner, Admin |
+| `POST /auth/invite/accept` `{ code, phone, password }` | Public, throttled, the same flow as card claims |
+
+Invite codes reuse the claim-code mechanics: 8 characters, stored hashed,
+valid 7 days, single use. Without OTP, possessing the code is the proof,
+as with cards.
+
+**`PlaceOwner`** is frozen from P1.4 on: no reads or writes. It is
+dropped in P1.7.
+
+### Platform permissions (P1.5)
+
+- A `@Permission('areas.write')` decorator and a guard. Permissions come
+  from a code-defined map:
+  - `ADMIN` → all;
+  - `DATA_ENTRY` → today's collector rights;
+  - `REVIEWER` and Verification Officer are added when M2 and P2 need
+    them (ADR-041).
+- Every `@Roles` on platform routes is replaced one-for-one, and the
+  security-policy matrix is unchanged. Tests prove each route's access is
+  the same before and after.
+- `UserRole` stays. `PLACE_OWNER` keeps meaning "owner-mode account" for
+  old builds.
+
+### Admin two-step login (P1.6)
+
+- TOTP for `ADMIN`. Enrolment is in the admin settings (QR code + 8
+  backup codes, stored hashed). Login asks for the code after the
+  password. The secret is stored encrypted, with `MFA_KEY` from env.
+- **Rollout:** optional at first, then required for `ADMIN` once the
+  founder has enrolled.
+
+## Parts and order
+
+| # | PR | Contents | Ships |
+| :--- | :--- | :--- | :--- |
+| P1.1 | Sessions API | `Session`, `RefreshToken`; `sid`/`aud`; refresh, logout; session check per request; opt-in via `X-Client-Supports: refresh` | API deploy (old clients unaffected) |
+| P1.2 | Clients refresh | Mobile `api.ts`: send `refresh` support, store the refresh token in SecureStore, refresh once on 401 then retry; admin NextAuth: refresh in `jwt` callback, `aud: admin` | OTA `JS_BUILD` 4; admin deploy |
+| P1.3 | Businesses schema + backfill | Models above, `Place.businessId` nullable, backfill, `AuditEvent` | Migration (additive) |
+| P1.4 | Memberships live | `BusinessAccess`; owner routes, claim cards and admin owners panel on memberships; business routes; invites | API deploy |
+| P1.5 | Platform permissions + audience | `@Permission` guard; admin-only routes require `aud: admin` | API deploy |
+| P1.6 | Admin MFA | TOTP enrolment and login | API + admin deploy |
+| P1.7 | Cleanup (destructive, own PR) | `Place.businessId` `NOT NULL`; drop `PlaceOwner` | Migration, after P1.4 has run in production for a week |
+| P1.8 | Docs and policy | `docs/ai/security-policy.md` (sessions, memberships, permission matrix), `docs/ai/architecture.md`, data model | — |
+
+Rough size for one builder: 3–4 weeks. It's re-checked before P1.1
+starts.
+
+## Acceptance
+
+- Installed app builds (JS build ≤ 3) keep signing in and editing as
+  owners with no update.
+- With JS build 4: an owner stays signed in for days through refresh. A
+  revoked session (admin action or logout-all) fails on the next call.
+  Reusing a refresh token revokes the session.
+- Every place has a `businessId`; every former `PlaceOwner` has an active
+  membership. The earliest co-owner is Owner, and the others are Business
+  Admins.
+- A member of business A gets 404 from every business-B route (list
+  filters and IDs in bodies included). A branch-limited member can't edit
+  another branch.
+- An app-audience token gets 401/403 on admin-only routes; the admin
+  works after one re-login.
+- Platform route access is identical before and after the permission
+  guard (a test table over every route).
+- `ADMIN` can enrol in and use two-step login.
+
+## Tests
+
+- **Unit:**
+  - token issue/rotate/reuse/revoke;
+  - the session check;
+  - the permission map per role;
+  - `BusinessAccess` for each role × branch limit;
+  - the last-Owner and Owner-promotion rules;
+  - optimistic version conflicts on role changes.
+- **Migration:** run the P1.3 migration on a copy of production data
+  (Neon branch). Compare counts: places = businesses, sum of `PlaceOwner`
+  = memberships, one Owner per business that had owners.
+- **API e2e (curl, as in M1.4):**
+  - old-style login (no `refresh` support) still works;
+  - refresh flow;
+  - owner edits through memberships;
+  - claim card on an owned business → Admin;
+  - invites;
+  - cross-business 404s;
+  - admin routes with an app token.
+- **Device:** JS build 4 on a phone. Sign in as owner, wait past 15
+  minutes, edit hours (refresh happens), log out everywhere from another
+  device.
+
+## Deployment order
+
+1. P1.1 API. No client changes; old tokens keep working.
+2. P1.2: OTA build 4 and admin deploy (clients start using refresh).
+3. P1.3 migration (`prisma migrate deploy`), checked with counts on
+   production.
+4. P1.4 API.
+5. P1.5 API. The admin signs in again once.
+6. P1.6 API + admin.
+7. P1.7 after a week of P1.4 in production, after a Neon restore point.
+
+## Rollback
+
+- **P1.1/P1.2:** clients without `refresh` support keep getting 7-day
+  tokens. Turning the opt-in off (env `REFRESH_TOKENS=off`) makes every
+  client fall back to it.
+- **P1.3:** additive tables and a nullable column. Rolling back the code
+  leaves them unused.
+- **P1.4:** `PlaceOwner` is frozen but kept until P1.7. A revert of P1.4
+  restores ownership checks on it. Memberships created in between (new
+  card claims) need a small re-sync script, written with P1.4.
+- **P1.5:** a single guard swap; revert the PR.
+- **P1.7** is the only irreversible step. It waits for a Neon restore
+  point and a week of production use.
+
+## Risks
+
+- **Locking an owner out during the migration.** Mitigated by the count
+  checks, by keeping `PlaceOwner` until P1.7, and by the e2e test with
+  real owner accounts on a Neon branch.
+- **A refresh race in the app.** Two requests refresh at once and one
+  presents a rotated token, which would look like reuse. Mitigation: the
+  client serialises refresh (one in flight, the others wait), and the
+  server allows a 10-second grace for the just-rotated token.
+- **An admin locked out by MFA.** Backup codes, plus a one-time
+  server-side reset command documented in the runbook.

@@ -114,10 +114,9 @@ Rules:
 
 - **Ownership is not a regular role change.** It moves only through the
   ownership transfer workflow ([business lifecycle](./business-lifecycle.md#5-ownership-transfer)).
-  A business has exactly one Owner. **UNKNOWN:** whether co-owners stay
-  as several Owners or become Business Admins. Today's co-owners are
-  migrated as Owner + Business Admins, decided per business with the
-  founder.
+  A business has exactly one Owner. Today's co-owners are migrated
+  (decided 2026-12-10): the co-owner who redeemed a card first becomes
+  Owner, the others become Business Admins.
 - **Membership states:** `INVITED → ACTIVE → SUSPENDED → REMOVED`.
   Removing a member revokes their sessions for that business at once
   (section 5).
