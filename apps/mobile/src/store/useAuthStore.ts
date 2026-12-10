@@ -86,3 +86,14 @@ export const isStaff = (user: AuthUser | null) =>
 
 export const isOwner = (user: AuthUser | null) =>
   !!user && user.role === UserRole.PLACE_OWNER
+
+/**
+ * An owner-mode account that has not been approved yet: a plain USER who
+ * signed up in the app to claim a place or add a business (P2.8). It can only
+ * file claims and drafts; approval turns it into a PLACE_OWNER server-side.
+ */
+export const isClaimant = (user: AuthUser | null) =>
+  !!user && user.role === UserRole.USER
+
+/** Anyone who may use the claim and draft flows. */
+export const canClaim = (user: AuthUser | null) => isOwner(user) || isClaimant(user)
