@@ -24,7 +24,6 @@ describe('AuthService owner flows', () => {
     claimCode: { updateMany: jest.fn() },
     businessInvite: { updateMany: jest.fn() },
     place: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
-    business: { create: jest.fn() },
     businessMembership: {
       findUnique: jest.fn(),
       count: jest.fn(),
@@ -89,7 +88,6 @@ describe('AuthService owner flows', () => {
     tx.place.findMany.mockImplementation(({ where }) =>
       where.id.in.filter((id: string) => id !== 'gone').map((id: string) => ({ id })),
     )
-    tx.business.create.mockResolvedValue({ id: 'b-new' })
     tx.businessMembership.findUnique.mockResolvedValue(null)
     cardMembers = 0
     owners = 0
@@ -270,24 +268,6 @@ describe('AuthService owner flows', () => {
           version: { increment: 1 },
         }),
       })
-    })
-
-    it('creates the business on the spot for a place that has none yet', async () => {
-      prisma.claimCode.findUnique.mockResolvedValue(validCode())
-      prisma.user.findUnique.mockResolvedValue(null)
-      tx.place.findUnique.mockResolvedValue({
-        businessId: null,
-        name: 'New place',
-        nameAr: 'مكان',
-        categoryId: 'cat1',
-      })
-      await service.claim(dto)
-      expect(tx.business.create).toHaveBeenCalledWith({
-        data: { name: 'New place', nameAr: 'مكان', primaryCategoryId: 'cat1' },
-        select: { id: true },
-      })
-      expect(tx.place.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { businessId: 'b-new' } })
-      expect(joined()).toMatchObject({ businessId: 'b-new', role: 'OWNER' })
     })
 
     it('401s on a wrong password for an existing owner, without burning the code', async () => {

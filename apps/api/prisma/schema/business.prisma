@@ -23,8 +23,8 @@ enum MembershipStatus {
   REMOVED
 }
 
-/// The business that owns one or more places (its branches). Until P1.7 a
-/// place may still have none; every place created since P1.3 gets one.
+/// The business that owns one or more places (its branches). Every place
+/// has one (required since P1.7).
 model Business {
   id                String               @id @default(cuid())
   name              String

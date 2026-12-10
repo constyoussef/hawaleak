@@ -197,8 +197,8 @@ export class AuthService {
     if (!claimCode || claimCode.usedAt || claimCode.revokedAt || claimCode.expiresAt <= now) throw invalid();
 
     const user = await this.redeem(await this.redeemer(phone, dto.password), async (tx, owner) => {
-      // Locks the place and its business (creating one if the place has
-      // none), so concurrent claims can't interleave the checks below.
+      // Locks the place and its business, so concurrent claims can't
+      // interleave the checks below.
       const businessId = await lockPlaceBusiness(tx, claimCode.placeId);
       if (!businessId) throw invalid();
       // Both refusals happen before the code is consumed.

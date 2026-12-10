@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **approved 2026-12-10; in progress** (P1.1–P1.6 built). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1–P1.7 built). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -392,9 +392,10 @@ starts.
   - `DELETE` returns 204;
   - the member PATCH returns the member list.
   - The types are in `@hawaleak/types` (`business.ts`).
-- Rollback: `apps/api/prisma/rollback/p1-4-resync-place-owners.sql`
-  rebuilds `PlaceOwner` from active members who can edit (Owner, Admin,
-  Branch Manager, Editor) on the branches they reach. It also deletes the
+- Rollback (removed in P1.7, along with the table it rebuilt; in git
+  history): `apps/api/prisma/rollback/p1-4-resync-place-owners.sql`
+  rebuilt `PlaceOwner` from active members who can edit (Owner, Admin,
+  Branch Manager, Editor) on the branches they reach. It also deleted the
   rows of members removed since. Tested locally both ways; a second run
   changes nothing.
 - Checks:
@@ -496,6 +497,55 @@ starts.
     - **Reset command:** sessions ended; sign-in asks to enrol again.
   - Not yet clicked through in a browser: the admin login code step and
     the Settings card.
+
+**P1.7 (2026-12-10, built; not to be deployed before its gates):**
+- Migration `20261216120000_drop_place_owner`, in one explicit
+  transaction:
+  1. re-runs the P1.3 backfill (a business for each place without one; a
+     membership for each `PlaceOwner` row with no membership of any
+     status, with an audit event);
+  2. `Place.businessId` becomes `NOT NULL`;
+  3. `PlaceOwner` is dropped.
+- **Backfill fix beyond the plan.** The re-run ranks owners differently
+  from P1.3, which assumed one place per business:
+  - it ranks only owners who still lack a membership, so a removed
+    earliest owner can't take the Owner slot;
+  - it ranks per business, so a business with several branches gets at
+    most one Owner;
+  - it keeps one row per (business, user), for an owner of several
+    branches.
+
+  The first test run showed the first problem: the business was left
+  with no active Owner.
+- Code: `lockPlaceBusiness` no longer creates a business on the spot,
+  and the "place without a business" branches are gone (3 tests of that
+  case removed). `seed-demo.mjs` creates a business for each new demo
+  place; `--remove` deletes the businesses it leaves empty. The P1.4
+  rollback script is removed: after P1.7 there is no `PlaceOwner` to
+  rebuild.
+- **Deploy:** runbook §10, "P1.7 cleanup deploy". Migrations run at
+  deploy, so the Neon restore point is taken before the merge is
+  deployed.
+- **Verification:**
+  - API: 594 tests and the typecheck pass.
+  - `prisma migrate deploy` ran on two throwaway Neon branches of the
+    check branch, seeded with these edge cases:
+    - a place without a business;
+    - an earliest owner since removed;
+    - an unmigrated owner of two branches;
+    - a later unmigrated owner.
+
+    All came out as expected:
+    - the table is gone and the column is `NOT NULL`;
+    - the earliest missing owner became Owner, once;
+    - the later owner became Admin;
+    - the removed member stayed removed;
+    - 2 audit events.
+  - `seed:demo` twice, then `--remove`: 30 places and 30 businesses
+    created, none duplicated, all removed.
+  - The API on the migrated branch: public place routes, the admin
+    owners list and removal, and a claim card on the backfilled place
+    all work.
 
 ## Acceptance
 

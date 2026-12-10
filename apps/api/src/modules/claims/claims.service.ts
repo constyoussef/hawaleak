@@ -66,7 +66,7 @@ export class ClaimsService {
     const notFound = () => new NotFoundException('Owner not found for this place');
     const businessId = await this.prisma.$transaction(async (tx) => {
       const place = await tx.place.findUnique({ where: { id: placeId }, select: { businessId: true } });
-      if (!place?.businessId) throw notFound();
+      if (!place) throw notFound();
       await lockBusiness(tx, place.businessId);
       const m = await tx.businessMembership.findFirst({
         where: { businessId: place.businessId, userId, status: MembershipStatus.ACTIVE },
@@ -79,8 +79,7 @@ export class ClaimsService {
     return this.owners(businessId);
   }
 
-  private async owners(businessId: string | null): Promise<PlaceOwnerSummary[]> {
-    if (!businessId) return [];
+  private async owners(businessId: string): Promise<PlaceOwnerSummary[]> {
     const rows = await this.prisma.businessMembership.findMany({
       where: { businessId, status: MembershipStatus.ACTIVE },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],

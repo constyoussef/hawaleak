@@ -19,7 +19,6 @@ model User {
   crowdUpdates      CrowdUpdate[]
   collectedPlaces   Place[]              @relation("CollectedBy")
   collectedDoctors  Doctor[]             @relation("DoctorCollectedBy")
-  placeOwnerships   PlaceOwner[]         @relation("PlaceOwnerUser")
   createdClaimCodes ClaimCode[]          @relation("ClaimCodeCreatedBy")
   usedClaimCodes    ClaimCode[]          @relation("ClaimCodeUsedBy")
   sessions          Session[]

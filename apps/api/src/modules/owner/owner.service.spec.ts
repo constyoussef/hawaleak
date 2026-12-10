@@ -116,7 +116,6 @@ describe('OwnerService', () => {
       ['an EDITOR limited to another branch', () => member('EDITOR', ['p2'])],
       ['a removed member', () => member('OWNER', [], 'REMOVED')],
       ['a suspended member', () => member('OWNER', [], 'SUSPENDED')],
-      ['a place without a business', () => prisma.place.findUnique.mockResolvedValue({ businessId: null })],
     ])('404s for %s', async (_n, setup) => {
       setup()
       await expect(service.assertOwns('p1', 'me')).rejects.toBeInstanceOf(NotFoundException)

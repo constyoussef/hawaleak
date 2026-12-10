@@ -44,10 +44,7 @@ export async function lockBusiness(tx: Tx, businessId: string) {
   await tx.$executeRaw`SELECT id FROM "Business" WHERE id = ${businessId} FOR UPDATE`
 }
 
-/**
- * The business of a place, locked; created on the spot (like the P1.3
- * backfill) for a place that has none yet. Null when the place is gone.
- */
+/** The business of a place, locked. Null when the place is gone. */
 export async function lockPlaceBusiness(
   tx: Tx,
   placeId: string,
@@ -55,24 +52,11 @@ export async function lockPlaceBusiness(
   await tx.$executeRaw`SELECT id FROM "Place" WHERE id = ${placeId} FOR UPDATE`
   const place = await tx.place.findUnique({
     where: { id: placeId },
-    select: { businessId: true, name: true, nameAr: true, categoryId: true },
+    select: { businessId: true },
   })
   if (!place) return null
-  let businessId = place.businessId
-  if (!businessId) {
-    const created = await tx.business.create({
-      data: {
-        name: place.name,
-        nameAr: place.nameAr,
-        primaryCategoryId: place.categoryId,
-      },
-      select: { id: true },
-    })
-    businessId = created.id
-    await tx.place.update({ where: { id: placeId }, data: { businessId } })
-  }
-  await lockBusiness(tx, businessId)
-  return businessId
+  await lockBusiness(tx, place.businessId)
+  return place.businessId
 }
 
 type MembershipRow = {

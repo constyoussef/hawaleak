@@ -91,12 +91,6 @@ describe('ClaimsService owners (admin, P1.4: memberships)', () => {
     expect(JSON.stringify(res)).not.toContain('12345678');
   });
 
-  it('lists nobody for a place without a business yet', async () => {
-    prisma.place.findUnique.mockResolvedValue({ businessId: null });
-    await expect(service.listOwners('p1')).resolves.toEqual([]);
-    expect(prisma.businessMembership.findMany).not.toHaveBeenCalled();
-  });
-
   it('404s listing owners of a missing place', async () => {
     prisma.place.findUnique.mockResolvedValue(null);
     await expect(service.listOwners('nope')).rejects.toBeInstanceOf(NotFoundException);

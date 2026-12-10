@@ -1,7 +1,8 @@
-// Owner claims (claim codes) and place ownership.
+// Owner claims (claim codes). Ownership itself is a BusinessMembership
+// (business.prisma); the old PlaceOwner table was dropped in P1.7.
 
 /// One-time code printed on a claim card: an owner redeems it in the app to
-/// create their account and become the place's owner. Only a hash is
+/// create their account and join the place's business. Only a hash is
 /// stored; a new code for the place revokes the previous ones.
 model ClaimCode {
   id          String    @id @default(cuid())
@@ -16,23 +17,6 @@ model ClaimCode {
   usedById    String?
   usedBy      User?     @relation("ClaimCodeUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
   revokedAt   DateTime?
-  placeOwner  PlaceOwner? @relation("PlaceOwnerClaimCode")
 
   @@index([placeId])
-}
-
-/// A place has up to 3 owner accounts with equal rights (ADR-012). A row is
-/// created when a claim card is redeemed; ADMIN can remove one.
-model PlaceOwner {
-  id          String     @id @default(cuid())
-  placeId     String
-  place       Place      @relation("PlaceOwnerPlace", fields: [placeId], references: [id], onDelete: Cascade)
-  userId      String
-  user        User       @relation("PlaceOwnerUser", fields: [userId], references: [id], onDelete: Cascade)
-  claimCodeId String?    @unique
-  claimCode   ClaimCode? @relation("PlaceOwnerClaimCode", fields: [claimCodeId], references: [id], onDelete: SetNull)
-  createdAt   DateTime   @default(now())
-
-  @@unique([placeId, userId])
-  @@index([userId])
 }

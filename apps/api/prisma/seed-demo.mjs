@@ -89,20 +89,29 @@ const DEMO_AREA = {
 try {
   if (remove) {
     const where = { placeId: { startsWith: DEMO_PREFIX } };
+    const demoPlaces = { OR: [{ id: { startsWith: DEMO_PREFIX } }, { source: 'DEMO' }] };
+    const businessIds = (await prisma.place.findMany({ where: demoPlaces, select: { businessId: true } })).map(
+      (p) => p.businessId,
+    );
     // Children first: these tables reference Place without cascade.
     const [crowd, menu, appts, products, removed] = await prisma.$transaction([
       prisma.crowdUpdate.deleteMany({ where }),
       prisma.menuItem.deleteMany({ where }),
       prisma.appointment.deleteMany({ where }),
       prisma.product.deleteMany({ where }),
-      prisma.place.deleteMany({ where: { OR: [{ id: { startsWith: DEMO_PREFIX } }, { source: 'DEMO' }] } }),
+      prisma.place.deleteMany({ where: demoPlaces }),
     ]);
+    // Their businesses go too, once no place is left in them (memberships
+    // and invites cascade).
+    const businesses = await prisma.business.deleteMany({
+      where: { id: { in: [...new Set(businessIds)] }, places: { none: {} } },
+    });
     // The demo area goes once nothing is left in it.
     if ((await prisma.place.count({ where: { areaId: DEMO_AREA.id } })) === 0) {
       await prisma.area.deleteMany({ where: { id: DEMO_AREA.id } });
     }
     console.log(
-      `Removed ${removed.count} demo places (+ ${crowd.count + menu.count + appts.count + products.count} related rows).`,
+      `Removed ${removed.count} demo places and ${businesses.count} businesses (+ ${crowd.count + menu.count + appts.count + products.count} related rows).`,
     );
   } else {
     if (faqous) {
@@ -117,7 +126,20 @@ try {
       const row = toRow(entry);
       // On re-run, refresh content but never overwrite counters real users produced.
       const { likeCount, saveCount, crowdStatus, entryStatus, ...content } = row;
-      await prisma.place.upsert({ where: { id: row.id }, create: row, update: content });
+      // P1.7: every place belongs to a business. A new demo place gets its
+      // own, named like it (as the API does); an existing one keeps its own.
+      const existing = await prisma.place.findUnique({ where: { id: row.id }, select: { id: true } });
+      if (existing) {
+        await prisma.place.update({ where: { id: row.id }, data: content });
+      } else {
+        await prisma.$transaction(async (tx) => {
+          const business = await tx.business.create({
+            data: { name: row.name, nameAr: row.nameAr ?? null, primaryCategoryId: row.categoryId },
+            select: { id: true },
+          });
+          await tx.place.create({ data: { ...row, businessId: business.id } });
+        });
+      }
       if (faqous) {
         // Replace structured hours and exceptions wholesale (idempotent).
         const weekly = (entry.hours ?? []).flatMap(({ days, opens, closes }) =>

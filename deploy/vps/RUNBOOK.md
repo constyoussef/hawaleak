@@ -302,6 +302,29 @@ To deploy future releases after merging `dev` → `main`:
   admin then signs in with the password; with `MFA_REQUIRED=on` they set
   up a new authenticator during sign-in. On staging (Render + Neon), run
   it from a checkout with `DATABASE_URL` exported instead.
+- **P1.7 cleanup deploy (once, irreversible).** Migration
+  `20261216120000_drop_place_owner` makes `Place.businessId` required and
+  drops `PlaceOwner`. It runs on its own at deploy (CD and the Render
+  start command both run `prisma migrate deploy`), so do these steps
+  **before** the P1.7 merge is deployed:
+  1. P1.4 has been in production for at least a week, with no open
+     ownership problems.
+  2. Pre-check on production (read-only). Both are normally 0; the
+     migration fixes both, but a non-zero count is worth knowing first:
+     ```sql
+     SELECT count(*) FROM "Place" WHERE "businessId" IS NULL;
+     SELECT count(*) FROM "PlaceOwner" po JOIN "Place" p ON p.id = po."placeId"
+     WHERE NOT EXISTS (SELECT 1 FROM "BusinessMembership" m
+       WHERE m."businessId" = p."businessId" AND m."userId" = po."userId");
+     ```
+  3. **Restore point:** in the Neon console, create a branch of the
+     production branch named `pre-p1-7-<date>` (current data). Note its
+     name here. Keep it until P1.7 has run cleanly for a week.
+  4. Deploy. Then check: `SELECT to_regclass('"PlaceOwner"')` is null,
+     and the admin owners panel and an owner sign-in still work.
+  5. **Going back** is only possible from the restore point: point
+     `DATABASE_URL` at `pre-p1-7-<date>` and deploy the commit before
+     P1.7. Writes made since the deploy are lost, so decide quickly.
 
 ---
 

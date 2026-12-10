@@ -56,7 +56,7 @@ export class BusinessAccess {
   async requirePlace(userId: string, placeId: string, permission: BusinessPermission): Promise<GrantedMembership> {
     const notFound = () => new NotFoundException(`Place ${placeId} not found`);
     const place = await this.prisma.place.findUnique({ where: { id: placeId }, select: { businessId: true } });
-    if (!place?.businessId) throw notFound();
+    if (!place) throw notFound();
     const m = await this.membership(userId, place.businessId);
     if (!m || !allows(m, permission, placeId)) throw notFound();
     const { status: _status, ...granted } = m;
