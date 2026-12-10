@@ -94,6 +94,23 @@ schema, navigation structure, state management, or adds a new dependency.
   `collectedAt`. The old single-doctor text columns on `Place` are
   deprecated (see `docs/product/data-model.md`).
 
+- **Change log** (`modules/changes`, M1.4, ADR-022): every place write
+  path records one `PlaceChange` row per changed field in the same
+  transaction: staff create (one `created` row)/update/hours/verify, owner
+  PATCH/hours/status override, doctors' practices (`practice:<doctorId>`
+  on the clinic). Fields are Place columns, `attributes.<key>` (legacy
+  mirror columns aren't logged twice), `hours` (old and new schedules) or
+  `practice:<doctorId>`. Source: OWNER, STAFF (admin), COLLECTOR
+  (`fieldCollected` or a data-entry account), SYSTEM (a revert). Owner
+  `phone`/`whatsapp` changes set `needsReview`. `change-diff.ts` is pure.
+
+  | Endpoint | Purpose |
+  | :--- | :--- |
+  | `GET /places/:id/changes` (ADMIN) | A place's history, newest first, with actor and `revertible` |
+  | `GET /changes?needsReview&page&pageSize` (ADMIN) | Changes across places, with the place; `needsReview=true` is the owner phone queue |
+  | `POST /changes/:id/revert` (ADMIN) | Restore the old value and log a SYSTEM change; 409 when already reverted or the field changed since; 400 for creation, category/area/point moves, `verifiedAt`, the status override and practices |
+  | `POST /changes/:id/ack` (ADMIN) | Clear `needsReview` without changing the place |
+
 - **Testing**: Jest v29 + `ts-jest` (config in `package.json`). Every
   constructor-injected dependency in a `.spec.ts` needs a matching mock
   provider — see [`testing-policy.md`](./testing-policy.md).

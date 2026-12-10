@@ -6,6 +6,8 @@ import { AreaService } from '../area/area.service';
 import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
 import { DOCTOR_PUBLIC_OMIT, DoctorsService } from './doctors.service';
 import { DoctorListQueryDto } from './dto/doctor.dto';
+import { ChangesService } from '../changes/changes.service';
+import { fakeChangesService } from '../changes/testing';
 
 const AREA = FAQOUS_AREA;
 const placeAt = (id: string, lat: number, lng: number) => ({
@@ -52,7 +54,7 @@ const query = (over: Partial<DoctorListQueryDto> = {}): DoctorListQueryDto =>
 describe('DoctorsService', () => {
   let service: DoctorsService;
   const tx = {
-    doctorPractice: { upsert: jest.fn() },
+    doctorPractice: { upsert: jest.fn(), findUnique: jest.fn(), findUniqueOrThrow: jest.fn() },
     practiceHours: { deleteMany: jest.fn(), createMany: jest.fn() },
   };
   const prisma = {
@@ -69,14 +71,25 @@ describe('DoctorsService', () => {
   };
   let area = fakeAreaService();
 
+  let changes = fakeChangesService();
+
   beforeEach(async () => {
     jest.resetAllMocks();
+    changes = fakeChangesService();
     area = fakeAreaService();
-    prisma.$transaction.mockImplementation((cb: (t: typeof tx) => unknown) => cb(tx));
+    // The transaction client: tx's practice mocks plus prisma's doctor and delete spies.
+    prisma.$transaction.mockImplementation((cb: (t: unknown) => unknown) =>
+      cb({
+        ...tx,
+        doctor: prisma.doctor,
+        doctorPractice: { ...tx.doctorPractice, delete: prisma.doctorPractice.delete },
+      }),
+    );
     const moduleRef = await Test.createTestingModule({
       providers: [
         DoctorsService,
         { provide: PrismaService, useValue: prisma },
+        { provide: ChangesService, useValue: changes },
         { provide: AreaService, useValue: area },
       ],
     }).compile();
@@ -222,7 +235,7 @@ describe('DoctorsService', () => {
   describe('create', () => {
     const actor = { sub: 'u1', role: UserRole.DATA_ENTRY, email: 'x@y.z' };
     beforeEach(() => {
-      prisma.doctor.create.mockResolvedValue({ id: 'd1' });
+      prisma.doctor.create.mockResolvedValue({ id: 'd1', practices: [] });
       prisma.doctor.findUnique.mockResolvedValue(doctor('d1', 'A', 'ENT', []));
     });
 
@@ -251,6 +264,25 @@ describe('DoctorsService', () => {
       expect(prisma.doctor.create.mock.calls[0][0].data.practices).toEqual({
         create: { placeId: 'in', fee: 100, hours: { create: hours } },
       });
+    });
+
+    it('logs a first practice as a change on the clinic (M1.4)', async () => {
+      prisma.place.findUnique.mockResolvedValue({ id: 'in', category: { supportsDoctors: true } });
+      const logged = { placeId: 'in', fee: 100, bookingByPhone: false, bookingPhone: null, hours: [] };
+      prisma.doctor.create.mockResolvedValue({ id: 'd1', practices: [logged] });
+      await service.create({ name: 'A', specialty: 'ENT' as never, practice: { placeId: 'in', fee: 100 } }, actor);
+      expect(changes.record).toHaveBeenCalledWith(
+        expect.anything(),
+        'in',
+        { id: 'u1', role: UserRole.DATA_ENTRY, source: 'COLLECTOR' },
+        [
+          {
+            field: 'practice:d1',
+            oldValue: null,
+            newValue: { fee: 100, bookingByPhone: false, bookingPhone: null, hours: [] },
+          },
+        ],
+      );
     });
 
     it('rejects a non-clinic or missing place', async () => {
@@ -289,6 +321,31 @@ describe('DoctorsService', () => {
       prisma.doctor.findUnique.mockResolvedValue(doctor('d1', 'A', 'ENT', []));
       prisma.place.findUnique.mockResolvedValue({ id: 'in', category: { supportsDoctors: true } });
       tx.doctorPractice.upsert.mockResolvedValue({ id: 'pr1' });
+      tx.doctorPractice.findUnique.mockResolvedValue(null);
+      tx.doctorPractice.findUniqueOrThrow.mockResolvedValue({
+        placeId: 'in',
+        fee: 200,
+        bookingByPhone: false,
+        bookingPhone: null,
+        hours: [],
+      });
+    });
+
+    it('PUT logs old → new on the clinic with the actor; nothing when unchanged', async () => {
+      const before = { placeId: 'in', fee: 150, bookingByPhone: false, bookingPhone: null, hours: [] };
+      tx.doctorPractice.findUnique.mockResolvedValue(before);
+      const actor = { id: 'o1', role: UserRole.PLACE_OWNER, source: 'OWNER' as const };
+      await service.upsertPractice('d1', 'in', { fee: 200 }, actor);
+      expect(changes.record).toHaveBeenCalledWith(expect.anything(), 'in', actor, [
+        {
+          field: 'practice:d1',
+          oldValue: { fee: 150, bookingByPhone: false, bookingPhone: null, hours: [] },
+          newValue: { fee: 200, bookingByPhone: false, bookingPhone: null, hours: [] },
+        },
+      ]);
+      tx.doctorPractice.findUnique.mockResolvedValue({ ...before, fee: 200 });
+      await service.upsertPractice('d1', 'in', { fee: 200 }, actor);
+      expect(changes.record).toHaveBeenLastCalledWith(expect.anything(), 'in', actor, []);
     });
 
     it('PUT replaces the hours in a transaction', async () => {
@@ -317,9 +374,19 @@ describe('DoctorsService', () => {
     });
 
     it('DELETE removes the practice, 404 when missing', async () => {
-      prisma.doctorPractice.findUnique.mockResolvedValueOnce({ id: 'pr1' });
+      prisma.doctorPractice.findUnique.mockResolvedValueOnce({
+        id: 'pr1',
+        placeId: 'in',
+        fee: 100,
+        bookingByPhone: false,
+        bookingPhone: null,
+        hours: [],
+      });
       await service.removePractice('d1', 'in');
       expect(prisma.doctorPractice.delete).toHaveBeenCalledWith({ where: { id: 'pr1' } });
+      expect(changes.record.mock.calls[0][3]).toEqual([
+        expect.objectContaining({ field: 'practice:d1', newValue: null }),
+      ]);
       prisma.doctorPractice.findUnique.mockResolvedValueOnce(null);
       await expect(service.removePractice('d1', 'zz')).rejects.toBeInstanceOf(NotFoundException);
     });

@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import type { OwnerPlace } from '@hawaleak/types';
 import { PrismaService } from '../../prisma.service';
+import { diffFields, ownerActor } from '../changes/change-diff';
+import { ChangesService } from '../changes/changes.service';
 import { DoctorsService } from '../doctors/doctors.service';
 import { PracticeInputDto } from '../doctors/dto/doctor.dto';
 import { SetHoursDto } from '../places/dto/hours.dto';
@@ -19,7 +21,17 @@ export class OwnerService {
     private readonly places: PlacesService,
     private readonly doctors: DoctorsService,
     private readonly config: ConfigService,
+    private readonly changes: ChangesService,
   ) {}
+
+  /** Write owner fields and log each change (M1.4; phone/WhatsApp wait for review). */
+  private async write(placeId: string, userId: string, data: Prisma.PlaceUncheckedUpdateInput) {
+    const before = await this.prisma.place.findUniqueOrThrow({ where: { id: placeId } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.place.update({ where: { id: placeId }, data });
+      await this.changes.record(tx, placeId, ownerActor(userId), diffFields(before, data));
+    });
+  }
 
   /**
    * The single ownership check. A place that is missing or belongs to someone
@@ -77,7 +89,7 @@ export class OwnerService {
     if (dto.menuUrl !== undefined) data.menuUrl = dto.menuUrl;
     if (dto.offerings !== undefined) data.offerings = dto.offerings;
     if (dto.hasDelivery !== undefined) data.hasDelivery = dto.hasDelivery;
-    await this.prisma.place.update({ where: { id: placeId }, data });
+    await this.write(placeId, userId, data);
     return this.load(placeId);
   }
 
@@ -97,7 +109,7 @@ export class OwnerService {
 
   async setHours(placeId: string, userId: string, dto: SetHoursDto) {
     await this.assertOwns(placeId, userId);
-    await this.places.setHours(placeId, dto); // its return is the staff view; not sent to owners
+    await this.places.setHours(placeId, dto, ownerActor(userId)); // its return is the staff view; not sent to owners
     return this.load(placeId);
   }
 
@@ -119,7 +131,8 @@ export class OwnerService {
       }
       data = { statusOverride: dto.status, overrideUntil: until };
     }
-    await this.prisma.place.update({ where: { id: placeId }, data });
+    // Logged, but not reviewable or revertible: it expires within 24 h.
+    await this.write(placeId, userId, data);
     return this.load(placeId);
   }
 
@@ -131,7 +144,7 @@ export class OwnerService {
       select: { id: true },
     });
     if (!practice) throw new NotFoundException(`Doctor ${doctorId} has no practice at place ${placeId}`);
-    await this.doctors.upsertPractice(doctorId, placeId, dto);
+    await this.doctors.upsertPractice(doctorId, placeId, dto, ownerActor(userId));
     return this.doctors.findOne(doctorId, false);
   }
 }

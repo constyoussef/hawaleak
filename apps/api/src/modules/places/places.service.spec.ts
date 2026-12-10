@@ -14,6 +14,8 @@ import { PlacesEngagementService } from './places-engagement.service';
 import { PlaceCategoryService } from './place-category.service';
 import { PUBLIC_OMIT } from './place-response';
 import { haversineKm } from './geo';
+import { ChangesService } from '../changes/changes.service';
+import { fakeChangesService } from '../changes/testing';
 
 /** Rows as findMany returns them with hoursInclude() (no structured hours). */
 const withHours = <T extends object>(p: T) => ({ ...p, hours: [], hoursExceptions: [] });
@@ -40,8 +42,13 @@ describe('PlacesService (public discovery)', () => {
 
   let area = fakeAreaService();
 
+  let changes = fakeChangesService();
+
   beforeEach(async () => {
     jest.resetAllMocks();
+    changes = fakeChangesService();
+    // Write paths run in an interactive transaction; the fake runs it on prisma itself.
+    (prisma as { $transaction?: unknown }).$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));
     area = fakeAreaService();
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -51,6 +58,7 @@ describe('PlacesService (public discovery)', () => {
         PlacesEngagementService,
         PlaceCategoryService,
         { provide: PrismaService, useValue: prisma },
+        { provide: ChangesService, useValue: changes },
         { provide: AreaService, useValue: area },
         { provide: CategoriesService, useValue: fakeCategoriesService() },
       ],
