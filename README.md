@@ -16,7 +16,7 @@ Hawaleak enables users to discover nearby venues — cafes, restaurants, pharmac
 - **🌐 Internationalization (i18n)**: Built from the ground up for **English** and **Arabic (RTL)** with seamless layout mirroring using Tailwind logical properties.
 - **📱 Cross-Platform Experience**:
   - **Mobile App**: Interactive map discovery via Mapbox & location-based services.
-  - **Place Owner Dashboard**: Venue analytics, crowd controls, and management tools.
+  - **Owner mode** (in the mobile app): owners keep their place's hours, contacts and photos current.
   - **Super-Admin Panel**: System management, venue verification, and reporting audit trails.
   - **Public Landing Page**: SEO-optimized marketing site with localized content.
 
@@ -33,8 +33,7 @@ hawaleak/
 │   ├── mobile/       # Expo / React Native mobile app (Mapbox + Expo Router)
 │   └── web/
 │       ├── landing/  # Next.js 15 public landing page (next-intl)
-│       ├── admin/    # Next.js 15 super-admin management panel
-│       └── dashboard/# Next.js 15 place-owner management dashboard
+│       └── admin/    # Next.js 15 super-admin management panel
 ├── packages/
 │   ├── types/        # Shared TypeScript interfaces, DTOs, & domain enums
 │   ├── utils/        # Shared utility functions & validation logic
@@ -125,9 +124,6 @@ pnpm --filter @hawaleak/api dev
 
 # Start mobile app (Expo)
 pnpm --filter @hawaleak/mobile start
-
-# Start place owner dashboard
-pnpm --filter @hawaleak/dashboard dev
 
 # Start admin panel
 pnpm --filter @hawaleak/admin dev

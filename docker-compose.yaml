@@ -86,14 +86,5 @@ services:
       - ./apps/web/admin/.env
     restart: always
 
-  web-dashboard:
-    build:
-      context: .
-      dockerfile: apps/web/dashboard/Dockerfile
-    ports: ["127.0.0.1:4703:4703"]
-    env_file:
-      - ./apps/web/dashboard/.env
-    restart: always
-
 volumes:
   postgres_data:

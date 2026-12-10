@@ -50,7 +50,7 @@ Cafés, gyms and barbershops come after.
 | **Founder & data entry** | **Same mobile app, staff mode** (ADMIN / DATA_ENTRY sign-in) | Field collection: add/edit a place on site with GPS, camera and structured hours in under a minute |
 | **Place owners** | **Same mobile app, owner mode** (PLACE_OWNER sign-in) | Claim their place, update hours, contacts, photos, "open/closed now", on-duty nights, doctor schedules |
 | Admin (web) | `apps/web/admin` | Review, QA and fix data; manage staff and owners (built) |
-| Owners (web) | `apps/web/dashboard` | Same as owner mode, on desktop; **lower priority**, after the app |
+| Owners (web) | ~~`apps/web/dashboard`~~ | Retired in M1.6 (ADR-010): owners use the app's owner mode |
 
 **Decision:** one Expo app with role-based modes instead of separate apps,
 because a solo developer can't maintain three release pipelines. If owners

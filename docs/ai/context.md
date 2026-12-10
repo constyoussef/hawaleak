@@ -56,7 +56,6 @@ place owners.
 | `apps/mobile` | `@hawaleak/mobile` | Expo (SDK 57) + expo-router mobile app, `src/` layout |
 | `apps/web/landing` | `@hawaleak/landing` | Next.js public marketing site |
 | `apps/web/admin` | `@hawaleak/admin` | Next.js super-admin panel |
-| `apps/web/dashboard` | `@hawaleak/dashboard` | Next.js place-owner dashboard |
 | `packages/types` | `@hawaleak/types` | Shared TS types & enums (zod) |
 | `packages/utils` | `@hawaleak/utils` | Shared pure functions |
 | `packages/tokens` | `@hawaleak/tokens` | Design tokens (colour, space, radius, type) for mobile and web |

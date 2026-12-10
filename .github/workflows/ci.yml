@@ -116,7 +116,6 @@ jobs:
           mkdir -p apps/api
           touch apps/api/.env
           touch apps/web/admin/.env
-          touch apps/web/dashboard/.env
           touch .env.postgres
 
       - name: Validate Docker Compose Config

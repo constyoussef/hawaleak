@@ -54,7 +54,5 @@ server {
 # Admin portal -- duplicate the HTTPS server block above, point
 # server_name at the admin domain and $upstream at http://web-admin:4702.
 
-# Place-owner dashboard -- same again, $upstream http://web-dashboard:4703.
-
 # API -- same again, $upstream http://api:4700. Mobile apps and the web
 # portals talk to the API through this host.

@@ -101,15 +101,12 @@ barbers and clinics) and earn points.
 - **Missing:** the submission endpoint and UI, decay of stale status, and
   owner-set status.
 
-## 10. Owner dashboard — Partial
+## 10. Owner dashboard — Retired
 
-- **Built:** app scaffold (`apps/web/dashboard`).
-- **Planned:**
-  - claim/verify a place
-  - edit the profile, hours and offerings
-  - set live status
-  - answer Ask around and pharmacy questions
-  - see insights (views, calls, directions, questions)
+- The web dashboard (`apps/web/dashboard`, a scaffold with no features)
+  was removed in M1.6 (ADR-010). Owners keep their place current from the
+  app's owner mode: hours, contacts, photos, open/closed status, doctors'
+  fees.
 
 ## 11. Discovery & reels — Built
 
