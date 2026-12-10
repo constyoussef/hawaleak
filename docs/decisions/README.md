@@ -42,7 +42,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-033](./ADR-033.md) | Photos: resize on the phone, optimise on the website | Approved |
 | [ADR-034](./ADR-034.md) | API compatibility: additive changes + minimum version gate | Approved |
 
-> **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (ADR-035–043 approved, ADR-044–047 proposed); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
+> **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (all approved on 2026-12-10); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 
 Summary, open questions, recommendations and deferred features:
 [`docs/product/strategy-next-stage.md`](../product/strategy-next-stage.md).
