@@ -23,6 +23,11 @@ COPY apps/web/admin ./apps/web/admin
 # Build workspace deps that ship compiled dist (types, tokens, utils) first —
 # turbo does ^build locally, Docker must do it explicitly. ui is
 # transpiled from source by Next (main: src/index.ts) and needs no build.
+# Sentry (browser + server). Baked in at build time; empty = Sentry off.
+ARG NEXT_PUBLIC_SENTRY_DSN=""
+ARG NEXT_PUBLIC_SENTRY_RELEASE=""
+ENV NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
+ENV NEXT_PUBLIC_SENTRY_RELEASE=$NEXT_PUBLIC_SENTRY_RELEASE
 ARG NEXT_PUBLIC_MAPBOX_TOKEN=""
 ENV NEXT_PUBLIC_MAPBOX_TOKEN=$NEXT_PUBLIC_MAPBOX_TOKEN
 RUN pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build \

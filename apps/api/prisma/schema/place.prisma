@@ -155,6 +155,9 @@ model Place {
   hours           PlaceHours[]
   hoursExceptions PlaceHoursException[]
 
+  /// Every change to the place's fields (M1.4).
+  changes PlaceChange[]
+
   // Collection metadata — set by the server, never by the client
   source        PlaceSource @default(ADMIN)
   collectedAt   DateTime?

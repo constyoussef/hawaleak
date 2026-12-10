@@ -20,6 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, STAFF_ROLES } from '../auth/roles.decorator';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import type { JwtPayload } from '../auth/jwt-payload';
+import { staffActor } from '../changes/change-diff';
 
 const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role);
 
@@ -66,15 +67,20 @@ export class DoctorsController {
   @Put(':id/practices/:placeId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  upsertPractice(@Param('id') id: string, @Param('placeId') placeId: string, @Body() dto: PracticeInputDto) {
-    return this.doctors.upsertPractice(id, placeId, dto);
+  upsertPractice(
+    @Req() req: { user: JwtPayload },
+    @Param('id') id: string,
+    @Param('placeId') placeId: string,
+    @Body() dto: PracticeInputDto,
+  ) {
+    return this.doctors.upsertPractice(id, placeId, dto, staffActor(req.user));
   }
 
   @Delete(':id/practices/:placeId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(...STAFF_ROLES)
-  removePractice(@Param('id') id: string, @Param('placeId') placeId: string) {
-    return this.doctors.removePractice(id, placeId);
+  removePractice(@Req() req: { user: JwtPayload }, @Param('id') id: string, @Param('placeId') placeId: string) {
+    return this.doctors.removePractice(id, placeId, staffActor(req.user));
   }
 
   @Delete(':id')

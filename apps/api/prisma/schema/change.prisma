@@ -1,0 +1,36 @@
+// The change log (M1.4, ADR-022): one row per changed field of a place.
+
+/// Who made a change.
+enum ChangeSource {
+  OWNER // the place's owner, from the owner app
+  STAFF // an admin, from the admin panel
+  COLLECTOR // field collection (data-entry staff, or fieldCollected writes)
+  SYSTEM // the API itself, e.g. an admin's revert
+}
+
+model PlaceChange {
+  id           String       @id @default(cuid())
+  placeId      String
+  place        Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  actorId      String?
+  actor        User?        @relation("PlaceChangeActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorRole    UserRole?
+  source       ChangeSource
+  /// A Place column, `attributes.<key>`, `hours`, `practice:<doctorId>` or `created`.
+  field        String
+  /// JSON values; null when the field was empty (or, for `created`, before).
+  oldValue     Json?
+  newValue     Json?
+  createdAt    DateTime     @default(now())
+  revertedAt   DateTime?
+  revertedById String?
+  revertedBy   User?        @relation("PlaceChangeRevertedBy", fields: [revertedById], references: [id], onDelete: SetNull)
+  /// Owner phone/WhatsApp changes wait for an admin (ack or revert).
+  needsReview  Boolean      @default(false)
+  reviewedAt   DateTime?
+  reviewedById String?
+  reviewedBy   User?        @relation("PlaceChangeReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([placeId, createdAt])
+  @@index([needsReview, createdAt])
+}

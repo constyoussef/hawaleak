@@ -1,22 +1,29 @@
-import { ConfigService } from '@nestjs/config';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import { validate } from 'class-validator';
-import { plainToInstance } from 'class-transformer';
-import { UserRole } from '@prisma/client';
-import { PrismaService } from '../../prisma.service';
-import { ROLES_KEY } from '../auth/roles.decorator';
-import { DoctorsService } from '../doctors/doctors.service';
-import { PlacesService } from '../places/places.service';
-import { UploadsController } from '../uploads/uploads.controller';
-import { OwnerController } from './owner.controller';
-import { OwnerUpdatePlaceDto } from './dto/owner.dto';
-import { OwnerService } from './owner.service';
+import { ConfigService } from '@nestjs/config'
+import { BadRequestException, NotFoundException } from '@nestjs/common'
+import { Test } from '@nestjs/testing'
+import { validate } from 'class-validator'
+import { plainToInstance } from 'class-transformer'
+import { UserRole } from '@prisma/client'
+import { PrismaService } from '../../prisma.service'
+import { ROLES_KEY } from '../auth/roles.decorator'
+import { DoctorsService } from '../doctors/doctors.service'
+import { PlacesService } from '../places/places.service'
+import { UploadsController } from '../uploads/uploads.controller'
+import { OwnerController } from './owner.controller'
+import { OwnerUpdatePlaceDto } from './dto/owner.dto'
+import { OwnerService } from './owner.service'
+import { ChangesService } from '../changes/changes.service'
+import { fakeChangesService } from '../changes/testing'
+import { ownerActor } from '../changes/change-diff'
 
 describe('OwnerService', () => {
-  const R2 = 'https://photos.hawaleak.com';
-  const config = { get: jest.fn((key: string) => (key === 'R2_PUBLIC_BASE_URL' ? `${R2}/` : undefined)) };
-  let service: OwnerService;
+  const R2 = 'https://photos.hawaleak.com'
+  const config = {
+    get: jest.fn((key: string) =>
+      key === 'R2_PUBLIC_BASE_URL' ? `${R2}/` : undefined,
+    ),
+  }
+  let service: OwnerService
   const prisma = {
     place: {
       findUnique: jest.fn(),
@@ -26,67 +33,90 @@ describe('OwnerService', () => {
     },
     placeOwner: { findUnique: jest.fn() },
     doctorPractice: { findUnique: jest.fn() },
-  };
-  const places = { setHours: jest.fn() };
-  const doctors = { upsertPractice: jest.fn(), findOne: jest.fn() };
-  const row = { id: 'p1', hours: [], hoursExceptions: [], statusOverride: null, overrideUntil: null };
+  }
+  const places = { setHours: jest.fn() }
+  const doctors = { upsertPractice: jest.fn(), findOne: jest.fn() }
+  const row = {
+    id: 'p1',
+    hours: [],
+    hoursExceptions: [],
+    statusOverride: null,
+    overrideUntil: null,
+  }
+
+  let changes = fakeChangesService()
 
   beforeEach(async () => {
-    jest.clearAllMocks();
-    prisma.place.findUniqueOrThrow.mockResolvedValue(row);
+    jest.clearAllMocks()
+    changes = fakeChangesService()
+    // Write paths run in an interactive transaction; the fake runs it on prisma itself.
+    ;(prisma as { $transaction?: unknown }).$transaction = jest.fn(
+      (cb: (tx: unknown) => unknown) => cb(prisma),
+    )
+    prisma.place.findUniqueOrThrow.mockResolvedValue(row)
     const moduleRef = await Test.createTestingModule({
       providers: [
         OwnerService,
         { provide: PrismaService, useValue: prisma },
+        { provide: ChangesService, useValue: changes },
         { provide: PlacesService, useValue: places },
         { provide: DoctorsService, useValue: doctors },
         { provide: ConfigService, useValue: config },
       ],
-    }).compile();
-    service = moduleRef.get(OwnerService);
-  });
+    }).compile()
+    service = moduleRef.get(OwnerService)
+  })
 
-  const owns = () => prisma.placeOwner.findUnique.mockResolvedValue({ id: 'po1' });
+  const owns = () =>
+    prisma.placeOwner.findUnique.mockResolvedValue({ id: 'po1' })
 
   describe('ownership', () => {
     it('checks membership of the owner list, by (placeId, userId)', async () => {
-      owns();
-      await service.assertOwns('p1', 'me');
+      owns()
+      await service.assertOwns('p1', 'me')
       expect(prisma.placeOwner.findUnique).toHaveBeenCalledWith({
         where: { placeId_userId: { placeId: 'p1', userId: 'me' } },
         select: { id: true },
-      });
-    });
+      })
+    })
 
     it.each([
       ['a non-owner (or a removed owner)', null],
       ['a missing place', null],
     ])('404s for %s on every route', async (_n, found) => {
-      prisma.placeOwner.findUnique.mockResolvedValue(found);
+      prisma.placeOwner.findUnique.mockResolvedValue(found)
       const calls = [
         service.findOne('p1', 'me'),
         service.update('p1', 'me', { phone: '1' }),
         service.setHours('p1', 'me', { weekly: [] }),
         service.setStatus('p1', 'me', { status: null }),
         service.setPractice('p1', 'd1', 'me', {}),
-      ];
-      for (const c of calls) await expect(c).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.place.update).not.toHaveBeenCalled();
-      expect(places.setHours).not.toHaveBeenCalled();
-      expect(doctors.upsertPractice).not.toHaveBeenCalled();
-    });
+      ]
+      for (const c of calls)
+        await expect(c).rejects.toBeInstanceOf(NotFoundException)
+      expect(prisma.place.update).not.toHaveBeenCalled()
+      expect(places.setHours).not.toHaveBeenCalled()
+      expect(doctors.upsertPractice).not.toHaveBeenCalled()
+    })
 
     it("lists only the caller's places", async () => {
-      prisma.place.findMany.mockResolvedValue([row]);
-      const res = await service.list('me');
-      expect(prisma.place.findMany.mock.calls[0][0].where).toEqual({ owners: { some: { userId: 'me' } } });
-      expect(res.items[0]).toMatchObject({ id: 'p1', statusOverride: null, overrideUntil: null, openStatus: null });
-    });
-  });
+      prisma.place.findMany.mockResolvedValue([row])
+      const res = await service.list('me')
+      expect(prisma.place.findMany.mock.calls[0][0].where).toEqual({
+        owners: { some: { userId: 'me' } },
+      })
+      expect(res.items[0]).toMatchObject({
+        id: 'p1',
+        statusOverride: null,
+        overrideUntil: null,
+        openStatus: null,
+      })
+    })
+  })
 
   describe('update', () => {
     it('writes only whitelisted fields, even if the object carries more', async () => {
-      owns();
+      owns()
       const dirty = {
         phone: '0101',
         offerings: 'x',
@@ -97,139 +127,212 @@ describe('OwnerService', () => {
         lat: 1,
         notes: 'n',
         statusOverride: 'OPEN',
-      } as unknown as OwnerUpdatePlaceDto;
-      await service.update('p1', 'me', dirty);
+      } as unknown as OwnerUpdatePlaceDto
+      await service.update('p1', 'me', dirty)
       expect(prisma.place.update).toHaveBeenCalledWith({
         where: { id: 'p1' },
         data: { phone: '0101', offerings: 'x', hasDelivery: true },
-      });
-    });
+      })
+    })
+
+    it('logs each changed field with the owner as actor (M1.4)', async () => {
+      owns()
+      prisma.place.findUniqueOrThrow.mockResolvedValue({
+        ...row,
+        phone: '01000000000',
+        hasDelivery: false,
+      })
+      await service.update('p1', 'me', {
+        phone: '01111111111',
+        hasDelivery: false,
+      })
+      expect(changes.record).toHaveBeenCalledWith(
+        expect.anything(),
+        'p1',
+        ownerActor('me'),
+        [{ field: 'phone', oldValue: '01000000000', newValue: '01111111111' }],
+      )
+    })
 
     it('accepts photos from our own uploads and clears with null', async () => {
-      owns();
+      owns()
       await service.update('p1', 'me', {
         coverImage: `${R2}/places/a.jpg`,
         images: [`${R2}/places/b.jpg`],
         menuUrl: 'https://facebook.com/x/menu',
-      } as OwnerUpdatePlaceDto);
+      } as OwnerUpdatePlaceDto)
       expect(prisma.place.update).toHaveBeenCalledWith({
         where: { id: 'p1' },
-        data: { coverImage: `${R2}/places/a.jpg`, images: [`${R2}/places/b.jpg`], menuUrl: 'https://facebook.com/x/menu' },
-      });
-      owns();
-      await service.update('p1', 'me', { coverImage: null } as OwnerUpdatePlaceDto);
-      expect(prisma.place.update).toHaveBeenLastCalledWith({ where: { id: 'p1' }, data: { coverImage: null } });
-    });
+        data: {
+          coverImage: `${R2}/places/a.jpg`,
+          images: [`${R2}/places/b.jpg`],
+          menuUrl: 'https://facebook.com/x/menu',
+        },
+      })
+      owns()
+      await service.update('p1', 'me', {
+        coverImage: null,
+      } as OwnerUpdatePlaceDto)
+      expect(prisma.place.update).toHaveBeenLastCalledWith({
+        where: { id: 'p1' },
+        data: { coverImage: null },
+      })
+    })
 
     it('rejects photo URLs that are not our uploads, writing nothing', async () => {
-      prisma.place.update.mockClear();
+      prisma.place.update.mockClear()
       for (const bad of [
         { coverImage: 'https://evil.example.com/places/a.jpg' },
         { coverImage: `${R2}.evil.com/places/a.jpg` },
         { images: [`${R2}/places/ok.jpg`, 'https://evil.example.com/x.jpg'] },
       ]) {
-        owns();
-        await expect(service.update('p1', 'me', bad as OwnerUpdatePlaceDto)).rejects.toThrow(
-          'Photos must be uploaded through the app',
-        );
+        owns()
+        await expect(
+          service.update('p1', 'me', bad as OwnerUpdatePlaceDto),
+        ).rejects.toThrow('Photos must be uploaded through the app')
       }
-      expect(prisma.place.update).not.toHaveBeenCalled();
-    });
+      expect(prisma.place.update).not.toHaveBeenCalled()
+    })
 
     it('the DTO strips unknown fields under the global whitelist pipe and caps images', async () => {
-      const { ValidationPipe } = await import('@nestjs/common');
-      const pipe = new ValidationPipe({ whitelist: true, transform: true });
+      const { ValidationPipe } = await import('@nestjs/common')
+      const pipe = new ValidationPipe({ whitelist: true, transform: true })
       const out = await pipe.transform(
         { name: 'x', ownerId: 'evil', phone: '010' },
         { type: 'body', metatype: OwnerUpdatePlaceDto },
-      );
-      expect({ ...out }).toEqual({ phone: '010' });
+      )
+      expect({ ...out }).toEqual({ phone: '010' })
 
       const tooMany = plainToInstance(OwnerUpdatePlaceDto, {
-        images: Array.from({ length: 11 }, () => 'https://cdn.example.com/a.jpg'),
-      });
-      expect((await validate(tooMany)).length).toBeGreaterThan(0);
-      const bad = plainToInstance(OwnerUpdatePlaceDto, { images: ['not a url'] });
-      expect((await validate(bad)).length).toBeGreaterThan(0);
-      const long = plainToInstance(OwnerUpdatePlaceDto, { offerings: 'x'.repeat(301) });
-      expect((await validate(long)).length).toBeGreaterThan(0);
-    });
-  });
+        images: Array.from(
+          { length: 11 },
+          () => 'https://cdn.example.com/a.jpg',
+        ),
+      })
+      expect((await validate(tooMany)).length).toBeGreaterThan(0)
+      const bad = plainToInstance(OwnerUpdatePlaceDto, {
+        images: ['not a url'],
+      })
+      expect((await validate(bad)).length).toBeGreaterThan(0)
+      const long = plainToInstance(OwnerUpdatePlaceDto, {
+        offerings: 'x'.repeat(301),
+      })
+      expect((await validate(long)).length).toBeGreaterThan(0)
+    })
+  })
 
   describe('setStatus', () => {
-    const now = new Date('2027-01-04T10:00:00Z');
-    const hours = (h: number) => new Date(now.getTime() + h * 3_600_000).toISOString();
+    const now = new Date('2027-01-04T10:00:00Z')
+    const hours = (h: number) =>
+      new Date(now.getTime() + h * 3_600_000).toISOString()
 
     it('rejects a missing until', async () => {
-      owns();
-      await expect(service.setStatus('p1', 'me', { status: 'CLOSED' as any }, now)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    });
+      owns()
+      await expect(
+        service.setStatus('p1', 'me', { status: 'CLOSED' as any }, now),
+      ).rejects.toBeInstanceOf(BadRequestException)
+    })
     it('rejects a past until', async () => {
-      owns();
+      owns()
       await expect(
-        service.setStatus('p1', 'me', { status: 'CLOSED' as any, until: hours(-1) }, now),
-      ).rejects.toBeInstanceOf(BadRequestException);
-    });
+        service.setStatus(
+          'p1',
+          'me',
+          { status: 'CLOSED' as any, until: hours(-1) },
+          now,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException)
+    })
     it('rejects more than 24 hours ahead', async () => {
-      owns();
+      owns()
       await expect(
-        service.setStatus('p1', 'me', { status: 'OPEN' as any, until: hours(24.5) }, now),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(prisma.place.update).not.toHaveBeenCalled();
-    });
+        service.setStatus(
+          'p1',
+          'me',
+          { status: 'OPEN' as any, until: hours(24.5) },
+          now,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException)
+      expect(prisma.place.update).not.toHaveBeenCalled()
+    })
     it('stores a valid override', async () => {
-      owns();
-      await service.setStatus('p1', 'me', { status: 'CLOSED' as any, until: hours(24) }, now);
+      owns()
+      await service.setStatus(
+        'p1',
+        'me',
+        { status: 'CLOSED' as any, until: hours(24) },
+        now,
+      )
       expect(prisma.place.update).toHaveBeenCalledWith({
         where: { id: 'p1' },
         data: { statusOverride: 'CLOSED', overrideUntil: new Date(hours(24)) },
-      });
-    });
+      })
+    })
     it('null clears both fields', async () => {
-      owns();
-      await service.setStatus('p1', 'me', { status: null }, now);
+      owns()
+      await service.setStatus('p1', 'me', { status: null }, now)
       expect(prisma.place.update).toHaveBeenCalledWith({
         where: { id: 'p1' },
         data: { statusOverride: null, overrideUntil: null },
-      });
-    });
-  });
+      })
+    })
+  })
 
   describe('hours and doctors', () => {
     it('reuses PlacesService.setHours', async () => {
-      owns();
-      await service.setHours('p1', 'me', { weekly: [] });
-      expect(places.setHours).toHaveBeenCalledWith('p1', { weekly: [] });
-    });
+      owns()
+      await service.setHours('p1', 'me', { weekly: [] })
+      expect(places.setHours).toHaveBeenCalledWith(
+        'p1',
+        { weekly: [] },
+        ownerActor('me'),
+      )
+    })
 
     it('404s for a doctor without a practice at the place', async () => {
-      owns();
-      prisma.doctorPractice.findUnique.mockResolvedValue(null);
-      await expect(service.setPractice('p1', 'd1', 'me', { fee: 100 })).rejects.toBeInstanceOf(NotFoundException);
-      expect(doctors.upsertPractice).not.toHaveBeenCalled();
-    });
+      owns()
+      prisma.doctorPractice.findUnique.mockResolvedValue(null)
+      await expect(
+        service.setPractice('p1', 'd1', 'me', { fee: 100 }),
+      ).rejects.toBeInstanceOf(NotFoundException)
+      expect(doctors.upsertPractice).not.toHaveBeenCalled()
+    })
 
     it('updates an existing practice and returns the public doctor view', async () => {
-      owns();
-      prisma.doctorPractice.findUnique.mockResolvedValue({ id: 'pr1' });
-      doctors.findOne.mockResolvedValue({ id: 'd1' });
-      const res = await service.setPractice('p1', 'd1', 'me', { fee: 100 });
-      expect(doctors.upsertPractice).toHaveBeenCalledWith('d1', 'p1', { fee: 100 });
-      expect(doctors.findOne).toHaveBeenCalledWith('d1', false);
-      expect(res).toEqual({ id: 'd1' });
-    });
-  });
-});
+      owns()
+      prisma.doctorPractice.findUnique.mockResolvedValue({ id: 'pr1' })
+      doctors.findOne.mockResolvedValue({ id: 'd1' })
+      const res = await service.setPractice('p1', 'd1', 'me', { fee: 100 })
+      expect(doctors.upsertPractice).toHaveBeenCalledWith(
+        'd1',
+        'p1',
+        { fee: 100 },
+        ownerActor('me'),
+      )
+      expect(doctors.findOne).toHaveBeenCalledWith('d1', false)
+      expect(res).toEqual({ id: 'd1' })
+    })
+  })
+})
 
 describe('role metadata', () => {
   it('owner routes are PLACE_OWNER only', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, OwnerController)).toEqual([UserRole.PLACE_OWNER]);
-  });
+    expect(Reflect.getMetadata(ROLES_KEY, OwnerController)).toEqual([
+      UserRole.PLACE_OWNER,
+    ])
+  })
   it('presign admits staff and place owners, not plain users', () => {
-    const roles = Reflect.getMetadata(ROLES_KEY, UploadsController) as UserRole[];
-    expect(roles).toEqual(expect.arrayContaining([UserRole.ADMIN, UserRole.DATA_ENTRY, UserRole.PLACE_OWNER]));
-    expect(roles).not.toContain(UserRole.USER);
-  });
-});
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      UploadsController,
+    ) as UserRole[]
+    expect(roles).toEqual(
+      expect.arrayContaining([
+        UserRole.ADMIN,
+        UserRole.DATA_ENTRY,
+        UserRole.PLACE_OWNER,
+      ]),
+    )
+    expect(roles).not.toContain(UserRole.USER)
+  })
+})
