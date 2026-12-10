@@ -156,7 +156,7 @@ verification, the admin module, or direct database access.
 
 - Since P1.4 a place belongs to a **business**, and people act on it
   through a **business membership** (roles and permissions in
-  [identity-access §3](../architecture/identity-access.md#3-business-roles-and-permissions-proposed),
+  [identity-access §3](../architecture/identity-access.md#3-business-roles-and-permissions-existing-p14),
   a fixed map in `business-permissions.ts`). `PlaceOwner` is frozen (no
   reads or writes) until it is dropped in P1.7.
 - One `BusinessAccess` service answers every business check: an

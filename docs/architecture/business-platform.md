@@ -22,11 +22,11 @@ Related: [business lifecycle](./business-lifecycle.md) ·
 | Doctors and their practices at clinics | `Doctor`, `DoctorPractice`, `PracticeHours` in `doctor.prisma` | **EXISTING** |
 | Free-text "what they sell" | `Place.offerings` (searched) | **EXISTING** |
 | Menu items and products with prices | `MenuItem`, `Product` tables in `place.prisma` | **EXISTING tables, unused**: no API module reads or writes them |
-| Owners and what they edit | `PlaceOwner` (≤ 3 co-owners); `apps/api/src/modules/owner/` (contacts, photos, hours, open/closed override, doctors' fees) | **EXISTING** |
+| Owners and what they edit | `BusinessMembership` (P1.4; ≤ 3 card-created members); `apps/api/src/modules/owner/` (contacts, photos, hours, open/closed override, doctors' fees). `PlaceOwner` is frozen, dropped in P1.7 | **EXISTING** |
 | Owner insights ("see your customers") | — | Planned in roadmap M5 (ADR-007) |
 
-There is no business above a place, no branch concept, no team, no
-catalog API and no offers.
+A `Business` above a place and team memberships exist since P1.3/P1.4
+(a place is a branch). There is no catalog API and no offers.
 
 ## 2. Target model (PROPOSED)
 
@@ -125,7 +125,7 @@ Rules:
 ## 5. Team management
 
 Memberships, roles and branch limits are defined in
-[identity and access](./identity-access.md#3-business-roles-and-permissions-proposed).
+[identity and access](./identity-access.md#3-business-roles-and-permissions-existing-p14).
 Invitations go by phone number. An invited person who has no account
 creates one when they accept. Invitations expire after 7 days.
 **PROPOSED.**

@@ -122,9 +122,9 @@ Each entity the brief lists, and how it's covered:
 | Entity | Existing model that could serve | Decision |
 | :--- | :--- | :--- |
 | User | `User` | **Reuse.** The single global `role` is phased out behind memberships and platform roles |
-| Business | none (`Place` is one location) | **New**: a business owns its branches, team and catalog |
+| Business | none (`Place` is one location) | **New**: a business owns its branches, team and catalog. **EXISTING** since P1.3 (no catalog yet) |
 | BusinessType | `Category` | **Reuse**: the category is the type (ADR-026) |
-| BusinessMembership | `PlaceOwner` (owners only, per place) | **New**, per business with a role; `PlaceOwner` rows are migrated, then retired |
+| BusinessMembership | `PlaceOwner` (owners only, per place) | **New**, per business with a role. **EXISTING** since P1.4; `PlaceOwner` rows were migrated, are frozen, and are dropped in P1.7 |
 | Branch | `Place` | **Reuse**: a Place is a branch; add `businessId`, branch status |
 | BranchMembership | — | **New** as `MembershipBranch` (limits a membership to branches); not a second membership kind |
 | Role / Permission | `UserRole` enum | **New** for platform (`PlatformRole` → permissions). Business roles are a fixed enum + permission map in code (custom roles **FUTURE**) |
@@ -234,10 +234,11 @@ All changes are additive first (ADR-034):
 
 1. **Businesses.** Add `Business` and `Place.businessId` (nullable). A
    backfill creates one business per place. `NOT NULL` is set only after
-   every place has a business.
+   every place has a business. *Done in P1.3; `NOT NULL` is P1.7.*
 2. **Owners.** Migrate `PlaceOwner` → `BusinessMembership`. The old owner
    endpoints keep working on top of memberships until the minimum app
-   version passes the Business app's launch.
+   version passes the Business app's launch. *Done in P1.4; `PlaceOwner`
+   is frozen and dropped in P1.7.*
 3. **Roles.** Map `UserRole` to platform roles. The column stays until no
    code reads it.
 4. **Catalog.** New tables; `MenuItem`/`Product` are dropped in a

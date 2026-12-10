@@ -2,7 +2,7 @@
 
 Status: **architecture track, 2026-12-10.** Decisions: ADR-038
 (memberships and roles), ADR-039 (optional customer sign-in), ADR-041
-(platform roles), ADR-045 (sessions, proposed). Labels: **EXISTING**,
+(platform roles), ADR-045 (sessions). Labels: **EXISTING**,
 **PROPOSED**, **FUTURE**, **UNKNOWN** (see the
 [ecosystem overview](../product/ecosystem-overview.md)).
 
@@ -13,7 +13,7 @@ Related: [business platform](./business-platform.md) ·
 
 ## 1. What exists today
 
-**EXISTING**, verified in code:
+**EXISTING**, verified in code (P1.1–P1.6):
 
 - **One account table.** `User` in `apps/api/prisma/schema/user.prisma`:
   `email?` (staff), `phone?` (owners), `password` (bcrypt), and one
@@ -21,35 +21,81 @@ Related: [business platform](./business-platform.md) ·
   `DATA_ENTRY`).
 - **Sign-in flows** (`apps/api/src/modules/auth/`):
   - `POST /auth/login`: staff by email. Only `ADMIN` and `DATA_ENTRY`
-    (`STAFF_ROLES` in `roles.decorator.ts`); others get 403.
+    (`STAFF_ROLES` in `permissions.ts`); others get 403.
   - `POST /auth/owner/login`: owners by phone (`phone.ts` normalises it).
   - `POST /auth/owner/claim`: redeem a claim code and create or attach an
-    owner account.
-  - All three are rate-limited (`@Throttle` in `auth.controller.ts`).
-- **Tokens.** One JWT access token, `JWT_EXPIRES_IN` default `7d`
-  (`auth.module.ts`). Its payload is `{ sub, role, email?, phone? }`
-  (`jwt-payload.ts`). There is no refresh token and no revocation; the
-  [security policy](../ai/security-policy.md#authentication) records this.
-- **Authorization.** `JwtAuthGuard` + `RolesGuard` + `@Roles(...)` check
-  the global role. Owner scope is checked server-side by one helper in
-  `OwnerService`: a `PlaceOwner` row for the token's `sub`, and anything
-  else returns 404.
+    owner account. The account becomes a member of the place's business.
+  - `POST /auth/invite/accept`: the same flow for a business invite.
+  - `POST /auth/login/mfa`, `/auth/login/mfa/setup` and
+    `/auth/login/mfa/enable`: the second step of an admin-app sign-in
+    (see Two-step sign-in below).
+  - These routes are rate-limited (`@Throttle` in `auth.controller.ts`).
+  - Every sign-in opens a `Session`. `X-Client-Supports: refresh` asks for
+    a short access token plus a refresh token. `X-Client-App: admin` sets
+    the audience to `admin` (otherwise `app`).
+  - `POST /auth/refresh` rotates the refresh token, `POST /auth/logout`
+    revokes the current session and `POST /auth/logout-all` every session
+    of the account.
+- **Tokens.**
+  - Payload: `{ sub, role, email?, phone?, sid?, aud, amr? }`
+    (`jwt-payload.ts`). `sid` is the session, `aud` is `app` or `admin`,
+    and `amr` is `['pwd','otp']` after the second factor.
+  - Clients that send `refresh` get a 15-minute access token
+    (`ACCESS_TOKEN_TTL`) and a 30-day rotating refresh token, stored only
+    as a hash. Presenting a spent refresh token again (after a 10 s grace
+    for client races) revokes the whole session.
+  - Other clients (installed apps, old admin sessions) get the legacy
+    7-day token (`JWT_EXPIRES_IN`). It carries `sid` too, so it is
+    revocable. Tokens issued before P1.1 have no `sid` and work until
+    they expire. `REFRESH_TOKENS=off` sends everyone back to long tokens.
+  - The [security policy](../ai/security-policy.md#authentication) has the
+    details.
+- **Per-request check.** `JwtStrategy` loads the session by `sid` and
+  refuses a revoked one. It also replaces the token's `role` with the
+  account's **current** role, so a demotion applies on the next call.
+- **Authorization.**
+  - Platform routes: `JwtAuthGuard` + `PermissionGuard` +
+    `@Permission('…')`. The role-to-permission map is `auth/permissions.ts`;
+    a route with the guard but no permission is refused.
+    `ADMIN_AUDIENCE_ONLY` lists the permissions that need an `aud: admin`
+    token (wrong audience: 401). Staff permissions accept both audiences.
+  - Business routes: the `BusinessAccess` service
+    (`apps/api/src/modules/business/`) checks an active membership, the
+    role's permission and the branch limit. No access, or another
+    business, answers **404**.
+  - `PlaceOwner` is frozen since P1.4 (no reads or writes) and is dropped
+    in P1.7.
+- **Two-step sign-in (admin app only).** TOTP plus backup codes
+  (`auth/mfa/`). A correct password on the admin app gets a 5-minute
+  challenge instead of tokens. `MFA_REQUIRED=on` makes admin-only
+  permissions need `amr` with `otp`. Off by default until the founder has
+  enrolled.
 - **Token storage.**
   - Mobile: the OS secure store (`expo-secure-store`,
-    `apps/mobile/src/store/useAuthStore.ts`), never AsyncStorage.
+    `apps/mobile/src/store/useAuthStore.ts`), never AsyncStorage. The
+    refresh token lives there too.
   - Admin: an encrypted NextAuth session (`apps/web/admin/src/auth.ts`,
-    staff roles only).
+    staff roles only). The proxy refreshes the access token.
 - **Consumers have no accounts** (ADR-008). The legacy fields
   `loyaltyPoints` and `crowdUpdates` on `User` are pilot leftovers.
 
 Gaps against the vision:
 
-- Roles are per account, not per business or branch.
-- No revocation: a removed owner's token stays valid until it expires.
-  The owner helper limits the damage by returning 404 once the
-  `PlaceOwner` row is gone.
-- No token audience per app.
-- No two-step login (MFA).
+- Platform roles `REVIEWER` and Verification Officer don't exist yet;
+  they come when M2 and P2 need them (ADR-041).
+- Customer accounts and phone OTP sign-in (ADR-039) are **FUTURE**; they
+  wait for a provider (P2/P6).
+- The mobile app is never asked for a second factor. Its tokens can't
+  reach admin-only permissions; asking there needs a mobile release.
+- MFA for business Owners is **UNKNOWN** (undecided).
+- Removing a member does not revoke their sessions. Membership is
+  checked on every business call instead.
+- The Owner can't be changed by members; ownership transfer is P2.
+- The Branch Manager's "own branch, roles below own" member management
+  waits for P4. In P1 only Owners and Admins manage members.
+- Sessions of long-token clients are not cleaned up until the scheduler
+  (ADR-028) can delete them.
+- `PlaceOwner` and the nullable `Place.businessId` go in P1.7.
 
 ## 2. Target model (PROPOSED)
 
@@ -74,8 +120,8 @@ erDiagram
 | Domain | Who | Where it lives | Status |
 | :--- | :--- | :--- | :--- |
 | Consumer | Anyone; signed in only to order | `CustomerProfile` (addresses, phone verified) | **PROPOSED** (ADR-039) |
-| Business | Owner, Business Admin, Branch Manager, Editor, Staff, Viewer | `BusinessMembership` (+ optional branch limits) | **PROPOSED** (ADR-038) |
-| Platform | ADMIN, REVIEWER, Verification Officer; more when needed | `PlatformRole` → permissions | **PROPOSED** (ADR-041) |
+| Business | Owner, Business Admin, Branch Manager, Editor, Staff, Viewer | `BusinessMembership` (+ optional branch limits) | **EXISTING** (ADR-038, P1.4) |
+| Platform | ADMIN, REVIEWER, Verification Officer; more when needed | `@Permission` map in code (ADMIN, DATA_ENTRY) | **EXISTING** in part (ADR-041, P1.5); REVIEWER and Verification Officer **PROPOSED** |
 | Rider | Approved riders | `RiderProfile` with verification status | **FUTURE** (ADR-042) |
 
 Rules:
@@ -89,10 +135,16 @@ Rules:
    the migration. `PLACE_OWNER` becomes "has at least one membership".
    `ADMIN` and `DATA_ENTRY` map to platform roles. The column is removed
    only after old app builds are below the minimum version.
+   *As built:* `UserRole` stays, and `PLACE_OWNER` still means "owner-mode
+   account" for old builds. What a person may do on a business comes from
+   their membership, and on the platform from the permission map.
 
-## 3. Business roles and permissions (PROPOSED)
+## 3. Business roles and permissions (EXISTING, P1.4)
 
-Roles are fixed sets of permissions; custom roles are **FUTURE**.
+Roles are fixed sets of permissions; custom roles are **FUTURE**. The map
+is in code (`apps/api/src/modules/business/business-permissions.ts`) and
+`BusinessAccess` applies it. The table below is the proposal; deviations
+as built are listed after the rules.
 
 | Permission | Owner | Business Admin | Branch Manager¹ | Editor¹ | Staff¹ | Viewer |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -125,7 +177,27 @@ Rules:
   demoted.
 - **Every change is audited:** who, whom, old role, new role, when.
 
-## 4. Platform roles (PROPOSED, ADR-041)
+**As built (P1.4), where it differs from the proposal:**
+
+- The Branch Manager's "own branch, roles below own" member management
+  waits for P4. Only Owners and Admins invite, remove or change members.
+- Only Branch Managers, Editors and Staff can have a branch limit
+  (footnote ¹). A limit on another role is a 400.
+- The Owner can't leave or be removed by members (409). Only the admin
+  panel removes an Owner, and it promotes the oldest Admin. Ownership
+  transfer is P2.
+- One active Owner per business is enforced by a partial unique index.
+- **Removing a member does not revoke their sessions.** Membership is
+  checked on every business call, so the next call answers 404.
+- Invites are rows in `BusinessInvite` (a code, valid 7 days, single
+  use); accepting one creates the membership. A `REMOVED` member who
+  comes back by card or invite gets the same row back.
+- Role and branch changes carry the row's `version`; a stale one is 409.
+- Co-owners were migrated as decided: the earliest became Owner, the rest
+  Admins. Claim cards add Owner (if none) or Admin, up to 3 card-created
+  members per business.
+
+## 4. Platform roles (EXISTING in part, ADR-041)
 
 | Permission (examples) | ADMIN | REVIEWER | Verification Officer |
 | :--- | :---: | :---: | :---: |
@@ -137,38 +209,58 @@ Rules:
 | Manage staff accounts and roles | ✓ | — | — |
 | Revert changes | ✓ | — | — |
 
+**As built (P1.5):** only `ADMIN` and `DATA_ENTRY` exist. Routes use
+`@Permission('…')` and the map in `auth/permissions.ts`:
+
+- staff (`ADMIN`, `DATA_ENTRY`): `places.view_internal`, `places.write`,
+  `doctors.write`, `claims.issue`, `uploads.presign`;
+- `ADMIN` only, and only with an `aud: admin` token: `places.delete`,
+  `doctors.delete`, `owners.manage`, `areas.manage`,
+  `categories.manage`, `users.manage`, `changes.review`,
+  `ops.sentry_test`, `account.mfa`;
+- `PLACE_OWNER`: `owner.places`, `business.access`, `uploads.presign`.
+
+REVIEWER and Verification Officer are added when M2 and P2 need them.
+Access for every route is held by `route-access.spec.ts`. The security
+policy has the staff matrix.
+
 Super Admin, Moderator, Support Agent and Analyst are **FUTURE**. They
 are created when someone holds them, as new permission sets; no code
 change is needed per role beyond new permissions.
 
-## 5. Sessions (PROPOSED, ADR-045)
+## 5. Sessions (EXISTING, ADR-045)
 
 ```mermaid
 sequenceDiagram
   participant App
   participant API
-  App->>API: sign in (phone/email + password, or OTP)
+  App->>API: sign in (phone/email + password; OTP is FUTURE)
   API-->>App: access token (15 min, aud=app) + refresh token (rotating)
   App->>API: calls with access token
   App->>API: refresh (old refresh token)
   API-->>App: new pair, old refresh token revoked
-  Note over API: reuse of a revoked refresh token → revoke the whole family
+  Note over API: reuse of a spent refresh token → revoke the whole session
 ```
 
-- **Audiences.** Each app has its own: `consumer`, `business`, `delivery`,
-  `admin`, `dashboard`. A business token can't call admin endpoints.
-- **Refresh tokens** are stored hashed with the device and the app. They
-  can be revoked per device, per user (password change, account
-  disabled), or per membership.
+- **Audiences.** Built: `app` and `admin`. The rest (`consumer`,
+  `business`, `delivery`, `dashboard`) are **PROPOSED**. An `app` token
+  can't use admin-only permissions (401).
+- **Refresh tokens** are stored hashed (sha256), 30 days, rotated on every
+  use, with a 10 s grace for client races. A `Session` row holds the
+  audience, user agent and `mfaAt`. Sessions are revoked one by one
+  (`logout`), per account (`logout-all`), or by refresh-token reuse. Per
+  membership is not built (see section 3).
 - **Business context.** The business is a request parameter
   (`/businesses/:businessId/...`), never a claim in the token. A role
   change therefore applies on the next call, with no new token needed.
-- **MFA** (TOTP) is required for platform roles. **UNKNOWN:** whether to
-  offer it to business Owners.
+- **MFA** (TOTP plus backup codes) is built for `ADMIN` on the admin app
+  (P1.6). It is optional until `MFA_REQUIRED=on`. The mobile app is never
+  asked. **UNKNOWN:** whether to offer it to business Owners.
 - **Customer and rider sign-in** use a phone number with an OTP.
   **UNKNOWN:** the SMS/WhatsApp provider.
 - **Compatibility.** The old 7-day tokens are accepted until the minimum
   app version passes the release that brought refresh tokens (ADR-034).
+  Mobile `JS_BUILD` 4 and the admin already use refresh tokens.
 
 ## 6. Rider authorization (FUTURE)
 
@@ -186,7 +278,25 @@ Location is sent only while on shift.
 - Ownership: claims and invites never create a second Owner, and the last
   Owner can't leave.
 - Revocation: after removal or refresh-token reuse, the next call fails.
-- Domain separation: an Owner's token gets 403 or 404 on admin endpoints,
+- Domain separation: an Owner's token gets 401, 403 or 404 on admin endpoints,
   and a rider's on business endpoints.
 - Compatibility: old app builds keep working until the version gate
   moves.
+
+Where they are (`apps/api/src/modules/`):
+
+- `auth/sessions.service.spec.ts`, `auth/jwt.strategy.spec.ts`: session
+  check, refresh rotation and reuse, revocation, current role.
+- `auth/route-access.spec.ts`: every route, role and audience against the
+  permission guard, including the MFA-required mode.
+- `auth/auth.service.spec.ts`, `auth/auth-owner.spec.ts`,
+  `auth/client-context.spec.ts`: sign-in, claims, invites, client headers.
+- `auth/mfa/mfa.service.spec.ts`, `auth/mfa/mfa-helpers.spec.ts`: TOTP
+  (RFC 6238 vectors), backup codes, lockout, replay.
+- `business/business-permissions.spec.ts`: the role table row by row, and
+  role by branch limit.
+- `business/businesses.service.spec.ts`: 404 across businesses, last
+  Owner, promotion, version conflicts, invites.
+
+Still to do: the rider and cross-app (business app) cases, which wait for
+those apps.

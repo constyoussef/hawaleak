@@ -21,7 +21,9 @@ only if every endpoint applies them and tests prove it.
 - **Rate limits:** on login and claim routes (`@Throttle` in
   `apps/api/src/modules/auth/auth.controller.ts`).
 - **Owner scope:**
-  - one server-side check (`PlaceOwner` row for the token's `sub`);
+  - one server-side check, `BusinessAccess`: an active membership of the
+    place's business whose role may edit that branch (P1.4; `PlaceOwner`
+    is frozen and dropped in P1.7);
   - other owners' places answer 404, never 403;
   - the owner update DTO whitelists the editable fields;
   - owners' phone numbers are masked in the admin and never public.
@@ -125,7 +127,7 @@ the user is authenticated. OTP messages carry only the code.
 
 ## 9. Session security
 
-See [identity and access §5](./identity-access.md#5-sessions-proposed-adr-045):
+See [identity and access §5](./identity-access.md#5-sessions-existing-adr-045):
 
 - audiences per app;
 - rotating refresh tokens with reuse detection;
