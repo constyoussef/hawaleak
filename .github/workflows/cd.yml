@@ -26,6 +26,7 @@ jobs:
             set -e
             cd ${{ secrets.TARGET_DIR }}
             git pull origin main
+            export SENTRY_RELEASE=$(git rev-parse --short HEAD)
             docker compose build
             docker compose up -d postgres postgres-backup
             docker compose exec -T postgres-backup /backup.sh

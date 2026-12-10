@@ -312,14 +312,36 @@ history with old → new, and revert restores it.
 - **Uptime:** external monitors on `https://api.hawaleak.com/health`
   (1-minute interval) and `https://hawaleak.com`, alerting the founder's
   phone.
-- **Backups:** a nightly job copies the newest `postgres-backup` dump to a
-  **private** R2 bucket (separate credentials, write-only for the VPS if
-  possible), keeping 30 daily + 12 monthly; a **monthly restore test**
-  into a throwaway container, documented in the runbook with the last
-  test date.
+- **Backups:** ~~a nightly job copies the newest `postgres-backup` dump to
+  a private R2 bucket~~ — changed 2026-12-10: production runs on Neon, so
+  backups are Neon's point-in-time restore (the `postgres-backup` sidecar
+  only covers the unused bundled Postgres). A **monthly restore test**
+  restores a Neon branch, compares counts, and is recorded in the runbook
+  with the date.
 - **Acceptance.** A deliberate test error appears in Sentry with no PII;
-  stopping the API triggers a phone alert; a backup restored from R2 has
-  the same `Place` count as production.
+  stopping the API triggers a phone alert; a Neon branch restored from a
+  past point has the expected `Place` count.
+
+**As built (2026-12-10):**
+- One setup for all three: `@hawaleak/utils` `sentryOptions()` +
+  `scrubEvent()`. Errors only (`tracesSampleRate` 0); Sentry 11's
+  `dataCollection` turns off user info, cookies, request bodies, DB values
+  and stack-frame variables. The scrubber filters sensitive keys anywhere
+  in the event, `key=value` secrets and phone numbers (Latin and
+  Arabic-Indic digits) inside any text, and keeps only `user.id`.
+- API: `src/instrument.ts` (first import in `main.ts`), `SentryModule` and
+  `SentryGlobalFilter`, which reports unexpected errors only (no 4xx).
+  `POST /health/sentry-test` (ADMIN) throws a deliberate 500 for the
+  acceptance check.
+- Admin and website: `instrumentation.ts` (server/edge, plus
+  `onRequestError`), `instrumentation-client.ts`, a `global-error.tsx`; the
+  admin's section error boundary reports too. The DSN and release are build
+  args (`ADMIN_SENTRY_DSN`, `LANDING_SENTRY_DSN`, `SENTRY_RELEASE` = git
+  sha; CD exports it). No source-map upload yet (needs a Sentry auth token
+  in the build), so browser stack traces are minified.
+- Without a DSN everything is off: local dev, tests and CI send nothing.
+- Uptime monitors and the Sentry projects are set up by hand outside the
+  repo; steps are in `deploy/vps/RUNBOOK.md` section 11.
 
 ## M1.6 Retire the owner web dashboard (ADR-010)
 

@@ -14,6 +14,7 @@
     "@hawaleak/types": "workspace:*",
     "@hawaleak/ui": "workspace:*",
     "@hawaleak/utils": "workspace:*",
+    "@sentry/nextjs": "^11.25.0",
     "lucide-react": "^0.469.0",
     "next": "^16.0.0",
     "next-intl": "^3.26.0",
