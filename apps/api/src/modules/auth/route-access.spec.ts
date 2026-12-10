@@ -127,6 +127,17 @@ POST /claims/:id/answer | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE
 GET /businesses/duplicates | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 POST /businesses | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 POST /businesses/:id/submit | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /businesses/:id/transfer | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:id/transfer/:transferId/cancel | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:id/transfer/:transferId/object | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /me/transfers | JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /me/transfers/:id/accept | JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /me/transfers/:id/object | JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+GET /platform/transfers | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/transfers/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/transfers | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/transfers/:id/decide | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/transfers/:id/cancel | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -281,7 +292,7 @@ describe('permission map', () => {
     for (const p of PLATFORM_PERMISSIONS) {
       if (p === 'owner.places' || p === 'business.access') continue
       // Staff never claim a business.
-      if (p === 'claims.submit' || p === 'business.create_draft') {
+      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond') {
         expect(roleHas(UserRole.ADMIN, p)).toBe(false)
         expect(roleHas(UserRole.DATA_ENTRY, p)).toBe(false)
         continue
@@ -303,9 +314,22 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('business.create_draft')).toBe(false)
   })
 
-  it('USER holds nothing but claims.submit and business.create_draft', () => {
+  it('transfers.respond is held by PLACE_OWNER and USER only, and works from the app', () => {
+    for (const role of ROLES)
+      expect(roleHas(role, 'transfers.respond')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
+    expect(ADMIN_AUDIENCE_ONLY.has('transfers.respond')).toBe(false)
+  })
+
+  it('transfers.decide is ADMIN only, from the admin app', () => {
+    for (const role of ROLES) expect(roleHas(role, 'transfers.decide')).toBe(role === UserRole.ADMIN)
+    expect(ADMIN_AUDIENCE_ONLY.has('transfers.decide')).toBe(true)
+  })
+
+  it('USER holds nothing but claims.submit, business.create_draft and transfers.respond', () => {
     for (const p of PLATFORM_PERMISSIONS)
-      expect(roleHas(UserRole.USER, p)).toBe(p === 'claims.submit' || p === 'business.create_draft')
+      expect(roleHas(UserRole.USER, p)).toBe(
+        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond',
+      )
     expect(roleHas(undefined, 'places.write')).toBe(false)
   })
 })

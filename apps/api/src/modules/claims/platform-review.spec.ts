@@ -79,6 +79,7 @@ describe('Officer review routes (P2.7)', () => {
   const prisma = {
     claimRequest: { findUnique: jest.fn(), findMany: jest.fn(), updateMany: jest.fn(), count: jest.fn() },
     businessMembership: { findFirst: jest.fn() },
+    ownershipTransfer: { findFirst: jest.fn(), create: jest.fn() },
     business: { updateMany: jest.fn() },
     place: { findUnique: jest.fn(), findMany: jest.fn() },
     auditEvent: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn() },
@@ -95,6 +96,8 @@ describe('Officer review routes (P2.7)', () => {
     prisma.claimRequest.updateMany.mockResolvedValue({ count: 1 })
     prisma.claimRequest.findMany.mockResolvedValue([])
     prisma.businessMembership.findFirst.mockResolvedValue(null)
+    prisma.ownershipTransfer.findFirst.mockResolvedValue(null)
+    prisma.ownershipTransfer.create.mockResolvedValue({ id: 't1' })
     prisma.business.updateMany.mockResolvedValue({ count: 1 })
     prisma.place.findMany.mockResolvedValue([])
     prisma.auditEvent.findMany.mockResolvedValue([])
@@ -357,15 +360,56 @@ describe('Officer review routes (P2.7)', () => {
       expect(joinBusiness).toHaveBeenCalled()
     })
 
-    it('refuses with 409 OWNER_EXISTS when the business has an active Owner, creating nothing', async () => {
+    it('on a business with an active Owner: approves the claim, creates NO membership, opens a DISPUTED transfer', async () => {
       confirmed()
-      prisma.businessMembership.findFirst.mockResolvedValue({ id: 'm1' })
+      prisma.businessMembership.findFirst.mockResolvedValue({ userId: 'owner-1' })
+      await controller.approve(req, 'c1', {})
+      expect(prisma.businessMembership.findFirst.mock.calls[0][0].where).toMatchObject({ role: 'OWNER', status: 'ACTIVE' })
+      expect(prisma.claimRequest.updateMany.mock.calls[0][0].data).toMatchObject({ status: 'APPROVED', decidedById: OFFICER })
+      expect(joinBusiness).not.toHaveBeenCalled()
+      expect(upgradeToPlaceOwner).not.toHaveBeenCalled()
+      expect(markVerified).not.toHaveBeenCalled()
+      expect(prisma.ownershipTransfer.create).toHaveBeenCalledTimes(1)
+      expect(prisma.ownershipTransfer.create.mock.calls[0][0].data).toEqual({
+        businessId: 'b1',
+        fromUserId: 'owner-1',
+        toUserId: 'u1',
+        status: 'DISPUTED',
+        previousOwnerStays: true,
+        claimId: 'c1',
+        reason: 'Claim on an owned business',
+      })
+      expect(actions()).toEqual(['transfer.disputed', 'claim.approved'])
+      expect(audits()[0]).toMatchObject({ entityType: 'OwnershipTransfer', entityId: 't1', actorId: OFFICER, actorDomain: 'platform' })
+    })
+
+    it('on an owned business with a transfer already open: 409 TRANSFER_OPEN and nothing changes', async () => {
+      confirmed()
+      prisma.businessMembership.findFirst.mockResolvedValue({ userId: 'owner-1' })
+      prisma.ownershipTransfer.findFirst.mockResolvedValue({ id: 'tOpen' })
       const err = await controller.approve(req, 'c1', {}).catch((e) => e)
       expect(err).toBeInstanceOf(ConflictException)
-      expect(err.getResponse()).toMatchObject({ code: 'OWNER_EXISTS' })
-      expect(prisma.businessMembership.findFirst.mock.calls[0][0].where).toMatchObject({ role: 'OWNER', status: 'ACTIVE' })
+      expect(err.getResponse()).toMatchObject({ code: 'TRANSFER_OPEN' })
       expect(prisma.claimRequest.updateMany).not.toHaveBeenCalled()
+      expect(prisma.ownershipTransfer.create).not.toHaveBeenCalled()
       expect(joinBusiness).not.toHaveBeenCalled()
+      expect(audits()).toEqual([])
+    })
+
+    it('a claimant who is already the Owner: 409 ALREADY_OWNER', async () => {
+      confirmed()
+      prisma.businessMembership.findFirst.mockResolvedValue({ userId: 'u1' })
+      const err = await controller.approve(req, 'c1', {}).catch((e) => e)
+      expect(err.getResponse()).toMatchObject({ code: 'ALREADY_OWNER' })
+      expect(prisma.ownershipTransfer.create).not.toHaveBeenCalled()
+    })
+
+    it('on an owned business the other open claims are still held for review', async () => {
+      confirmed()
+      prisma.businessMembership.findFirst.mockResolvedValue({ userId: 'owner-1' })
+      prisma.claimRequest.findMany.mockResolvedValueOnce([{ id: 'c2', status: 'PENDING', note: null }])
+      await controller.approve(req, 'c1', {})
+      expect(actions()).toEqual(['transfer.disputed', 'claim.held_for_review', 'claim.approved'])
     })
 
     it('moves every other open claim on the business to UNDER_REVIEW with a note, each audited', async () => {

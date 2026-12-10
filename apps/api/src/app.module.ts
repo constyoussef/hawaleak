@@ -18,6 +18,7 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { ChangesModule } from './modules/changes/changes.module';
 import { BusinessModule } from './modules/business/business.module';
 import { JobsModule } from './modules/jobs/jobs.module';
+import { TransfersModule } from './modules/transfers/transfers.module';
 import { AppVersionMiddleware } from './common/app-version.middleware';
 
 @Module({
@@ -42,6 +43,7 @@ import { AppVersionMiddleware } from './common/app-version.middleware';
     ChangesModule,
     CategoriesModule,
     BusinessModule,
+    TransfersModule,
     JobsModule,
   ],
   // Reports unexpected errors (not 4xx HttpExceptions) to Sentry, then

@@ -41,6 +41,9 @@ import {
   type ReviewListQueryDto,
 } from './platform-claims.dto'
 import { maskPhone } from './phone-mask'
+import { conflict } from '../transfers/transfer-errors'
+import { TRANSFER_OPEN_MESSAGE, openTransfer } from '../transfers/transfer-ops'
+import { OPEN_TRANSFER_STATUSES } from '../transfers/transfer-transitions'
 
 type Tx = Prisma.TransactionClient
 
@@ -49,6 +52,8 @@ const officer = (id: string): Actor => ({ id, domain: 'platform' })
 /** Written on the other open claims when one is approved (plan: they go to review, not rejected). */
 export const OTHER_APPROVED_NOTE = 'Another claim on this business was approved; it now has an Owner'
 const HISTORY_LIMIT = 50
+/** The reason on the disputed transfer an approval on an owned business opens (P2.9). */
+export const CLAIM_ON_OWNED_REASON = 'Claim on an owned business'
 
 /** The statuses a claim may leave for `to`, from the one transition table. */
 const statusesThatMoveTo = (to: ClaimStatus): ClaimStatus[] =>
@@ -103,12 +108,6 @@ function appendNote(earlier: string | null, label: string, text: string, now: Da
   return earlier ? `${earlier}\n\n${block}` : block
 }
 
-const stateError = (code: string, message: string) => ({
-  statusCode: 409,
-  error: 'Conflict',
-  message,
-  code,
-})
 
 /**
  * Officer review of claims and owner drafts (P2.4 evidence, P2.7 queue).
@@ -391,7 +390,9 @@ export class PlatformClaimsService {
 
   /**
    * POST /platform/claims/:id/approve. A claim makes its claimant the Owner
-   * (never replacing one) and rejects the other open claims; a draft goes
+   * of a business without one, holds the other open claims for review, and on
+   * an owned business opens a DISPUTED ownership transfer instead (409
+   * TRANSFER_OPEN if one is already open); a draft goes
    * live (business and branch ACTIVE, VERIFIED). One transaction under the
    * business lock; the guarded status update lets only one approval win.
    */
@@ -408,6 +409,7 @@ export class PlatformClaimsService {
       if (claim.status === ClaimStatus.APPROVED) return // approved by a retry a moment ago
       this.assertCanMove(claim.status, ClaimStatus.APPROVED)
       const isDraft = claim.business.status === BusinessStatus.DRAFT
+      let ownerUserId: string | undefined
 
       if (!isDraft) {
         // D1: a listed number must have been called and confirmed.
@@ -418,19 +420,27 @@ export class PlatformClaimsService {
             message: 'Call the listed phone and record that it was confirmed first',
             code: 'PHONE_CHECK_REQUIRED',
           })
-        // A claim never changes an existing Owner (disputed transfers are P2.9).
-        const owner = await tx.businessMembership.findFirst({
-          where: {
-            businessId: claim.businessId,
-            role: BusinessRole.OWNER,
-            status: MembershipStatus.ACTIVE,
-          },
-          select: { id: true },
-        })
-        if (owner)
-          throw new ConflictException(
-            stateError('OWNER_EXISTS', 'This business already has an Owner; a claim can not replace it'),
-          )
+        // A claim never changes an existing Owner: the approval opens a disputed
+        // transfer (P2.9) for the admin to decide, and creates no membership.
+        ownerUserId = (
+          await tx.businessMembership.findFirst({
+            where: {
+              businessId: claim.businessId,
+              role: BusinessRole.OWNER,
+              status: MembershipStatus.ACTIVE,
+            },
+            select: { userId: true },
+          })
+        )?.userId
+        if (ownerUserId === claim.claimantId)
+          throw conflict('ALREADY_OWNER', 'The claimant is already the Owner of this business')
+        if (ownerUserId) {
+          const open = await tx.ownershipTransfer.findFirst({
+            where: { businessId: claim.businessId, status: { in: OPEN_TRANSFER_STATUSES } },
+            select: { id: true },
+          })
+          if (open) throw conflict('TRANSFER_OPEN', TRANSFER_OPEN_MESSAGE)
+        }
       }
 
       await this.move(tx, id, statusesThatMoveTo(ClaimStatus.APPROVED), {
@@ -476,6 +486,18 @@ export class PlatformClaimsService {
             },
           },
         )
+      } else if (ownerUserId) {
+        await openTransfer(tx, {
+          businessId: claim.businessId,
+          fromUserId: ownerUserId,
+          toUserId: claim.claimantId,
+          status: 'DISPUTED',
+          previousOwnerStays: true,
+          claimId: id,
+          reason: CLAIM_ON_OWNED_REASON,
+          actor,
+        })
+        await this.holdOthers(tx, claim.businessId, id, actor, now)
       } else {
         await joinBusiness(tx, {
           businessId: claim.businessId,
@@ -590,8 +612,9 @@ export class PlatformClaimsService {
   /**
    * Plan (P2 claim rules): approving one claim neither approves nor rejects
    * the others. They move to UNDER_REVIEW with a note, because the business
-   * now has an Owner; approving one of them later is refused (OWNER_EXISTS)
-   * until P2.9 turns that into a disputed transfer.
+   * now has an Owner; approving one of them later opens a disputed transfer
+   * (P2.9), or is refused with TRANSFER_OPEN while one is open. One already
+   * held with this note is left as it is.
    */
   private async holdOthers(tx: Tx, businessId: string, approvedId: string, actor: Actor, now: Date) {
     const others = await tx.claimRequest.findMany({
@@ -600,6 +623,7 @@ export class PlatformClaimsService {
       select: { id: true, status: true, note: true },
     })
     for (const o of others) {
+      if (o.status === ClaimStatus.UNDER_REVIEW && o.note?.includes(OTHER_APPROVED_NOTE)) continue
       const res = await tx.claimRequest.updateMany({
         where: { id: o.id, status: o.status },
         data: {

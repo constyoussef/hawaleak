@@ -25,19 +25,19 @@ enum PhoneCheck {
 /// A request to own a business (P2.3, ADR-043): a redeemed card (APPROVED at
 /// once) or an online claim reviewed by staff (P2.5).
 model ClaimRequest {
-  id                String       @id @default(cuid())
+  id                String             @id @default(cuid())
   businessId        String
-  business          Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
   /// The branch the evidence is for.
   placeId           String
-  place             Place        @relation("ClaimRequestPlace", fields: [placeId], references: [id], onDelete: Cascade)
+  place             Place              @relation("ClaimRequestPlace", fields: [placeId], references: [id], onDelete: Cascade)
   claimantId        String
-  claimant          User         @relation("ClaimRequestClaimant", fields: [claimantId], references: [id], onDelete: Cascade)
+  claimant          User               @relation("ClaimRequestClaimant", fields: [claimantId], references: [id], onDelete: Cascade)
   channel           ClaimChannel
-  status            ClaimStatus  @default(PENDING)
+  status            ClaimStatus        @default(PENDING)
   /// CARD: the code that was redeemed.
-  claimCodeId       String?      @unique
-  claimCode         ClaimCode?   @relation("ClaimRequestClaimCode", fields: [claimCodeId], references: [id], onDelete: SetNull)
+  claimCodeId       String?            @unique
+  claimCode         ClaimCode?         @relation("ClaimRequestClaimCode", fields: [claimCodeId], references: [id], onDelete: SetNull)
   /// ONLINE: private bucket key of the photo taken at the place.
   photoKey          String?
   photoLat          Float?
@@ -48,19 +48,21 @@ model ClaimRequest {
   exifLng           Float?
   /// Distance between the photo and the branch, in metres.
   distanceM         Int?
-  phoneCheck        PhoneCheck   @default(NOT_DONE)
+  phoneCheck        PhoneCheck         @default(NOT_DONE)
   note              String?
   /// What staff asked the claimant to add (MORE_INFO_REQUIRED).
   infoRequest       String?
   /// Null on an APPROVED CARD request: the card itself was the proof.
   decidedById       String?
-  decidedBy         User?        @relation("ClaimRequestDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedBy         User?              @relation("ClaimRequestDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
   decidedAt         DateTime?
   reason            String?
   /// When the photo was deleted from the bucket after the decision.
   evidenceDeletedAt DateTime?
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  /// The disputed transfer an approval on an owned business opened (P2.9).
+  transfer          OwnershipTransfer? @relation("TransferClaim")
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@index([businessId, status])
   @@index([claimantId, createdAt])

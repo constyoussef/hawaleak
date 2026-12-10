@@ -1,0 +1,46 @@
+// Ownership transfers (P2.9): the only way a business changes its Owner.
+
+enum TransferStatus {
+  REQUESTED
+  ACCEPTED
+  DISPUTED
+  COMPLETED
+  CANCELLED
+}
+
+/// Moves a business from its Owner to another account, with a cooling-off
+/// after the recipient accepts. A business has at most one OPEN transfer
+/// (REQUESTED, ACCEPTED or DISPUTED): a partial unique index in the
+/// migration, not expressible here.
+model OwnershipTransfer {
+  id                 String         @id @default(cuid())
+  businessId         String
+  business           Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  /// The Owner who hands over. Null if the account is gone.
+  fromUserId         String?
+  fromUser           User?          @relation("TransferFrom", fields: [fromUserId], references: [id], onDelete: SetNull)
+  toUserId           String
+  toUser             User           @relation("TransferTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  status             TransferStatus
+  /// Set when it comes from a claim approved on an owned business.
+  claimId            String?        @unique
+  claim              ClaimRequest?  @relation("TransferClaim", fields: [claimId], references: [id], onDelete: SetNull)
+  /// The previous Owner becomes a Business Admin (true) or leaves (false).
+  previousOwnerStays Boolean        @default(true)
+  acceptedAt         DateTime?
+  /// acceptedAt + the cooling-off (72 h).
+  completesAt        DateTime?
+  decidedById        String?
+  decidedBy          User?          @relation("TransferDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  /// Why it was objected to, cancelled or decided.
+  reason             String?
+  /// Optimistic lock for guarded status updates.
+  version            Int            @default(0)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([businessId, status])
+  @@index([status, completesAt])
+  @@index([toUserId, status])
+  @@index([fromUserId, status])
+}
