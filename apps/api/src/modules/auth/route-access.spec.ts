@@ -109,6 +109,7 @@ POST /platform/businesses/:id/unhide | JwtAuthGuard,PermissionGuard | ADMIN
 POST /platform/businesses/:id/archive | JwtAuthGuard,PermissionGuard | ADMIN
 POST /platform/businesses/:id/restore | JwtAuthGuard,PermissionGuard | ADMIN
 PATCH /platform/businesses/:id/branches/:placeId/status | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/claims/:id/evidence | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }

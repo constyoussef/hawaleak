@@ -1,0 +1,16 @@
+// Scheduled-job runs (P2.4, ADR-028): one row per run of a background job.
+
+/// One run of a scheduled job; `finishedAt` is null while it runs (or if the
+/// process died mid-run).
+model JobRun {
+  id         String    @id @default(cuid())
+  name       String
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  ok         Boolean?
+  /// What the job reports it handled.
+  count      Int?
+  error      String?
+
+  @@index([name, startedAt])
+}

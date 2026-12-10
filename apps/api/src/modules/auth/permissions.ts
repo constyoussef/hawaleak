@@ -27,6 +27,7 @@ export const PLATFORM_PERMISSIONS = [
   // from the business roles' map of the same names (business-permissions.ts).
   'business.suspend', // suspend, lift, hide or unhide a business (P2.2)
   'business.archive', // platform archive and restore of a business (P2.2)
+  'claims.review', // claim evidence: the signed photo URL (P2.4)
   // PLACE_OWNER: the app's owner mode.
   'owner.places',
   'business.access',
@@ -69,6 +70,7 @@ export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'account.mfa',
   'business.suspend',
   'business.archive',
+  'claims.review',
 ])
 
 export function roleHas(role: UserRole | undefined, permission: PlatformPermission): boolean {
