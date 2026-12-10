@@ -303,6 +303,20 @@ describe('business lifecycle (P2.2)', () => {
       })
     })
 
+    it('an owner cannot take a draft business live; the platform can (P2.6)', async () => {
+      tx.business.findUnique.mockResolvedValue({ status: S.DRAFT })
+      tx.place.findUnique.mockResolvedValue({ businessId: 'b1', branchStatus: B.DRAFT, reopensAt: null })
+      await expect(run(B.ACTIVE)).rejects.toThrow('draft awaiting approval')
+      expect(tx.place.update).not.toHaveBeenCalled()
+      await changeBranchStatus(tx as never, {
+        businessId: 'b1',
+        placeId: 'p1',
+        to: B.ACTIVE,
+        actor: { id: 'admin', domain: 'platform' },
+      })
+      expect(tx.place.update).toHaveBeenCalledTimes(1)
+    })
+
     it('clears reopensAt for other statuses', async () => {
       tx.place.findUnique.mockResolvedValue({ businessId: 'b1', branchStatus: B.TEMPORARILY_CLOSED, reopensAt: new Date() })
       await run(B.ACTIVE, new Date())

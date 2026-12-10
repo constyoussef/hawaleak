@@ -20,12 +20,8 @@ export class EvidenceUploadDto {
   sizeBytes!: number
 }
 
-export class SubmitClaimDto {
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(64)
-  placeId!: string
-
+/** The photo evidence and note shared by online claims and draft submissions. */
+export class ClaimEvidenceDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -55,6 +51,13 @@ export class SubmitClaimDto {
   @IsString()
   @MaxLength(500)
   note?: string
+}
+
+export class SubmitClaimDto extends ClaimEvidenceDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  placeId!: string
 }
 
 /**

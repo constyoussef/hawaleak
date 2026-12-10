@@ -30,6 +30,8 @@ export const PLATFORM_PERMISSIONS = [
   'claims.review', // claim evidence: the signed photo URL (P2.4)
   // Claimants: the app's online claim flow (P2.5). Staff never claim.
   'claims.submit',
+  // Owner-created drafts: any signed-in app user (P2.6). Staff never create.
+  'business.create_draft',
   // PLACE_OWNER: the app's owner mode.
   'owner.places',
   'business.access',
@@ -50,11 +52,11 @@ const STAFF: PlatformPermission[] = [
 
 const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<PlatformPermission>> = {
   [UserRole.ADMIN]: new Set(
-    PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access' && p !== 'claims.submit'),
+    PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access' && p !== 'claims.submit' && p !== 'business.create_draft'),
   ),
   [UserRole.DATA_ENTRY]: new Set(STAFF),
-  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign', 'claims.submit']),
-  [UserRole.USER]: new Set(['claims.submit']),
+  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign', 'claims.submit', 'business.create_draft']),
+  [UserRole.USER]: new Set(['claims.submit', 'business.create_draft']),
 }
 
 /**

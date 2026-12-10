@@ -236,6 +236,9 @@ export async function changeBranchStatus(
   })
   if (biz?.status === S.ARCHIVED)
     throw new ConflictException('This business is archived')
+  // A draft goes live only through the platform's approval (P2.7).
+  if (biz?.status === S.DRAFT && to === B.ACTIVE && actor.domain !== 'platform')
+    throw new ConflictException('This business is a draft awaiting approval')
   if (!canMoveBranch(place.branchStatus, to))
     throw new ConflictException(
       `A branch can't go from ${place.branchStatus} to ${to}`,

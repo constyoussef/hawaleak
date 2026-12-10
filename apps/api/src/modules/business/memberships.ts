@@ -10,7 +10,7 @@ export interface Actor {
 }
 
 /** How a membership came to be (BusinessMembership.source). */
-export type MembershipSource = 'CARD' | 'INVITE' | 'MIGRATION' | 'ADMIN'
+export type MembershipSource = 'CARD' | 'INVITE' | 'MIGRATION' | 'ADMIN' | 'OWNER_DRAFT'
 
 /** Members created by claim cards; MIGRATION rows were card claims before P1.3. */
 export const CARD_SOURCES: MembershipSource[] = ['CARD', 'MIGRATION']

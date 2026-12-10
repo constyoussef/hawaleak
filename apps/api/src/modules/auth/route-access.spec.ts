@@ -115,6 +115,9 @@ POST /claims | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 GET /claims/mine | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 POST /claims/:id/withdraw | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 POST /claims/:id/answer | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+GET /businesses/duplicates | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /businesses | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /businesses/:id/submit | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -269,7 +272,7 @@ describe('permission map', () => {
     for (const p of PLATFORM_PERMISSIONS) {
       if (p === 'owner.places' || p === 'business.access') continue
       // Staff never claim a business.
-      if (p === 'claims.submit') {
+      if (p === 'claims.submit' || p === 'business.create_draft') {
         expect(roleHas(UserRole.ADMIN, p)).toBe(false)
         expect(roleHas(UserRole.DATA_ENTRY, p)).toBe(false)
         continue
@@ -285,8 +288,15 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('claims.submit')).toBe(false)
   })
 
-  it('USER holds nothing but claims.submit', () => {
-    for (const p of PLATFORM_PERMISSIONS) expect(roleHas(UserRole.USER, p)).toBe(p === 'claims.submit')
+  it('business.create_draft is held by PLACE_OWNER and USER only, and works from the app', () => {
+    for (const role of ROLES)
+      expect(roleHas(role, 'business.create_draft')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
+    expect(ADMIN_AUDIENCE_ONLY.has('business.create_draft')).toBe(false)
+  })
+
+  it('USER holds nothing but claims.submit and business.create_draft', () => {
+    for (const p of PLATFORM_PERMISSIONS)
+      expect(roleHas(UserRole.USER, p)).toBe(p === 'claims.submit' || p === 'business.create_draft')
     expect(roleHas(undefined, 'places.write')).toBe(false)
   })
 })

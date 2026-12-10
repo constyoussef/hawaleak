@@ -330,7 +330,7 @@ export class ClaimantClaimsService {
   }
 }
 
-function assertTakenAtFresh(takenAt: Date, now: Date) {
+export function assertTakenAtFresh(takenAt: Date, now: Date) {
   const t = takenAt.getTime()
   if (t > now.getTime() + PHOTO_FUTURE_SLACK_MS)
     throw new BadRequestException('The photo time is in the future')
