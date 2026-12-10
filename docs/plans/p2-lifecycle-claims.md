@@ -1,8 +1,7 @@
 # P2: Business lifecycle, claims and verification (detailed plan)
 
-Status: **draft, 2026-12-10; waiting for the founder's go-ahead.** Nothing
-is built until the decisions below are answered. Each numbered part is
-its own PR into `dev`.
+Status: **approved 2026-12-10** by the founder, with D1–D7 as
+recommended. Each numbered part is its own PR into `dev`.
 
 Roadmap entry: [P2](./mobile-ecosystem-roadmap.md#p2-business-lifecycle-claims-and-verification).
 It needs P1 (done except the P1.7 cleanup, which P2 doesn't depend on).
@@ -20,7 +19,7 @@ Decisions it builds on:
 Design background: [business lifecycle](../architecture/business-lifecycle.md),
 [security and governance §5](../architecture/security-and-governance.md#5-evidence-handling).
 
-## Decisions needed before P2.1
+## Decisions (approved as recommended)
 
 Each has a recommendation. P2 is planned on the recommendations; a
 different answer changes the parts named.
@@ -112,6 +111,12 @@ PUBLIC_PLACE = {
   business: { status: 'ACTIVE', hiddenAt: null },
 }
 ```
+
+The business and branch half (`PUBLISHED_PLACE`) also applies where the
+public reads places without `LIVE_AREA` today: nearby (raw SQL), browse,
+one place by id, the per-area counts, and the doctors list. Staff reads
+are unchanged. Until P1.7 makes `businessId` required, a place with no
+business counts as published (dev demo places have none).
 
 A `TEMPORARILY_CLOSED` place stays listed and shows "closed until
 <date>"; the 24-hour `statusOverride` is unchanged.
