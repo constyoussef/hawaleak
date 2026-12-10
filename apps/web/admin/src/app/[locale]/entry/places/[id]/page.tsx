@@ -1,22 +1,29 @@
-import { ArrowRight } from "lucide-react"
-import { notFound } from "next/navigation"
-import { getTranslations } from "next-intl/server"
-import { UserRole, type DoctorListResponse, type PlaceCategory, type PlaceOwnerSummary } from "@hawaleak/types"
-import { Button, PageHeader } from "@hawaleak/ui"
-import { auth } from "@/auth"
-import { Link } from "@/i18n/navigation"
-import { CategoryBadge } from "@/components/categories/CategoryBadge"
-import { PlaceStatusBadge } from "@/components/places/PlaceStatusBadge"
-import { ApiError, apiFetch } from "@/lib/api"
-import { getCategories } from "@/lib/categories"
-import { ClaimCardSection } from "@/components/claims/ClaimCardSection"
-import { DoctorsSection } from "@/components/doctors/DoctorsSection"
-import arMessages from "@/messages/ar.json"
-import { EditPlaceForm } from "./EditPlaceForm"
+import { ArrowRight, History } from 'lucide-react'
+import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import {
+  UserRole,
+  type DoctorListResponse,
+  type PlaceCategory,
+  type PlaceOwnerSummary,
+} from '@hawaleak/types'
+import { Button, PageHeader } from '@hawaleak/ui'
+import { auth } from '@/auth'
+import { Link } from '@/i18n/navigation'
+import { CategoryBadge } from '@/components/categories/CategoryBadge'
+import { PlaceStatusBadge } from '@/components/places/PlaceStatusBadge'
+import { ApiError, apiFetch } from '@/lib/api'
+import { getCategories } from '@/lib/categories'
+import { ClaimCardSection } from '@/components/claims/ClaimCardSection'
+import { DoctorsSection } from '@/components/doctors/DoctorsSection'
+import arMessages from '@/messages/ar.json'
+import { EditPlaceForm } from './EditPlaceForm'
 
 async function getPlace(id: string) {
   try {
-    return await apiFetch<Record<string, unknown>>(`/places/${encodeURIComponent(id)}`)
+    return await apiFetch<Record<string, unknown>>(
+      `/places/${encodeURIComponent(id)}`,
+    )
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return null
     throw err
@@ -34,21 +41,27 @@ async function getOwners(placeId: string): Promise<PlaceOwnerSummary[] | null> {
   // A failure here must not take down the whole place page; the section then
   // shows the neutral "unknown" state.
   try {
-    return await apiFetch<PlaceOwnerSummary[]>(`/places/${encodeURIComponent(placeId)}/owners`)
+    return await apiFetch<PlaceOwnerSummary[]>(
+      `/places/${encodeURIComponent(placeId)}/owners`,
+    )
   } catch {
     return null
   }
 }
 
-export default async function EditPlacePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditPlacePage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
   const { id } = await params
   const [place, session, t, categories] = await Promise.all([
     getPlace(id),
     auth(),
-    getTranslations("entry.edit"),
+    getTranslations('entry.edit'),
     getCategories(),
   ])
-  if (!place || typeof place.categoryId !== "string") notFound()
+  if (!place || typeof place.categoryId !== 'string') notFound()
   const category = place.category as PlaceCategory
   // The owners endpoint is ADMIN-only; other staff would get a 403.
   const isAdmin = session?.user.role === UserRole.ADMIN
@@ -69,16 +82,36 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
           <Button asChild variant="link" size="sm" className="text-ink-2">
             <Link href="/entry/places">
               <ArrowRight aria-hidden className="ltr:rotate-180" />
-              {t("back")}
+              {t('back')}
             </Link>
           </Button>
         }
         title={String(place.name)}
+        actions={
+          isAdmin ? (
+            <Button asChild variant="secondary">
+              <Link href={`/entry/places/${id}/history`}>
+                <History aria-hidden />
+                {t('history')}
+              </Link>
+            </Button>
+          ) : undefined
+        }
         description={
           <span className="mt-1 flex flex-wrap items-center gap-2">
             <CategoryBadge category={category} />
-            <PlaceStatusBadge status={typeof place.entryStatus === "string" ? place.entryStatus : undefined} />
-            {place.nameAr ? <span lang="ar" className="text-ink-2">{String(place.nameAr)}</span> : null}
+            <PlaceStatusBadge
+              status={
+                typeof place.entryStatus === 'string'
+                  ? place.entryStatus
+                  : undefined
+              }
+            />
+            {place.nameAr ? (
+              <span lang="ar" className="text-ink-2">
+                {String(place.nameAr)}
+              </span>
+            ) : null}
           </span>
         }
       />
@@ -91,11 +124,7 @@ export default async function EditPlacePage({ params }: { params: Promise<{ id: 
       />
 
       {doctors && (
-        <DoctorsSection
-          placeId={id}
-          doctors={doctors}
-          canDelete={isAdmin}
-        />
+        <DoctorsSection placeId={id} doctors={doctors} canDelete={isAdmin} />
       )}
 
       <EditPlaceForm

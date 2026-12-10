@@ -102,12 +102,11 @@ verification, the admin module, or direct database access.
   crowd update per user per place per 30 minutes. Never compute or increment
   loyalty points on the client.
 
-## Admin & dashboard modules
+## Admin modules
 
 Anything touching `apps/web/admin` or admin-only API endpoints is a
 security-sensitive change, not a routine feature change — flag it
-explicitly and be conservative about scope. Dashboard routes must re-check
-`UserRole.PLACE_OWNER` server-side; sidebar hiding is UX, not authz.
+explicitly and be conservative about scope.
 
 Staff role matrix — enforced by the API's `RolesGuard`, mirrored (not
 replaced) by the admin UI:
@@ -121,6 +120,11 @@ replaced) by the admin UI:
 | `GET /places/:id/owners`, `DELETE /places/:id/owners/:userId` | — | — | ✅ |
 | `GET /categories` (active categories and definitions) | ✅ | ✅ | ✅ |
 | `GET /categories/all`, `POST/PATCH /categories`, `POST/PATCH /categories/:id/attributes…` | — | — | ✅ |
+| `GET /area` (legacy default area), `GET /areas/resolve` | ✅ | ✅ | ✅ |
+| `GET /areas`: LIVE areas for everyone; staff tokens also get COLLECTING ones | ✅ (LIVE) | ✅ | ✅ |
+| `GET /areas/:id/coverage`, `POST /areas`, `PATCH /areas/:id` | — | — | ✅ |
+| `GET /places/:id/changes`, `GET /changes`, `POST /changes/:id/revert`, `POST /changes/:id/ack` | — | — | ✅ |
+| `POST /health/sentry-test` (deliberate 500 for the Sentry check) | — | — | ✅ |
 
 Owner and claim endpoints (`PLACE_OWNER` = the owner role; "own" means
 the token's user is in the place's owner list):
@@ -138,12 +142,43 @@ the token's user is in the place's owner list):
 add and edit places but never delete them or see users. Widening it is a
 security-policy change.
 
+**Areas (M1.3):** a COLLECTING area is invisible to the public. Public
+browse, nearby, doctors and area lists only cover LIVE areas, and asking
+for a COLLECTING area by slug answers 404; staff tokens see every area.
+Area status changes are logged.
+
+**Change log (M1.4):** history, the review list, revert and acknowledge
+are ADMIN only (the planned REVIEWER role doesn't exist yet). Every place
+write path records its changes in the same transaction; actor and source
+come from the token, never the body. Owner phone/WhatsApp changes go live
+at once and wait in the review list (ADR-022).
+
 **Place attributes (M1.2):** `attributes` on `POST/PATCH /places` are
 checked server-side against the category's *active* definitions (unknown
 or inactive keys rejected; BOOL boolean; CHOICE / MULTI_CHOICE only their
 options; NUMBER 0–1e6; TEXT ≤ 200). Never trust the admin form or the app
 to have done it. Legacy type-specific columns sent by installed apps are
 mapped onto attributes, never written straight to the columns.
+
+## Version gate and error reports
+
+- **Version gate (M1.1):** `MIN_APP_JS_BUILD` refuses outdated app builds
+  with 426. It must never block `/health` or requests without
+  `X-App-Version` (web, admin). Raising it is a release decision
+  (`docs/ai/release-policy.md`).
+- **Error reports (M1.5):** Sentry runs in the API, admin and website
+  only with a DSN. Every event goes through `@hawaleak/utils`
+  `scrubEvent()`:
+  - values under sensitive keys are filtered: passwords, codes, tokens,
+    authorization, cookies, phone/WhatsApp;
+  - phone numbers in any text become `[phone]`, and `key=value` secrets
+    in text are filtered;
+  - `user` keeps only its id.
+
+  `dataCollection` turns off user info, cookies, request bodies, DB
+  values and stack-frame variables. Only unexpected errors are reported.
+  Change scrubbing in `packages/utils/src/scrub.ts` (with its tests),
+  never per app.
 
 ## Database access
 

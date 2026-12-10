@@ -61,6 +61,8 @@ it current** from their dashboard, alongside the team's data entry.
 
 - **No delivery operations.** "Order" = call, WhatsApp, or a link to the
   place's listing on a delivery app. Hawaleak runs no couriers.
+  *Replaced 2026-12-10 by [ADR-042](../decisions/ADR-042.md): customers order
+  in the app and Hawaleak riders deliver (cash on delivery first).*
 - **No medicine sales, no prescriptions.** Pharmacies only answer
   availability, and the user calls or visits. Online medicine sales are
   contested in Egypt (Pharmacists Syndicate), so the pharmacy feature

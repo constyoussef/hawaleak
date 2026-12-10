@@ -14,7 +14,7 @@ schema, navigation structure, state management, or adds a new dependency.
 - **ORM**: Prisma (v7) via `@prisma/adapter-pg` over `pg`, PostgreSQL.
   Multi-file schema in `apps/api/prisma/schema/`: `schema.prisma` holds
   the generator and datasource; each domain has its own file (`place`,
-  `category`, `area`, `user`, `doctor`, `owner`). Prisma reads the whole
+  `category`, `area`, `user`, `doctor`, `owner`, `change`). Prisma reads the whole
   folder via `prisma.config.ts` in the package root; put a new model in
   the file of its domain (or a new file). Primary keys use `cuid()`.
   Migrations live in `prisma/migrations/` (`0_init` is a baseline of the
@@ -111,6 +111,22 @@ schema, navigation structure, state management, or adds a new dependency.
   | `POST /changes/:id/revert` (ADMIN) | Restore the old value and log a SYSTEM change; 409 when already reverted or the field changed since; 400 for creation, category/area/point moves, `verifiedAt`, the status override and practices |
   | `POST /changes/:id/ack` (ADMIN) | Clear `needsReview` without changing the place |
 
+- **Minimum-version gate** (M1.1, ADR-034): `AppVersionMiddleware`
+  (`src/common/app-version.middleware.ts`, applied to every route in
+  `AppModule`) reads `X-App-Version: <native>+<JS_BUILD>` and answers
+  **426** `{ code: 'UPDATE_REQUIRED' }` when the JS build is below
+  `MIN_APP_JS_BUILD` (env, read per request; unset or invalid = no
+  minimum). Requests without the header (web, admin, old installs) and
+  `/health*` always pass. `X-Client-Supports: categories`
+  (`src/common/client-supports.ts`) lets clients opt in to places of
+  data-only categories; others never receive `type: null`.
+- **Error reporting** (M1.5, ADR-031): `src/instrument.ts` is the first
+  import in `main.ts` and starts Sentry from `@hawaleak/utils`
+  `sentryOptions()` (off without `SENTRY_DSN`). `SentryModule` +
+  `SentryGlobalFilter` (`APP_FILTER`) report unexpected errors only, never
+  4xx. `POST /health/sentry-test` (ADMIN) throws a deliberate 500 for the
+  production check.
+
 - **Testing**: Jest v29 + `ts-jest` (config in `package.json`). Every
   constructor-injected dependency in a `.spec.ts` needs a matching mock
   provider — see [`testing-policy.md`](./testing-policy.md).
@@ -153,11 +169,6 @@ schema, navigation structure, state management, or adds a new dependency.
   and whose language switch keeps the current path. Pages read messages
   directly (`src/lib/landing.ts`), not via next-intl. Directory pages
   come in M4 (see `docs/applications/website.md`).
-- **Dashboard gating**: the place-owner dashboard adapts its sidebar and
-  routes to the logged-in owner's `place.type`. Never render a route that
-  doesn't belong to the place type — guard both the sidebar link and the
-  page itself. Dashboard admits only `UserRole.PLACE_OWNER`; landing is
-  public.
 - **Admin panel** (`apps/web/admin`) admits staff only, in two sections
   sharing one shell:
   - `(admin)/*` (`/dashboard`, `/users`, `/reports`, `/settings`) —

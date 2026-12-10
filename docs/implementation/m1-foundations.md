@@ -1,7 +1,10 @@
 # M1 — Foundations
 
-Status: **in progress** — M1.1 built (2026-12-09); M1.2 API + migration,
-admin and app built (2026-12-09); app ships as OTA `JS_BUILD` 2.
+Status: **built, finishing** (2026-12-10). M1.1–M1.3 are in production
+(app on OTA `JS_BUILD` 3). M1.4 and M1.5 are merged into `dev`, not
+deployed. M1.6 and M1.7 are in review. Left for the exit criteria: deploy
+(with `prisma migrate deploy`), the production Sentry test, the website
+uptime monitor and a Neon restore test.
 Goal: the data foundations every later milestone needs — categories as
 data, managed areas, the change log, compatibility, operations — with no
 regression for installed apps.
@@ -321,6 +324,19 @@ history with old → new, and revert restores it.
 - A superseded owner phone change can't be reverted (409) but can be
   acked, so the review queue can always be emptied.
 
+**As built (admin, 2026-12-10):**
+- History is its own page (`/entry/places/:id/history`), reached from an
+  ADMIN-only "History" button on the place edit page, not a tab: the edit
+  page is a single form with no tabs to hang it on.
+- "Contact changes" under Administration lists owner phone/WhatsApp
+  changes waiting for review, newest first, 25 per page, with Keep (ack)
+  and Revert. Revert asks for confirmation first.
+- Values are shown readably: hours one line per day, dates in the
+  locale, links, photo counts, practices as fee and sessions, the status
+  override as open/closed.
+- A refused revert (409, 400) shows the reason as a toast; nothing
+  changes on the page.
+
 ## M1.5 Ops baseline (ADR-031)
 
 - **Sentry** in API (`@sentry/nestjs`), admin and website
@@ -369,12 +385,41 @@ references in CLAUDE.md / AGENTS.md / `docs/ai/*` / product docs. One PR;
 **Acceptance:** `docker compose config` valid, CI green, no remaining
 references.
 
+**As built (2026-12-10):**
+- Removed from the repo: the app (23 files), its compose service, the CI
+  dummy `.env`, the nginx server block (`deploy/vps/nginx/hawaleak.com.conf`
+  and the disabled example), the lockfile importer, and the runbook steps
+  (`.env`, DNS, certbot, the login check).
+- Docs: README, CLAUDE.md / AGENTS.md ports, `docs/ai/context.md`,
+  glossary, architecture ("dashboard gating"), security policy, features,
+  use cases, product roadmap and the 3-month plan now say owners use the
+  app's owner mode. ADRs and past plans keep their history.
+- **On the server (by hand):** `docker compose up -d --remove-orphans`
+  stops the old `web-dashboard` container. Then delete the
+  `dashboard.hawaleak.com` block from the host nginx, run
+  `certbot delete --cert-name …` only if it has its own certificate, and
+  remove the DNS record.
+
 ## M1.7 Docs and policy
 
 Update `docs/ai/architecture.md` (categories, areas, change log,
 compatibility), `docs/ai/security-policy.md` (category/area admin
 endpoints, change-log access, version gate), `docs/product/data-model.md`
 (built statuses), and the application docs' statuses.
+
+**As built (2026-12-10):**
+- `docs/ai/architecture.md`: the API side of the version gate and
+  `X-Client-Supports`, error reporting (Sentry), and the `change` schema
+  file. Categories, areas and the change log were documented by their own
+  PRs.
+- `docs/ai/security-policy.md`: area and change-log endpoints, the Sentry
+  test route, COLLECTING areas hidden from the public, change-log access
+  (ADMIN only), and a "Version gate and error reports" section.
+- `docs/product/data-model.md`: categories, areas, claim codes and
+  co-owners listed as built.
+- Application docs: what M1 built in the admin, app and website.
+- Not changed: `docs/ai/context.md` still names the Faqous 3-month plan as
+  "Current plan (rule)". Changing that rule needs the founder's approval.
 
 ## M1 exit criteria
 - Installed apps work unchanged; the update screen is on phones.

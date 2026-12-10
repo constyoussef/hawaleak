@@ -18,13 +18,12 @@ Step-by-step guide for deploying **Hawaleak** on a shared VPS that already runs 
   sudo swapon /swapfile
   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
   ```
-- **DNS:** Point `A` (and `AAAA` if using IPv6) records for all 5 hostnames to your VPS IP:
+- **DNS:** Point `A` (and `AAAA` if using IPv6) records for all 4 hostnames to your VPS IP:
   - `hawaleak.com`
   - `www.hawaleak.com`
   - `api.hawaleak.com`
   - `admin.hawaleak.com`
-  - `dashboard.hawaleak.com`
-- **Firewall (`ufw`):** Allow only SSH, HTTP, and HTTPS. Postgres is never published, and app ports (`4700`–`4703`) bind to `127.0.0.1` only.
+- **Firewall (`ufw`):** Allow only SSH, HTTP, and HTTPS. Postgres is never published, and app ports (`4700`–`4702`) bind to `127.0.0.1` only.
   ```bash
   sudo ufw allow 22/tcp
   sudo ufw allow 80/tcp
@@ -117,16 +116,7 @@ openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
    EOF
    ```
 
-4. **`apps/web/dashboard/.env`** (uses its own `AUTH_SECRET`):
-   ```bash
-   cat <<EOF > /opt/hawaleak/apps/web/dashboard/.env
-   AUTH_SECRET=$(openssl rand -base64 32)
-   AUTH_TRUST_HOST=true
-   API_URL=http://api:4700
-   EOF
-   ```
-
-5. **Root `.env`** (for build-time Docker Compose args, such as the admin Mapbox token and the web Sentry DSNs):
+4. **Root `.env`** (for build-time Docker Compose args, such as the admin Mapbox token and the web Sentry DSNs):
    ```bash
    cat <<EOF > /opt/hawaleak/.env
    NEXT_PUBLIC_MAPBOX_TOKEN=your_mapbox_public_token
@@ -143,8 +133,7 @@ Lock down file permissions on all `.env` files:
 chmod 600 /opt/hawaleak/.env \
   /opt/hawaleak/.env.postgres \
   /opt/hawaleak/apps/api/.env \
-  /opt/hawaleak/apps/web/admin/.env \
-  /opt/hawaleak/apps/web/dashboard/.env
+  /opt/hawaleak/apps/web/admin/.env
 ```
 
 ---
@@ -244,7 +233,6 @@ sudo certbot --nginx \
   -d www.hawaleak.com \
   -d api.hawaleak.com \
   -d admin.hawaleak.com \
-  -d dashboard.hawaleak.com \
   --redirect
 ```
 
@@ -257,7 +245,7 @@ curl -I https://hawaleak.com
 curl -fsS https://api.hawaleak.com/health
 ```
 
-Then open `https://admin.hawaleak.com` and `https://dashboard.hawaleak.com` in a browser and confirm you can log in.
+Then open `https://admin.hawaleak.com` in a browser and confirm you can log in.
 
 ---
 
@@ -336,18 +324,26 @@ user's id. The app (Expo) joins with the M5 native build.
 
 ### Uptime (alerts when the server is down)
 
-Use an external monitoring service, so alerts still arrive when the VPS
-itself is down, with alerts going to your phone (its app's push or SMS):
+Both checks run outside the VPS, so the alerts still arrive when the VPS
+itself is down. The Sentry free plan includes one uptime monitor, so the
+API uses Sentry's and the website uses UptimeRobot (free).
 
-| Monitor | URL | Expect |
-| :--- | :--- | :--- |
-| API | `https://api.hawaleak.com/health` | 200 and `"status":"ok"` (503 means the database is unreachable) |
-| Website | `https://hawaleak.com` | 200 |
+| Monitor | Where | URL | Interval | Alert |
+| :--- | :--- | :--- | :--- | :--- |
+| API health | Sentry, project `hawaleak-api`, environment `production` | `https://api.hawaleak.com/health` | 1 minute; down after 3 failed checks, up after 1 | Email via the alert "API down / back up (email)" |
+| Website | UptimeRobot | `https://hawaleak.com` | 5 minutes (free plan) | UptimeRobot phone app (push) and email |
 
-The plan asks for a 1-minute interval; check the provider's free plan,
-since some only allow 3 or 5 minutes. **Test (acceptance):**
-`docker compose stop api`, wait for the phone alert, then
-`docker compose start api` and wait for the recovery alert.
+Any non-2xx answer counts as down, including the API's 503 when the
+database is unreachable.
+
+**A Sentry uptime monitor alerts nobody until an alert is connected to
+it.** A new monitor starts with none. If you recreate the monitor, connect
+it to the alert again (Alerts → the alert → Monitors).
+
+**Test (acceptance):** run `docker compose stop api` and wait for the
+"down" email (about 3–4 minutes), then `docker compose start api` and
+wait for the "resolved" email. Last done 2026-12-10: the down alert came
+at 09:18 UTC and the resolved alert at 09:23 UTC.
 
 ### Backups (Neon)
 
