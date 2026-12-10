@@ -1,0 +1,31 @@
+// Admin two-step sign-in (P1.6): TOTP plus backup codes.
+
+/// One account's authenticator. Created by setup with `enabledAt` null;
+/// the first correct code enables it. The secret is AES-256-GCM encrypted
+/// with `MFA_KEY` and never leaves the API after setup.
+model MfaFactor {
+  userId      String          @id
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secret      String
+  enabledAt   DateTime?
+  /// The last TOTP time step accepted; a code is never accepted twice.
+  lastStep    Int?
+  /// Wrong codes in a row; reaching the limit locks code entry for a while.
+  failures    Int             @default(0)
+  lockedUntil DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  backupCodes MfaBackupCode[]
+}
+
+/// A one-time backup code, stored only as its sha256.
+model MfaBackupCode {
+  id        String    @id @default(cuid())
+  userId    String
+  factor    MfaFactor @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}

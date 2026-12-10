@@ -141,11 +141,20 @@ export class PlacesService {
           }
         : {}
     const by = actor ? staffActor(actor, fieldCollected) : SYSTEM_ACTOR
-    // The place and its "created" change in one transaction (M1.4).
+    // The place, its business (P1.3: every new place is the first branch of
+    // a new business) and its "created" change in one transaction (M1.4).
     const place = await this.prisma.$transaction(async (tx) => {
+      const business = await tx.business.create({
+        data: {
+          name: dto.name,
+          nameAr: dto.nameAr ?? null,
+          primaryCategoryId: category.id,
+        },
+      })
       const created = await tx.place.create({
         data: {
           ...(fields as Prisma.PlaceUncheckedCreateInput),
+          businessId: business.id,
           ...this.placeCategory.data(
             category,
             dto as unknown as Record<string, unknown>,

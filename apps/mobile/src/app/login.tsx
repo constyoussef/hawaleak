@@ -5,10 +5,9 @@ import { isAxiosError } from 'axios'
 import { AppText, Banner, Button, TextField } from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { api } from '@/lib/api'
-import { isStaff, useAuthStore, type AuthUser } from '@/store/useAuthStore'
+import type { AuthResponse } from '@hawaleak/types'
+import { isStaff, useAuthStore } from '@/store/useAuthStore'
 import { space, useThemedStyles, type Theme } from '@/theme'
-
-type LoginResponse = { data: { accessToken: string; user: AuthUser } }
 
 /** Staff sign-in (field collection). Owners will sign in here too later. */
 export default function LoginScreen() {
@@ -24,12 +23,12 @@ export default function LoginScreen() {
     setBusy(true)
     setError(null)
     try {
-      const { data } = await api.post<LoginResponse>('/auth/login', {
+      const { data } = await api.post<AuthResponse>('/auth/login', {
         email: email.trim(),
         password,
       })
       if (!isStaff(data.data.user)) throw new Error('not-staff')
-      await setSession(data.data.accessToken, data.data.user)
+      await setSession(data.data.accessToken, data.data.user, data.data.refreshToken)
       router.replace('/staff/add')
     } catch (e) {
       const status = isAxiosError(e) ? e.response?.status : undefined

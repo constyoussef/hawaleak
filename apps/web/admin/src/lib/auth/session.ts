@@ -1,6 +1,6 @@
 import 'server-only'
 import { getToken } from 'next-auth/jwt'
-import { headers } from 'next/headers'
+import { cookies } from 'next/headers'
 import { getLocale } from 'next-intl/server'
 import { auth } from '@/auth'
 import { redirect } from '@/i18n/navigation'
@@ -22,7 +22,14 @@ export async function requireRole(...allowed: StaffRole[]) {
 
 /** The API bearer token from the encrypted session cookie (server only). */
 export async function getAccessToken(): Promise<string | null> {
-  const req = { headers: await headers() }
+  // `cookies()`, not the raw Cookie header: it includes a session cookie the
+  // proxy refreshed on this same request (P1.2), so the token is current.
+  const jar = await cookies()
+  const cookie = jar
+    .getAll()
+    .map((c) => `${c.name}=${c.value}`)
+    .join('; ')
+  const req = { headers: { cookie } }
   const secret = process.env.AUTH_SECRET
   // Cookie name differs between http (dev) and https (prod) — try both.
   for (const secureCookie of [true, false]) {

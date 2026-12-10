@@ -17,9 +17,37 @@ export interface AuthUser {
   phone: string | null
 }
 
-/** POST /auth/login (staff, email) and POST /auth/owner/login (owner, phone). */
+/**
+ * POST /auth/login (staff, email), POST /auth/owner/login (owner, phone),
+ * POST /auth/owner/claim and POST /auth/refresh.
+ *
+ * Clients that send `X-Client-Supports: refresh` (P1.1) get a short
+ * `accessToken` plus `refreshToken` and `accessTokenExpiresAt`; others get
+ * a long-lived `accessToken` only, as before.
+ */
 export interface AuthResponse {
-  data: { accessToken: string; user: AuthUser }
+  data: {
+    accessToken: string
+    user: AuthUser
+    /** Rotating refresh token: send it to POST /auth/refresh; each one works once. */
+    refreshToken?: string
+    /** When `accessToken` expires (ISO), so the client can refresh ahead of it. */
+    accessTokenExpiresAt?: string
+  }
+}
+
+/**
+ * `X-Client-Supports` value (alongside `categories`) for clients that keep
+ * a refresh token and call POST /auth/refresh on a 401 (P1.1/P1.2).
+ */
+export const SUPPORTS_REFRESH = "refresh"
+
+/** Which app signs in; `admin` gives admin-audience tokens (ADR-045). */
+export const CLIENT_APP_HEADER = "X-Client-App"
+
+/** POST /auth/refresh */
+export interface RefreshInput {
+  refreshToken: string
 }
 
 /** POST /auth/owner/login */

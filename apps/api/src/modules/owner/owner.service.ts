@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import type { OwnerPlace } from '@hawaleak/types';
 import { PrismaService } from '../../prisma.service';
+import { BusinessAccess } from '../business/business-access.service';
 import { diffFields, ownerActor } from '../changes/change-diff';
 import { ChangesService } from '../changes/changes.service';
 import { DoctorsService } from '../doctors/doctors.service';
@@ -22,6 +23,7 @@ export class OwnerService {
     private readonly doctors: DoctorsService,
     private readonly config: ConfigService,
     private readonly changes: ChangesService,
+    private readonly access: BusinessAccess,
   ) {}
 
   /** Write owner fields and log each change (M1.4; phone/WhatsApp wait for review). */
@@ -34,15 +36,12 @@ export class OwnerService {
   }
 
   /**
-   * The single ownership check. A place that is missing or belongs to someone
-   * else gives the same 404, so non-owners can't tell which ids exist.
+   * The single ownership check (P1.4): an active membership of the place's
+   * business that may edit this branch. A place that is missing or not the
+   * caller's gives the same 404, so non-members can't tell which ids exist.
    */
   async assertOwns(placeId: string, userId: string) {
-    const membership = await this.prisma.placeOwner.findUnique({
-      where: { placeId_userId: { placeId, userId } },
-      select: { id: true },
-    });
-    if (!membership) throw new NotFoundException(`Place ${placeId} not found`);
+    await this.access.requirePlace(userId, placeId, 'branch.edit');
   }
 
   private toOwnerPlace(row: Parameters<typeof withOpenStatus>[0] & Record<string, any>): OwnerPlace {
@@ -53,9 +52,12 @@ export class OwnerService {
     } as unknown as OwnerPlace;
   }
 
+  /** Every place the caller may edit, through any of their memberships. */
   async list(userId: string, legacyOnly = false) {
+    const mine = await this.access.placeFilter(userId, 'branch.edit');
+    if (!mine) return { items: [] };
     const rows = await this.prisma.place.findMany({
-      where: { owners: { some: { userId } }, ...(legacyOnly && LEGACY_ONLY) },
+      where: { ...mine, ...(legacyOnly && LEGACY_ONLY) },
       orderBy: { createdAt: 'asc' },
       omit: PUBLIC_OMIT,
       include: hoursInclude(),

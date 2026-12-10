@@ -1,0 +1,263 @@
+import 'reflect-metadata'
+import * as fs from 'fs'
+import * as path from 'path'
+import { ExecutionContext, RequestMethod, UnauthorizedException } from '@nestjs/common'
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants'
+import { Reflector } from '@nestjs/core'
+import { UserRole } from '@prisma/client'
+import { PermissionGuard } from './permission.guard'
+import { PERMISSION_KEY } from './permission.decorator'
+import { ADMIN_AUDIENCE_ONLY, PLATFORM_PERMISSIONS, roleHas } from './permissions'
+
+/**
+ * Every route's guards and roles as they were under `@Roles` (captured
+ * from the code just before P1.5). The permission guard must admit the
+ * same roles on every route; the only change is that ADMIN-only routes
+ * also need an admin-app token.
+ */
+const BEFORE = `
+DELETE /businesses/:id/members/:membershipId | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+DELETE /doctors/:id | JwtAuthGuard,PermissionGuard | ADMIN
+DELETE /doctors/:id/practices/:placeId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+DELETE /places/:id | JwtAuthGuard,PermissionGuard | ADMIN
+DELETE /places/:id/owners/:userId | JwtAuthGuard,PermissionGuard | ADMIN
+GET /area |  | -
+GET /areas | OptionalJwtAuthGuard | -
+GET /areas/:id/coverage | JwtAuthGuard,PermissionGuard | ADMIN
+GET /areas/resolve |  | -
+GET /businesses/:id | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /businesses/:id/members | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /categories |  | -
+GET /categories/all | JwtAuthGuard,PermissionGuard | ADMIN
+GET /changes | JwtAuthGuard,PermissionGuard | ADMIN
+GET /doctors | OptionalJwtAuthGuard | -
+GET /doctors/:id | OptionalJwtAuthGuard | -
+GET /health |  | -
+GET /me/businesses | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /owner/places | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /owner/places/:id | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /places | OptionalJwtAuthGuard | -
+GET /places/:id | OptionalJwtAuthGuard | -
+GET /places/:id/changes | JwtAuthGuard,PermissionGuard | ADMIN
+GET /places/:id/owners | JwtAuthGuard,PermissionGuard | ADMIN
+GET /places/browse | OptionalJwtAuthGuard | -
+GET /places/mine | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+GET /places/nearby | OptionalJwtAuthGuard | -
+GET /places/qa | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+GET /places/qa/summary | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+GET /places/reels |  | -
+GET /places/stats | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+GET /places/trending |  | -
+GET /users | JwtAuthGuard,PermissionGuard | ADMIN
+PATCH /areas/:id | JwtAuthGuard,PermissionGuard | ADMIN
+PATCH /businesses/:id | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+PATCH /businesses/:id/members/:membershipId | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+PATCH /categories/:id | JwtAuthGuard,PermissionGuard | ADMIN
+PATCH /categories/:id/attributes/:attrId | JwtAuthGuard,PermissionGuard | ADMIN
+PATCH /doctors/:id | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+PATCH /owner/places/:id | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+PATCH /places/:id | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /areas | JwtAuthGuard,PermissionGuard | ADMIN
+POST /auth/invite/accept | ThrottlerGuard | -
+POST /auth/login | ThrottlerGuard | -
+POST /auth/logout | JwtAuthGuard | -
+POST /auth/logout-all | JwtAuthGuard | -
+POST /auth/owner/claim | ThrottlerGuard | -
+POST /auth/owner/login | ThrottlerGuard | -
+POST /auth/refresh | ThrottlerGuard | -
+POST /businesses/:id/invites | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /categories | JwtAuthGuard,PermissionGuard | ADMIN
+POST /categories/:id/attributes | JwtAuthGuard,PermissionGuard | ADMIN
+POST /changes/:id/ack | JwtAuthGuard,PermissionGuard | ADMIN
+POST /changes/:id/revert | JwtAuthGuard,PermissionGuard | ADMIN
+POST /doctors | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /doctors/:id/verify | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /health/sentry-test | JwtAuthGuard,PermissionGuard | ADMIN
+POST /places | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /places/:id/claim-code | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /places/:id/like |  | -
+POST /places/:id/save |  | -
+POST /places/:id/verify | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /uploads/presign | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY,PLACE_OWNER
+POST /users/staff | JwtAuthGuard,PermissionGuard | ADMIN
+PUT /doctors/:id/practices/:placeId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+PUT /owner/places/:id/doctors/:doctorId | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+PUT /owner/places/:id/hours | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+PUT /owner/places/:id/status | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+PUT /places/:id/hours | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+`
+
+/** Routes added since P1.5, in the same form. */
+const ADDED = `
+POST /auth/login/mfa | ThrottlerGuard | -
+POST /auth/login/mfa/setup | ThrottlerGuard | -
+POST /auth/login/mfa/enable | ThrottlerGuard | -
+GET /auth/mfa | JwtAuthGuard,PermissionGuard | ADMIN
+POST /auth/mfa/setup | JwtAuthGuard,PermissionGuard | ADMIN
+POST /auth/mfa/enable | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
+POST /auth/mfa/backup-codes | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
+POST /auth/mfa/disable | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
+`
+
+type Route = { key: string; guards: string; handler: object; controller: object }
+
+function routes(): Route[] {
+  const out: Route[] = []
+  const walk = (dir: string) => {
+    for (const f of fs.readdirSync(dir)) {
+      const p = path.join(dir, f)
+      if (fs.statSync(p).isDirectory()) walk(p)
+      else if (f.endsWith('.controller.ts')) {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        for (const c of Object.values(require(p) as Record<string, unknown>)) {
+          if (typeof c !== 'function' || Reflect.getMetadata(PATH_METADATA, c) === undefined) continue
+          const base = Reflect.getMetadata(PATH_METADATA, c) as string
+          const proto = c.prototype as Record<string, unknown>
+          for (const k of Object.getOwnPropertyNames(proto)) {
+            const h = proto[k]
+            if (k === 'constructor' || typeof h !== 'function') continue
+            const sub = Reflect.getMetadata(PATH_METADATA, h) as string | undefined
+            if (sub === undefined) continue
+            const method = RequestMethod[Reflect.getMetadata(METHOD_METADATA, h) as number]
+            const guards = [
+              ...((Reflect.getMetadata(GUARDS_METADATA, c) as { name: string }[]) ?? []),
+              ...((Reflect.getMetadata(GUARDS_METADATA, h) as { name: string }[]) ?? []),
+            ].map((g) => g.name)
+            const full = [base, sub].filter((x) => x && x !== '/').join('/')
+            out.push({ key: `${method} /${full}`, guards: guards.join(','), handler: h, controller: c })
+          }
+        }
+      }
+    }
+  }
+  walk(path.join(__dirname, '..'))
+  return out
+}
+
+const guard = new PermissionGuard(new Reflector())
+const ctx = (r: Route, user?: { role: UserRole; aud?: string | string[]; amr?: string[] }) =>
+  ({
+    getHandler: () => r.handler,
+    getClass: () => r.controller,
+    switchToHttp: () => ({ getRequest: () => ({ user }) }),
+  }) as unknown as ExecutionContext
+
+function admits(r: Route, role: UserRole, aud?: string | string[]): boolean {
+  try {
+    return guard.canActivate(ctx(r, { role, aud }))
+  } catch (e) {
+    if (e instanceof UnauthorizedException) return false
+    throw e
+  }
+}
+
+const ROLES = Object.values(UserRole)
+const expected = new Map(
+  [BEFORE, ADDED]
+    .join('\n')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const [key, guards, roles] = l.split(' | ').map((s) => s.trim())
+      return [key, { guards, roles: roles === '-' ? null : roles.split(',') }] as const
+    }),
+)
+
+describe('route access is unchanged by the permission guard', () => {
+  const all = routes()
+
+  it('finds every route, and no new ones', () => {
+    expect(all.map((r) => r.key).sort()).toEqual([...expected.keys()].sort())
+  })
+
+  it.each(all.map((r) => [r.key, r] as const))('%s', (_key, r) => {
+    const exp = expected.get(r.key)!
+    expect(r.guards).toBe(exp.guards)
+    if (!exp.roles) {
+      expect(r.guards).not.toContain('PermissionGuard')
+      return
+    }
+    const adminOnly = exp.roles.length === 1 && exp.roles[0] === UserRole.ADMIN
+    expect(ROLES.filter((role) => admits(r, role, 'admin'))).toEqual(ROLES.filter((x) => exp.roles!.includes(x)))
+    expect(ROLES.filter((role) => admits(r, role, 'app'))).toEqual(
+      adminOnly ? [] : ROLES.filter((x) => exp.roles!.includes(x)),
+    )
+  })
+})
+
+describe('PermissionGuard', () => {
+  const route = (perm?: string) => {
+    class C {
+      h() {}
+    }
+    if (perm) Reflect.defineMetadata(PERMISSION_KEY, perm, C.prototype.h)
+    return { key: 'x', guards: '', handler: C.prototype.h, controller: C } satisfies Route
+  }
+
+  it('fails closed on a route with no @Permission', () => {
+    expect(guard.canActivate(ctx(route(), { role: UserRole.ADMIN, aud: 'admin' }))).toBe(false)
+  })
+
+  it('refuses a request with no user', () => {
+    expect(guard.canActivate(ctx(route('places.write')))).toBe(false)
+  })
+
+  it('refuses an admin-only permission without an admin-app token, with a 401', () => {
+    const r = route('users.manage')
+    expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'app' }))).toThrow(UnauthorizedException)
+    // Tokens from before P1.1 carry no audience: the admin signs in again.
+    expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN }))).toThrow(UnauthorizedException)
+    expect(guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: ['admin'] }))).toBe(true)
+  })
+
+  it('does not tell a non-admin about the audience rule', () => {
+    expect(guard.canActivate(ctx(route('users.manage'), { role: UserRole.DATA_ENTRY, aud: 'app' }))).toBe(false)
+  })
+
+  it('lets field staff use collection routes from the app', () => {
+    expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.DATA_ENTRY, aud: 'app' }))).toBe(true)
+    expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.ADMIN, aud: 'app' }))).toBe(true)
+  })
+
+  describe('MFA_REQUIRED=on (P1.6)', () => {
+    const saved = process.env.MFA_REQUIRED
+    beforeEach(() => (process.env.MFA_REQUIRED = 'on'))
+    afterEach(() => (saved === undefined ? delete process.env.MFA_REQUIRED : (process.env.MFA_REQUIRED = saved)))
+
+    it('needs a session that passed the second factor for admin-app permissions, with a 401', () => {
+      const r = route('users.manage')
+      expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'admin' }))).toThrow('Two-step sign-in required')
+      expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'admin', amr: ['pwd'] }))).toThrow(
+        UnauthorizedException,
+      )
+      expect(guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'admin', amr: ['pwd', 'otp'] }))).toBe(true)
+    })
+
+    it('leaves staff permissions alone', () => {
+      expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.ADMIN, aud: 'app' }))).toBe(true)
+      expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.DATA_ENTRY, aud: 'admin' }))).toBe(true)
+    })
+  })
+
+  it('does not ask for the second factor while MFA is optional', () => {
+    expect(process.env.MFA_REQUIRED).toBeUndefined()
+    expect(guard.canActivate(ctx(route('users.manage'), { role: UserRole.ADMIN, aud: 'admin' }))).toBe(true)
+  })
+})
+
+describe('permission map', () => {
+  it('ADMIN holds every staff and admin permission; nobody else holds an admin-app one', () => {
+    for (const p of PLATFORM_PERMISSIONS) {
+      if (p === 'owner.places' || p === 'business.access') continue
+      expect(roleHas(UserRole.ADMIN, p)).toBe(true)
+    }
+    for (const p of ADMIN_AUDIENCE_ONLY)
+      for (const role of ROLES) expect(roleHas(role, p)).toBe(role === UserRole.ADMIN)
+  })
+
+  it('USER holds nothing', () => {
+    for (const p of PLATFORM_PERMISSIONS) expect(roleHas(UserRole.USER, p)).toBe(false)
+    expect(roleHas(undefined, 'places.write')).toBe(false)
+  })
+})

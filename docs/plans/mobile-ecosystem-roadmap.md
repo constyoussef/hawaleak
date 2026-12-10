@@ -74,17 +74,19 @@ and decisions recorded in ADR-035–047 and these documents.
 
 - **Objective:** one identity with separate authorization domains, real
   session control, and businesses with memberships.
-- **Prerequisites:** M1 finished and deployed. ADR-044/045 approved (they
-  are proposed).
+- **Prerequisites:** M1 finished and deployed. ADR-044/045 approved
+  (2026-12-10).
+- **Detailed plan:** [`p1-identity-memberships.md`](./p1-identity-memberships.md).
 - **Scope:**
   - Refresh tokens with rotation and revocation, per-app audiences, and
     MFA for platform roles.
-  - Phone OTP sign-in (**UNKNOWN:** provider).
-  - Optional customer accounts (ADR-039), without ordering yet.
+  - Sign-in stays phone/email + password. Phone OTP waits for a provider
+    (decided 2026-12-10), so it comes in P2 or P6.
+  - Customer accounts are built with ordering in P6 (decided 2026-12-10).
   - The `Business` table; `Place.businessId`, backfilled with one
-    business per place.
+    business per place (built, P1.3; `NOT NULL` in P1.7).
   - `BusinessMembership` with roles and branch limits; `PlaceOwner`
-    migrated.
+    migrated (built, P1.4; `PlaceOwner` is frozen and dropped in P1.7).
   - Platform roles and permissions (ADMIN, REVIEWER, Verification
     Officer).
   - Generic audit events.
@@ -102,8 +104,8 @@ and decisions recorded in ADR-035–047 and these documents.
 - **Risks:** breaking installed apps; a migration error that drops an
   owner's access.
 - **Rollback:** the old JWT and owner endpoints stay working during the
-  compatibility window. `PlaceOwner` rows are kept until memberships are
-  verified. Migrations are additive, so a code rollback doesn't need a
+  compatibility window. `PlaceOwner` rows are kept (frozen since P1.4)
+  until memberships are verified; P1.7 drops them. Migrations are additive, so a code rollback doesn't need a
   schema rollback.
 
 ## P2: Business lifecycle, claims and verification

@@ -11,7 +11,8 @@
     "test": "jest",
     "prisma:generate": "prisma generate",
     "seed:demo": "node prisma/seed-demo.mjs",
-    "seed:demo:faqous": "node prisma/seed-demo.mjs --faqous"
+    "seed:demo:faqous": "node prisma/seed-demo.mjs --faqous",
+    "mfa:reset": "node prisma/mfa-reset.mjs"
   },
   "jest": {
     "moduleFileExtensions": [

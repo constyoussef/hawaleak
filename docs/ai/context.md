@@ -68,7 +68,7 @@ Read extra docs only when relevant — don't load all of them for every task:
 - **Architecture / modules / data flow / new dependencies** → [`architecture.md`](./architecture.md)
 - **Any UI work (screens, components, colours, copy layout)** → [`docs/design/README.md`](../design/README.md)
 - **Behavior changes / validation / new tests** → [`testing-policy.md`](./testing-policy.md)
-- **Auth / permissions / PII / crowd-report verification / DB access** → [`security-policy.md`](./security-policy.md)
+- **Auth / permissions / PII / crowd-report verification / DB access** → [`security-policy.md`](./security-policy.md); for how sessions, memberships and roles fit together, also [`identity-access.md`](../architecture/identity-access.md)
 - **Release / deploy / version bump / production-impacting change** → [`release-policy.md`](./release-policy.md)
 - **Code review tasks** → [`code-review.md`](./code-review.md)
 - **Unclear domain terms** → [`glossary.md`](./glossary.md)

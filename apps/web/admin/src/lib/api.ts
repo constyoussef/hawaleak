@@ -1,4 +1,5 @@
 import "server-only"
+import { redirect } from "next/navigation"
 import { CLIENT_SUPPORTS_HEADER, SUPPORTS_CATEGORIES } from "@hawaleak/types"
 import { getAccessToken } from "./auth/session"
 
@@ -26,6 +27,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       ...init.headers,
     },
   })
+  // The session behind this token is over (revoked, disabled, demoted).
+  if (res.status === 401 && token) redirect("/api/session-ended")
   if (!res.ok) throw new ApiError(res.status, await res.text())
   return res.json() as Promise<T>
 }

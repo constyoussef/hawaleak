@@ -40,7 +40,31 @@
     "errors": {
       "invalid": "Wrong email or password, or this account has no admin access.",
       "unavailable": "Can't reach the Hawaleak API. Make sure it's running, then try again.",
-      "unknown": "Couldn't sign in right now. Try again."
+      "unknown": "Couldn't sign in right now. Try again.",
+      "codeInvalid": "That code didn't work. Check the time on your phone, then try the newest code.",
+      "codeExpired": "That took too long. Sign in again with your password.",
+      "codeLocked": "Too many wrong codes. Wait 15 minutes, then try again.",
+      "mfaUnavailable": "Two-step sign-in isn't set up on the server yet. Ask the platform owner."
+    },
+    "mfa": {
+      "verify": {
+        "title": "Enter your code",
+        "subtitle": "Two-step sign-in is on for this account",
+        "codeLabel": "Code from your authenticator app",
+        "helper": "Lost your phone? Enter one of your backup codes instead."
+      },
+      "enroll": {
+        "title": "Set up two-step sign-in",
+        "subtitle": "Admin accounts need it before signing in",
+        "codeLabel": "Code from the app",
+        "submit": "Turn on"
+      },
+      "backup": {
+        "title": "Save your backup codes",
+        "subtitle": "Then enter the next code to finish signing in",
+        "codeLabel": "Next code from the app"
+      },
+      "startOver": "Start over"
     }
   },
   "common": {
@@ -115,7 +139,7 @@
     },
     "settings": {
       "title": "Settings",
-      "subtitle": "Platform configuration"
+      "subtitle": "Your account and platform configuration"
     },
     "categories": {
       "title": "Categories",
@@ -872,5 +896,35 @@
     "confirmNewTitle": "Issue a new card?",
     "claimedBadge": "Claimed",
     "unclaimedBadge": "Unclaimed"
+  },
+  "mfa": {
+    "title": "Two-step sign-in",
+    "description": "After your password, the admin panel asks for a code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password and others).",
+    "on": "On",
+    "off": "Off",
+    "since": "On since {date}",
+    "codesLeft": "{count, plural, =0 {No backup codes left: make new ones} one {# backup code left} other {# backup codes left}}",
+    "requiredNote": "Two-step sign-in is required for admin accounts.",
+    "setUp": "Set up",
+    "scanStep": "Scan this QR code with your authenticator app.",
+    "codeStep": "Enter the 6-digit code it shows.",
+    "qrAlt": "QR code for your authenticator app",
+    "manualKey": "Can't scan? Enter this key:",
+    "firstCodeLabel": "Code from the app",
+    "turnOn": "Turn on",
+    "confirmLabel": "Code from your app or a backup code",
+    "newCodes": "Make new backup codes",
+    "turnOff": "Turn off",
+    "turnedOff": "Two-step sign-in is off.",
+    "backupIntro": "Backup codes: each works once, if you lose your phone. Save them somewhere safe now; they won't be shown again.",
+    "copy": "Copy codes",
+    "copied": "Copied",
+    "errors": {
+      "codeInvalid": "That code didn't work. Try the newest code from your app.",
+      "codeLocked": "Too many wrong codes. Wait 15 minutes, then try again.",
+      "required": "Two-step sign-in is required for admins and can't be turned off.",
+      "unavailable": "Two-step sign-in isn't set up on the server yet (MFA_KEY).",
+      "unknown": "Something went wrong. Try again."
+    }
   }
 }

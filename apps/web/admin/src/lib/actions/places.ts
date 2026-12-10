@@ -1,5 +1,6 @@
 "use server"
 
+import { unstable_rethrow } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { ApiError, apiFetch, apiReason } from "@/lib/api"
 
@@ -15,6 +16,7 @@ async function save(path: string, method: "POST" | "PATCH", data: unknown): Prom
     const place = await apiFetch<{ id: string }>(path, { method, body: JSON.stringify(data) })
     return { ok: true, id: place.id }
   } catch (err) {
+    unstable_rethrow(err) // a 401 redirects to sign-in (api.ts)
     if (err instanceof ApiError && err.status === 400) return { ok: false, message: apiReason(err) }
     return { ok: false, message: null }
   }

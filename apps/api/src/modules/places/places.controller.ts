@@ -13,7 +13,6 @@ import {
   UseGuards,
   BadRequestException,
 } from '@nestjs/common'
-import { UserRole } from '@prisma/client'
 import { PlacesService } from './places.service'
 import { PlacesDiscoveryService } from './places-discovery.service'
 import { PlacesQaService } from './places-qa.service'
@@ -23,8 +22,9 @@ import { LegacyClient } from '../../common/client-supports'
 import { CreatePlaceDto } from './dto/create-place.dto'
 import { UpdatePlaceDto } from './dto/update-place.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
-import { RolesGuard } from '../auth/roles.guard'
-import { Roles, STAFF_ROLES } from '../auth/roles.decorator'
+import { PermissionGuard } from '../auth/permission.guard'
+import { Permission } from '../auth/permission.decorator'
+import { STAFF_ROLES } from '../auth/permissions'
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard'
 import type { JwtPayload } from '../auth/jwt-payload'
 import { SetHoursDto } from './dto/hours.dto'
@@ -102,8 +102,8 @@ export class PlacesController {
 
   /** Staff field tool: places I collected recently (default: last 7 days). */
   @Get('mine')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.view_internal')
   findMine(
     @Req() req: { user: JwtPayload },
     @Query('since') since?: string,
@@ -162,23 +162,23 @@ export class PlacesController {
 
   /** Staff: counts of data-quality problems. */
   @Get('qa/summary')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.view_internal')
   getQaSummary() {
     return this.qa.getSummary()
   }
 
   /** Staff: places with one data-quality problem, oldest update first. */
   @Get('qa')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.view_internal')
   getQaList(@Query() query: QaQueryDto) {
     return this.qa.getList(query)
   }
 
   @Get('stats')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.view_internal')
   getStats() {
     return this.placesService.getStats()
   }
@@ -204,8 +204,8 @@ export class PlacesController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.write')
   create(
     @Req() req: { user: JwtPayload },
     @Body() createPlaceDto: CreatePlaceDto,
@@ -216,16 +216,16 @@ export class PlacesController {
   /** Staff: mark a place as checked now. */
   @Post(':id/verify')
   @HttpCode(200)
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.write')
   verify(@Req() req: { user: JwtPayload }, @Param('id') id: string) {
     return this.placesService.verify(id, staffActor(req.user))
   }
 
   /** Replace the structured opening hours (weekly + exceptions). */
   @Put(':id/hours')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.write')
   setHours(
     @Req() req: { user: JwtPayload },
     @Param('id') id: string,
@@ -235,8 +235,8 @@ export class PlacesController {
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.write')
   update(
     @Req() req: { user: JwtPayload },
     @Param('id') id: string,
@@ -246,8 +246,8 @@ export class PlacesController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('places.delete')
   remove(@Param('id') id: string) {
     return this.placesService.remove(id)
   }

@@ -1,9 +1,8 @@
 import { Body, Controller, Get, Param, Patch, Put, Req, UseGuards } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { JwtPayload } from '../auth/jwt-payload';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import { Permission } from '../auth/permission.decorator';
+import { PermissionGuard } from '../auth/permission.guard';
 import { PracticeInputDto } from '../doctors/dto/doctor.dto';
 import { SetHoursDto } from '../places/dto/hours.dto';
 import { OwnerUpdatePlaceDto, StatusOverrideDto } from './dto/owner.dto';
@@ -14,8 +13,8 @@ type Req_ = { user: JwtPayload };
 
 /** Place-owner mode. Every :id route 404s unless the place belongs to the caller. */
 @Controller('owner')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.PLACE_OWNER)
+@UseGuards(JwtAuthGuard, PermissionGuard)
+@Permission('owner.places')
 export class OwnerController {
   constructor(private readonly owner: OwnerService) {}
 

@@ -29,6 +29,7 @@ describe('PlacesService (public discovery)', () => {
     $transaction: jest.fn(),
     placeHours: { deleteMany: jest.fn(), createMany: jest.fn() },
     placeHoursException: { deleteMany: jest.fn(), createMany: jest.fn() },
+    business: { create: jest.fn() },
     place: {
       create: jest.fn(),
       findMany: jest.fn(),
@@ -181,13 +182,14 @@ describe('PlacesService (public discovery)', () => {
       );
     });
 
-    it('never exposes team notes, Wi-Fi SSID, entry status or collector publicly (owners are a relation, never included)', () => {
+    it('never exposes team notes, Wi-Fi SSID, entry status, collector or business publicly (owners are a relation, never included)', () => {
       expect(PUBLIC_OMIT).toEqual({
         notes: true,
         wifiSsid: true,
         entryStatus: true,
         collectedById: true,
         source: true,
+        businessId: true,
       });
     });
   });
@@ -196,7 +198,18 @@ describe('PlacesService (public discovery)', () => {
     const staff = { sub: 'staff-1', role: 'DATA_ENTRY' as const, email: 's@x.com' };
     const body = { name: 'Pharmacy', type: 'PHARMACY', lat: 30.7, lng: 31.8 };
 
-    beforeEach(() => prisma.place.create.mockResolvedValue(withHours({ id: 'new' })));
+    beforeEach(() => {
+      prisma.place.create.mockResolvedValue(withHours({ id: 'new' }));
+      prisma.business.create.mockResolvedValue({ id: 'biz-new' });
+    });
+
+    it('creates a business named like the place and links the place to it (P1.3)', async () => {
+      await service.create({ ...body, nameAr: 'صيدلية' }, staff);
+      expect(prisma.business.create).toHaveBeenCalledWith({
+        data: { name: 'Pharmacy', nameAr: 'صيدلية', primaryCategoryId: expect.any(String) },
+      });
+      expect(prisma.place.create.mock.calls[0][0].data.businessId).toBe('biz-new');
+    });
 
     it('records source, time and collector from the token when fieldCollected', async () => {
       await service.create({ ...body, fieldCollected: true }, staff);

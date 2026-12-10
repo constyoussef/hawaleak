@@ -1,5 +1,6 @@
 "use server"
 
+import { unstable_rethrow } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import type { PlaceOwnerSummary } from "@hawaleak/types"
 import { ApiError, apiFetch } from "@/lib/api"
@@ -23,6 +24,7 @@ export async function issueClaimCode(placeId: string): Promise<ClaimCodeResult> 
     // changes until the owner redeems the card.
     return { ok: true, code: res.data.code, expiresAt: res.data.expiresAt }
   } catch (err) {
+    unstable_rethrow(err) // a 401 redirects to sign-in (api.ts)
     if (err instanceof ApiError) return { ok: false, error: `HTTP ${err.status}` }
     return { ok: false, error: "Unexpected error" }
   }
@@ -45,6 +47,7 @@ export async function removePlaceOwner(
     revalidatePath(`/entry/places/${placeId}`)
     return { ok: true, owners }
   } catch (err) {
+    unstable_rethrow(err) // a 401 redirects to sign-in (api.ts)
     if (err instanceof ApiError) return { ok: false, error: `HTTP ${err.status}` }
     return { ok: false, error: "Unexpected error" }
   }

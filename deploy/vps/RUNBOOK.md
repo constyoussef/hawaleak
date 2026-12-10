@@ -89,6 +89,12 @@ openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
    JWT_SECRET=$(openssl rand -base64 32)
    JWT_EXPIRES_IN=7d
 
+   # Admin two-step sign-in (P1.6). Set once and keep it: a new key breaks
+   # every enrolled authenticator. MFA_REQUIRED=on only after the founder
+   # has enrolled (admin > Settings).
+   MFA_KEY=$(openssl rand -hex 32)
+   MFA_REQUIRED=off
+
    # Cloudflare R2 (photo uploads) — reuse staging bucket or use a dedicated prod bucket
    R2_ACCOUNT_ID=
    R2_ACCESS_KEY_ID=
@@ -283,6 +289,19 @@ To deploy future releases after merging `dev` → `main`:
   git checkout <sha>
   docker compose up -d --build
   ```
+- **An admin locked out of two-step sign-in (P1.6).** First let them try
+  a backup code at the code step. If they have none left, confirm who is
+  asking out of band (a call, in person), never on the strength of an
+  email alone. Then:
+  ```bash
+  docker compose exec api pnpm --filter @hawaleak/api mfa:reset <email> \
+    --reason "lost phone; confirmed by call on <date>"
+  ```
+  It removes the account's authenticator and backup codes, ends all its
+  sessions, and writes an `mfa.reset` audit event with the reason. The
+  admin then signs in with the password; with `MFA_REQUIRED=on` they set
+  up a new authenticator during sign-in. On staging (Render + Neon), run
+  it from a checkout with `DATABASE_URL` exported instead.
 
 ---
 

@@ -1,6 +1,6 @@
 import { IsEmail, IsIn, IsString, MinLength } from 'class-validator';
 import { UserRole } from '@prisma/client';
-import { STAFF_ROLES } from '../../auth/roles.decorator';
+import { STAFF_ROLES } from '../../auth/permissions';
 
 export class CreateStaffDto {
   @IsEmail()

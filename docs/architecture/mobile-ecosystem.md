@@ -113,7 +113,7 @@ today.
 
 - Every app talks only to the one API, through `api-client`.
 - Each app has its own token **audience**: `consumer`, `business` or
-  `delivery` ([identity and access](./identity-access.md#5-sessions-proposed-adr-045)).
+  `delivery` ([identity and access](./identity-access.md#5-sessions-existing-adr-045)).
 - **Consumer:** browsing needs no token. The phone OTP sign-in happens
   only at checkout (ADR-039).
 - **Business:** the phone sign-in replaces today's owner login. A

@@ -28,11 +28,14 @@ Related: [business platform](./business-platform.md) ·
   - The owner redeems it with `POST /auth/owner/claim`. The redeem
     marks the code used under a guarded update, so a code can't be
     redeemed twice.
-  - Redeeming adds a `PlaceOwner` row, up to 3 owners (ADR-012).
-- **Owner removal.** ADMIN removes an owner (`DELETE /places/:id/owners/:userId`).
+  - Redeeming adds a `BusinessMembership` (Owner, else Business Admin), up
+    to 3 card-created members (ADR-012; P1.4). `PlaceOwner` is frozen and
+    dropped in P1.7.
+- **Owner removal.** ADMIN removes a member (`DELETE /places/:id/owners/:userId`);
+  removing the Owner promotes the oldest Business Admin.
 - **History.** Place data changes are logged in `PlaceChange` (M1.4). It
   has no record of claims or ownership events.
-- **Not present:** business entity, online claims, claim review,
+- **Not present:** online claims, claim review,
   ownership transfer, suspension, archive, publication separate from the
   area status.
 
@@ -261,4 +264,4 @@ audit log covers status, membership and claim events
 | Two officers approve conflicting claims at once | Row version on the business's ownership; the second approval fails with a conflict |
 | Wrong approval | Reversible: suspend the membership, reopen the claim; audit keeps both |
 | A merge done in error | Merges are recorded step by step; an admin "un-merge" restores the draft (**PROPOSED**, may be manual at first) |
-| Migration of today's co-owners | Additive: `PlaceOwner` rows are kept until memberships are verified; app versions below the gate keep the old endpoints (ADR-034) |
+| Migration of today's co-owners | Additive: done in P1.3/P1.4 (`PlaceOwner` rows kept, now frozen, dropped in P1.7); app versions below the gate keep the old endpoints (ADR-034) |

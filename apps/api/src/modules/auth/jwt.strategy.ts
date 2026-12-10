@@ -1,12 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { JwtPayload } from './jwt-payload';
+import { SessionsService } from './sessions.service';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    private readonly sessions: SessionsService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -14,7 +18,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: JwtPayload): JwtPayload {
-    return payload;
+  /**
+   * Tokens with a session id (P1.1) work only while the session is open,
+   * and carry the account's *current* role, so a demoted or removed
+   * account stops at its next call. Older tokens (no `sid`) are accepted
+   * as before until they expire.
+   */
+  async validate(payload: JwtPayload): Promise<JwtPayload> {
+    if (!payload.sid) return payload;
+    const live = await this.sessions.check(payload.sid);
+    if (!live) throw new UnauthorizedException('Session ended');
+    return { ...payload, role: live.role };
   }
 }

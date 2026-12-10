@@ -1,5 +1,6 @@
 "use server"
 
+import { unstable_rethrow } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import type { DoctorInput, PracticeInput } from "@hawaleak/types"
 import { ApiError, apiFetch } from "@/lib/api"
@@ -29,6 +30,7 @@ async function run(placeId: string, fn: () => Promise<unknown>): Promise<DoctorA
   try {
     await fn()
   } catch (err) {
+    unstable_rethrow(err) // a 401 redirects to sign-in (api.ts)
     return toError(err)
   }
   revalidateClinic(placeId)
