@@ -328,6 +328,10 @@ schema, navigation structure, state management, or adds a new dependency.
   app; changes must be backwards-compatible for all consumers.
 - `@hawaleak/utils` — pure functions only (e.g. `cn()`, `formatDate()`,
   `crowdStatusColor()`). May import from `@hawaleak/types`.
+  `scrubEvent()` / `sentryOptions()` are the one Sentry setup for the API,
+  admin and website (M1.5): errors only, minimum data collected, every
+  event scrubbed of passwords, codes, tokens and phone numbers. Change the
+  scrubbing there, never per app.
 - `@hawaleak/ui` — web-only components; do **not** import it in
   `apps/mobile`. No business logic inside UI components; both LTR and RTL
   must work out of the box.

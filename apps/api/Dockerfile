@@ -46,5 +46,8 @@ WORKDIR /app/apps/api
 
 EXPOSE 4700
 ENV PORT=4700
+# Sentry release tag (the deployed git sha); SENTRY_DSN comes from .env.
+ARG SENTRY_RELEASE=""
+ENV SENTRY_RELEASE=$SENTRY_RELEASE
 
 CMD ["node", "dist/src/main"]

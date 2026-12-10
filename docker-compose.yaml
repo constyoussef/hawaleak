@@ -19,6 +19,9 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+      args:
+        # Sentry release tag: the deployed git sha (see deploy/vps/RUNBOOK.md).
+        SENTRY_RELEASE: "${SENTRY_RELEASE:-}"
     # Loopback only: the host's reverse proxy reaches it, the internet doesn't.
     ports: ["127.0.0.1:4700:4700"]
     env_file:
@@ -64,6 +67,9 @@ services:
     build:
       context: .
       dockerfile: apps/web/landing/Dockerfile
+      args:
+        NEXT_PUBLIC_SENTRY_DSN: "${LANDING_SENTRY_DSN:-}"
+        NEXT_PUBLIC_SENTRY_RELEASE: "${SENTRY_RELEASE:-}"
     ports: ["127.0.0.1:4701:4701"]
     restart: always
 
@@ -73,6 +79,8 @@ services:
       dockerfile: apps/web/admin/Dockerfile
       args:
         NEXT_PUBLIC_MAPBOX_TOKEN: "${NEXT_PUBLIC_MAPBOX_TOKEN:-}"
+        NEXT_PUBLIC_SENTRY_DSN: "${ADMIN_SENTRY_DSN:-}"
+        NEXT_PUBLIC_SENTRY_RELEASE: "${SENTRY_RELEASE:-}"
     ports: ["127.0.0.1:4702:4702"]
     env_file:
       - ./apps/web/admin/.env

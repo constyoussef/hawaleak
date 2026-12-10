@@ -101,6 +101,10 @@ openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
    # themselves are managed in the admin since M1.3; the other
    # PILOT_AREA_* variables are no longer read.
    # PILOT_AREA_ID=
+
+   # Sentry error reports (section 11). Empty = off.
+   SENTRY_DSN=
+   SENTRY_ENVIRONMENT=production
    EOF
    ```
 
@@ -122,10 +126,14 @@ openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
    EOF
    ```
 
-5. **Root `.env`** (for build-time Docker Compose args, such as the admin Mapbox token):
+5. **Root `.env`** (for build-time Docker Compose args, such as the admin Mapbox token and the web Sentry DSNs):
    ```bash
    cat <<EOF > /opt/hawaleak/.env
    NEXT_PUBLIC_MAPBOX_TOKEN=your_mapbox_public_token
+   # Sentry (section 11): one project per app; empty = off. Baked into the
+   # images, so rebuild after changing them.
+   ADMIN_SENTRY_DSN=
+   LANDING_SENTRY_DSN=
    EOF
    ```
 
@@ -273,7 +281,7 @@ To deploy future releases after merging `dev` → `main`:
 ## 10. Post-Deploy Operations & Notes
 
 - **Mobile production builds:** Set `EXPO_PUBLIC_API_URL=https://api.hawaleak.com` for EAS production builds.
-- **Off-box backups:** Daily Postgres backups are written to `/opt/hawaleak/backups/postgres`. Copy them off-box periodically (e.g. `rclone` or `rsync` to external storage).
+- **Backups:** production data is in Neon; see section 11. The `postgres-backup` container only covers the bundled `postgres` service.
 - **Staging:** Once the VPS is live, the Render + Neon staging environment can stay running as staging.
 - **Common ops commands:**
   ```bash
@@ -287,3 +295,76 @@ To deploy future releases after merging `dev` → `main`:
   git checkout <sha>
   docker compose up -d --build
   ```
+
+---
+
+## 11. Monitoring & Backups (M1.5, ADR-031)
+
+### Sentry (errors)
+
+1. In Sentry (free plan), create three projects: **hawaleak-api** (Node /
+   NestJS), **hawaleak-admin** and **hawaleak-landing** (Next.js). Under
+   each project's *Settings → Security & Privacy*, keep **Data Scrubber**
+   on and leave *Store IP addresses* off.
+2. Put the DSNs on the server: the API's in `apps/api/.env`
+   (`SENTRY_DSN`), the web apps' in the root `.env` (`ADMIN_SENTRY_DSN`,
+   `LANDING_SENTRY_DSN`).
+3. Rebuild with the release tag (CD does this itself):
+   ```bash
+   cd /opt/hawaleak
+   export SENTRY_RELEASE=$(git rev-parse --short HEAD)
+   docker compose up -d --build
+   ```
+4. **Test (acceptance):** as an admin, trigger the deliberate error. Its
+   message carries a fake phone number, which must arrive as `[phone]`.
+   ```bash
+   TOKEN=$(curl -s -X POST https://api.hawaleak.com/auth/login \
+     -H 'Content-Type: application/json' \
+     -d '{"email":"<admin email>","password":"<password>"}' \
+     | python3 -c 'import sys,json;print(json.load(sys.stdin)["data"]["accessToken"])')
+   curl -s -X POST https://api.hawaleak.com/health/sentry-test -H "Authorization: Bearer $TOKEN"
+   ```
+   The event should show in *hawaleak-api* within a minute, tagged with the
+   environment and release, with `[phone]` in the message, `[Filtered]` for
+   the `authorization` header, and no user, cookies or request body.
+
+What is sent: unexpected errors only (500s, crashes; not 4xx answers), no
+performance tracing. Before sending, `@hawaleak/utils` `scrubEvent` drops
+passwords, codes, tokens, auth headers, cookies and phone/WhatsApp values,
+replaces phone numbers inside any text with `[phone]`, and keeps only the
+user's id. The app (Expo) joins with the M5 native build.
+
+### Uptime (alerts when the server is down)
+
+Use an external monitoring service, so alerts still arrive when the VPS
+itself is down, with alerts going to your phone (its app's push or SMS):
+
+| Monitor | URL | Expect |
+| :--- | :--- | :--- |
+| API | `https://api.hawaleak.com/health` | 200 and `"status":"ok"` (503 means the database is unreachable) |
+| Website | `https://hawaleak.com` | 200 |
+
+The plan asks for a 1-minute interval; check the provider's free plan,
+since some only allow 3 or 5 minutes. **Test (acceptance):**
+`docker compose stop api`, wait for the phone alert, then
+`docker compose start api` and wait for the recovery alert.
+
+### Backups (Neon)
+
+Production data lives in Neon, so backups are Neon's own point-in-time
+restore, not the `postgres-backup` container. That container backs up
+the bundled `postgres` service, which production doesn't use.
+
+- Check the restore window in the Neon console (*Project settings →
+  Storage / History retention*): it depends on the Neon plan.
+- To restore: in Neon, create a branch from a point in time before the
+  problem and check it. Then either restore the main branch to that point
+  or point `DATABASE_URL` at the new branch and restart the API.
+- **Restore test (monthly):** create a branch from 24 hours ago, compare
+  `SELECT count(*) FROM "Place"` with production, then delete the branch.
+  Record the date here.
+
+| Last restore test | Place count (branch / production) | By |
+| :--- | :--- | :--- |
+| — | — | — |
+

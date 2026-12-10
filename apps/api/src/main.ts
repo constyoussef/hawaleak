@@ -1,3 +1,5 @@
+// Must stay the first import: Sentry patches modules as they load.
+import './instrument';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe } from '@nestjs/common';
