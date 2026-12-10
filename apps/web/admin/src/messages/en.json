@@ -22,7 +22,8 @@
     "closeNotice": "Dismiss notification",
     "categories": "Categories",
     "areas": "Areas",
-    "changes": "Contact changes"
+    "changes": "Contact changes",
+    "reviews": "Reviews"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -925,6 +926,205 @@
       "required": "Two-step sign-in is required for admins and can't be turned off.",
       "unavailable": "Two-step sign-in isn't set up on the server yet (MFA_KEY).",
       "unknown": "Something went wrong. Try again."
+    }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "subtitle": "Ownership claims and owner-created places waiting for a decision. Oldest first.",
+    "tabs": "Review queues",
+    "tabClaims": "Claims",
+    "tabDrafts": "Drafts",
+    "filter": "Filter by status",
+    "filters": {
+      "open": "Open",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "emptyOpen": "Nothing waiting. New claims and drafts will show up here.",
+    "emptyFiltered": "Nothing with this status.",
+    "loadMore": "Load more",
+    "loadMoreError": "Couldn't load more. Try again.",
+    "back": "Back to reviews",
+    "table": {
+      "place": "Place",
+      "business": "Business",
+      "channel": "Channel",
+      "claimant": "Claimant",
+      "age": "Age",
+      "phoneCheck": "Phone check",
+      "warnings": "Warnings",
+      "status": "Status"
+    },
+    "claimStatus": {
+      "PENDING": "Pending",
+      "UNDER_REVIEW": "Under review",
+      "MORE_INFO_REQUIRED": "More info needed",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "businessStatus": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "ARCHIVED": "Archived"
+    },
+    "verification": {
+      "UNVERIFIED": "Unverified",
+      "PENDING": "Verification pending",
+      "VERIFIED": "Verified",
+      "REJECTED": "Verification rejected"
+    },
+    "phoneCheck": {
+      "NOT_DONE": "Not called",
+      "CONFIRMED": "Confirmed",
+      "NO_ANSWER": "No answer",
+      "DENIED": "Denied"
+    },
+    "channel": {
+      "CARD": "Card",
+      "ONLINE": "Online"
+    },
+    "warning": {
+      "gps-far": "GPS far from place",
+      "exif-far": "Photo location far",
+      "exif-missing": "No photo location",
+      "disagree": "GPS and photo disagree"
+    },
+    "kind": {
+      "claim": "Claim",
+      "draft": "Draft"
+    },
+    "detail": {
+      "place": "Place",
+      "business": "Business",
+      "claimant": "Claimant",
+      "created": "Submitted",
+      "note": "Claimant's message",
+      "infoRequest": "Information requested",
+      "reason": "Decision reason",
+      "decided": "Decided",
+      "claimSubtitle": "Someone asks to become the owner of this place.",
+      "draftSubtitle": "An owner created this place and asks for it to be published."
+    },
+    "dismissed": {
+      "title": "Places the creator said are not theirs",
+      "warning": "When creating this place, the user was shown these nearby places and said none of them is the same business. Check it is not a duplicate before approving."
+    },
+    "others": {
+      "title": "Other open claims on this business"
+    },
+    "history": {
+      "title": "History",
+      "empty": "No events yet.",
+      "details": "Before and after",
+      "before": "Before",
+      "after": "After"
+    },
+    "evidence": {
+      "title": "Location evidence",
+      "branch": "Listed place",
+      "gps": "Photo GPS (app)",
+      "exif": "Photo EXIF",
+      "takenAt": "Taken",
+      "gpsM": "GPS to place",
+      "exifM": "EXIF to place",
+      "disagreeM": "GPS to EXIF",
+      "accuracyM": "GPS accuracy",
+      "warnings": "Warnings",
+      "openMap": "Open in map",
+      "deleted": "The photo was deleted after the 90-day retention period.",
+      "noPhoto": "No photo with this request (card claims have none).",
+      "photoAlt": "Photo sent with the claim",
+      "expires": "This link expires in 5 minutes.",
+      "show": "Show photo",
+      "logged": "Every time you view the photo it is logged.",
+      "error": "Couldn't load the photo. Try again."
+    },
+    "phone": {
+      "title": "Phone check",
+      "listed": "Listed number:",
+      "noListed": "This place lists no phone number, so no call is required.",
+      "note": "Note about the call",
+      "optional": "Optional",
+      "saved": "Phone check saved",
+      "result": {
+        "CONFIRMED": "Confirmed",
+        "NO_ANSWER": "No answer",
+        "DENIED": "Denied"
+      }
+    },
+    "actions": {
+      "title": "Decision",
+      "start": "Start review",
+      "moreInfo": "Ask for more info",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveConfirmTitle": "Approve this request?",
+      "approveConfirm": "{place} will get this owner. This is recorded in the audit log.",
+      "approveBlocked": "Confirm the phone check first: this place lists a phone number and the call is not marked Confirmed.",
+      "approveNote": "Note for the approval",
+      "optional": "Optional",
+      "moreInfoLabel": "What do you need from them?",
+      "moreInfoHelp": "Shown to the claimant. Up to 500 characters.",
+      "send": "Send request",
+      "rejectReason": "Reason",
+      "rejectHelp": "Required. Shown to the claimant.",
+      "duplicateOf": "This is a duplicate of one of these places",
+      "clearDuplicate": "Clear choice",
+      "duplicateId": "Duplicate of place ID",
+      "duplicateHelp": "Optional. The ID of the existing place this one duplicates.",
+      "rejectConfirm": "Reject request",
+      "started": "Review started",
+      "infoSent": "Request sent",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "PHONE_CHECK_REQUIRED": "Record a Confirmed phone check before approving.",
+      "OWNER_EXISTS": "This place already has an owner.",
+      "CONFLICT": "This request changed or was already decided. Reload the page to see the latest.",
+      "INVALID": "Check what you entered and try again (for example, the duplicate place ID must exist).",
+      "NOT_FOUND": "This request was not found.",
+      "UNKNOWN": "Something went wrong. Try again."
+    }
+  },
+  "business": {
+    "title": "Business",
+    "hiddenSince": "Hidden from the public since {date} (by {by})",
+    "action": {
+      "suspend": "Suspend",
+      "lift": "Lift suspension",
+      "archive": "Archive",
+      "restore": "Restore",
+      "hide": "Hide",
+      "unhide": "Unhide"
+    },
+    "hint": {
+      "suspend": "Takes the business off the public app until you lift the suspension.",
+      "lift": "Puts the business back to its status before the suspension.",
+      "archive": "Archives the business and everything under it.",
+      "restore": "Brings the archived business back to active.",
+      "hide": "Hides the business from the public without changing its status.",
+      "unhide": "Shows the business to the public again."
+    },
+    "reason": "Reason",
+    "reasonRequired": "Required, at least 3 characters.",
+    "optional": "Optional",
+    "confirm": "Confirm: {action}",
+    "done": {
+      "suspend": "Business suspended",
+      "lift": "Suspension lifted",
+      "archive": "Business archived",
+      "restore": "Business restored",
+      "hide": "Business hidden",
+      "unhide": "Business visible again"
+    },
+    "errors": {
+      "CONFLICT": "The business changed or this move is not allowed now. Reload the page and try again.",
+      "INVALID": "A reason of at least 3 characters is required.",
+      "UNKNOWN": "Something went wrong. Try again."
     }
   }
 }

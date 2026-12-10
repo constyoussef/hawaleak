@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  ClipboardCheck,
   ClipboardList,
   LayoutDashboard,
   Map as MapIcon,
@@ -27,6 +28,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/users', key: 'users', icon: Users },
       { href: '/categories', key: 'categories', icon: Shapes },
       { href: '/areas', key: 'areas', icon: MapIcon },
+      { href: '/reviews', key: 'reviews', icon: ClipboardCheck },
       { href: '/changes', key: 'changes', icon: PhoneCall },
       { href: '/reports', key: 'reports', icon: BarChart3 },
       { href: '/settings', key: 'settings', icon: Settings },
