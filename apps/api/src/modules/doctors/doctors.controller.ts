@@ -12,12 +12,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
 import { DoctorsService } from './doctors.service';
 import { CreateDoctorDto, DoctorListQueryDto, PracticeInputDto, UpdateDoctorDto } from './dto/doctor.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, STAFF_ROLES } from '../auth/roles.decorator';
+import { PermissionGuard } from '../auth/permission.guard';
+import { Permission } from '../auth/permission.decorator';
+import { STAFF_ROLES } from '../auth/permissions';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import type { JwtPayload } from '../auth/jwt-payload';
 import { staffActor } from '../changes/change-diff';
@@ -42,15 +42,15 @@ export class DoctorsController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('doctors.write')
   create(@Req() req: { user: JwtPayload }, @Body() dto: CreateDoctorDto) {
     return this.doctors.create(dto, req.user);
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('doctors.write')
   update(@Param('id') id: string, @Body() dto: UpdateDoctorDto) {
     return this.doctors.update(id, dto);
   }
@@ -58,15 +58,15 @@ export class DoctorsController {
   /** Staff: mark a doctor as checked now. */
   @Post(':id/verify')
   @HttpCode(200)
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('doctors.write')
   verify(@Param('id') id: string) {
     return this.doctors.verify(id);
   }
 
   @Put(':id/practices/:placeId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('doctors.write')
   upsertPractice(
     @Req() req: { user: JwtPayload },
     @Param('id') id: string,
@@ -77,15 +77,15 @@ export class DoctorsController {
   }
 
   @Delete(':id/practices/:placeId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(...STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('doctors.write')
   removePractice(@Req() req: { user: JwtPayload }, @Param('id') id: string, @Param('placeId') placeId: string) {
     return this.doctors.removePractice(id, placeId, staffActor(req.user));
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('doctors.delete')
   remove(@Param('id') id: string) {
     return this.doctors.remove(id);
   }

@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **approved 2026-12-10; in progress** (P1.1–P1.4 built). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1–P1.5 built). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -412,6 +412,41 @@ starts.
     owner login.
   - Neon check branch (2026-12-10): the migration applied; 2 places, 2
     businesses, none unlinked.
+
+**P1.5 (2026-12-10):**
+- `@Permission('…')` and `PermissionGuard` replace `@Roles` and
+  `RolesGuard` on every route; both old files are gone. The map is in
+  `auth/permissions.ts`:
+  - staff (`ADMIN`, `DATA_ENTRY`): `places.view_internal`,
+    `places.write`, `doctors.write`, `claims.issue`, `uploads.presign`;
+  - `ADMIN` only: `places.delete`, `doctors.delete`, `owners.manage`,
+    `areas.manage`, `categories.manage`, `users.manage`,
+    `changes.review`, `ops.sentry_test`;
+  - `PLACE_OWNER`: `owner.places`, `business.access`, `uploads.presign`.
+- **Audience:** the `ADMIN`-only permissions also need an `aud: admin`
+  token. Staff permissions accept both audiences, because field staff use
+  the app (`/places/mine`, create, edit, photos).
+- **Choices beyond the plan:**
+  - A wrong audience answers **401**, not 403 (RFC 6750
+    `invalid_token`). The admin web already sends a 401 to sign-in, so an
+    old admin session re-signs in by itself with no admin change. A role
+    without the permission still gets 403.
+  - The guard fails closed: a route with the guard but no `@Permission`
+    is refused.
+  - Inline staff checks inside handlers (`isStaff` for COLLECTING areas,
+    the ADMIN area override) stay role-based; they aren't route guards.
+- **Verification:**
+  - `route-access.spec.ts` lists every route with its guards and the
+    roles `@Roles` admitted just before the swap. For each route and role
+    it checks the new guard with an admin token (same roles) and an app
+    token (same, except `ADMIN`-only routes admit nobody). It also fails
+    on a route that isn't in the table. A deliberate mutation (giving
+    `DATA_ENTRY` a delete) made it fail.
+  - API: 541 tests and the typecheck pass.
+  - curl e2e against the API on the Neon check branch (Docker was down):
+    32 checks pass. They cover admin with admin and app tokens, an admin
+    token after refresh, data entry from both apps, owner, and anonymous
+    requests.
 
 ## Acceptance
 

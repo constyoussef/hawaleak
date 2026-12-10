@@ -1,9 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { JwtPayload } from '../auth/jwt-payload';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import { Permission } from '../auth/permission.decorator';
+import { PermissionGuard } from '../auth/permission.guard';
 import { BusinessesService } from './businesses.service';
 import { CreateInviteDto, UpdateBusinessDto, UpdateMemberDto } from './dto/business.dto';
 
@@ -14,8 +13,8 @@ type Req_ = { user: JwtPayload };
  * 404s unless the caller's active membership allows it (BusinessAccess).
  */
 @Controller()
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(UserRole.PLACE_OWNER)
+@UseGuards(JwtAuthGuard, PermissionGuard)
+@Permission('business.access')
 export class BusinessesController {
   constructor(private readonly businesses: BusinessesService) {}
 

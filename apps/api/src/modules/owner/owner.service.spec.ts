@@ -5,7 +5,8 @@ import { validate } from 'class-validator'
 import { plainToInstance } from 'class-transformer'
 import { UserRole } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
-import { ROLES_KEY } from '../auth/roles.decorator'
+import { PERMISSION_KEY } from '../auth/permission.decorator'
+import { roleHas } from '../auth/permissions'
 import { DoctorsService } from '../doctors/doctors.service'
 import { PlacesService } from '../places/places.service'
 import { UploadsController } from '../uploads/uploads.controller'
@@ -374,24 +375,17 @@ describe('OwnerService', () => {
   })
 })
 
-describe('role metadata', () => {
-  it('owner routes are PLACE_OWNER only', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, OwnerController)).toEqual([
-      UserRole.PLACE_OWNER,
-    ])
+describe('permission metadata', () => {
+  it('owner routes need owner.places, which only PLACE_OWNER holds', () => {
+    expect(Reflect.getMetadata(PERMISSION_KEY, OwnerController)).toBe('owner.places')
+    for (const role of Object.values(UserRole))
+      expect(roleHas(role, 'owner.places')).toBe(role === UserRole.PLACE_OWNER)
   })
   it('presign admits staff and place owners, not plain users', () => {
-    const roles = Reflect.getMetadata(
-      ROLES_KEY,
-      UploadsController,
-    ) as UserRole[]
-    expect(roles).toEqual(
-      expect.arrayContaining([
-        UserRole.ADMIN,
-        UserRole.DATA_ENTRY,
-        UserRole.PLACE_OWNER,
-      ]),
-    )
-    expect(roles).not.toContain(UserRole.USER)
+    expect(Reflect.getMetadata(PERMISSION_KEY, UploadsController)).toBe('uploads.presign')
+    expect(roleHas(UserRole.ADMIN, 'uploads.presign')).toBe(true)
+    expect(roleHas(UserRole.DATA_ENTRY, 'uploads.presign')).toBe(true)
+    expect(roleHas(UserRole.PLACE_OWNER, 'uploads.presign')).toBe(true)
+    expect(roleHas(UserRole.USER, 'uploads.presign')).toBe(false)
   })
 })

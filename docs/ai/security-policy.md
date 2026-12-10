@@ -6,7 +6,10 @@ verification, the admin module, or direct database access.
 ## Authentication
 
 - Passport JWT strategy (`AuthGuard('jwt')`) for authenticated routes,
-  `RolesGuard` + `@Roles(UserRole.X)` for role checks. Payload
+  `PermissionGuard` + `@Permission('…')` for role checks (P1.5): routes name
+  a platform permission, and the code-defined map in
+  `auth/permissions.ts` says which roles hold it. A route with the guard
+  but no permission is refused. Payload
   `{ sub, role, email?, phone?, sid?, aud }`: staff tokens carry the email,
   owner tokens the phone. Nothing may assume an email exists for non-staff.
 - **Sessions (P1.1, ADR-045):** every sign-in opens a `Session` row; the
@@ -30,8 +33,12 @@ verification, the admin module, or direct database access.
   - **Sign-out:** `POST /auth/logout` revokes the current session;
     `POST /auth/logout-all` revokes every session of the account.
   - **Audience:** `X-Client-App: admin` sets `aud: admin`, anything else
-    `aud: app`. It only ever narrows what a token can do; enforcement on
-    admin-only routes comes in P1.5.
+    `aud: app`; refresh keeps the session's audience. It only ever narrows
+    what a token can do. **ADMIN-only routes** (rows with ✅ only under `ADMIN` in
+    the staff matrix below) need an `aud: admin` token: an `ADMIN` with an
+    app token, or one from before P1.1 with no `aud`, gets **401** and
+    signs in again through the admin. Routes open to `DATA_ENTRY` accept
+    either audience, because field staff collect places in the app.
   - **Clients (P1.2):**
     - The mobile app (JS build 4+) sends `refresh`. On a 401 it refreshes
       once, with one refresh in flight at a time (`src/lib/refresh.ts`),
@@ -166,7 +173,8 @@ Anything touching `apps/web/admin` or admin-only API endpoints is a
 security-sensitive change, not a routine feature change — flag it
 explicitly and be conservative about scope.
 
-Staff role matrix — enforced by the API's `RolesGuard`, mirrored (not
+Staff role matrix — enforced by the API's `PermissionGuard` (a test,
+`route-access.spec.ts`, holds every route to this table), mirrored (not
 replaced) by the admin UI:
 
 | Endpoint | Public | `DATA_ENTRY` | `ADMIN` |

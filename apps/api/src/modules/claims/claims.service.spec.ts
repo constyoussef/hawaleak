@@ -2,7 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma.service';
 import { hashClaimCode, normalizeClaimCode } from './claim-code';
-import { ROLES_KEY } from '../auth/roles.decorator';
+import { PERMISSION_KEY } from '../auth/permission.decorator';
 import { ClaimsController } from './claims.controller';
 import { ClaimsService } from './claims.service';
 
@@ -158,7 +158,7 @@ describe('ClaimsService owners (admin, P1.4: memberships)', () => {
 
   it('both owner endpoints are ADMIN-only', () => {
     for (const handler of [ClaimsController.prototype.owners, ClaimsController.prototype.removeOwner]) {
-      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual(['ADMIN']);
+      expect(Reflect.getMetadata(PERMISSION_KEY, handler)).toBe('owners.manage');
     }
   });
 });

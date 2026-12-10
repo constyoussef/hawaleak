@@ -21,9 +21,10 @@ schema, navigation structure, state management, or adds a new dependency.
   schema that predates them — see [`release-policy.md`](./release-policy.md)).
 - **Auth**: Passport.js + JWT with revocable sessions and opt-in refresh tokens (P1.1, see `docs/ai/security-policy.md`), in
   `src/modules/auth/`. Protect a route with
-  `@UseGuards(JwtAuthGuard, RolesGuard)` + `@Roles(UserRole.X)`;
-  `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) is the shared list for
-  admin-panel endpoints. `POST /auth/login` is staff-only for now.
+  `@UseGuards(JwtAuthGuard, PermissionGuard)` + `@Permission('…')`; the
+  role-to-permission map is `auth/permissions.ts` (P1.5), and a new route
+  must be added to the table in `auth/route-access.spec.ts`.
+  `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) lists who may sign in to the admin. `POST /auth/login` is staff-only for now.
 - **API responses**: success `{ data: T, message? }`, paginated
   `{ data: T[], total, page, pageSize }`; errors are the NestJS default
   exception filter shape. Never leak raw Prisma errors to clients.

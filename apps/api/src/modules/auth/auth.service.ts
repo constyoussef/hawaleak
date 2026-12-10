@@ -17,7 +17,7 @@ import { LoginDto } from './dto/login.dto';
 import { OwnerLoginDto } from './dto/owner-login.dto';
 import type { ClientContext } from './client-context';
 import { normalizePhone } from './phone';
-import { STAFF_ROLES } from './roles.decorator';
+import { STAFF_ROLES } from './permissions';
 import { SessionsService, type IssuedTokens, type SessionKind, type SessionUser } from './sessions.service';
 
 /** Compared against when the account is missing, so timing doesn't reveal it. */

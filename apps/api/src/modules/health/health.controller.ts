@@ -5,11 +5,10 @@ import {
   ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common'
-import { UserRole } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
-import { Roles } from '../auth/roles.decorator'
-import { RolesGuard } from '../auth/roles.guard'
+import { Permission } from '../auth/permission.decorator'
+import { PermissionGuard } from '../auth/permission.guard'
 
 /** Liveness + DB check for the hosting platform's health probe. */
 @Controller('health')
@@ -32,8 +31,8 @@ export class HealthController {
    * it must show as "[phone]".
    */
   @Post('sentry-test')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @Permission('ops.sentry_test')
   sentryTest(): never {
     throw new Error('Sentry test error (phone 01000000000 must be scrubbed)')
   }

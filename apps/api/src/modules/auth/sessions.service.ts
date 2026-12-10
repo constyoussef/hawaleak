@@ -6,7 +6,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma.service';
 import type { ClientContext } from './client-context';
 import type { JwtPayload } from './jwt-payload';
-import { STAFF_ROLES } from './roles.decorator';
+import { STAFF_ROLES } from './permissions';
 
 /** How a session was opened; re-checked on every request and refresh. */
 export type SessionKind = 'staff' | 'owner';
