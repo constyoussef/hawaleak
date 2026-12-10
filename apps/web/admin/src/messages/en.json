@@ -22,7 +22,8 @@
     "closeNotice": "Dismiss notification",
     "categories": "Categories",
     "areas": "Areas",
-    "changes": "Contact changes"
+    "changes": "Contact changes",
+    "plans": "Plans"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -420,6 +421,40 @@
       "conflict": "This field changed again after this change, so it can't be reverted. Revert the newer change instead.",
       "notRevertible": "This kind of change can't be reverted.",
       "error": "Couldn't complete that. Try again."
+    },
+    "plans": {
+      "title": "Plans and progress",
+      "subtitle": "Every plan in the codebase, what is done and what is not. Plan content is written in Arabic.",
+      "lastUpdated": "Last updated",
+      "snapshotNote": "A hand-kept snapshot of the repository, not live data. It is updated when plan parts merge.",
+      "tiles": {
+        "total": "Total items",
+        "overall": "Overall progress (done)"
+      },
+      "status": {
+        "done": "Done",
+        "in_review": "In review",
+        "in_progress": "In progress",
+        "held": "Held",
+        "not_started": "Not started"
+      },
+      "barsTitle": "Progress by plan and phase",
+      "barsHint": "Each bar is one phase. Segment width is its share of the phase's items; the number is the item count.",
+      "donutTitle": "Overall status",
+      "donutLabel": "{pct}% done: {done} of {total} items",
+      "doneOfTotal": "{done} of {total} done",
+      "heldTitle": "Held items and why",
+      "heldReason": "Reason held",
+      "evidence": "Evidence",
+      "source": "Source document",
+      "columns": {
+        "part": "Part",
+        "what": "What",
+        "status": "Status",
+        "pr": "Pull request"
+      },
+      "noPr": "None yet",
+      "openPr": "Open pull request {number} on GitHub"
     }
   },
   "entry": {

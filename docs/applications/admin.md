@@ -22,6 +22,7 @@ for destructive actions, EmptyState for anything not built yet.
 | Change log | Built (M1.4): every edit (who, when, old → new), revert, review list for phone/WhatsApp changes (ADR-022). REVIEWER view waits for the role (M2) | ADMIN |
 | Metrics | Per area: coverage, hours accuracy, owners claimed, users, repeat use (ADR-003, 018) | ADMIN |
 | Users & staff | Built | ADMIN |
+| Plans | Built: every plan (P0–P9, M0–M6, Faqous sprints) with status, charts and PR links, in Arabic. A hand-kept snapshot in `src/lib/plans/plans-status.ts`; update it and `SNAPSHOT_DATE` when plan parts merge | ADMIN |
 
 **Out of scope:** content moderation (no user content), monetisation,
 complaints beyond error reports, a role editor.
