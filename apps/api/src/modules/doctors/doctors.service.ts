@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PlaceSource, Prisma } from '@prisma/client';
 import type { DoctorListResponse, PublicDoctor } from '@hawaleak/types';
 import { PrismaService } from '../../prisma.service';
-import { AreaService } from '../area/area.service';
+import { AreaService, PUBLISHED_PLACE } from '../area/area.service';
 import type { JwtPayload } from '../auth/jwt-payload';
 import { CATEGORY_PUBLIC_SELECT } from '../categories/categories.service';
 import { SYSTEM_ACTOR, staffActor, type ChangeActor } from '../changes/change-diff';
@@ -125,7 +125,9 @@ export class DoctorsService {
     const now = new Date();
     if (!area) return { items: [], total: 0, page: q.page, pageSize: q.pageSize, hasMore: false, usedLocation: false };
     // Practices count when their place is in the area (M1.3: by areaId, not radius).
-    const practiceWhere: Prisma.DoctorPracticeWhereInput = { place: { areaId: area.id } };
+    const practiceWhere: Prisma.DoctorPracticeWhereInput = {
+      place: { areaId: area.id, ...(!staff && PUBLISHED_PLACE) },
+    };
     const rows = await this.prisma.doctor.findMany({
       where: {
         ...(q.specialty && { specialty: q.specialty }),
@@ -171,7 +173,8 @@ export class DoctorsService {
     const doctor = await this.prisma.doctor.findUnique({
       where: { id },
       omit: staff ? undefined : DOCTOR_PUBLIC_OMIT,
-      include: { practices: this.practiceInclude() },
+      // The public never sees a practice at an unpublished place (P2.1).
+      include: { practices: this.practiceInclude(staff ? undefined : { place: PUBLISHED_PLACE }) },
     });
     if (!doctor) throw new NotFoundException(`Doctor ${id} not found`);
     return this.toDoctor(doctor, new Date()) as unknown as PublicDoctor;
