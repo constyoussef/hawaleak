@@ -217,7 +217,7 @@ export class PlatformClaimsService {
     if (!c) throw new NotFoundException('Claim not found')
     const isDraft = c.business.status === BusinessStatus.DRAFT
 
-    const [others, events, created] = await Promise.all([
+    const [others, events, created, transfer] = await Promise.all([
       this.prisma.claimRequest.findMany({
         where: { businessId: c.businessId, id: { not: id }, status: { in: OPEN_CLAIM_STATUSES } },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -244,6 +244,12 @@ export class PlatformClaimsService {
             select: { after: true },
           })
         : Promise.resolve(null),
+      // The disputed transfer an approval on an owned business opened (P2.9).
+      this.prisma.ownershipTransfer.findFirst({
+        where: { claimId: id },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true },
+      }),
     ])
 
     const dismissedIds = dismissedIdsOf(created?.after)
@@ -295,6 +301,7 @@ export class PlatformClaimsService {
         reason: c.reason,
         decidedAt: c.decidedAt?.toISOString() ?? null,
         decidedBy: c.decidedBy,
+        transferId: transfer?.id ?? null,
         otherOpenClaims: others.map((o) => ({
           id: o.id,
           status: o.status,

@@ -230,6 +230,13 @@ describe('Officer review routes (P2.7)', () => {
       expect(prisma.auditEvent.findFirst.mock.calls[0][0].where).toMatchObject({ action: 'business.draft_created' })
     })
 
+    it('links the transfer the claim opened, or null', async () => {
+      expect((await controller.get('c1')).data.transferId).toBeNull()
+      prisma.ownershipTransfer.findFirst.mockResolvedValue({ id: 't9' })
+      expect((await controller.get('c1')).data.transferId).toBe('t9')
+      expect(prisma.ownershipTransfer.findFirst.mock.calls[1][0].where).toEqual({ claimId: 'c1' })
+    })
+
     it('404s on a missing claim', async () => {
       prisma.claimRequest.findUnique.mockResolvedValue(null)
       await expect(controller.get('nope')).rejects.toBeInstanceOf(NotFoundException)

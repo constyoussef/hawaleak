@@ -90,6 +90,8 @@ export interface ClaimReviewDetail extends ClaimReviewRow {
   reason: string | null
   decidedAt: string | null
   decidedBy: { id: string; email: string | null } | null
+  /** The disputed transfer this approval opened on an owned business (P2.9), if any. */
+  transferId: string | null
   otherOpenClaims: {
     id: string
     status: ClaimStatus
