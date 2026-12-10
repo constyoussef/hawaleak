@@ -114,9 +114,9 @@ exists today.
 | Discovery, search, open-now, contact | **EXISTING** | Kept; consumer work continues in its own milestones |
 | Categories as data, areas | **EXISTING** (M1.2, M1.3) | Base for capabilities ([business platform](../architecture/business-platform.md)) |
 | Owner mode: hours, contact, photos, open/closed override | **EXISTING** | Moves to the Business app |
-| Ownership by printed claim card, up to 3 co-owners | **EXISTING** (`ClaimCode`, `PlaceOwner`) | Becomes memberships with roles; online claims added (ADR-038, ADR-043) |
+| Ownership by printed claim card, up to 3 co-owners | **EXISTING** (`ClaimCode` creating `BusinessMembership`s since P1.4; `PlaceOwner` frozen, dropped in P1.7) | Online claims added (ADR-038, ADR-043) |
 | Change log with revert | **EXISTING** (M1.4, `PlaceChange`) | Extended into a general audit log |
-| Businesses with branches, team roles | — | **PROPOSED** (ADR-038) |
+| Businesses with branches, team roles | **EXISTING** (P1.3, P1.4; no Business app yet) | Business app in P4 (ADR-038) |
 | Catalog with prices, offers | — | **PROPOSED** (ADR-040) |
 | Customer accounts | — | **PROPOSED**, optional (ADR-039) |
 | Ordering, cash on delivery | — | **PROPOSED** (ADR-042) |

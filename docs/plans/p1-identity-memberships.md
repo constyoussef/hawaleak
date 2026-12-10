@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **approved 2026-12-10; in progress** (P1.1–P1.6 built). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1–P1.6 and P1.8 built; P1.7 waiting on its gates). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -198,7 +198,7 @@ model AuditEvent {
 4. One `AuditEvent` per created membership.
 
 **Permissions** (business), a fixed map in code, as in
-[identity and access §3](../architecture/identity-access.md#3-business-roles-and-permissions-proposed).
+[identity and access §3](../architecture/identity-access.md#3-business-roles-and-permissions-existing-p14).
 A `BusinessAccess` service gives the answer for (user, business, branch?,
 permission):
 
@@ -496,6 +496,22 @@ starts.
     - **Reset command:** sessions ended; sign-in asks to enrol again.
   - Not yet clicked through in a browser: the admin login code step and
     the Settings card.
+
+**P1.8 (2026-12-10):**
+- Docs only, no code. Updated to match P1.1–P1.6:
+  - `docs/architecture/identity-access.md`: §1 rewritten to what exists,
+    gaps list trimmed, §3 to §5 relabelled EXISTING with the as-built
+    deviations, §7 points to the spec files. Headings §3 and §5 were
+    renamed, so their links were updated.
+  - `docs/ai/security-policy.md`: link update only; the auth, sessions,
+    MFA and membership sections were added with P1.1 to P1.6.
+  - `docs/ai/architecture.md`: auth, sessions and the business module.
+  - `docs/product/data-model.md`: the P1 models, `ClaimCode` and the
+    frozen `PlaceOwner`.
+  - Stale "`PlaceOwner` is how ownership works" lines in
+    `security-and-governance.md`, `business-lifecycle.md`,
+    `business-platform.md`, `backend-domain-architecture.md`,
+    `ecosystem-overview.md` and `mobile-ecosystem-roadmap.md`.
 
 ## Acceptance
 

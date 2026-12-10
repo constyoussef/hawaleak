@@ -23,10 +23,41 @@ work starts (see `docs/ai/context.md`).
   for installed apps.
 - **`Area`** (M1.3, ADR-015/032): centre + radius, status COLLECTING or
   LIVE; every place has an `areaId`, set from its point.
-- **`ClaimCode` + `PlaceOwner`:** claim cards and up to 3 co-owners per
-  place (ADR-012); see Ownership below.
+- **`ClaimCode`:** the claim card's one-time code (hash only). Since P1.4
+  redeeming it creates a `BusinessMembership` (up to 3 card-created
+  members per business, ADR-012), not a `PlaceOwner` row.
+- **`PlaceOwner`:** the old per-place co-owner row. **Frozen** since P1.4
+  (no reads or writes) and dropped in P1.7. Memberships replaced it.
 - **`User`:** email (staff) or phone (owners), password hash, role (USER,
   PLACE_OWNER, ADMIN, DATA_ENTRY), loyaltyPoints.
+- **`Session`** (P1.1, ADR-045): one signed-in device or browser (user,
+  `audience` app or admin, `kind`, user agent, `lastUsedAt`, `revokedAt`
+  and reason). `mfaAt` (P1.6) is when the second factor was checked, null
+  for a password-only session. Access tokens carry its id as `sid`.
+- **`RefreshToken`** (P1.1): belongs to a session; only the sha256 is
+  stored, 30 days, `usedAt` set when rotated.
+- **`Business`** (P1.3): name/nameAr, `primaryCategoryId`, `status`
+  (DRAFT, ACTIVE, SUSPENDED, ARCHIVED; every business is ACTIVE for now),
+  `archivedAt`. `Place.businessId` links a place (a branch) to it; it is
+  nullable until P1.7 makes it `NOT NULL`. Every place created through
+  the API gets its business in the same transaction. Not in public
+  responses.
+- **`BusinessMembership`** (P1.3): user + business, `role` (OWNER, ADMIN,
+  BRANCH_MANAGER, EDITOR, STAFF, VIEWER), `status` (INVITED, ACTIVE,
+  SUSPENDED, REMOVED), `source` (CARD, INVITE, MIGRATION, ADMIN),
+  `version` for concurrent edits. Unique per business + user. One ACTIVE
+  OWNER per business (a partial unique index).
+- **`MembershipBranch`:** limits a membership to some branches (places);
+  none = all branches.
+- **`BusinessInvite`** (P1.4): a one-time invite code (hash only, 7
+  days) with a role and optional branch limit.
+- **`AuditEvent`** (P1.3): append-only record of who did what to which
+  entity (actor, domain, action, before/after, reason). Written for
+  business edits, invites, membership changes, and two-step sign-in
+  changes (enabled, disabled, new backup codes, reset).
+- **`MfaFactor`** and **`MfaBackupCode`** (P1.6): an admin's TOTP secret
+  (sealed with `MFA_KEY`, `enabledAt`, replay step, failure count and
+  lock) and its one-time backup codes (hash only).
 - **`CrowdUpdate`:** place, user, status, verificationMethod. The model
   exists; there is no submission endpoint yet.
 - **`MenuItem`, `Product`, `Appointment`:** models exist, unused by the apps.
@@ -45,7 +76,7 @@ work starts (see `docs/ai/context.md`).
 | Reviews | Profiles, ranking | No review model; `rating` is a default |
 | Questions | Ask around, pharmacy (UC2, UC4) | No model |
 | Freshness | Trust ("updated 2 h ago") | No per-fact timestamps |
-| Ownership | Owner mode (UC6) | Built: claim cards + owner mode (see below) |
+| Ownership | Owner mode (UC6) | Built: claim cards + owner mode on memberships (see below) |
 
 ## Proposals
 
@@ -104,8 +135,10 @@ Owners keep their own place current from the app ("مكاني"), without SMS:
   password. A new phone creates a `PLACE_OWNER` user (`User.phone`
   unique; `User.email` is now optional, staff keep email). A phone that
   already owns a place adds this one after the password matches. Redeeming
-  adds a `PlaceOwner` row (up to 3 co-owners per place, ADR-012) in the
-  same transaction that marks the code used. Forgotten password = staff print a new card.
+  adds a `BusinessMembership` (Owner if the business has none, else
+  Business Admin; up to 3 card-created members, ADR-012) in the same
+  transaction that marks the code used. It was a `PlaceOwner` row before
+  P1.4. Forgotten password = staff print a new card.
 - **Sign-in:** phone + password. Claim and login are rate-limited.
 - **What owners change** (only their own places): a temporary
   **open/closed-now override** (`Place.statusOverride` OPEN/CLOSED +

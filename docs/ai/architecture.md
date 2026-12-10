@@ -14,19 +14,35 @@ schema, navigation structure, state management, or adds a new dependency.
 - **ORM**: Prisma (v7) via `@prisma/adapter-pg` over `pg`, PostgreSQL.
   Multi-file schema in `apps/api/prisma/schema/`: `schema.prisma` holds
   the generator and datasource; each domain has its own file (`place`,
-  `category`, `area`, `user`, `doctor`, `owner`, `change`, `session`). Prisma reads the whole
+  `category`, `area`, `user`, `doctor`, `owner`, `change`, `session`,
+  `business`, `mfa`). Prisma reads the whole
   folder via `prisma.config.ts` in the package root; put a new model in
   the file of its domain (or a new file). Primary keys use `cuid()`.
   Migrations live in `prisma/migrations/` (`0_init` is a baseline of the
   schema that predates them — see [`release-policy.md`](./release-policy.md)).
-- **Auth**: Passport.js + JWT with revocable sessions and opt-in refresh tokens (P1.1, see `docs/ai/security-policy.md`), in
-  `src/modules/auth/`. Protect a route with
+- **Auth**: Passport.js + JWT with revocable sessions (`Session`, `sid` in
+  the token) and opt-in rotating refresh tokens (P1.1; `sessions.service.ts`;
+  see `docs/ai/security-policy.md`), in `src/modules/auth/`. Sign-in opens a
+  session; `POST /auth/refresh`, `/logout` and `/logout-all` manage it.
+  Tokens carry `aud` (`app` or `admin`); `JwtStrategy` checks the session and
+  the account's current role on every call. Protect a route with
   `@UseGuards(JwtAuthGuard, PermissionGuard)` + `@Permission('…')`; the
   role-to-permission map is `auth/permissions.ts` (P1.5), and a new route
   must be added to the table in `auth/route-access.spec.ts`.
   `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) lists who may sign in to the admin. `POST /auth/login` is staff-only for now.
   Admin two-step sign-in (TOTP + backup codes, P1.6) is in `auth/mfa/`;
-  the secret is sealed with `MFA_KEY`.
+  the secret is sealed with `MFA_KEY`. Permissions that need an admin
+  token are listed in `ADMIN_AUDIENCE_ONLY` (`auth/permissions.ts`).
+- **Businesses and memberships** (P1.3–P1.4): `src/modules/business/`. A
+  `Place` belongs to a `Business` (`Place.businessId`); people act on it
+  through a `BusinessMembership` (role, status, optional `MembershipBranch`
+  limits). `BusinessAccess` answers every check (active membership + role
+  permission from `business-permissions.ts` + branch limit; anything else is
+  404). Routes: `/me/businesses`, `/businesses/:id`, `/members`, `/invites`,
+  all under `@Permission('business.access')`. Claim cards and invites
+  (`POST /auth/invite/accept`) create memberships; `AuditEvent` records
+  changes. Owner routes (`modules/owner`) check "edit branches" through
+  `BusinessAccess`.
 - **API responses**: success `{ data: T, message? }`, paginated
   `{ data: T[], total, page, pageSize }`; errors are the NestJS default
   exception filter shape. Never leak raw Prisma errors to clients.
