@@ -34,6 +34,7 @@ model Business {
   status            BusinessStatus       @default(ACTIVE)
   places            Place[]
   memberships       BusinessMembership[]
+  invites           BusinessInvite[]
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   archivedAt        DateTime?
@@ -74,6 +75,29 @@ model MembershipBranch {
 
   @@id([membershipId, placeId])
   @@index([placeId])
+}
+
+/// One-time code an Owner or Admin gives a new member (P1.4). Same
+/// mechanics as a claim card: 8 characters, only the hash stored, single
+/// use; valid 7 days.
+model BusinessInvite {
+  id          String       @id @default(cuid())
+  codeHash    String       @unique
+  businessId  String
+  business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  role        BusinessRole
+  /// Branch limit for the new member; empty = all branches.
+  placeIds    String[]
+  createdById String?
+  createdBy   User?        @relation("BusinessInviteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
+  usedById    String?
+  usedBy      User?        @relation("BusinessInviteUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
+  revokedAt   DateTime?
+
+  @@index([businessId])
 }
 
 /// Append-only record of security-relevant actions (memberships, sessions,

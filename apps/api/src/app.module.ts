@@ -16,6 +16,7 @@ import { ClaimsModule } from './modules/claims/claims.module';
 import { OwnerModule } from './modules/owner/owner.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ChangesModule } from './modules/changes/changes.module';
+import { BusinessModule } from './modules/business/business.module';
 import { AppVersionMiddleware } from './common/app-version.middleware';
 
 @Module({
@@ -39,6 +40,7 @@ import { AppVersionMiddleware } from './common/app-version.middleware';
     OwnerModule,
     ChangesModule,
     CategoriesModule,
+    BusinessModule,
   ],
   // Reports unexpected errors (not 4xx HttpExceptions) to Sentry, then
   // answers exactly as Nest's default filter would.

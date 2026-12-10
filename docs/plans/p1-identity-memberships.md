@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **approved 2026-12-10; in progress** (P1.1–P1.3 built). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1–P1.4 built). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -353,6 +353,65 @@ starts.
   businesses, no unlinked places, names and categories match, the
   Owner index exists. The co-owner rules were checked only on the local
   data above.
+
+**P1.4 (2026-12-10):**
+- Migration `20261214120000_business_invites`:
+  - adds `BusinessInvite`: code hash, role, `placeIds` (the branch
+    limit), creator, expiry, use and revocation;
+  - runs the P1.3 backfill again, unchanged apart from its audit reason,
+    for card claims and places added between the two deploys.
+- `BusinessAccess` (`apps/api/src/modules/business`) with the permission
+  map from identity-access §3. Beyond the plan:
+  - The Branch Manager's partial member management ("own branch, roles
+    below own") waits for P4. In P1 only Owners and Admins manage
+    members.
+  - Only Branch Managers, Editors and Staff can have a branch limit,
+    matching footnote ¹. A limit on any other role gives a 400.
+- Owner routes (`/owner/places*`) need "edit branches" on that branch.
+  Paths and responses are unchanged.
+- Claim cards:
+  - They lock the place, then its business. A place without a business
+    gets one on the spot.
+  - The limit of 3 counts active members with source `CARD` or
+    `MIGRATION`, because migrated members came from cards. Removing a
+    member frees a place, as before.
+  - The error messages are unchanged.
+- A `SUSPENDED` member counts as a member (409). A `REMOVED` member who
+  comes back by card or invite gets the same row back, with the new role
+  and no branch limit (an invite's limit applies), and `version` goes up.
+  `@@unique([businessId, userId])` stays.
+- The Owner can't leave or be removed by members (409): that needs the
+  ownership transfer in P2. Only the admin panel removes an Owner, and it
+  promotes the oldest Admin. Admins are promoted, other roles are not.
+- When an invite is accepted, branches deleted since it was created are
+  dropped. An invite with no branches left is invalid.
+- Route responses:
+  - `GET /me/businesses` and `GET /businesses/:id/members` return
+    `{ items }`;
+  - `GET` and `PATCH /businesses/:id` return `{ data }`;
+  - `DELETE` returns 204;
+  - the member PATCH returns the member list.
+  - The types are in `@hawaleak/types` (`business.ts`).
+- Rollback: `apps/api/prisma/rollback/p1-4-resync-place-owners.sql`
+  rebuilds `PlaceOwner` from active members who can edit (Owner, Admin,
+  Branch Manager, Editor) on the branches they reach. It also deletes the
+  rows of members removed since. Tested locally both ways; a second run
+  changes nothing.
+- Checks:
+  - API unit tests: 468 pass. They cover the permission table row by row,
+    role × branch limits, last Owner and promotion, version conflicts,
+    invites and claims.
+  - Local DB: the migration re-run picked up a late co-owner as Admin and
+    gave a business to a place without one. `prisma migrate diff` shows
+    no drift.
+  - curl e2e against the local API: 54 checks pass. They cover claims
+    (Owner, then Admin), owner edits through memberships, cross-business
+    404s, invites (role and branch rules, reuse, existing member), version
+    conflicts, the Owner rules, admin removal with promotion, re-claiming
+    after removal, an app token on the admin route (403), and a legacy
+    owner login.
+  - Neon check branch (2026-12-10): the migration applied; 2 places, 2
+    businesses, none unlinked.
 
 ## Acceptance
 

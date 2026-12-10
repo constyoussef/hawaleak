@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { AcceptInviteDto } from '../business/dto/business.dto';
 import { AuthService } from './auth.service';
 import { Client, type ClientContext } from './client-context';
 import { ClaimDto } from './dto/claim.dto';
@@ -48,6 +49,15 @@ export class AuthController {
   @Throttle(CLAIM_LIMIT)
   claim(@Body() dto: ClaimDto, @Client() client: ClientContext) {
     return this.authService.claim(dto, client);
+  }
+
+  /** Join a business with an invite code (P1.4); same limits as a claim. */
+  @Post('invite/accept')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle(CLAIM_LIMIT)
+  acceptInvite(@Body() dto: AcceptInviteDto, @Client() client: ClientContext) {
+    return this.authService.acceptInvite(dto, client);
   }
 
   /** Rotate a refresh token: a new pair in the same session (P1.1). */

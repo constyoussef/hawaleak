@@ -50,32 +50,39 @@ describe('ClaimsService.issue', () => {
   });
 });
 
-describe('ClaimsService owners (admin)', () => {
+describe('ClaimsService owners (admin, P1.4: memberships)', () => {
   let service: ClaimsService;
   const prisma = {
     place: { findUnique: jest.fn() },
-    placeOwner: { findMany: jest.fn(), deleteMany: jest.fn() },
+    businessMembership: { findMany: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn(), update: jest.fn() },
+    membershipBranch: { deleteMany: jest.fn() },
+    auditEvent: { create: jest.fn() },
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
   const rows = [
     { userId: 'u1', createdAt: new Date('2026-12-01T10:00:00Z'), user: { phone: '+201012345678' } },
     { userId: 'u2', createdAt: new Date('2026-12-02T10:00:00Z'), user: { phone: '+201112345679' } },
   ];
+  const audits = () => prisma.auditEvent.create.mock.calls.map((c) => c[0].data);
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    prisma.placeOwner.findMany.mockResolvedValue(rows);
+    prisma.$transaction.mockImplementation((fn) => fn(prisma));
+    prisma.place.findUnique.mockResolvedValue({ businessId: 'b1' });
+    prisma.businessMembership.findMany.mockResolvedValue(rows);
+    prisma.businessMembership.updateMany.mockResolvedValue({ count: 1 });
     const moduleRef = await Test.createTestingModule({
       providers: [ClaimsService, { provide: PrismaService, useValue: prisma }],
     }).compile();
     service = moduleRef.get(ClaimsService);
   });
 
-  it('lists owners oldest first with masked phones only', async () => {
-    prisma.place.findUnique.mockResolvedValue({ id: 'p1' });
+  it("lists the business's active members oldest first with masked phones only", async () => {
     const res = await service.listOwners('p1');
-    expect(prisma.placeOwner.findMany.mock.calls[0][0]).toMatchObject({
-      where: { placeId: 'p1' },
-      orderBy: { createdAt: 'asc' },
+    expect(prisma.businessMembership.findMany.mock.calls[0][0]).toMatchObject({
+      where: { businessId: 'b1', status: 'ACTIVE' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     expect(res).toEqual([
       { userId: 'u1', phoneMasked: '+20 10•••••678', claimedAt: '2026-12-01T10:00:00.000Z' },
@@ -84,22 +91,69 @@ describe('ClaimsService owners (admin)', () => {
     expect(JSON.stringify(res)).not.toContain('12345678');
   });
 
+  it('lists nobody for a place without a business yet', async () => {
+    prisma.place.findUnique.mockResolvedValue({ businessId: null });
+    await expect(service.listOwners('p1')).resolves.toEqual([]);
+    expect(prisma.businessMembership.findMany).not.toHaveBeenCalled();
+  });
+
   it('404s listing owners of a missing place', async () => {
     prisma.place.findUnique.mockResolvedValue(null);
     await expect(service.listOwners('nope')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('removes an owner and returns the remaining list', async () => {
-    prisma.placeOwner.deleteMany.mockResolvedValue({ count: 1 });
-    const res = await service.removeOwner('p1', 'u1');
-    expect(prisma.placeOwner.deleteMany).toHaveBeenCalledWith({ where: { placeId: 'p1', userId: 'u1' } });
+  it('removes an Admin (status REMOVED, audited as the platform admin) and returns the rest', async () => {
+    prisma.businessMembership.findFirst.mockResolvedValueOnce({ id: 'm2', businessId: 'b1', role: 'ADMIN' });
+    const res = await service.removeOwner('p1', 'u2', 'admin1');
+    expect((prisma.$executeRaw.mock.calls[0][0] as string[]).join('?')).toMatch(/FROM "Business" WHERE id = \? FOR UPDATE/);
+    expect(prisma.businessMembership.updateMany).toHaveBeenCalledWith({
+      where: { id: 'm2', status: 'ACTIVE' },
+      data: expect.objectContaining({ status: 'REMOVED', removedAt: expect.any(Date), version: { increment: 1 } }),
+    });
+    expect(prisma.businessMembership.update).not.toHaveBeenCalled();
+    expect(audits()).toEqual([
+      expect.objectContaining({ actorId: 'admin1', actorDomain: 'platform', action: 'membership.removed', entityId: 'm2' }),
+    ]);
     expect(res).toHaveLength(2);
   });
 
-  it('404s when the user is not an owner of the place', async () => {
-    prisma.placeOwner.deleteMany.mockResolvedValue({ count: 0 });
-    await expect(service.removeOwner('p1', 'ux')).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.placeOwner.findMany).not.toHaveBeenCalled();
+  it('removing the Owner promotes the oldest Admin, after the Owner row is removed', async () => {
+    prisma.businessMembership.findFirst
+      .mockResolvedValueOnce({ id: 'm1', businessId: 'b1', role: 'OWNER' })
+      .mockResolvedValueOnce({ id: 'm2' });
+    await service.removeOwner('p1', 'u1', 'admin1');
+    expect(prisma.businessMembership.findFirst.mock.calls[1][0]).toMatchObject({
+      where: { businessId: 'b1', status: 'ACTIVE', role: 'ADMIN' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    expect(prisma.businessMembership.update).toHaveBeenCalledWith({
+      where: { id: 'm2' },
+      data: { role: 'OWNER', version: { increment: 1 } },
+    });
+    expect(prisma.businessMembership.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.businessMembership.update.mock.invocationCallOrder[0],
+    );
+    expect(audits().map((a) => [a.action, a.entityId])).toEqual([
+      ['membership.removed', 'm1'],
+      ['membership.role_changed', 'm2'],
+    ]);
+    expect(audits()[1]).toMatchObject({ before: { role: 'ADMIN' }, after: { role: 'OWNER' } });
+  });
+
+  it('removing the last member leaves the business without an Owner', async () => {
+    prisma.businessMembership.findFirst
+      .mockResolvedValueOnce({ id: 'm1', businessId: 'b1', role: 'OWNER' })
+      .mockResolvedValueOnce(null);
+    prisma.businessMembership.findMany.mockResolvedValue([]);
+    await expect(service.removeOwner('p1', 'u1', 'admin1')).resolves.toEqual([]);
+    expect(prisma.businessMembership.update).not.toHaveBeenCalled();
+  });
+
+  it('404s when the user is not an active member of the place', async () => {
+    prisma.businessMembership.findFirst.mockResolvedValue(null);
+    await expect(service.removeOwner('p1', 'ux', 'admin1')).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.businessMembership.updateMany).not.toHaveBeenCalled();
+    expect(prisma.businessMembership.findMany).not.toHaveBeenCalled();
   });
 
   it('both owner endpoints are ADMIN-only', () => {

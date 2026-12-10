@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { ClaimCodeResponse, PlaceOwnerSummary } from '@hawaleak/types';
+import { MembershipStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
+import { lockBusiness, removeMembership } from '../business/memberships';
 import { CODE_TTL_MS, formatClaimCode, generateClaimCode, hashClaimCode } from './claim-code';
 import { maskPhone } from './phone-mask';
 
@@ -45,24 +47,43 @@ export class ClaimsService {
     };
   }
 
-  /** ADMIN: a place's owners, oldest first, with masked phones only. */
+  /**
+   * ADMIN: the members of the place's business (P1.4: memberships, not
+   * PlaceOwner), oldest first, with masked phones only.
+   */
   async listOwners(placeId: string): Promise<PlaceOwnerSummary[]> {
-    const place = await this.prisma.place.findUnique({ where: { id: placeId }, select: { id: true } });
+    const place = await this.prisma.place.findUnique({ where: { id: placeId }, select: { businessId: true } });
     if (!place) throw new NotFoundException(`Place ${placeId} not found`);
-    return this.owners(placeId);
+    return this.owners(place.businessId);
   }
 
-  /** ADMIN: remove one owner; returns the remaining list. */
-  async removeOwner(placeId: string, userId: string): Promise<PlaceOwnerSummary[]> {
-    const removed = await this.prisma.placeOwner.deleteMany({ where: { placeId, userId } });
-    if (removed.count !== 1) throw new NotFoundException('Owner not found for this place');
-    return this.owners(placeId);
+  /**
+   * ADMIN: remove one member; returns the remaining list. Removing the Owner
+   * promotes the oldest Admin to Owner (audited); with no Admin left the
+   * business has no Owner until the next card claim.
+   */
+  async removeOwner(placeId: string, userId: string, adminId: string): Promise<PlaceOwnerSummary[]> {
+    const notFound = () => new NotFoundException('Owner not found for this place');
+    const businessId = await this.prisma.$transaction(async (tx) => {
+      const place = await tx.place.findUnique({ where: { id: placeId }, select: { businessId: true } });
+      if (!place?.businessId) throw notFound();
+      await lockBusiness(tx, place.businessId);
+      const m = await tx.businessMembership.findFirst({
+        where: { businessId: place.businessId, userId, status: MembershipStatus.ACTIVE },
+        select: { id: true, businessId: true, role: true },
+      });
+      if (!m) throw notFound();
+      await removeMembership(tx, m, { id: adminId, domain: 'platform' }, { reason: 'Removed by a Hawaleak admin', promote: true });
+      return place.businessId;
+    });
+    return this.owners(businessId);
   }
 
-  private async owners(placeId: string): Promise<PlaceOwnerSummary[]> {
-    const rows = await this.prisma.placeOwner.findMany({
-      where: { placeId },
-      orderBy: { createdAt: 'asc' },
+  private async owners(businessId: string | null): Promise<PlaceOwnerSummary[]> {
+    if (!businessId) return [];
+    const rows = await this.prisma.businessMembership.findMany({
+      where: { businessId, status: MembershipStatus.ACTIVE },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { userId: true, createdAt: true, user: { select: { phone: true } } },
     });
     return rows.map((r) => ({

@@ -80,12 +80,20 @@ verification, the admin module, or direct database access.
   place's earlier unused ones. Redeeming runs in one transaction with an
   `updateMany` guarded on `usedAt: null, revokedAt: null, expiresAt > now`
   and requires `count === 1` (race-safe). The same transaction first locks
-  the place row (`FOR UPDATE`), then refuses with a 409 **without consuming
-  the code** if the user already owns the place (`Already an owner of this
-  place`) or it already has 3 owners (`This place already has the maximum
-  number of owners`), and finally inserts the `PlaceOwner` row. A 409 rolls
-  back a just-created account. A claim adds a co-owner; it never replaces
-  one, and issuing a new code never affects existing owners.
+  the place row and then its business (`FOR UPDATE`), then refuses with a
+  409 **without consuming the code** if the user is already a member of the
+  business (`Already an owner of this place`) or it already has 3
+  card-created members (`This place already has the maximum number of
+  owners`), and finally creates the membership (P1.4): **Owner** if the
+  business has no active Owner, else **Business Admin**, audited. A 409
+  rolls back a just-created account. A claim adds a member; it never
+  replaces one, and issuing a new code never affects existing members.
+- **Business invites** (P1.4) use the same code mechanics: an Owner or
+  Admin creates one with `POST /businesses/:id/invites` (role and branch
+  limit; never Owner), valid **7 days**, single use, only the hash stored.
+  `POST /auth/invite/accept {code, phone, password}` follows the claim
+  flow (same 400 for bad codes, same account rules, 409 `Already a member
+  of this business` without consuming the invite).
 - `POST /auth/owner/claim {code, phone, password}`: a new phone creates a
   `PLACE_OWNER` (bcrypt); an existing phone must be a `PLACE_OWNER` with
   the right password (else 401). Staff accounts can never be claimed into.
@@ -98,19 +106,33 @@ verification, the admin module, or direct database access.
   non-owner roles get 403.
 - **Rate limits** (`@nestjs/throttler`, per client IP, applied only to
   these routes, not globally): staff login and owner login 10/min, owner
-  claim 5/min. Behind nginx / Render the IP comes from `X-Forwarded-For`,
+  claim and invite accept 5/min. Behind nginx / Render the IP comes from `X-Forwarded-For`,
   so `main.ts` sets `trust proxy` to 1 hop.
 
 ## Owner role scope
 
-- A place has 0–3 owners with equal rights (`PlaceOwner` rows). `PLACE_OWNER`
-  may only touch **places they are an owner of** (a `PlaceOwner` row for
-  the token `sub`), enforced server-side by one helper in `OwnerService`.
-  Only `ADMIN` can list a place's owners (phone **masked**, e.g.
-  `+20 10•••••678`) or remove one; owners never see each other's phones and
-  no public response includes owners. A removed owner gets 404 on their
-  next call.
-  Other owners' or missing places both return **404**, never 403.
+- Since P1.4 a place belongs to a **business**, and people act on it
+  through a **business membership** (roles and permissions in
+  [identity-access §3](../architecture/identity-access.md#3-business-roles-and-permissions-proposed),
+  a fixed map in `business-permissions.ts`). `PlaceOwner` is frozen (no
+  reads or writes) until it is dropped in P1.7.
+- One `BusinessAccess` service answers every business check: an
+  **active** membership whose role has the permission and whose branch
+  limit (if any) includes the place. Owner-mode routes need "edit
+  branches" (Owner, Admin, Branch Manager, Editor). Anything else, other
+  businesses and missing ids included, is **404**, never 403. Membership
+  is checked on every call, so a removed member gets 404 on their next
+  call without a session revoke.
+- Exactly one active Owner per business (a partial unique index). The
+  Owner role is never given or taken by a role change or an invite; the
+  Owner can't be removed by members and can't leave (ownership transfer is
+  P2). Role and branch changes carry the row's `version` (409 when
+  stale). Every membership change writes an `AuditEvent`.
+- Only `ADMIN` can list a place's members through the owners panel (phone
+  **masked**, e.g. `+20 10•••••678`) or remove one; removing the Owner
+  promotes the oldest Business Admin (audited). Inside a business, only
+  Owners and Admins list members, with phones masked except the caller's
+  own. No public response includes members.
 - Editable by an owner: `phone`, `whatsapp`, `coverImage`, `images` (max
   10 URLs), `menuUrl`, `offerings` (max 300), `hasDelivery`; weekly hours
   and exceptions; a temporary open/closed override (at most 24 h, always
@@ -162,17 +184,22 @@ replaced) by the admin UI:
 | `GET /places/:id/changes`, `GET /changes`, `POST /changes/:id/revert`, `POST /changes/:id/ack` | — | — | ✅ |
 | `POST /health/sentry-test` (deliberate 500 for the Sentry check) | — | — | ✅ |
 
-Owner and claim endpoints (`PLACE_OWNER` = the owner role; "own" means
-the token's user is in the place's owner list):
+Owner, claim and business endpoints (`PLACE_OWNER` = the app's business
+account role; "own" means an active membership of the place's business
+that may edit that branch):
 
 | Endpoint | Public | Staff | `PLACE_OWNER` |
 | :--- | :---: | :---: | :---: |
-| `POST /auth/owner/login`, `POST /auth/owner/claim` (throttled) | ✅ | ✅ | ✅ |
+| `POST /auth/owner/login`, `POST /auth/owner/claim`, `POST /auth/invite/accept` (throttled) | ✅ | ✅ | ✅ |
 | `POST /places/:id/claim-code` | — | ✅ | — |
 | `GET /owner/places`, `GET/PATCH /owner/places/:id` | — | — | own |
 | `PUT /owner/places/:id/hours`, `/status` | — | — | own |
 | `PUT /owner/places/:id/doctors/:doctorId` (existing practice) | — | — | own |
 | `POST /uploads/presign` | — | ✅ | ✅ |
+| `GET /me/businesses` | — | — | own memberships |
+| `GET /businesses/:id` | — | — | any member |
+| `PATCH /businesses/:id`, `GET /businesses/:id/members`, `PATCH /businesses/:id/members/:membershipId`, `POST /businesses/:id/invites` | — | — | Owner, Admin |
+| `DELETE /businesses/:id/members/:membershipId` | — | — | Owner, Admin (not the Owner); any member for themselves (not the Owner) |
 
 `DATA_ENTRY` is a least-privilege role for helpers entering places: it can
 add and edit places but never delete them or see users. Widening it is a

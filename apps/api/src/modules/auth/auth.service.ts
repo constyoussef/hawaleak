@@ -5,10 +5,12 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Prisma, UserRole } from '@prisma/client';
+import { BusinessRole, MembershipStatus, Prisma, UserRole } from '@prisma/client';
 import type { AuthResponse, AuthUser } from '@hawaleak/types';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma.service';
+import { AcceptInviteDto } from '../business/dto/business.dto';
+import { CARD_SOURCES, isMember, joinBusiness, lockBusiness, lockPlaceBusiness } from '../business/memberships';
 import { hashClaimCode, normalizeClaimCode } from '../claims/claim-code';
 import { ClaimDto } from './dto/claim.dto';
 import { LoginDto } from './dto/login.dto';
@@ -21,8 +23,11 @@ import { SessionsService, type IssuedTokens, type SessionKind, type SessionUser 
 /** Compared against when the account is missing, so timing doesn't reveal it. */
 const DUMMY_HASH = bcrypt.hashSync('hawaleak-dummy-password', 10);
 
-/** Owner accounts per place (ADR-012). */
+/** Card-created members per business (ADR-012; P1.4 counts memberships). */
 export const MAX_PLACE_OWNERS = 3;
+
+const ALREADY_OWNER = 'Already an owner of this place';
+const ALREADY_MEMBER = 'Already a member of this business';
 
 type AccountRow = SessionUser;
 
@@ -85,9 +90,56 @@ export class AuthService {
   }
 
   /**
+   * Check the phone and password of a code redeemer: an existing owner
+   * account must give its password; a new phone gets a password hash for the
+   * account the transaction creates.
+   */
+  private async redeemer(phone: string, password: string) {
+    const existing = await this.prisma.user.findUnique({ where: { phone } });
+    if (existing) {
+      const ok = await bcrypt.compare(password, existing.password);
+      // Staff (or any non-owner) accounts can never be claimed into.
+      if (!ok || existing.role !== UserRole.PLACE_OWNER) throw new UnauthorizedException('Invalid credentials');
+      return { phone, existing, passwordHash: null };
+    }
+    return { phone, existing: null, passwordHash: await bcrypt.hash(password, 10) };
+  }
+
+  /**
+   * Run a redemption: create the account if needed, then `join` in the same
+   * transaction. Two first-time redemptions racing on the same new phone:
+   * the unique index stops the second account; answer cleanly, not with a 500.
+   */
+  private async redeem(
+    r: Awaited<ReturnType<AuthService['redeemer']>>,
+    join: (tx: Prisma.TransactionClient, user: AccountRow) => Promise<void>,
+  ): Promise<AccountRow> {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const user =
+          r.existing ??
+          (await tx.user.create({
+            data: { phone: r.phone, password: r.passwordHash!, role: UserRole.PLACE_OWNER },
+            select: { id: true, role: true, email: true, phone: true },
+          }));
+        // A refusal inside `join` rolls back everything, a new account included.
+        await join(tx, user);
+        return user;
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException('This phone was just registered; sign in, then claim again');
+      }
+      throw e;
+    }
+  }
+
+  /**
    * Redeem a claim card: a new phone creates the owner account, an existing
-   * owner's phone (with the right password) gains the place as a co-owner
-   * (max 3, no duplicates). The code is consumed in the same transaction.
+   * owner's phone (with the right password) joins the place's business. The
+   * first member becomes its Owner, later ones Admins (P1.4); at most 3
+   * card-created members, no duplicates. The code is consumed in the same
+   * transaction.
    */
   async claim(dto: ClaimDto, client: ClientContext = LEGACY_CLIENT) {
     const code = normalizeClaimCode(dto.code);
@@ -100,66 +152,85 @@ export class AuthService {
     const claimCode = await this.prisma.claimCode.findUnique({ where: { codeHash: hashClaimCode(code) } });
     if (!claimCode || claimCode.usedAt || claimCode.revokedAt || claimCode.expiresAt <= now) throw invalid();
 
-    const existing = await this.prisma.user.findUnique({ where: { phone } });
-    let passwordHash: string | null = null;
-    if (existing) {
-      const ok = await bcrypt.compare(dto.password, existing.password);
-      // Staff (or any non-owner) accounts can never be claimed into.
-      if (!ok || existing.role !== UserRole.PLACE_OWNER) throw new UnauthorizedException('Invalid credentials');
-    } else {
-      passwordHash = await bcrypt.hash(dto.password, 10);
-    }
-
-    // Two first-time claims racing on the same new phone: the unique index
-    // stops the second account; answer cleanly instead of with a 500.
-    const user = await (async () => {
-      try {
-        return await this.prisma.$transaction(async (tx) => {
-          const owner =
-            existing ??
-            (await tx.user.create({
-              data: { phone, password: passwordHash!, role: UserRole.PLACE_OWNER },
-              select: { id: true, role: true, email: true, phone: true },
-            }));
-          const placeId = claimCode.placeId;
-          // Serialise concurrent claims on this place so the max-owners check
-          // and the insert below cannot interleave.
-          await tx.$executeRaw`SELECT id FROM "Place" WHERE id = ${placeId} FOR UPDATE`;
-          // Both refusals happen before the code is consumed; the throw rolls
-          // the transaction back (including a just-created account).
-          const already = await tx.placeOwner.findUnique({
-            where: { placeId_userId: { placeId, userId: owner.id } },
-            select: { id: true },
-          });
-          if (already) throw new ConflictException('Already an owner of this place');
-          const count = await tx.placeOwner.count({ where: { placeId } });
-          if (count >= MAX_PLACE_OWNERS) {
-            throw new ConflictException('This place already has the maximum number of owners');
-          }
-          // Race-safe single use: only one concurrent redeemer gets count === 1.
-          const claimed = await tx.claimCode.updateMany({
-            where: { id: claimCode.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
-            data: { usedAt: now, usedById: owner.id },
-          });
-          if (claimed.count !== 1) throw invalid();
-          try {
-            await tx.placeOwner.create({ data: { placeId, userId: owner.id, claimCodeId: claimCode.id } });
-          } catch (e) {
-            // The unique (placeId, userId) index caught a duplicate the check missed.
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-              throw new ConflictException('Already an owner of this place');
-            }
-            throw e;
-          }
-          return owner;
-        });
-      } catch (e) {
-        if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-          throw new ConflictException('This phone was just registered; sign in, then claim again');
-        }
-        throw e;
+    const user = await this.redeem(await this.redeemer(phone, dto.password), async (tx, owner) => {
+      // Locks the place and its business (creating one if the place has
+      // none), so concurrent claims can't interleave the checks below.
+      const businessId = await lockPlaceBusiness(tx, claimCode.placeId);
+      if (!businessId) throw invalid();
+      // Both refusals happen before the code is consumed.
+      if (await isMember(tx, businessId, owner.id)) throw new ConflictException(ALREADY_OWNER);
+      const count = await tx.businessMembership.count({
+        where: { businessId, status: MembershipStatus.ACTIVE, source: { in: CARD_SOURCES } },
+      });
+      if (count >= MAX_PLACE_OWNERS) {
+        throw new ConflictException('This place already has the maximum number of owners');
       }
-    })();
+      // Race-safe single use: only one concurrent redeemer gets count === 1.
+      const claimed = await tx.claimCode.updateMany({
+        where: { id: claimCode.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now, usedById: owner.id },
+      });
+      if (claimed.count !== 1) throw invalid();
+      const hasOwner = await tx.businessMembership.count({
+        where: { businessId, status: MembershipStatus.ACTIVE, role: BusinessRole.OWNER },
+      });
+      await joinBusiness(tx, {
+        businessId,
+        userId: owner.id,
+        role: hasOwner ? BusinessRole.ADMIN : BusinessRole.OWNER,
+        source: 'CARD',
+        placeIds: [],
+        actor: { id: owner.id, domain: 'business' },
+        reason: `Claim card for place ${claimCode.placeId}`,
+        conflictMessage: ALREADY_OWNER,
+      });
+    });
+    return this.respond(user, 'owner', client);
+  }
+
+  /**
+   * Accept a business invite (P1.4): the same flow as a claim card, joining
+   * with the invite's role and branches. Possessing the code is the proof.
+   */
+  async acceptInvite(dto: AcceptInviteDto, client: ClientContext = LEGACY_CLIENT) {
+    const code = normalizeClaimCode(dto.code);
+    if (!code) throw new BadRequestException('Invalid code');
+    const phone = normalizePhone(dto.phone);
+    const invalid = () => new BadRequestException('Invalid or expired code');
+    const now = new Date();
+    const invite = await this.prisma.businessInvite.findUnique({ where: { codeHash: hashClaimCode(code) } });
+    if (!invite || invite.usedAt || invite.revokedAt || invite.expiresAt <= now) throw invalid();
+
+    const user = await this.redeem(await this.redeemer(phone, dto.password), async (tx, member) => {
+      await lockBusiness(tx, invite.businessId);
+      if (await isMember(tx, invite.businessId, member.id)) throw new ConflictException(ALREADY_MEMBER);
+      const used = await tx.businessInvite.updateMany({
+        where: { id: invite.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now, usedById: member.id },
+      });
+      if (used.count !== 1) throw invalid();
+      // A branch deleted since the invite was made is dropped from the limit;
+      // if none is left, the invite is no longer valid.
+      let placeIds = invite.placeIds;
+      if (placeIds.length) {
+        const live = await tx.place.findMany({
+          where: { id: { in: placeIds }, businessId: invite.businessId },
+          select: { id: true },
+        });
+        placeIds = live.map((p) => p.id);
+        if (!placeIds.length) throw invalid();
+      }
+      await joinBusiness(tx, {
+        businessId: invite.businessId,
+        userId: member.id,
+        role: invite.role,
+        source: 'INVITE',
+        placeIds,
+        actor: { id: member.id, domain: 'business' },
+        reason: `Invite ${invite.id}`,
+        conflictMessage: ALREADY_MEMBER,
+      });
+    });
     return this.respond(user, 'owner', client);
   }
 }
