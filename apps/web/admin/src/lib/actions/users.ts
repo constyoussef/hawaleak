@@ -1,5 +1,6 @@
 "use server"
 
+import { unstable_rethrow } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { ApiError, apiFetch } from "@/lib/api"
 import type { StaffRole } from "@/lib/auth/roles"
@@ -20,6 +21,7 @@ export async function createStaff(
       }),
     })
   } catch (err) {
+    unstable_rethrow(err) // a 401 redirects to sign-in (api.ts)
     if (err instanceof ApiError && err.status === 409) return { error: "exists" }
     if (err instanceof ApiError && err.status === 400) return { error: "invalid" }
     return { error: "unknown" }

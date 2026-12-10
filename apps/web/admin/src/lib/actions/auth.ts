@@ -3,6 +3,8 @@
 import { AuthError, CredentialsSignin } from 'next-auth'
 import { getLocale } from 'next-intl/server'
 import { signIn, signOut } from '@/auth'
+import { getAccessToken } from '@/lib/auth/session'
+import { revokeSession } from '@/lib/auth/tokens'
 
 export type LoginState = { error?: 'invalid' | 'unavailable' | 'unknown' }
 
@@ -30,5 +32,8 @@ export async function login(
 
 export async function logout() {
   const locale = await getLocale()
+  // End the API session too, so the token stops working everywhere.
+  const token = await getAccessToken()
+  if (token) await revokeSession(token)
   await signOut({ redirectTo: `/${locale}/login` })
 }

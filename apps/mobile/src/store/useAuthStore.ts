@@ -6,14 +6,22 @@ export type { AuthUser }
 
 const TOKEN_KEY = 'hawaleak.auth.token'
 const USER_KEY = 'hawaleak.auth.user'
+const REFRESH_KEY = 'hawaleak.auth.refresh'
 
 interface AuthState {
   user: AuthUser | null
   token: string | null
+  /** Rotating refresh token (P1.2); null for sessions signed in before JS build 4. */
+  refreshToken: string | null
   /** False until the stored session has been read on launch. */
   hydrated: boolean
   hydrate: () => Promise<void>
-  setSession: (token: string, user: AuthUser) => Promise<void>
+  /** Store a sign-in or refresh result; a missing refresh token clears the stored one. */
+  setSession: (
+    token: string,
+    user: AuthUser,
+    refreshToken?: string | null,
+  ) => Promise<void>
   signOut: () => Promise<void>
 }
 
@@ -25,18 +33,21 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
+  refreshToken: null,
   hydrated: false,
   hydrate: async () => {
     try {
-      const [token, user] = await Promise.all([
+      const [token, user, refreshToken] = await Promise.all([
         SecureStore.getItemAsync(TOKEN_KEY),
         SecureStore.getItemAsync(USER_KEY),
+        SecureStore.getItemAsync(REFRESH_KEY),
       ])
       // Sessions stored before owner mode have no `phone`.
       const parsed =
         token && user ? (JSON.parse(user) as Partial<AuthUser>) : null
       set({
         token,
+        refreshToken: token ? refreshToken : null,
         user: parsed
           ? ({
               ...parsed,
@@ -47,22 +58,26 @@ export const useAuthStore = create<AuthState>((set) => ({
         hydrated: true,
       })
     } catch {
-      set({ token: null, user: null, hydrated: true })
+      set({ token: null, refreshToken: null, user: null, hydrated: true })
     }
   },
-  setSession: async (token, user) => {
+  setSession: async (token, user, refreshToken = null) => {
     await Promise.all([
       SecureStore.setItemAsync(TOKEN_KEY, token),
       SecureStore.setItemAsync(USER_KEY, JSON.stringify(user)),
+      refreshToken
+        ? SecureStore.setItemAsync(REFRESH_KEY, refreshToken)
+        : SecureStore.deleteItemAsync(REFRESH_KEY),
     ])
-    set({ token, user })
+    set({ token, user, refreshToken })
   },
   signOut: async () => {
     await Promise.all([
       SecureStore.deleteItemAsync(TOKEN_KEY),
       SecureStore.deleteItemAsync(USER_KEY),
+      SecureStore.deleteItemAsync(REFRESH_KEY),
     ])
-    set({ token: null, user: null })
+    set({ token: null, refreshToken: null, user: null })
   },
 }))
 

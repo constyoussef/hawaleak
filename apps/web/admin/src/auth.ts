@@ -1,6 +1,14 @@
 import NextAuth, { CredentialsSignin } from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import { STAFF_ROLES, type StaffRole } from "@/lib/auth/roles"
+import {
+  SIGN_IN_HEADERS,
+  needsRefresh,
+  refreshTokens,
+  tokensFrom,
+  type ApiTokens,
+} from "@/lib/auth/tokens"
+import { inProxy } from "@/lib/auth/proxy-scope"
 
 /** Distinct from bad credentials so the login page can say the API is down. */
 export class ApiUnreachable extends CredentialsSignin {
@@ -8,9 +16,8 @@ export class ApiUnreachable extends CredentialsSignin {
 }
 
 declare module "next-auth" {
-  interface User {
+  interface User extends ApiTokens {
     role: StaffRole
-    accessToken: string
   }
   interface Session {
     user: { id: string; email: string; role: StaffRole }
@@ -18,12 +25,11 @@ declare module "next-auth" {
 }
 
 declare module "@auth/core/jwt" {
-  interface JWT {
+  /** API tokens live only in the encrypted session cookie — never copied
+   *  onto the session object, so they never reach the browser. */
+  interface JWT extends ApiTokens {
     uid: string
     role: StaffRole
-    /** API bearer token. Lives only in the encrypted session cookie — never
-     *  copied onto the session object, so it never reaches the browser. */
-    accessToken: string
   }
 }
 
@@ -35,7 +41,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       async authorize(credentials) {
         const res = await fetch(`${process.env.API_URL}/auth/login`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: SIGN_IN_HEADERS,
           body: JSON.stringify({
             email: credentials?.email,
             password: credentials?.password,
@@ -52,19 +58,29 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           id: data.user.id,
           email: data.user.email,
           role: data.user.role,
-          accessToken: data.accessToken,
+          ...tokensFrom(data),
         }
       },
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    async jwt({ token, user }) {
       if (user) {
         token.uid = user.id as string
         token.role = user.role
         token.accessToken = user.accessToken
+        token.refreshToken = user.refreshToken
+        token.accessTokenExpiresAt = user.accessTokenExpiresAt
+        return token
       }
-      return token
+      // Only the proxy refreshes: it runs first on every page request and can
+      // write the cookie (see proxy-scope.ts). Sessions from before P1.2 have
+      // no refresh token and simply expire.
+      if (!inProxy() || !needsRefresh(token)) return token
+      const next = await refreshTokens(token.refreshToken!)
+      if (next === "over") return null // revoked or expired: sign in again
+      if (next === "unreachable") return token
+      return { ...token, ...next }
     },
     session({ session, token }) {
       session.user.id = token.uid

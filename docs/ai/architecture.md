@@ -179,7 +179,9 @@ schema, navigation structure, state management, or adds a new dependency.
   `proxy.ts` redirects are UX, not authz. All API calls go through the
   server-only `apiFetch()` (`src/lib/api.ts`), which attaches the staff
   JWT from the encrypted NextAuth session cookie — the token is never put
-  on the session object, so it never reaches the browser. Place-form
+  on the session object, so it never reaches the browser. The proxy
+  refreshes that token (P1.2; see `docs/ai/security-policy.md`), and a 401
+  ends the admin session. Place-form
   choice fields store fixed values (existing Arabic data) behind stable
   keys in `src/lib/validations/options.ts`; only the labels are
   translated, so never change a stored value to "fix" a label.

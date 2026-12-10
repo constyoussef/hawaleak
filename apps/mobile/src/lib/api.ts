@@ -1,9 +1,16 @@
-import axios from 'axios'
+import axios, { type InternalAxiosRequestConfig } from 'axios'
 import Constants from 'expo-constants'
-import { CLIENT_SUPPORTS_HEADER, SUPPORTS_CATEGORIES } from '@hawaleak/types'
+import {
+  CLIENT_SUPPORTS_HEADER,
+  SUPPORTS_CATEGORIES,
+  SUPPORTS_REFRESH,
+  type AuthResponse,
+  type RefreshInput,
+} from '@hawaleak/types'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useUpdateGate } from '@/store/useUpdateGate'
 import { APP_VERSION_HEADER, appVersionHeader, isUpdateRequired } from '@/lib/appVersion'
+import { createRefresher } from '@/lib/refresh'
 
 /**
  * The one HTTP client (architecture.md: never call fetch directly).
@@ -24,31 +31,89 @@ const versionHeader = appVersionHeader(Constants.expoConfig?.version)
 api.interceptors.request.use((config) => {
   config.headers[APP_VERSION_HEADER] = versionHeader
   // This build draws categories from data (M1.2), so the API may send places
-  // whose category has no legacy `type`.
-  config.headers[CLIENT_SUPPORTS_HEADER] = SUPPORTS_CATEGORIES
+  // whose category has no legacy `type`; and it refreshes sessions (P1.2), so
+  // sign-ins get a 15-minute token plus a refresh token.
+  config.headers[CLIENT_SUPPORTS_HEADER] = `${SUPPORTS_CATEGORIES},${SUPPORTS_REFRESH}`
   const token = useAuthStore.getState().token
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// An expired or revoked token signs the user out instead of failing silently.
+/** One refresh at a time; see lib/refresh.ts. */
+const refreshSession = createRefresher({
+  getRefreshToken: () => useAuthStore.getState().refreshToken,
+  post: async (refreshToken) =>
+    (
+      await api.post<AuthResponse>('/auth/refresh', {
+        refreshToken,
+      } satisfies RefreshInput)
+    ).data.data,
+  save: async ({ accessToken, user, refreshToken }) => {
+    // Signed out while the refresh was running: don't bring the session back.
+    if (!useAuthStore.getState().token) return
+    await useAuthStore.getState().setSession(accessToken, user, refreshToken)
+  },
+})
+
+type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
+
+const bearer = (config: RetriableConfig) =>
+  String(config.headers?.Authorization ?? '').replace(/^Bearer /, '')
+
+/**
+ * A 401 refreshes the session once and retries the request; the user is
+ * signed out only when the session is really over (refresh refused, or no
+ * refresh token). A network failure while refreshing keeps the session.
+ */
 api.interceptors.response.use(
   (res) => res,
-  (error) => {
+  async (error) => {
     // Below the API's minimum build: the root layout swaps in the update screen.
     if (isUpdateRequired(error)) {
       useUpdateGate.getState().setRequired()
       return Promise.reject(error)
     }
     // A wrong password on a sign-in/claim call (even while signed in) is not an expired session.
-    const url: string = error?.config?.url ?? ''
+    const config = error?.config as RetriableConfig | undefined
+    const url = config?.url ?? ''
+    const current = useAuthStore.getState().token
     if (
-      error?.response?.status === 401 &&
-      !url.startsWith('/auth/') &&
-      useAuthStore.getState().token
+      !config ||
+      error?.response?.status !== 401 ||
+      url.startsWith('/auth/') ||
+      !current ||
+      config._retried
     ) {
-      useAuthStore.getState().signOut()
+      if (config?._retried && error?.response?.status === 401) {
+        // Refreshed and still refused: the account can no longer do this.
+        await useAuthStore.getState().signOut()
+      }
+      return Promise.reject(error)
     }
-    return Promise.reject(error)
+
+    let next: string | null
+    try {
+      // Another request may have refreshed while this one was in flight.
+      next = bearer(config) !== current ? current : await refreshSession()
+    } catch {
+      return Promise.reject(error) // offline or throttled: keep the session
+    }
+    if (!next) {
+      await useAuthStore.getState().signOut()
+      return Promise.reject(error)
+    }
+    config._retried = true
+    return api(config)
   },
 )
+
+/**
+ * Sign out: end this device's session on the server (best effort, so it
+ * works offline), then forget it locally.
+ */
+export async function logout() {
+  if (useAuthStore.getState().token) {
+    await api.post('/auth/logout', undefined, { timeout: 5_000 }).catch(() => undefined)
+  }
+  await useAuthStore.getState().signOut()
+}

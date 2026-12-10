@@ -32,6 +32,19 @@ verification, the admin module, or direct database access.
   - **Audience:** `X-Client-App: admin` sets `aud: admin`, anything else
     `aud: app`. It only ever narrows what a token can do; enforcement on
     admin-only routes comes in P1.5.
+  - **Clients (P1.2):**
+    - The mobile app (JS build 4+) sends `refresh`. On a 401 it refreshes
+      once, with one refresh in flight at a time (`src/lib/refresh.ts`),
+      and retries. It signs out only when the refresh is refused or there
+      is no refresh token. A network error keeps the session. "Sign out"
+      calls `POST /auth/logout` first.
+    - The admin sends `refresh` and `X-Client-App: admin`. Only the proxy
+      refreshes, in the NextAuth `jwt` callback, a minute before expiry:
+      server components can't write the cookie, so a refresh there would
+      spend the token and lose the new one (`src/lib/auth/proxy-scope.ts`).
+      When `apiFetch` gets a 401, it redirects to `/api/session-ended`,
+      which clears the NextAuth session (same-site requests only). Sign-out
+      revokes the API session.
 - `POST /auth/login` admits **staff only** (`ADMIN`, `DATA_ENTRY`) and
   returns 403 for `USER`/`PLACE_OWNER`. There is no public sign-up: the first
   `ADMIN` comes from `prisma db seed` (`SEED_ADMIN_EMAIL` /
@@ -41,8 +54,9 @@ verification, the admin module, or direct database access.
 - **Where tokens live:**
   - Mobile: memory plus the OS secure store (`expo-secure-store`: iOS
     Keychain / Android Keystore), so staff stay signed in out in the field.
-    **Never AsyncStorage.**
-  - Web: the encrypted NextAuth session.
+    The refresh token is kept the same way. **Never AsyncStorage.**
+  - Web: the encrypted NextAuth session cookie (access and refresh token),
+    never copied onto the session object.
   - Never `localStorage` or `sessionStorage`.
   - Never expose `DATABASE_URL`, `JWT_SECRET` or R2 keys to any client
     bundle.

@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **approved 2026-12-10; in progress** (P1.1 started). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1 and P1.2 built). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -299,6 +299,29 @@ starts.
   when the token expires.
 - Sessions from long-token clients are never cleaned up. They're kept
   until the scheduler (ADR-028) can delete those older than their token.
+
+**P1.2 (2026-12-10):**
+- Mobile, `JS_BUILD` 4:
+  - sends `X-Client-Supports: categories,refresh`;
+  - keeps the refresh token in SecureStore;
+  - on a 401, refreshes once (one request in flight at a time), then
+    retries;
+  - "Sign out" calls `/auth/logout`.
+- Admin:
+  - signs in with `refresh` and `X-Client-App: admin`;
+  - refreshes in the NextAuth `jwt` callback, **in the proxy only**;
+  - a 401 from the API ends the admin session through
+    `/api/session-ended`;
+  - sign-out revokes the API session.
+- Found while testing the admin against a 90-second token: Next only
+  passes cookies set with `NextResponse.cookies` from the proxy to the
+  page. A refresh in the proxy therefore didn't reach server components,
+  which then refreshed again with the spent token (saved only by the 10 s
+  grace) or, after an idle gap, called the API with the expired token.
+  Now the proxy re-sets the cookie through `NextResponse`, and server
+  components never refresh.
+- Admin sessions from before P1.2 have no refresh token and keep working
+  until their 7-day token ends.
 
 ## Acceptance
 

@@ -36,6 +36,15 @@ export interface AuthResponse {
   }
 }
 
+/**
+ * `X-Client-Supports` value (alongside `categories`) for clients that keep
+ * a refresh token and call POST /auth/refresh on a 401 (P1.1/P1.2).
+ */
+export const SUPPORTS_REFRESH = "refresh"
+
+/** Which app signs in; `admin` gives admin-audience tokens (ADR-045). */
+export const CLIENT_APP_HEADER = "X-Client-App"
+
 /** POST /auth/refresh */
 export interface RefreshInput {
   refreshToken: string
