@@ -1,0 +1,97 @@
+// Businesses, memberships and the audit log (P1.3, ADR-038).
+
+enum BusinessStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum BusinessRole {
+  OWNER
+  ADMIN
+  BRANCH_MANAGER
+  EDITOR
+  STAFF
+  VIEWER
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+
+/// The business that owns one or more places (its branches). Until P1.7 a
+/// place may still have none; every place created since P1.3 gets one.
+model Business {
+  id                String               @id @default(cuid())
+  name              String
+  nameAr            String?
+  primaryCategoryId String
+  primaryCategory   Category             @relation(fields: [primaryCategoryId], references: [id], onDelete: Restrict)
+  status            BusinessStatus       @default(ACTIVE)
+  places            Place[]
+  memberships       BusinessMembership[]
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  archivedAt        DateTime?
+
+  @@index([primaryCategoryId])
+}
+
+/// A user's role in a business. At most one ACTIVE OWNER per business (a
+/// partial unique index in the migration, not expressible here).
+model BusinessMembership {
+  id         String             @id @default(cuid())
+  businessId String
+  business   Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User               @relation("BusinessMembershipUser", fields: [userId], references: [id], onDelete: Cascade)
+  role       BusinessRole
+  status     MembershipStatus   @default(ACTIVE)
+  /// Optimistic concurrency for role and branch changes.
+  version    Int                @default(0)
+  /// How it was created: CARD | INVITE | MIGRATION | ADMIN.
+  source     String
+  /// The branches this member is limited to; none = all branches.
+  branches   MembershipBranch[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  removedAt  DateTime?
+
+  @@unique([businessId, userId])
+  @@index([userId])
+}
+
+/// Limits a membership to one branch (place) of its business.
+model MembershipBranch {
+  membershipId String
+  membership   BusinessMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  placeId      String
+  place        Place              @relation("MembershipBranchPlace", fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, placeId])
+  @@index([placeId])
+}
+
+/// Append-only record of security-relevant actions (memberships, sessions,
+/// permissions). Actor and entity are plain ids so rows outlive them.
+model AuditEvent {
+  id          String   @id @default(cuid())
+  at          DateTime @default(now())
+  actorId     String?
+  /// platform | business | system
+  actorDomain String
+  /// e.g. membership.created, membership.role_changed, session.revoked
+  action      String
+  entityType  String
+  entityId    String
+  before      Json?
+  after       Json?
+  reason      String?
+
+  @@index([entityType, entityId, at])
+  @@index([actorId, at])
+}

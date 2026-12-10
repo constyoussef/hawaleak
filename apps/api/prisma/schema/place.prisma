@@ -149,7 +149,12 @@ model Place {
   statusOverride StatusOverride?
   overrideUntil  DateTime?
   claimCodes     ClaimCode[]
-  owners         PlaceOwner[]  @relation("PlaceOwnerPlace")
+  owners         PlaceOwner[]    @relation("PlaceOwnerPlace")
+
+  /// The business this place is a branch of (P1.3). Nullable until P1.7.
+  businessId       String?
+  business         Business?          @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  membershipLimits MembershipBranch[] @relation("MembershipBranchPlace")
 
   // Opening hours (structured; `openHours` above is legacy display text)
   hours           PlaceHours[]
@@ -167,6 +172,7 @@ model Place {
 
   @@index([categoryId])
   @@index([areaId])
+  @@index([businessId])
   @@index([attributes(ops: JsonbPathOps)], type: Gin)
 }
 

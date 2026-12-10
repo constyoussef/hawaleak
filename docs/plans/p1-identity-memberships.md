@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **approved 2026-12-10; in progress** (P1.1 and P1.2 built). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1–P1.3 built). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -322,6 +322,37 @@ starts.
   components never refresh.
 - Admin sessions from before P1.2 have no refresh token and keep working
   until their 7-day token ends.
+
+**P1.3 (2026-12-10):**
+- Migration `20261213120000_businesses` (additive). It adds:
+  - `Business`, `BusinessMembership`, `MembershipBranch` and `AuditEvent`;
+  - the nullable `Place.businessId`;
+  - the partial unique index for one active Owner per business.
+- Beyond the plan:
+  - `Business.primaryCategoryId` is a foreign key to `Category`.
+  - `AuditEvent` also has an index on `(actorId, at)`.
+- The backfill is safe to run again. It only adds a business for places
+  without one, and a membership for `PlaceOwner` rows without one.
+  - Run it again in P1.4, to pick up card claims made between the P1.3
+    and P1.4 deploys (they still write `PlaceOwner`).
+  - Run it again in P1.7, before `NOT NULL`, for places created by seed
+    scripts.
+- Every place created through the API now also creates its business, with
+  the same name and category, in the same transaction.
+- `businessId` is left out of public place responses (`PUBLIC_OMIT`).
+- Checked on a local copy of the schema with demo places and made-up
+  co-owners:
+  - places = businesses;
+  - `PlaceOwner` rows = memberships = audit events;
+  - the earliest co-owner is Owner and the rest are Admins;
+  - a second run only added the new co-owner;
+  - a second active Owner is refused by the index;
+  - `prisma migrate diff` shows no drift.
+- On a Neon branch of production (2026-12-10), applied together with the
+  P1.1 migration: production has 2 places and no owners yet. Result: 2
+  businesses, no unlinked places, names and categories match, the
+  Owner index exists. The co-owner rules were checked only on the local
+  data above.
 
 ## Acceptance
 
