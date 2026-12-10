@@ -46,7 +46,8 @@ type Tx = Prisma.TransactionClient
 
 const officer = (id: string): Actor => ({ id, domain: 'platform' })
 
-export const AUTO_REJECT_REASON = 'Another claim on this business was approved'
+/** Written on the other open claims when one is approved (plan: they go to review, not rejected). */
+export const OTHER_APPROVED_NOTE = 'Another claim on this business was approved; it now has an Owner'
 const HISTORY_LIMIT = 50
 
 /** The statuses a claim may leave for `to`, from the one transition table. */
@@ -396,12 +397,15 @@ export class PlatformClaimsService {
    */
   async approve(id: string, officerId: string, dto: ApproveClaimDto, now = new Date()) {
     const first = await this.load(this.prisma, id)
+    // Plan: retrying an approval of the same claim is a no-op.
+    if (first.status === ClaimStatus.APPROVED) return this.get(id)
     this.assertCanMove(first.status, ClaimStatus.APPROVED)
     const actor = officer(officerId)
 
     await this.prisma.$transaction(async (tx) => {
       await lockBusiness(tx, first.businessId)
       const claim = await this.load(tx, id)
+      if (claim.status === ClaimStatus.APPROVED) return // approved by a retry a moment ago
       this.assertCanMove(claim.status, ClaimStatus.APPROVED)
       const isDraft = claim.business.status === BusinessStatus.DRAFT
 
@@ -485,7 +489,7 @@ export class PlatformClaimsService {
         })
         await markVerified(tx, { businessId: claim.businessId, actor, reason: `Claim ${id} approved` })
         await upgradeToPlaceOwner(tx, claim.claimantId, actor, `Claim ${id} approved`)
-        await this.rejectOthers(tx, claim.businessId, id, actor, now)
+        await this.holdOthers(tx, claim.businessId, id, actor, now)
       }
 
       await audit(
@@ -583,32 +587,36 @@ export class PlatformClaimsService {
   }
 
   /** Every other open claim on the business, now that it has an Owner. */
-  private async rejectOthers(tx: Tx, businessId: string, approvedId: string, actor: Actor, now: Date) {
+  /**
+   * Plan (P2 claim rules): approving one claim neither approves nor rejects
+   * the others. They move to UNDER_REVIEW with a note, because the business
+   * now has an Owner; approving one of them later is refused (OWNER_EXISTS)
+   * until P2.9 turns that into a disputed transfer.
+   */
+  private async holdOthers(tx: Tx, businessId: string, approvedId: string, actor: Actor, now: Date) {
     const others = await tx.claimRequest.findMany({
       where: { businessId, id: { not: approvedId }, status: { in: OPEN_CLAIM_STATUSES } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, status: true },
+      select: { id: true, status: true, note: true },
     })
     for (const o of others) {
       const res = await tx.claimRequest.updateMany({
-        where: { id: o.id, status: { in: OPEN_CLAIM_STATUSES } },
+        where: { id: o.id, status: o.status },
         data: {
-          status: ClaimStatus.REJECTED,
-          reason: AUTO_REJECT_REASON,
-          decidedById: actor.id,
-          decidedAt: now,
+          status: ClaimStatus.UNDER_REVIEW,
+          note: appendNote(o.note, 'Review note', OTHER_APPROVED_NOTE, now),
         },
       })
-      if (res.count !== 1) continue // withdrawn by its claimant a moment ago
+      if (res.count !== 1) continue // changed a moment ago (e.g. withdrawn by its claimant)
       await audit(
         tx,
         actor,
-        'claim.rejected',
+        'claim.held_for_review',
         { type: 'ClaimRequest', id: o.id },
         {
           before: { status: o.status },
-          after: { status: ClaimStatus.REJECTED, approvedClaimId: approvedId },
-          reason: AUTO_REJECT_REASON,
+          after: { status: ClaimStatus.UNDER_REVIEW, approvedClaimId: approvedId },
+          reason: OTHER_APPROVED_NOTE,
         },
       )
     }

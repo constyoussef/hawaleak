@@ -14,7 +14,7 @@ import { joinBusiness, upgradeToPlaceOwner } from '../business/memberships'
 import { EvidenceService } from './evidence.service'
 import { ApproveClaimDto, MoreInfoDto, PhoneCheckDto, RejectClaimDto, ReviewListQueryDto } from './platform-claims.dto'
 import { PlatformClaimsController } from './platform-claims.controller'
-import { AUTO_REJECT_REASON, PlatformClaimsService } from './platform-claims.service'
+import { OTHER_APPROVED_NOTE, PlatformClaimsService } from './platform-claims.service'
 import { OnlineClaimsGuard } from './online-claims.guard'
 
 jest.mock('../business/lifecycle', () => ({
@@ -368,12 +368,12 @@ describe('Officer review routes (P2.7)', () => {
       expect(joinBusiness).not.toHaveBeenCalled()
     })
 
-    it('rejects every other open claim on the business, each audited', async () => {
+    it('moves every other open claim on the business to UNDER_REVIEW with a note, each audited', async () => {
       confirmed()
-      // the first findMany is the auto-reject sweep; the detail's own query gets []
+      // the first findMany is the sweep; the detail's own query gets []
       prisma.claimRequest.findMany.mockResolvedValueOnce([
-        { id: 'c2', status: 'PENDING' },
-        { id: 'c3', status: 'MORE_INFO_REQUIRED' },
+        { id: 'c2', status: 'PENDING', note: 'my shop' },
+        { id: 'c3', status: 'MORE_INFO_REQUIRED', note: null },
       ])
       await controller.approve(req, 'c1', {})
       expect(prisma.claimRequest.findMany.mock.calls[0][0].where).toMatchObject({
@@ -381,12 +381,28 @@ describe('Officer review routes (P2.7)', () => {
         id: { not: 'c1' },
         status: { in: ['PENDING', 'UNDER_REVIEW', 'MORE_INFO_REQUIRED'] },
       })
-      const rejects = prisma.claimRequest.updateMany.mock.calls.slice(1).map((c) => c[0])
-      expect(rejects.map((r) => r.where.id)).toEqual(['c2', 'c3'])
-      for (const r of rejects)
-        expect(r.data).toMatchObject({ status: 'REJECTED', reason: AUTO_REJECT_REASON, decidedById: OFFICER })
-      expect(actions()).toEqual(['claim.rejected', 'claim.rejected', 'claim.approved'])
-      expect(audits()[0]).toMatchObject({ entityId: 'c2', before: { status: 'PENDING' }, reason: AUTO_REJECT_REASON })
+      const held = prisma.claimRequest.updateMany.mock.calls.slice(1).map((c) => c[0])
+      expect(held.map((r) => r.where)).toEqual([
+        { id: 'c2', status: 'PENDING' },
+        { id: 'c3', status: 'MORE_INFO_REQUIRED' },
+      ])
+      for (const r of held) {
+        expect(r.data.status).toBe('UNDER_REVIEW')
+        expect(r.data.note).toContain(OTHER_APPROVED_NOTE)
+        expect(r.data).not.toHaveProperty('decidedAt')
+        expect(r.data).not.toHaveProperty('reason')
+      }
+      expect(held[0].data.note.startsWith('my shop')).toBe(true) // the claimant's words are kept
+      expect(actions()).toEqual(['claim.held_for_review', 'claim.held_for_review', 'claim.approved'])
+      expect(audits()[0]).toMatchObject({ entityId: 'c2', before: { status: 'PENDING' }, after: { status: 'UNDER_REVIEW' } })
+    })
+
+    it('a retried approval of an already approved claim is a no-op', async () => {
+      prisma.claimRequest.findUnique.mockResolvedValue(claimRow({ status: 'APPROVED' }))
+      await expect(controller.approve(req, 'c1', {})).resolves.toBeDefined()
+      expect(prisma.claimRequest.updateMany).not.toHaveBeenCalled()
+      expect(joinBusiness).not.toHaveBeenCalled()
+      expect(actions()).toEqual([])
     })
 
     it('skips another claim that its claimant withdrew a moment ago', async () => {
@@ -411,7 +427,7 @@ describe('Officer review routes (P2.7)', () => {
       expect(actions().filter((a) => a === 'claim.approved')).toHaveLength(1)
     })
 
-    it.each(['APPROVED', 'REJECTED', 'WITHDRAWN', 'MORE_INFO_REQUIRED'])('refuses a %s claim with 409', async (status) => {
+    it.each(['REJECTED', 'WITHDRAWN', 'MORE_INFO_REQUIRED'])('refuses a %s claim with 409', async (status) => {
       prisma.claimRequest.findUnique.mockResolvedValue(claimRow({ status, phoneCheck: 'CONFIRMED' }))
       await expect(controller.approve(req, 'c1', {})).rejects.toBeInstanceOf(ConflictException)
       expect(prisma.claimRequest.updateMany).not.toHaveBeenCalled()
