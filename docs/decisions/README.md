@@ -14,13 +14,13 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-005](./ADR-005.md) | Complete area = pilot 3 + daily needs; categories as data | Approved |
 | [ADR-006](./ADR-006.md) | Shops only — no individual tradespeople | Approved |
 | [ADR-007](./ADR-007.md) | Owner value: "see your customers" | Approved |
-| [ADR-008](./ADR-008.md) | No customer accounts for now | Approved |
+| [ADR-008](./ADR-008.md) | No customer accounts for now | Superseded by [ADR-039](./ADR-039.md) |
 | [ADR-009](./ADR-009.md) | Website = public SEO directory | Approved |
-| [ADR-010](./ADR-010.md) | Retire the owner web dashboard | Approved |
-| [ADR-011](./ADR-011.md) | Flat businesses: no brands, chains or staff roles | Approved |
-| [ADR-012](./ADR-012.md) | Up to ~3 co-owners per place (supersedes "one owner, new card replaces") | Approved |
-| [ADR-013](./ADR-013.md) | Availability (stock / medicine) deferred | Approved |
-| [ADR-014](./ADR-014.md) | One app for everyone (no separate owner/collector listing) | Approved |
+| [ADR-010](./ADR-010.md) | Retire the owner web dashboard | Superseded by [ADR-037](./ADR-037.md) |
+| [ADR-011](./ADR-011.md) | Flat businesses: no brands, chains or staff roles | Superseded by [ADR-038](./ADR-038.md) |
+| [ADR-012](./ADR-012.md) | Up to ~3 co-owners per place (supersedes "one owner, new card replaces") | Superseded by [ADR-038](./ADR-038.md) |
+| [ADR-013](./ADR-013.md) | Availability (stock / medicine) deferred | Partly superseded by [ADR-040](./ADR-040.md) |
+| [ADR-014](./ADR-014.md) | One app for everyone (no separate owner/collector listing) | Superseded for owners by [ADR-036](./ADR-036.md) |
 | [ADR-015](./ADR-015.md) | Areas as data; GPS picks the area, with a picker | Approved |
 | [ADR-016](./ADR-016.md) | An area goes public only when complete | Approved |
 | [ADR-017](./ADR-017.md) | Anonymous "المعلومة دي غلط؟" reports | Approved |
@@ -29,7 +29,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-020](./ADR-020.md) | Collector pay: tracked in the app, paid outside | Approved |
 | [ADR-021](./ADR-021.md) | Freshness of unclaimed places: paid re-check tasks | Approved |
 | [ADR-022](./ADR-022.md) | Owner edits go live, with a change log | Approved |
-| [ADR-023](./ADR-023.md) | Admin scope and a REVIEWER role | Approved |
+| [ADR-023](./ADR-023.md) | Admin scope and a REVIEWER role | Amended by [ADR-041](./ADR-041.md) |
 | [ADR-024](./ADR-024.md) | Collectors are app-only | Approved |
 | [ADR-025](./ADR-025.md) | Website: Arabic at the root, English under /en | Approved |
 | [ADR-026](./ADR-026.md) | Categories as definitions + JSONB attribute values | Approved |
@@ -41,6 +41,8 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-032](./ADR-032.md) | Areas: centre + radius, no PostGIS; one area per place | Approved |
 | [ADR-033](./ADR-033.md) | Photos: resize on the phone, optimise on the website | Approved |
 | [ADR-034](./ADR-034.md) | API compatibility: additive changes + minimum version gate | Approved |
+
+> **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (ADR-035–043 approved, ADR-044–047 proposed); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 
 Summary, open questions, recommendations and deferred features:
 [`docs/product/strategy-next-stage.md`](../product/strategy-next-stage.md).
