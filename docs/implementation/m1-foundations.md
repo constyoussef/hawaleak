@@ -321,6 +321,19 @@ history with old → new, and revert restores it.
 - A superseded owner phone change can't be reverted (409) but can be
   acked, so the review queue can always be emptied.
 
+**As built (admin, 2026-12-10):**
+- History is its own page (`/entry/places/:id/history`), reached from an
+  ADMIN-only "History" button on the place edit page, not a tab: the edit
+  page is a single form with no tabs to hang it on.
+- "Contact changes" under Administration lists owner phone/WhatsApp
+  changes waiting for review, newest first, 25 per page, with Keep (ack)
+  and Revert. Revert asks for confirmation first.
+- Values are shown readably: hours one line per day, dates in the
+  locale, links, photo counts, practices as fee and sessions, the status
+  override as open/closed.
+- A refused revert (409, 400) shows the reason as a toast; nothing
+  changes on the page.
+
 ## M1.5 Ops baseline (ADR-031)
 
 - **Sentry** in API (`@sentry/nestjs`), admin and website

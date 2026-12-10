@@ -21,7 +21,8 @@
     "skipToContent": "انتقل للمحتوى",
     "closeNotice": "إغلاق التنبيه",
     "categories": "الفئات",
-    "areas": "المناطق"
+    "areas": "المناطق",
+    "changes": "مراجعة الأرقام"
   },
   "roles": {
     "ADMIN": "مشرف عام",
@@ -318,6 +319,83 @@
         "withPhone": "برقم تليفون",
         "total": "الإجمالي"
       }
+    },
+    "changes": {
+      "historyTitle": "سجل التعديلات: {name}",
+      "historySubtitle": "كل تعديل على بيانات المكان، الأحدث الأول. «تراجع» يرجّع الحقل لقيمته اللي قبلها.",
+      "historyEmpty": "لسه مفيش تعديلات متسجّلة. السجل بيبدأ من الإصدار ده.",
+      "backToPlace": "رجوع للمكان",
+      "reviewTitle": "أرقام تواصل للمراجعة",
+      "reviewSubtitle": "أرقام تليفون وواتساب غيّرها أصحاب الأماكن من التطبيق. راجع كل رقم وبعدين احتفظ بيه أو رجّعه.",
+      "reviewEmpty": "مفيش حاجة للمراجعة. أي رقم تليفون أو واتساب يغيّره صاحب مكان هيظهر هنا.",
+      "table": {
+        "when": "إمتى",
+        "place": "المكان",
+        "by": "مين",
+        "field": "الحقل",
+        "from": "قبل",
+        "to": "بعد",
+        "actions": "إجراءات"
+      },
+      "source": {
+        "OWNER": "صاحب المكان",
+        "STAFF": "أدمن",
+        "COLLECTOR": "فريق الميدان",
+        "SYSTEM": "تراجع"
+      },
+      "fields": {
+        "created": "إضافة المكان",
+        "name": "الاسم",
+        "nameAr": "الاسم بالعربي",
+        "phone": "التليفون",
+        "whatsapp": "واتساب",
+        "instagram": "إنستجرام",
+        "facebook": "فيسبوك",
+        "coverImage": "صورة الغلاف",
+        "images": "الصور",
+        "videoUrl": "الفيديو",
+        "menuUrl": "رابط المنيو",
+        "offerings": "بيقدّم إيه",
+        "hasDelivery": "التوصيل",
+        "address": "العنوان",
+        "addressAr": "العنوان بالعربي",
+        "district": "الحي",
+        "lat": "خط العرض",
+        "lng": "خط الطول",
+        "categoryId": "الفئة",
+        "areaId": "المنطقة",
+        "hours": "مواعيد العمل",
+        "verifiedAt": "التحقق",
+        "statusOverride": "فاتح/مقفول مؤقتًا",
+        "overrideUntil": "لحد إمتى",
+        "notes": "ملاحظات الفريق",
+        "entryStatus": "حالة الإدخال",
+        "practice": "عيادة دكتور"
+      },
+      "value": {
+        "yes": "أيوه",
+        "no": "لأ",
+        "photo": "صورة",
+        "photos": "{count, plural, one {صورة واحدة} two {صورتين} few {# صور} many {# صورة} other {# صورة}}",
+        "allDay": "24 ساعة",
+        "noHours": "مفيش مواعيد",
+        "open": "فاتح",
+        "closed": "مقفول",
+        "exceptions": "{count, plural, one {+ استثناء واحد} two {+ استثناءين} few {+ # استثناءات} other {+ # استثناء}}",
+        "fee": "الكشف: {fee}",
+        "sessions": "{count, plural, =0 {مفيش مواعيد} one {ميعاد واحد} two {ميعادين} few {# مواعيد} other {# ميعاد}}"
+      },
+      "revert": "تراجع",
+      "ack": "احتفظ بيه",
+      "needsReview": "للمراجعة",
+      "revertedOn": "اترجّع {date}",
+      "confirmRevertTitle": "ترجّع {field}؟",
+      "confirmRevert": "الحقل هيرجع لقيمته قبل التعديل ده، والتراجع نفسه هيتسجّل في السجل.",
+      "reverted": "اترجّع التعديل.",
+      "acked": "اتعلّم عليه إنه اتراجع.",
+      "conflict": "الحقل ده اتعدّل تاني بعد التعديل ده، فمينفعش ترجّعه. رجّع التعديل الأحدث بدل منه.",
+      "notRevertible": "النوع ده من التعديلات مينفعش يترجّع.",
+      "error": "معرفناش نكمّل. جرّب تاني."
     }
   },
   "entry": {
@@ -394,7 +472,8 @@
       "confirmDeleteTitle": "حذف {name}؟",
       "dangerTitle": "حذف هذا المكان",
       "dangerHint": "يحذف المكان وبياناته من التطبيق. لا يمكن التراجع عن ذلك.",
-      "saveErrorWithReason": "تعذر حفظ التعديلات: {reason}"
+      "saveErrorWithReason": "تعذر حفظ التعديلات: {reason}",
+      "history": "سجل التعديلات"
     },
     "qa": {
       "title": "جودة البيانات",
