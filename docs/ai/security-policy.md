@@ -102,12 +102,11 @@ verification, the admin module, or direct database access.
   crowd update per user per place per 30 minutes. Never compute or increment
   loyalty points on the client.
 
-## Admin & dashboard modules
+## Admin modules
 
 Anything touching `apps/web/admin` or admin-only API endpoints is a
 security-sensitive change, not a routine feature change — flag it
-explicitly and be conservative about scope. Dashboard routes must re-check
-`UserRole.PLACE_OWNER` server-side; sidebar hiding is UX, not authz.
+explicitly and be conservative about scope.
 
 Staff role matrix — enforced by the API's `RolesGuard`, mirrored (not
 replaced) by the admin UI:

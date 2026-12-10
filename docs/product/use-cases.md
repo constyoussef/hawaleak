@@ -75,10 +75,10 @@ reviews.
 
 ## UC6 — Owner keeps the profile alive (place owner)
 
-1. Claim or receive access to the place's profile in the dashboard.
+1. Claim the place with a claim card in the app (owner mode).
 2. Keep hours, contacts, offerings, photos and live status current.
 3. Answer **Ask around** and pharmacy questions from nearby users.
 4. See how many people found, called and visited the place.
 
 **Done when:** owners update without being chased, because it brings them
-customers. **Depends on:** the owner dashboard and claim flow.
+customers. **Depends on:** owner mode and the claim flow.

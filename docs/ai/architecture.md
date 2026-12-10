@@ -153,11 +153,6 @@ schema, navigation structure, state management, or adds a new dependency.
   and whose language switch keeps the current path. Pages read messages
   directly (`src/lib/landing.ts`), not via next-intl. Directory pages
   come in M4 (see `docs/applications/website.md`).
-- **Dashboard gating**: the place-owner dashboard adapts its sidebar and
-  routes to the logged-in owner's `place.type`. Never render a route that
-  doesn't belong to the place type — guard both the sidebar link and the
-  page itself. Dashboard admits only `UserRole.PLACE_OWNER`; landing is
-  public.
 - **Admin panel** (`apps/web/admin`) admits staff only, in two sections
   sharing one shell:
   - `(admin)/*` (`/dashboard`, `/users`, `/reports`, `/settings`) —

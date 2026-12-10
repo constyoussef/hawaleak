@@ -39,7 +39,7 @@ can rely on end to end.
 - Freshness shown on profiles.
 - Data entry covers **one launch area** densely: Faqous, starting with
   pharmacies, clinics/doctors and restaurants.
-- Owner claim plus editing of hours and contacts in the dashboard.
+- Owner claim plus editing of hours and contacts in the app's owner mode.
 
 **Exit:**
 - ≥80% of places in the launch area have verified hours and contacts.

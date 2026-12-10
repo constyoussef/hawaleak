@@ -18,13 +18,12 @@ Step-by-step guide for deploying **Hawaleak** on a shared VPS that already runs 
   sudo swapon /swapfile
   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
   ```
-- **DNS:** Point `A` (and `AAAA` if using IPv6) records for all 5 hostnames to your VPS IP:
+- **DNS:** Point `A` (and `AAAA` if using IPv6) records for all 4 hostnames to your VPS IP:
   - `hawaleak.com`
   - `www.hawaleak.com`
   - `api.hawaleak.com`
   - `admin.hawaleak.com`
-  - `dashboard.hawaleak.com`
-- **Firewall (`ufw`):** Allow only SSH, HTTP, and HTTPS. Postgres is never published, and app ports (`4700`–`4703`) bind to `127.0.0.1` only.
+- **Firewall (`ufw`):** Allow only SSH, HTTP, and HTTPS. Postgres is never published, and app ports (`4700`–`4702`) bind to `127.0.0.1` only.
   ```bash
   sudo ufw allow 22/tcp
   sudo ufw allow 80/tcp
@@ -117,16 +116,7 @@ openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
    EOF
    ```
 
-4. **`apps/web/dashboard/.env`** (uses its own `AUTH_SECRET`):
-   ```bash
-   cat <<EOF > /opt/hawaleak/apps/web/dashboard/.env
-   AUTH_SECRET=$(openssl rand -base64 32)
-   AUTH_TRUST_HOST=true
-   API_URL=http://api:4700
-   EOF
-   ```
-
-5. **Root `.env`** (for build-time Docker Compose args, such as the admin Mapbox token and the web Sentry DSNs):
+4. **Root `.env`** (for build-time Docker Compose args, such as the admin Mapbox token and the web Sentry DSNs):
    ```bash
    cat <<EOF > /opt/hawaleak/.env
    NEXT_PUBLIC_MAPBOX_TOKEN=your_mapbox_public_token
@@ -143,8 +133,7 @@ Lock down file permissions on all `.env` files:
 chmod 600 /opt/hawaleak/.env \
   /opt/hawaleak/.env.postgres \
   /opt/hawaleak/apps/api/.env \
-  /opt/hawaleak/apps/web/admin/.env \
-  /opt/hawaleak/apps/web/dashboard/.env
+  /opt/hawaleak/apps/web/admin/.env
 ```
 
 ---
@@ -244,7 +233,6 @@ sudo certbot --nginx \
   -d www.hawaleak.com \
   -d api.hawaleak.com \
   -d admin.hawaleak.com \
-  -d dashboard.hawaleak.com \
   --redirect
 ```
 
@@ -257,7 +245,7 @@ curl -I https://hawaleak.com
 curl -fsS https://api.hawaleak.com/health
 ```
 
-Then open `https://admin.hawaleak.com` and `https://dashboard.hawaleak.com` in a browser and confirm you can log in.
+Then open `https://admin.hawaleak.com` in a browser and confirm you can log in.
 
 ---
 

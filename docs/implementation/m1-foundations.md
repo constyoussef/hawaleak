@@ -382,6 +382,21 @@ references in CLAUDE.md / AGENTS.md / `docs/ai/*` / product docs. One PR;
 **Acceptance:** `docker compose config` valid, CI green, no remaining
 references.
 
+**As built (2026-12-10):**
+- Removed from the repo: the app (23 files), its compose service, the CI
+  dummy `.env`, the nginx server block (`deploy/vps/nginx/hawaleak.com.conf`
+  and the disabled example), the lockfile importer, and the runbook steps
+  (`.env`, DNS, certbot, the login check).
+- Docs: README, CLAUDE.md / AGENTS.md ports, `docs/ai/context.md`,
+  glossary, architecture ("dashboard gating"), security policy, features,
+  use cases, product roadmap and the 3-month plan now say owners use the
+  app's owner mode. ADRs and past plans keep their history.
+- **On the server (by hand):** `docker compose up -d --remove-orphans`
+  stops the old `web-dashboard` container. Then delete the
+  `dashboard.hawaleak.com` block from the host nginx, run
+  `certbot delete --cert-name …` only if it has its own certificate, and
+  remove the DNS record.
+
 ## M1.7 Docs and policy
 
 Update `docs/ai/architecture.md` (categories, areas, change log,
