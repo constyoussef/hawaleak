@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma.service';
 import { CategoriesService } from '../categories/categories.service';
 import { fakeCategoriesService } from '../categories/testing';
 import { PlaceSource } from '@prisma/client';
-import { AreaService } from '../area/area.service';
+import { AreaService, PUBLIC_PLACE, PUBLISHED_PLACE } from '../area/area.service';
 import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
 import { PlacesService } from './places.service';
 import { PlacesDiscoveryService } from './places-discovery.service';
@@ -34,6 +34,7 @@ describe('PlacesService (public discovery)', () => {
       create: jest.fn(),
       findMany: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       findUniqueOrThrow: jest.fn(),
       count: jest.fn(),
       update: jest.fn(),
@@ -69,6 +70,56 @@ describe('PlacesService (public discovery)', () => {
     engagement = moduleRef.get(PlacesEngagementService);
   });
 
+  describe('published filter (P2.1)', () => {
+    it('findAll with a search keeps both the search OR and the published filter', async () => {
+      prisma.place.findMany.mockResolvedValue([]);
+      prisma.place.count.mockResolvedValue(0);
+      await service.findAll(1, 20, undefined, undefined, 'cafe', false);
+      const { where } = prisma.place.findMany.mock.calls[0][0];
+      expect(where.OR).toEqual(PUBLISHED_PLACE.OR);
+      expect(where.branchStatus).toEqual(PUBLISHED_PLACE.branchStatus);
+      expect(where.area).toEqual({ status: 'LIVE' });
+      expect(where.AND).toEqual([
+        {
+          OR: [
+            { name: { contains: 'cafe', mode: 'insensitive' } },
+            { nameAr: { contains: 'cafe', mode: 'insensitive' } },
+          ],
+        },
+      ]);
+    });
+
+    it('findAll for staff has no published filter', async () => {
+      prisma.place.findMany.mockResolvedValue([]);
+      prisma.place.count.mockResolvedValue(0);
+      await service.findAll(1, 20, undefined, undefined, 'cafe', true);
+      const { where } = prisma.place.findMany.mock.calls[0][0];
+      expect(where.branchStatus).toBeUndefined();
+      expect(where.area).toBeUndefined();
+      expect(where.OR).toBeUndefined();
+    });
+
+    it('findOne: an unpublished place is a 404 for the public, found for staff', async () => {
+      prisma.place.findFirst.mockResolvedValue(null);
+      prisma.place.findUnique.mockResolvedValue(withHours({ id: 'hidden' }));
+      await expect(service.findOne('hidden', false)).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.place.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'hidden', ...PUBLISHED_PLACE } }),
+      );
+      expect(await service.findOne('hidden', true)).toMatchObject({ id: 'hidden' });
+    });
+
+    it('findNearby SQL has the branch and business filter for the public, not for staff', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+      await discovery.findNearby({ lat: 30, lng: 31, radiusKm: 10, limit: 5 });
+      await discovery.findNearby({ lat: 30, lng: 31, radiusKm: 10, limit: 5 }, false, true);
+      const [pub, staff] = prisma.$queryRaw.mock.calls.map((c) => c[0].sql as string);
+      expect(pub).toContain(`"branchStatus" IN ('ACTIVE', 'TEMPORARILY_CLOSED')`);
+      expect(pub).toContain(`"hiddenAt" IS NULL`);
+      expect(staff).not.toContain('branchStatus');
+    });
+  });
+
   describe('findNearby', () => {
     it('keeps the SQL distance order and attaches rounded distanceKm', async () => {
       prisma.$queryRaw.mockResolvedValue([
@@ -102,7 +153,7 @@ describe('PlacesService (public discovery)', () => {
     expect(prisma.place.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         // Legacy type maps to its category; the public only sees LIVE areas (M1.3).
-        where: { area: { status: 'LIVE' }, categoryId: 'cat_cafe' },
+        where: { ...PUBLIC_PLACE, categoryId: 'cat_cafe' },
         orderBy: [{ saveCount: 'desc' }, { likeCount: 'desc' }, { rating: 'desc' }],
         take: 5,
         omit: PUBLIC_OMIT,
@@ -118,7 +169,7 @@ describe('PlacesService (public discovery)', () => {
       const res = await discovery.getReelsFeed({ page: 2, pageSize: 10 });
 
       expect(prisma.place.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { videoUrl: { not: null }, area: { status: 'LIVE' } }, skip: 10, take: 10, omit: PUBLIC_OMIT }),
+        expect.objectContaining({ where: { videoUrl: { not: null }, ...PUBLIC_PLACE }, skip: 10, take: 10, omit: PUBLIC_OMIT }),
       );
       expect(res).toEqual({
         items: [{ ...withHours({ id: 'r1', lat: 30, lng: 31 }), openStatus: null }],
@@ -172,9 +223,10 @@ describe('PlacesService (public discovery)', () => {
   describe('internal fields', () => {
     it('findOne strips internal fields for the public and keeps them for staff', async () => {
       prisma.place.findUnique.mockResolvedValue(withHours({ id: 'p1' }));
+      prisma.place.findFirst.mockResolvedValue(withHours({ id: 'p1' }));
       await service.findOne('p1', false);
-      expect(prisma.place.findUnique).toHaveBeenLastCalledWith(
-        expect.objectContaining({ where: { id: 'p1' }, omit: PUBLIC_OMIT }),
+      expect(prisma.place.findFirst).toHaveBeenLastCalledWith(
+        expect.objectContaining({ where: { id: 'p1', ...PUBLISHED_PLACE }, omit: PUBLIC_OMIT }),
       );
       await service.findOne('p1', true);
       expect(prisma.place.findUnique).toHaveBeenLastCalledWith(

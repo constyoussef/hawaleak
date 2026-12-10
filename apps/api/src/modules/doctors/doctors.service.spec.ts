@@ -2,7 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PlaceSource, PlaceType, UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
-import { AreaService } from '../area/area.service';
+import { AreaService, PUBLISHED_PLACE } from '../area/area.service';
 import { FAQOUS_AREA, fakeAreaService } from '../area/testing';
 import { DOCTOR_PUBLIC_OMIT, DoctorsService } from './doctors.service';
 import { DoctorListQueryDto } from './dto/doctor.dto';
@@ -105,13 +105,22 @@ describe('DoctorsService', () => {
       ]);
       const res = await service.list(query());
       const arg = prisma.doctor.findMany.mock.calls[0][0];
-      expect(arg.where.practices.some).toEqual({ place: { areaId: AREA.id } });
-      expect(arg.include.practices.where).toEqual({ place: { areaId: AREA.id } });
+      // The public also needs a published branch of a visible business (P2.1).
+      const publicPlace = { place: { areaId: AREA.id, ...PUBLISHED_PLACE } };
+      expect(arg.where.practices.some).toEqual(publicPlace);
+      expect(arg.include.practices.where).toEqual(publicPlace);
       expect(res.items.map((d) => d.id)).toEqual(['d1']);
       expect(res.items[0].practices.map((p) => p.place.id)).toEqual(['in']);
       expect(res.total).toBe(1);
       expect(res.usedLocation).toBe(false);
       expect(res.items[0].practices[0]).not.toHaveProperty('distanceKm');
+    });
+
+    it('staff list does not apply the published filter', async () => {
+      prisma.doctor.findMany.mockResolvedValue([]);
+      await service.list(query(), true);
+      const arg = prisma.doctor.findMany.mock.calls[0][0];
+      expect(arg.where.practices.some).toEqual({ place: { areaId: AREA.id } });
     });
 
     it('passes specialty and placeId to the query and keeps anonymous rows free of internal fields', async () => {
@@ -229,6 +238,16 @@ describe('DoctorsService', () => {
       expect(res).not.toHaveProperty('notes');
       await service.findOne('d1', true);
       expect(prisma.doctor.findUnique.mock.calls[1][0].omit).toBeUndefined();
+    });
+
+    it('lists only practices at published places for the public; staff see all', async () => {
+      prisma.doctor.findUnique.mockResolvedValue(doctor('d1', 'A', 'ENT', []));
+      await service.findOne('d1');
+      expect(prisma.doctor.findUnique.mock.calls[0][0].include.practices.where).toEqual({
+        place: PUBLISHED_PLACE,
+      });
+      await service.findOne('d1', true);
+      expect(prisma.doctor.findUnique.mock.calls[1][0].include.practices.where).toBeUndefined();
     });
   });
 

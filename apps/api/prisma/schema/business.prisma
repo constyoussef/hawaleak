@@ -7,6 +7,14 @@ enum BusinessStatus {
   ARCHIVED
 }
 
+/// Whether the platform has confirmed the business is real (P2.1).
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
 enum BusinessRole {
   OWNER
   ADMIN
@@ -38,8 +46,20 @@ model Business {
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   archivedAt        DateTime?
+  verification      VerificationStatus   @default(UNVERIFIED)
+  verifiedAt        DateTime?
+  /// Set while the business is hidden from the public: an owner hide or a
+  /// moderation hold.
+  hiddenAt          DateTime?
+  /// Who hid it: owner | platform.
+  hiddenBy          String?
+  /// The status to restore when a suspension is lifted.
+  suspendedFrom     BusinessStatus?
+  /// Optimistic lock for review and ownership changes.
+  version           Int                  @default(0)
 
   @@index([primaryCategoryId])
+  @@index([status])
 }
 
 /// A user's role in a business. At most one ACTIVE OWNER per business (a

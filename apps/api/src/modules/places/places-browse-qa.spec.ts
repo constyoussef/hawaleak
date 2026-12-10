@@ -4,7 +4,7 @@ import { PlaceSource } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
 import { CategoriesService } from '../categories/categories.service'
 import { fakeCategoriesService } from '../categories/testing'
-import { AreaService } from '../area/area.service'
+import { AreaService, PUBLISHED_PLACE } from '../area/area.service'
 import { FAQOUS_AREA, fakeAreaService } from '../area/testing'
 import { PlacesService } from './places.service'
 import { PlacesDiscoveryService } from './places-discovery.service'
@@ -87,7 +87,8 @@ describe('PlacesService browse and QA', () => {
         hasDelivery: true,
       })
       // Text matching happens in code (search.ts), so it needs the menu names.
-      expect(arg.where.OR).toBeUndefined()
+      expect(arg.where.OR).toEqual(PUBLISHED_PLACE.OR) // only the published filter's OR, no search OR
+      expect(arg.where.branchStatus).toEqual(PUBLISHED_PLACE.branchStatus)
       expect(arg.include.menuItems).toEqual({
         select: { name: true, nameAr: true },
       })

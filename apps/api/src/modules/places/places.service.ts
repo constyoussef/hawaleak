@@ -6,7 +6,7 @@ import {
 import { EntryStatus, PlaceSource, Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
 import type { JwtPayload } from '../auth/jwt-payload'
-import { AreaService, LIVE_AREA } from '../area/area.service'
+import { AreaService, PUBLIC_PLACE, PUBLISHED_PLACE } from '../area/area.service'
 import { CATEGORY_PUBLIC_SELECT } from '../categories/categories.service'
 import {
   LEGACY_COLUMNS,
@@ -65,7 +65,7 @@ export class PlacesService {
     // The public only sees LIVE areas (M1.3); staff see every area and may pick one.
     const where: Prisma.PlaceWhereInput = {
       ...(legacyOnly && LEGACY_ONLY),
-      ...(!staff && LIVE_AREA),
+      ...(!staff && PUBLIC_PLACE),
       ...(staff && area && { area: { slug: area } }),
     }
     const categoryId = await this.placeCategory.filter({ category, type })
@@ -76,9 +76,14 @@ export class PlacesService {
       where.entryStatus = status as EntryStatus
     }
     if (search) {
-      where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { nameAr: { contains: search, mode: 'insensitive' } },
+      // In `AND`: the public filter owns the top-level `OR` key.
+      where.AND = [
+        {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { nameAr: { contains: search, mode: 'insensitive' } },
+          ],
+        },
       ]
     }
 
@@ -104,11 +109,17 @@ export class PlacesService {
   }
 
   async findOne(id: string, staff = true) {
-    const place = await this.prisma.place.findUnique({
-      where: { id },
+    const args = {
       omit: staff ? undefined : PUBLIC_OMIT,
       include: hoursInclude(),
-    })
+    }
+    // The public gets the same 404 for an unpublished place as for an unknown id.
+    const place = staff
+      ? await this.prisma.place.findUnique({ where: { id }, ...args })
+      : await this.prisma.place.findFirst({
+          where: { id, ...PUBLISHED_PLACE },
+          ...args,
+        })
     if (!place) throw new NotFoundException(`Place ${id} not found`)
     return withOpenStatus(place)
   }
