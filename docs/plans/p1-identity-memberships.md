@@ -1,6 +1,6 @@
 # P1: Identity, sessions and memberships (detailed plan)
 
-Status: **planned, not started** (written 2026-12-10). It starts after M1
+Status: **approved 2026-12-10; in progress** (P1.1 started). It starts after M1
 is finished and deployed ([ADR-035](../decisions/ADR-035.md)), and needs
 the founder's go-ahead on this plan. Each numbered part below is its own
 PR into `dev`.
@@ -285,6 +285,20 @@ dropped in P1.7.
 
 Rough size for one builder: 3–4 weeks. It's re-checked before P1.1
 starts.
+
+## As built
+
+**P1.1 (2026-12-10):**
+- `Session` and `RefreshToken` tables, added by migration
+  `20261212120000_sessions` (additive). `SessionsService` lives in the
+  `auth` module.
+- Sign-in reads `X-Client-Supports: refresh` and `X-Client-App: admin`.
+- `POST /auth/refresh`, `/auth/logout` and `/auth/logout-all` are live.
+- One step beyond the plan: the per-request session check also uses the
+  account's **current** role, so a demotion applies on the next call, not
+  when the token expires.
+- Sessions from long-token clients are never cleaned up. They're kept
+  until the scheduler (ADR-028) can delete those older than their token.
 
 ## Acceptance
 

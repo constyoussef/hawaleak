@@ -1,15 +1,15 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma.service';
 import { AuthService } from './auth.service';
+import { SessionsService } from './sessions.service';
 
 describe('AuthService.login', () => {
   let service: AuthService;
   const prisma = { user: { findUnique: jest.fn() } };
-  const jwt = { signAsync: jest.fn().mockResolvedValue('signed-token') };
+  const sessions = { start: jest.fn().mockResolvedValue({ accessToken: 'signed-token' }) };
 
   const userWith = async (role: UserRole) => ({
     id: 'u1',
@@ -25,7 +25,7 @@ describe('AuthService.login', () => {
       providers: [
         AuthService,
         { provide: PrismaService, useValue: prisma },
-        { provide: JwtService, useValue: jwt },
+        { provide: SessionsService, useValue: sessions },
       ],
     }).compile();
     service = moduleRef.get(AuthService);
@@ -43,7 +43,7 @@ describe('AuthService.login', () => {
     await expect(
       service.login({ email: 'staff@hawaleak.com', password: 'wrong-password' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(jwt.signAsync).not.toHaveBeenCalled();
+    expect(sessions.start).not.toHaveBeenCalled();
   });
 
   it.each([UserRole.USER, UserRole.PLACE_OWNER])(
@@ -68,11 +68,11 @@ describe('AuthService.login', () => {
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { email: 'staff@hawaleak.com' },
       });
-      expect(jwt.signAsync).toHaveBeenCalledWith({
-        sub: 'u1',
-        role,
-        email: 'staff@hawaleak.com',
-      });
+      expect(sessions.start).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'u1', role, email: 'staff@hawaleak.com' }),
+        'staff',
+        { refresh: false, audience: 'app' },
+      );
       expect(res.data).toEqual({
         accessToken: 'signed-token',
         user: { id: 'u1', email: 'staff@hawaleak.com', phone: null, role },

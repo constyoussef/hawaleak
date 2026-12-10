@@ -1,0 +1,37 @@
+// Sign-in sessions and refresh tokens (P1.1, ADR-045).
+
+/// One signed-in device or browser. Every access token issued since P1.1
+/// carries its id (`sid`); revoking the session makes those tokens fail on
+/// their next call.
+model Session {
+  id            String         @id @default(cuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Who the tokens are for: `app` (mobile) or `admin` (admin web).
+  audience      String
+  /// How the session was opened, re-checked on refresh: `staff` (email
+  /// login) or `owner` (phone login / claim card).
+  kind          String
+  userAgent     String?
+  createdAt     DateTime       @default(now())
+  lastUsedAt    DateTime       @default(now())
+  revokedAt     DateTime?
+  revokeReason  String?
+  refreshTokens RefreshToken[]
+
+  @@index([userId])
+}
+
+/// A refresh token, stored only as its sha256. Rotated on every use; a
+/// token used again after the grace period revokes its whole session.
+model RefreshToken {
+  id        String    @id @default(cuid())
+  sessionId String
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([sessionId])
+}

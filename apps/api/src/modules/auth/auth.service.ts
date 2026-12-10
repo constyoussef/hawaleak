@@ -5,7 +5,6 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { Prisma, UserRole } from '@prisma/client';
 import type { AuthResponse, AuthUser } from '@hawaleak/types';
 import * as bcrypt from 'bcryptjs';
@@ -14,9 +13,10 @@ import { hashClaimCode, normalizeClaimCode } from '../claims/claim-code';
 import { ClaimDto } from './dto/claim.dto';
 import { LoginDto } from './dto/login.dto';
 import { OwnerLoginDto } from './dto/owner-login.dto';
-import { JwtPayload } from './jwt-payload';
+import type { ClientContext } from './client-context';
 import { normalizePhone } from './phone';
 import { STAFF_ROLES } from './roles.decorator';
+import { SessionsService, type IssuedTokens, type SessionKind, type SessionUser } from './sessions.service';
 
 /** Compared against when the account is missing, so timing doesn't reveal it. */
 const DUMMY_HASH = bcrypt.hashSync('hawaleak-dummy-password', 10);
@@ -24,28 +24,41 @@ const DUMMY_HASH = bcrypt.hashSync('hawaleak-dummy-password', 10);
 /** Owner accounts per place (ADR-012). */
 export const MAX_PLACE_OWNERS = 3;
 
-type AccountRow = { id: string; role: UserRole; email: string | null; phone: string | null };
+type AccountRow = SessionUser;
+
+/** A client that sends nothing (installed apps, old admin): today's behaviour. */
+const LEGACY_CLIENT: ClientContext = { refresh: false, audience: 'app' };
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly jwt: JwtService,
+    private readonly sessions: SessionsService,
   ) {}
 
-  private async respond(user: AccountRow, claims: Pick<JwtPayload, 'email' | 'phone'>): Promise<AuthResponse> {
-    const payload: JwtPayload = { sub: user.id, role: user.role, ...claims };
+  /** The response every sign-in route returns (and refresh, with a new pair). */
+  static response(user: AccountRow, tokens: IssuedTokens): AuthResponse {
     return {
       data: {
-        accessToken: await this.jwt.signAsync(payload),
+        ...tokens,
         // Prisma's and @hawaleak/types' UserRole are the same string union.
         user: { id: user.id, role: user.role as unknown as AuthUser['role'], email: user.email ?? null, phone: user.phone ?? null },
       },
     };
   }
 
+  private async respond(user: AccountRow, kind: SessionKind, client: ClientContext): Promise<AuthResponse> {
+    return AuthService.response(user, await this.sessions.start(user, kind, client));
+  }
+
+  /** Rotate a refresh token (POST /auth/refresh). */
+  async refresh(refreshToken: string): Promise<AuthResponse> {
+    const { user, ...tokens } = await this.sessions.refresh(refreshToken);
+    return AuthService.response(user, tokens);
+  }
+
   /** Staff-only login for the admin panel and the staff field tool. */
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, client: ClientContext = LEGACY_CLIENT) {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
     });
@@ -56,11 +69,11 @@ export class AuthService {
     if (!STAFF_ROLES.includes(user.role)) {
       throw new ForbiddenException('Not allowed to access the admin panel');
     }
-    return this.respond(user, { email: user.email });
+    return this.respond(user, 'staff', client);
   }
 
   /** Place-owner login by phone. */
-  async ownerLogin(dto: OwnerLoginDto) {
+  async ownerLogin(dto: OwnerLoginDto, client: ClientContext = LEGACY_CLIENT) {
     const phone = normalizePhone(dto.phone);
     const user = await this.prisma.user.findUnique({ where: { phone } });
     const ok = await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH);
@@ -68,7 +81,7 @@ export class AuthService {
     if (user.role !== UserRole.PLACE_OWNER) {
       throw new ForbiddenException('Not an owner account');
     }
-    return this.respond(user, { phone: user.phone });
+    return this.respond(user, 'owner', client);
   }
 
   /**
@@ -76,7 +89,7 @@ export class AuthService {
    * owner's phone (with the right password) gains the place as a co-owner
    * (max 3, no duplicates). The code is consumed in the same transaction.
    */
-  async claim(dto: ClaimDto) {
+  async claim(dto: ClaimDto, client: ClientContext = LEGACY_CLIENT) {
     const code = normalizeClaimCode(dto.code);
     if (!code) throw new BadRequestException('Invalid code');
     const phone = normalizePhone(dto.phone);
@@ -147,6 +160,6 @@ export class AuthService {
         throw e;
       }
     })();
-    return this.respond(user, { phone: user.phone });
+    return this.respond(user, 'owner', client);
   }
 }
