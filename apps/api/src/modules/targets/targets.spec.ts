@@ -6,20 +6,34 @@ import { UserRole } from '@prisma/client'
 import { FAQOUS_AREA, fakeAreaService } from '../area/testing'
 import { PermissionGuard } from '../auth/permission.guard'
 import { TargetsController } from './targets.controller'
-import { TargetsService } from './targets.service'
+import { TargetsService, cairoWeek } from './targets.service'
 
 const NOW = new Date('2027-03-01T10:00:00Z')
 
 function fakePrisma(over: Record<string, unknown> = {}) {
   return {
     place: {
-      groupBy: jest.fn().mockResolvedValue([
-        { type: 'PHARMACY', _count: { _all: 40 } },
-        { type: 'CLINIC', _count: { _all: 30 } },
-        { type: 'RESTAURANT', _count: { _all: 29 } },
-        { type: null, _count: { _all: 1 } },
-      ]),
+      groupBy: jest.fn().mockImplementation(async ({ by }: { by: string[] }) =>
+        by[0] === 'collectedById'
+          ? [
+              { collectedById: 'u1', _count: { _all: 4 } },
+              { collectedById: 'u2', _count: { _all: 9 } },
+              { collectedById: null, _count: { _all: 2 } },
+            ]
+          : [
+              { type: 'PHARMACY', _count: { _all: 40 } },
+              { type: 'CLINIC', _count: { _all: 30 } },
+              { type: 'RESTAURANT', _count: { _all: 29 } },
+              { type: null, _count: { _all: 1 } },
+            ],
+      ),
       count: jest.fn(),
+    },
+    user: {
+      findMany: jest.fn().mockResolvedValue([
+        { id: 'u1', email: 'mona.ali@hawaleak.test' },
+        { id: 'u2', email: 'omar@hawaleak.test' },
+      ]),
     },
     doctor: { count: jest.fn().mockResolvedValue(55) },
     placeChange: {
@@ -34,7 +48,16 @@ function fakePrisma(over: Record<string, unknown> = {}) {
       ]),
     },
     usageSearch: { count: jest.fn().mockResolvedValue(200) },
-    $queryRaw: jest.fn().mockResolvedValue([{ n: 61 }]),
+    $queryRaw: jest.fn().mockImplementation(async (strings: TemplateStringsArray) =>
+      strings.join('?').includes('"Place"')
+        ? [
+            { day: '2027-02-16', n: 3 }, // before this week
+            { day: '2027-02-26', n: 5 }, // Friday: last week
+            { day: '2027-02-27', n: 6 }, // Saturday: this week starts
+            { day: '2027-03-01', n: 7 },
+          ]
+        : [{ n: 61 }],
+    ),
     ...over,
   }
 }
@@ -129,6 +152,77 @@ describe('TargetsService', () => {
     expect(r.beta.installsMet).toBe(false)
   })
 
+  it('collection: weeks start on Saturday in Cairo time', () => {
+    expect(cairoWeek('2027-03-01')).toEqual({ from: '2027-02-27', to: '2027-03-05' }) // Monday
+    expect(cairoWeek('2027-02-27')).toEqual({ from: '2027-02-27', to: '2027-03-05' }) // Saturday
+    expect(cairoWeek('2027-03-05')).toEqual({ from: '2027-02-27', to: '2027-03-05' }) // Friday
+    expect(cairoWeek('2027-03-06')).toEqual({ from: '2027-03-06', to: '2027-03-12' }) // next Saturday
+    expect(cairoWeek('2027-02-28')).toEqual({ from: '2027-02-27', to: '2027-03-05' }) // Sunday
+  })
+
+  it('collection: the week follows the Cairo date, not the UTC date', async () => {
+    const p = fakePrisma()
+    p.place.count.mockResolvedValue(0)
+    const svc = new TargetsService(p as never, fakeAreaService() as never)
+    // Friday 2027-03-05 22:30 UTC is already Saturday 2027-03-06 00:30 in Cairo (UTC+2).
+    const r = await svc.report(undefined, new Date('2027-03-05T22:30:00Z'))
+    expect(r.collection.week).toEqual({ from: '2027-03-06', to: '2027-03-12' })
+    // Cairo Saturday 00:00 is Friday 22:00 UTC.
+    const where = p.place.groupBy.mock.calls.find((c) => c[0].by[0] === 'collectedById')![0].where
+    expect(where.createdAt.gte.toISOString()).toBe('2027-03-05T22:00:00.000Z')
+    expect(where.createdAt.lt.toISOString()).toBe('2027-03-12T22:00:00.000Z')
+  })
+
+  it('collection: 14 days oldest first, empty days are 0, this week sums from Saturday', async () => {
+    const p = fakePrisma()
+    p.place.count.mockResolvedValue(0)
+    const r = await new TargetsService(p as never, fakeAreaService() as never).report(undefined, NOW)
+    const c = r.collection
+    expect(c.week).toEqual({ from: '2027-02-27', to: '2027-03-05' })
+    expect(c.byDay).toHaveLength(14)
+    expect(c.byDay[0]).toEqual({ day: '2027-02-16', count: 3 })
+    expect(c.byDay[13]).toEqual({ day: '2027-03-01', count: 7 })
+    expect(c.byDay.find((d) => d.day === '2027-02-20')).toEqual({ day: '2027-02-20', count: 0 })
+    expect(c.addedThisWeek).toBe(13)
+  })
+
+  it('collection: no places gives 14 zero days and no people', async () => {
+    const p = fakePrisma({ $queryRaw: jest.fn().mockResolvedValue([]) })
+    p.place.count.mockResolvedValue(0)
+    p.place.groupBy.mockResolvedValue([])
+    const r = await new TargetsService(p as never, fakeAreaService() as never).report(undefined, NOW)
+    expect(r.collection.byDay.every((d) => d.count === 0)).toBe(true)
+    expect(r.collection.addedThisWeek).toBe(0)
+    expect(r.collection.byPerson).toEqual([])
+    expect(p.user.findMany).not.toHaveBeenCalled()
+  })
+
+  it('collection: demo places are excluded from the day query, the person query and verified', async () => {
+    const p = fakePrisma()
+    p.place.count.mockResolvedValue(0)
+    await new TargetsService(p as never, fakeAreaService() as never).report(undefined, NOW)
+    const sql = (p.$queryRaw.mock.calls.map((c) => (c[0] as string[]).join('?')).find((q) => q.includes('"Place"')))!
+    expect(sql).toContain(`"source" <> 'DEMO'`)
+    const people = p.place.groupBy.mock.calls.find((c) => c[0].by[0] === 'collectedById')![0]
+    expect(people.where).toMatchObject({ areaId: FAQOUS_AREA.id, source: { not: 'DEMO' } })
+    const verified = p.place.count.mock.calls.map((c) => c[0].where).find((w) => w.verifiedAt?.gte)
+    expect(verified).toMatchObject({ areaId: FAQOUS_AREA.id, source: { not: 'DEMO' } })
+  })
+
+  it('collection: people by display name (email local part), most first, no emails or phones', async () => {
+    const p = fakePrisma()
+    p.place.count.mockResolvedValue(8)
+    const r = await new TargetsService(p as never, fakeAreaService() as never).report(undefined, NOW)
+    expect(r.collection.byPerson).toEqual([
+      { name: 'omar', count: 9 },
+      { name: 'mona.ali', count: 4 },
+      { name: null, count: 2 },
+    ])
+    expect(r.collection.verifiedThisWeek).toBe(8)
+    expect(JSON.stringify(r.collection)).not.toMatch(/@|hawaleak\.test/)
+    expect(p.user.findMany.mock.calls[0][0].select).toEqual({ id: true, email: true })
+  })
+
   it('uses the area asked for, and 404s on an unknown one or when there is no default', async () => {
     const p = fakePrisma()
     p.place.count.mockResolvedValue(0)
@@ -148,8 +242,9 @@ describe('TargetsService', () => {
     const calls =
       p.place.groupBy.mock.calls.length + p.place.count.mock.calls.length + p.doctor.count.mock.calls.length +
       p.placeChange.count.mock.calls.length + p.placeChange.groupBy.mock.calls.length +
-      p.usageEvent.groupBy.mock.calls.length + p.usageSearch.count.mock.calls.length + p.$queryRaw.mock.calls.length
-    expect(calls).toBe(9)
+      p.usageEvent.groupBy.mock.calls.length + p.usageSearch.count.mock.calls.length + p.$queryRaw.mock.calls.length +
+      p.user.findMany.mock.calls.length
+    expect(calls).toBe(13)
   })
 })
 
