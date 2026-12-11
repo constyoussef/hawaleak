@@ -26,7 +26,8 @@
     "reviews": "Reviews",
     "transfers": "Transfers",
     "plans": "Plans",
-    "usage": "Usage"
+    "usage": "Usage",
+    "targets": "Plan targets"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -501,6 +502,68 @@
         "description": "Nothing was recorded in this period. Numbers appear once people start using the app."
       },
       "error": "Couldn't load the numbers. Try again in a moment.",
+      "forbidden": "You don't have permission to see these numbers."
+    },
+    "targets": {
+      "title": "Plan targets",
+      "subtitle": "Where the Faqous pilot stands against the targets at the end of the 3-month plan. Demo places are not counted.",
+      "areaLabel": "Area",
+      "apply": "Show",
+      "generatedAt": "Calculated on {at}",
+      "status": {
+        "met": "Target met",
+        "notMet": "Target not met",
+        "noData": "No data yet",
+        "countOnly": "Count only"
+      },
+      "target": {
+        "atLeast": "Target: at least {value}%",
+        "installs": "Target: {min} to {max} users",
+        "collected": "Target: about 100% of what exists. The total number of places in Faqous isn't known yet, so only the count is shown."
+      },
+      "tiles": {
+        "collected": "Places collected",
+        "verified": "Verified hours and phone",
+        "verifiedDetail": "{count} of {total} places",
+        "claimed": "Places claimed by an owner",
+        "claimedDetail": "{count} of {total} places",
+        "doctors": "Doctors",
+        "installs": "Beta users (phones)",
+        "installsDetail": "Different phones in the last {days} days"
+      },
+      "byType": {
+        "title": "Places by type",
+        "PHARMACY": "Pharmacies",
+        "CLINIC": "Clinics",
+        "RESTAURANT": "Restaurants",
+        "CAFE": "Cafes",
+        "BARBERSHOP": "Barbershops",
+        "GYM": "Gyms",
+        "other": "Other"
+      },
+      "owners": {
+        "title": "Owner updates, last {days} days",
+        "changes": "Changes made by owners",
+        "places": "Places they changed"
+      },
+      "beta": {
+        "title": "Beta use, last {days} days",
+        "searches": "Searches",
+        "actions": "Calls, WhatsApp and directions",
+        "ratio": "Actions per 100 searches",
+        "ratioNote": "This compares two totals. Searches are not linked to phones (for privacy), so it isn't the share of searches that ended in an action."
+      },
+      "definitions": {
+        "title": "How these are counted",
+        "verified": "Verified by staff, with weekly opening hours entered and a phone number.",
+        "claimed": "The place's business has an active owner.",
+        "demo": "Demo places are left out of every figure."
+      },
+      "empty": {
+        "title": "No data yet",
+        "description": "Nothing has been collected or recorded for this area yet."
+      },
+      "error": "Couldn't load the targets. Try again in a moment.",
       "forbidden": "You don't have permission to see these numbers."
     }
   },

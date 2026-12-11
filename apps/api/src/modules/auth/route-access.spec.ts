@@ -141,6 +141,7 @@ POST /platform/transfers/:id/cancel | JwtAuthGuard,PermissionGuard | ADMIN
 POST /usage/events | ThrottlerGuard,OptionalJwtAuthGuard | -
 POST /usage/searches | ThrottlerGuard,OptionalJwtAuthGuard | -
 GET /usage/summary | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/targets | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }

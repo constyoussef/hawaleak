@@ -91,6 +91,14 @@ schema, navigation structure, state management, or adds a new dependency.
   last rollup, and hides search terms used fewer than 3 times. It returns
   top places for PLACE_VIEW, CALL, WHATSAPP and DIRECTIONS, and per-day
   `uniqueInstalls` (distinct phones from raw events; null past 90 days).
+- **Plan targets** (`modules/targets/`): `GET /platform/targets?areaId=`
+  (`usage.view`, ADMIN from the admin app; staff and owners get 403) returns
+  the Week 13 figures for the pilot area: places per type (demo places
+  excluded via `source != DEMO`), doctors, % verified with weekly hours and a
+  phone, % claimed (business with an active OWNER membership), owner
+  `PlaceChange` rows and places in 30 days, and beta installs, searches and
+  actions per 100 searches (a ratio, not a funnel: searches carry no install
+  ID). Counts and groupBys only; the admin page is `/targets`.
 - **Scheduled jobs** (P2.4, `modules/jobs/`): `@nestjs/schedule` in the
   API process. `JobRunner` wraps each job in a transaction-level Postgres
   advisory lock and a `JobRun` row; `JOBS=off` stops them all. Jobs:
