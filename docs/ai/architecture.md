@@ -79,7 +79,7 @@ schema, navigation structure, state management, or adds a new dependency.
 - **Usage analytics** (ADR-018, ADR-049, `modules/usage/`): the app posts
   `POST /usage/events` (a batch of up to 50 events with the phone's random
   install ID) and `POST /usage/searches` (no install ID); both are public,
-  throttled per IP (30 and 20 a minute, opting in to `ThrottlerGuard`
+  throttled per IP (120 a minute each, opting in to `ThrottlerGuard`
   because the 60/min default is not global) and answer 204 with no body.
   Staff and `PLACE_OWNER` tokens (via `OptionalJwtAuthGuard`) store nothing.
   `UsageEvent` rows are raw (90 days); `UsageSearch` holds only normalized

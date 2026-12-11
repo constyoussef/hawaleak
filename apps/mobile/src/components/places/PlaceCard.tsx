@@ -62,7 +62,7 @@ export function PlaceCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`اتصال بـ ${name}`}
-      onPress={() => callPlace(place.phone!)}
+      onPress={() => callPlace(place.phone!, place.id)}
       style={[styles.call, compact ? styles.callCompact : styles.callList]}
     >
       <Ionicons name="call" size={compact ? 20 : 22} color={colors.ink} />

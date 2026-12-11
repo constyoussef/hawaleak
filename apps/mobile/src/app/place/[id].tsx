@@ -48,6 +48,7 @@ import { usePlace } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
 import { callPlace, whatsappPlace } from '@/lib/contact'
+import { trackEvent } from '@/lib/usage'
 import { openDirections } from '@/lib/directions'
 import { attributeChips, definitionsFor, placeCategory } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
@@ -154,6 +155,10 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
     [place, categories, category.id],
   )
   const [menuOpen, setMenuOpen] = useState(false)
+  // One view per visit: this component mounts only once the place has loaded.
+  useEffect(() => {
+    trackEvent('PLACE_VIEW', { placeId: place.id })
+  }, [place.id])
   const address = place.addressAr || place.address || place.district
   const offerings = place.offerings?.trim()
   const name = displayName(place)
@@ -399,7 +404,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
             icon="call"
             style={styles.primaryAction}
             accessibilityLabel={`اتصال بـ ${name}`}
-            onPress={() => callPlace(place.phone!)}
+            onPress={() => callPlace(place.phone!, place.id)}
           />
         ) : null}
         {whatsappNumber ? (
@@ -407,7 +412,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
             label="واتساب"
             variant="secondary"
             style={styles.secondaryAction}
-            onPress={() => whatsappPlace(whatsappNumber)}
+            onPress={() => whatsappPlace(whatsappNumber, place.id)}
           />
         ) : null}
         <Button

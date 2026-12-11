@@ -70,7 +70,7 @@ export function DoctorCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`اتصال بـ ${name}`}
-      onPress={() => callPlace(phone)}
+      onPress={() => callPlace(phone, practice?.place.id)}
       style={styles.call}
     >
       <Ionicons name="call" size={22} color={colors.ink} />

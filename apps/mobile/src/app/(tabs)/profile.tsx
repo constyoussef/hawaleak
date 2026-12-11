@@ -4,6 +4,7 @@ import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { useTabBarInset } from '@/components/navigation/TabBar'
 import { AppText, ListRow, ListSection } from '@/components/ui'
 import { AppearancePicker } from '@/components/profile/AppearancePicker'
+import { UsageToggle } from '@/components/profile/UsageToggle'
 import { OwnerEntry } from '@/components/profile/OwnerEntry'
 import { StaffEntry } from '@/components/profile/StaffEntry'
 import { space, useThemedStyles, type Theme } from '@/theme'
@@ -27,6 +28,7 @@ export default function ProfileScreen() {
           </AppText>
           <View style={styles.sections}>
             <AppearancePicker />
+            <UsageToggle />
             <View style={styles.hairline} />
             <OwnerEntry />
             <StaffEntry />

@@ -26,6 +26,7 @@ import { PlaceCard } from '@/components/places/PlaceCard'
 import { DoctorCard } from '@/components/doctors/DoctorCard'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { useArea } from '@/hooks/useArea'
+import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
@@ -73,6 +74,17 @@ export default function SearchScreen() {
     ]
   }, [items, doctorsQuery.data])
   const searching = text.trim().length > 0
+  useSearchTracking({
+    query: q,
+    settled:
+      q.length > 0 &&
+      q === text.trim() &&
+      !query.isPending &&
+      !doctorsQuery.isPending &&
+      !query.isError,
+    resultCount: sections.reduce((n, s) => n + s.data.length, 0),
+    areaId: area.data?.id,
+  })
 
   return (
     <View style={styles.screen}>
