@@ -14,7 +14,20 @@ import {
   ToastProvider,
   useToast,
 } from '..'
+import { haptics } from '@/lib/haptics'
 import { renderUi } from './testUtils'
+
+jest.mock('@/lib/haptics', () => ({
+  haptics: {
+    selection: jest.fn(),
+    light: jest.fn(),
+    success: jest.fn(),
+    warning: jest.fn(),
+    error: jest.fn(),
+  },
+}))
+
+beforeEach(() => jest.clearAllMocks())
 
 const minutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString()
 
@@ -180,6 +193,14 @@ describe('Chip', () => {
     renderUi(<Chip label="Open" />)
     expect(screen.getByRole('button', { name: 'Open' })).not.toBeSelected()
     expect(screen.queryByTestId('chip-check')).toBeNull()
+  })
+
+  it('fires a selection haptic and onPress', () => {
+    const onPress = jest.fn()
+    renderUi(<Chip label="Open" onPress={onPress} />)
+    fireEvent.press(screen.getByRole('button', { name: 'Open' }))
+    expect(haptics.selection).toHaveBeenCalledTimes(1)
+    expect(onPress).toHaveBeenCalledTimes(1)
   })
 
   it('disabled blocks presses', () => {

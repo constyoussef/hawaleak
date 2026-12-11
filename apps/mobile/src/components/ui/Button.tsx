@@ -1,6 +1,5 @@
 import {
   ActivityIndicator,
-  Pressable,
   StyleSheet,
   View,
   type StyleProp,
@@ -9,7 +8,7 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { Text, type TextColor } from './Text'
-import { pressedScale, usePress } from './usePress'
+import { AnimatedPressable, useAnimatedPress } from './usePress'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
 
@@ -50,11 +49,11 @@ export function Button({
 }: ButtonProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const { pressed, handlers } = usePress()
+  const { pressed, handlers, animatedStyle } = useAnimatedPress()
   const inactive = disabled || loading
   const fg = colors[LABEL_COLOR[variant]]
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: loading }}
@@ -66,9 +65,9 @@ export function Button({
         size === 'lg' ? styles.lg : styles.md,
         styles[variant],
         pressed && !inactive && styles[`${variant}Pressed`],
-        pressed && !inactive && pressedScale,
         fullWidth && styles.full,
         disabled && styles.disabled,
+        !inactive && animatedStyle,
         style,
       ]}
     >
@@ -86,7 +85,7 @@ export function Button({
           {label}
         </Text>
       </View>
-    </Pressable>
+    </AnimatedPressable>
   )
 }
 

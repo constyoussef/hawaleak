@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { inversePalette, radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { haptics } from '@/lib/haptics'
 import { Text } from './Text'
 
 export interface ToggleProps {
@@ -33,7 +34,10 @@ export function Toggle({
       accessibilityLabel={accessibilityLabel ?? (value ? title.on : title.off)}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        haptics.light()
+        onChange(!value)
+      }}
       style={[styles.card, value ? styles.cardOn : styles.cardOff, disabled && styles.disabled]}
     >
       <View style={styles.texts}>

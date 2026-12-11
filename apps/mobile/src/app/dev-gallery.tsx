@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native'
 import { Redirect } from 'expo-router'
 import {
   Arc,
+  ArcRefresh,
+  ArcRefreshIndicator,
   Banner,
   Button,
   CategoryIcon,
@@ -15,6 +17,7 @@ import {
   ListRow,
   ListSection,
   Numeral,
+  SaveButton,
   SearchField,
   SectionHeader,
   SegmentedControl,
@@ -91,10 +94,33 @@ function Block({
   )
 }
 
+/** Pull the short list down: the refresh lasts 1.5 s. */
+function RefreshDemo() {
+  const [refreshing, setRefreshing] = useState(false)
+  const onRefresh = () => {
+    setRefreshing(true)
+    setTimeout(() => setRefreshing(false), 1500)
+  }
+  return (
+    <View style={{ height: 220 }}>
+      <FlatList
+        data={['1', '2', '3', '4']}
+        keyExtractor={(i) => i}
+        refreshControl={
+          <ArcRefresh refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        renderItem={({ item }) => <ListRow title={`Row ${item}`} />}
+      />
+      <ArcRefreshIndicator refreshing={refreshing} />
+    </View>
+  )
+}
+
 function Gallery() {
   const styles = useThemedStyles(makeStyles)
   const toast = useToast()
   const [chip, setChip] = useState(true)
+  const [saved, setSaved] = useState(false)
   const [open, setOpen] = useState(true)
   const [seg, setSeg] = useState('a')
   const [text, setText] = useState('')
@@ -233,6 +259,36 @@ function Gallery() {
             tall
           />
         </ListSection>
+      </Block>
+
+      <Block title="SaveButton (plain, then media over a cover)">
+        <View style={styles.row}>
+          <SaveButton saved={saved} onToggle={() => setSaved((v) => !v)} />
+          <SaveButton
+            saved={saved}
+            size={48}
+            onToggle={() => setSaved((v) => !v)}
+          />
+        </View>
+        <PlaceCover colorKey="teal" icon="medkit" categoryWord="صيدلية">
+          <SaveButton
+            saved={saved}
+            variant="media"
+            onToggle={() => setSaved((v) => !v)}
+          />
+        </PlaceCover>
+      </Block>
+
+      <Block title="ArcRefresh (pull the list down)">
+        <RefreshDemo />
+      </Block>
+
+      <Block title="Haptics">
+        <Text variant="caption" color="ink2">
+          Haptics fire on Chip, SegmentedControl, tab change, Toggle and
+          SaveButton (save only). Test on a device: they do nothing in the
+          simulator or on a binary without expo-haptics.
+        </Text>
       </Block>
 
       <Block title="Arc / Numeral / Wordmark">

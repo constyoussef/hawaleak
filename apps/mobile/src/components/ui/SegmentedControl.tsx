@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
+import { haptics } from '@/lib/haptics'
 import { Text } from './Text'
 
 export interface SegmentOption<T extends string> {
@@ -31,7 +32,10 @@ export function SegmentedControl<T extends string>({
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (!selected) haptics.selection()
+              onChange(o.value)
+            }}
             style={[styles.segment, selected && styles.selected]}
           >
             <Text variant="label" color={selected ? 'ink' : 'ink2'} dense numberOfLines={1}>

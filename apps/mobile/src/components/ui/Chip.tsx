@@ -1,5 +1,4 @@
 import {
-  Pressable,
   StyleSheet,
   type StyleProp,
   type ViewStyle,
@@ -7,7 +6,8 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { Text } from './Text'
-import { pressedScale, usePress } from './usePress'
+import { haptics } from '@/lib/haptics'
+import { AnimatedPressable, useAnimatedPress } from './usePress'
 
 export interface ChipProps {
   label: string
@@ -29,21 +29,24 @@ export function Chip({
 }: ChipProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const { pressed, handlers } = usePress()
+  const { pressed, handlers, animatedStyle } = useAnimatedPress()
   const fg = selected ? colors.brandText : colors.ink2
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        haptics.selection()
+        onPress?.()
+      }}
       hitSlop={4}
       {...handlers}
       style={[
         styles.chip,
         selected && styles.selected,
         pressed && !selected && styles.pressed,
-        pressed && pressedScale,
+        animatedStyle,
         disabled && styles.disabled,
         style,
       ]}
@@ -55,7 +58,7 @@ export function Chip({
       <Text variant="label" dense color={selected ? 'brandText' : 'ink2'}>
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   )
 }
 

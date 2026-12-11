@@ -18,7 +18,7 @@ import {
   type Theme,
 } from '@/theme'
 import { Text } from './Text'
-import { pressedScale, usePress } from './usePress'
+import { AnimatedPressable, useAnimatedPress } from './usePress'
 
 interface BaseProps {
   placeholder: string
@@ -42,24 +42,24 @@ export type SearchFieldProps = ButtonProps | InputProps
 export function SearchField(props: SearchFieldProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const { pressed, handlers } = usePress()
+  const { pressed, handlers, animatedStyle } = useAnimatedPress()
   const [focused, setFocused] = useState(false)
 
   if (props.onPress) {
     const { onPress, placeholder, accessibilityLabel, style } = props
     return (
-      <Pressable
+      <AnimatedPressable
         accessibilityRole="search"
         accessibilityLabel={accessibilityLabel ?? placeholder}
         onPress={onPress}
         {...handlers}
-        style={[styles.pill, pressed && styles.pressed, pressed && pressedScale, style]}
+        style={[styles.pill, pressed && styles.pressed, animatedStyle, style]}
       >
         <Ionicons name="search" size={22} color={colors.ink2} />
         <Text variant="body" color="ink2" style={styles.flex}>
           {placeholder}
         </Text>
-      </Pressable>
+      </AnimatedPressable>
     )
   }
 

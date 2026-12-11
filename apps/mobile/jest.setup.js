@@ -8,13 +8,15 @@ jest.mock('react-native-reanimated', () => {
   )
   return {
     __esModule: true,
-    default: { View: AnimatedView },
+    default: { View: AnimatedView, createAnimatedComponent: (C) => C },
+    Easing: { bezier: () => ({}), linear: () => 0 },
     useSharedValue: (initial) => React.useRef({ value: initial }).current,
     useAnimatedStyle: (factory) => factory(),
     useReducedMotion: () => false,
     withTiming: (to) => to,
     withSpring: (to) => to,
     withRepeat: (to) => to,
+    withSequence: (...steps) => steps[steps.length - 1],
   }
 })
 jest.mock('@react-native-async-storage/async-storage', () =>

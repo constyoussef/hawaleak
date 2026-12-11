@@ -1,12 +1,11 @@
 import {
-  Pressable,
   StyleSheet,
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { MEDIA, useTheme, useThemedStyles, type Theme } from '@/theme'
-import { pressedScale, usePress } from './usePress'
+import { AnimatedPressable, useAnimatedPress } from './usePress'
 
 export interface IconButtonProps {
   icon: keyof typeof Ionicons.glyphMap
@@ -34,10 +33,10 @@ export function IconButton({
 }: IconButtonProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const { pressed, handlers } = usePress()
+  const { pressed, handlers, animatedStyle } = useAnimatedPress()
   const media = variant === 'media'
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
@@ -48,7 +47,7 @@ export function IconButton({
         { width: size, height: size, borderRadius: size / 2 },
         media ? styles.media : styles.plain,
         media ? pressed && styles.mediaPressed : pressed && styles.plainPressed,
-        pressed && pressedScale,
+        animatedStyle,
         style,
       ]}
     >
@@ -57,7 +56,7 @@ export function IconButton({
         size={iconSize}
         color={color ?? (media ? MEDIA.ink : colors.ink)}
       />
-    </Pressable>
+    </AnimatedPressable>
   )
 }
 
