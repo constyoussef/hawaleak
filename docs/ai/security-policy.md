@@ -393,6 +393,37 @@ refresh supported; only the rider's own sessions, never an app token.
   outside `/rider/*` (except `POST /auth/logout`, `/auth/logout-all` and
   `/auth/refresh`, which any session may use).
 
+**Rider routes (P7.0.3).** Same guards: flag (404 while off), then
+`JwtAuthGuard`, then `RiderGuard`, so a non-`delivery` token is 401, a
+suspended rider 401, and `mustChangePassword` 403 on all but `GET /rider/me`
+(marked `@AllowMustChangePassword()` so the app can show the change-password
+screen).
+
+| Endpoint | Notes |
+| :--- | :--- |
+| `GET /rider/me` | profile; works while the password must change |
+| `PUT /rider/me/availability` | `{ available }`; allowed with an active task (the task stays assigned) |
+| `GET /rider/tasks/active` | the rider's one active task or `null` |
+| `GET /rider/tasks/:id` | own task only, with history |
+| `GET /rider/history` | own finished tasks, `page`/`pageSize` (max 50) |
+| `POST /rider/tasks/:id/events` (throttled 30/min per IP) | status event, below |
+
+- **Ownership:** every task query filters on the caller's `RiderProfile.id`;
+  another rider's task and an unknown id are both 404, so ids can't be probed.
+- **Status events** follow delivery-platform §4 only: `ASSIGNED→AT_PICKUP→
+  PICKED_UP→AT_DROPOFF→DELIVERED`, and `FAILED` (reason required) only from
+  `AT_DROPOFF`. The update is optimistic (status and `version` must still
+  match) and writes its `DeliveryStatusHistory` row in the same transaction.
+  An event that doesn't fit, or loses a race, is stored `flagged`, never
+  applied, and answered 409 with the current task.
+- **Idempotency:** `@@unique([taskId, clientEventId])`. A repeat returns the
+  first outcome (200, or the same 409); a concurrent duplicate loses on the
+  unique violation and gets the winner's result. `clientEventId` is 8-64 of
+  `[A-Za-z0-9_-]`; `deviceAt` must be ISO 8601, at most 5 minutes ahead of
+  the server and 7 days old, else 400. The server clock is the history `at`.
+- The rider API holds no customer data (no recipient name or phone, roadmap
+  Q5), and no location.
+
 `business.review` exists in the map but no route uses it yet; it is held
 for a Verification Officer role (D2). Staff never hold `claims.submit`,
 `business.create_draft` or `transfers.respond`.

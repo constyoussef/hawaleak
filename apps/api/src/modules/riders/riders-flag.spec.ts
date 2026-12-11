@@ -1,6 +1,7 @@
 import 'reflect-metadata'
 import { NotFoundException } from '@nestjs/common'
 import { GUARDS_METADATA } from '@nestjs/common/constants'
+import { RiderTasksController } from './rider-tasks.controller'
 import { RidersAuthController } from './riders.controller'
 import { RidersEnabledGuard, ridersEnabled } from './riders-enabled.guard'
 
@@ -36,5 +37,10 @@ describe('RIDERS flag', () => {
       const guards = Reflect.getMetadata(GUARDS_METADATA, h) as { name: string }[]
       expect(guards[0]).toBe(RidersEnabledGuard)
     }
+  })
+
+  it('the whole task controller is behind the flag guard first', () => {
+    const guards = Reflect.getMetadata(GUARDS_METADATA, RiderTasksController) as { name: string }[]
+    expect(guards[0]).toBe(RidersEnabledGuard)
   })
 })
