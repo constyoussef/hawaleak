@@ -280,6 +280,31 @@ ADR-048's addendum).
   with a WhatsApp feedback group.
 - Analytics: search, call, WhatsApp, directions, and owner updates.
 
+**Status (Dec 11, later):**
+- **Mada redesign: live.** It went out as OTA builds 6–8.
+- **Analytics: live.** These parts are in place:
+  - **Database and privacy text:** the usage migration (ADR-049) is applied
+    in production, and the privacy page has a `#usage` section.
+  - **The app (OTA build 9):** counts searches, place views, calls,
+    WhatsApp and directions, with an off switch in حسابي.
+  - **Owner updates:** read from `PlaceChange`; the app does not count them.
+  - **Admin `/usage`:** totals, searches that found nothing, top searches,
+    most viewed and most contacted places, and phones per day.
+  - **Admin `/targets`:** this plan's targets for the Week 13 review.
+- **Safety before the beta:**
+  - Local development uses its own Neon branch (`dev`). Until now it used
+    production.
+  - The server's daily backup now dumps Neon (`.env.backup`, see the runbook).
+  - CD checks its secrets up front.
+- **Still to do:**
+  - `.env.backup` and the CD secrets on the server (founder).
+  - Android build 1.0.0 (3) → Play internal testing.
+  - TestFlight external group.
+  - WhatsApp feedback group.
+  - The 5-person usability test on the new UI
+    ([`usability-test-faqous.md`](./usability-test-faqous.md)).
+  - Android check on a real phone.
+
 ### Week 13 — Dec 31–Jan 7 · Review
 
 - Check against the targets below.
