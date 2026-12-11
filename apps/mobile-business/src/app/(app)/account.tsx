@@ -2,7 +2,9 @@ import { Pressable, ScrollView, View } from 'react-native'
 import { radius, space, useTheme } from '@/theme'
 import { AppText, Button, Surface } from '@/components/ui'
 import { currentVersionLabel } from '@/lib/appVersion'
+import { BusinessProfile } from '@/components/profile/BusinessProfile'
 import { logout } from '@/lib/auth'
+import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
 const OPTIONS: { value: ThemePreference; label: string }[] = [
@@ -15,14 +17,16 @@ export default function Account() {
   const { colors } = useTheme()
   const preference = useThemeStore((s) => s.preference)
   const setPreference = useThemeStore((s) => s.setPreference)
+  const items = useBusinessStore((s) => s.items)
+  const currentId = useBusinessStore((s) => s.currentId)
+  const current = selectCurrent({ items, currentId })
   return (
     <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
       <View style={{ gap: space.xs }}>
         <AppText variant="heading">حساب نشاطك</AppText>
-        <AppText variant="bodySmall" tone="ink2">
-          بياناتك وإعدادات الحساب هتظهر هنا قريباً.
-        </AppText>
       </View>
+
+      {current ? <BusinessProfile current={current} /> : null}
 
       <Surface style={{ gap: space.md }}>
         <AppText variant="headline">المظهر</AppText>
