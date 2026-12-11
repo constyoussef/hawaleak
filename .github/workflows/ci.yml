@@ -158,6 +158,7 @@ jobs:
           touch apps/api/.env
           touch apps/web/admin/.env
           touch .env.postgres
+          touch .env.backup
 
       - name: Validate Docker Compose Config
         run: docker compose config

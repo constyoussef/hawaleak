@@ -39,19 +39,21 @@ services:
       - postgres_data:/var/lib/postgresql/data
     expose: ["5432"]
 
+  # Dumps the database the API really uses, every day and before each
+  # deploy. Production data is in Neon, so `.env.backup` names Neon's
+  # direct host (see .env.backup.example); it is not the bundled `postgres`.
+  # The tag's pg_dump must be at least the server's major version (Neon: 18).
   postgres-backup:
-    image: prodrigestivill/postgres-backup-local
+    image: prodrigestivill/postgres-backup-local:18-alpine
     restart: always
-    depends_on:
-      - postgres
     env_file:
-      - ./.env.postgres
+      - path: ./.env.backup
+        required: true
     environment:
       SCHEDULE: "@daily"
       BACKUP_KEEP_DAYS: "7"
       BACKUP_KEEP_WEEKS: "4"
       BACKUP_KEEP_MONTHS: "6"
-      POSTGRES_HOST: postgres
     volumes:
       - ./backups/postgres:/backups
 
