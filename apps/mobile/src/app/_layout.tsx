@@ -23,6 +23,7 @@ import { ToastProvider } from '@/components/ui'
 import { AppHeader } from '@/components/navigation/AppHeader'
 import { UpdateRequiredScreen } from '@/components/layout/UpdateRequiredScreen'
 import { useUpdateGate } from '@/store/useUpdateGate'
+import { useUsageLifecycle } from '@/hooks/useUsageLifecycle'
 
 // Native startup (AppDelegate / MainApplication) makes the first launch RTL; this is only a fallback for Expo Go or a stale native build.
 if (!I18nManager.isRTL) {
@@ -38,6 +39,7 @@ function ThemedStack() {
   // The API answered 426: the update screen covers the app (M1.1). The
   // navigator stays mounted (expo-router needs it) but hidden from screen readers.
   const updateRequired = useUpdateGate((s) => s.required)
+  useUsageLifecycle()
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />

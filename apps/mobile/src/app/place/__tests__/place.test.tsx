@@ -1,6 +1,9 @@
 import { StyleSheet } from 'react-native'
 import { fireEvent, screen } from '@testing-library/react-native'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
+import { callPlace, whatsappPlace } from '@/lib/contact'
+import { openDirections } from '@/lib/directions'
+import { trackEvent } from '@/lib/usage'
 import PlaceDetailScreen from '../[id]'
 
 const mockPlace: { current: Record<string, unknown> | null } = { current: null }
@@ -61,6 +64,7 @@ jest.mock('@/hooks/useCategories', () => {
 jest.mock('@/components/doctors/PlaceDoctors', () => ({ PlaceDoctors: () => null }))
 jest.mock('@/components/owner/ClaimThisPlace', () => ({ ClaimThisPlace: () => null }))
 jest.mock('@/lib/directions', () => ({ openDirections: jest.fn() }))
+jest.mock('@/lib/usage', () => ({ trackEvent: jest.fn() }))
 jest.mock('@/lib/contact', () => ({ callPlace: jest.fn(), whatsappPlace: jest.fn() }))
 
 function place(over: object = {}) {
@@ -142,6 +146,28 @@ describe('place page', () => {
     renderUi(<PlaceDetailScreen />)
     expect(screen.getByRole('button', { name: /اتصال/ })).toBeTruthy()
     expect(screen.getByText('واتساب')).toBeTruthy()
+  })
+
+  it('counts one PLACE_VIEW per visit', () => {
+    const { unmount } = renderUi(<PlaceDetailScreen />)
+    expect(trackEvent).toHaveBeenCalledTimes(1)
+    expect(trackEvent).toHaveBeenCalledWith('PLACE_VIEW', { placeId: 'p1' })
+    fireEvent.press(screen.getByText('الاتجاهات'))
+    expect(trackEvent).toHaveBeenCalledTimes(1)
+    unmount()
+    renderUi(<PlaceDetailScreen />)
+    expect(trackEvent).toHaveBeenCalledTimes(2)
+  })
+
+  it('passes the place id to call, WhatsApp and directions', () => {
+    mockPlace.current = place({ phone: '01000000000', addressAr: 'شارع النصر' })
+    renderUi(<PlaceDetailScreen />)
+    fireEvent.press(screen.getByRole('button', { name: /اتصال/ }))
+    fireEvent.press(screen.getByText('واتساب'))
+    fireEvent.press(screen.getAllByText('الاتجاهات')[0])
+    expect(callPlace).toHaveBeenCalledWith('01000000000', 'p1')
+    expect(whatsappPlace).toHaveBeenCalledWith('01000000000', 'p1')
+    expect(openDirections).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }))
   })
 
   it('shows the distance numeral when the data has it, hides it otherwise', () => {

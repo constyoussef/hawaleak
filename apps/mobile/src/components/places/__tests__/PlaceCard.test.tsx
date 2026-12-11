@@ -71,7 +71,7 @@ describe('PlaceCard', () => {
   it('call button has a label and dials the phone without opening the place', () => {
     renderUi(<PlaceCard place={place()} />)
     fireEvent.press(screen.getByLabelText('اتصال بـ صيدلية النور'))
-    expect(callPlace).toHaveBeenCalledWith('01012345678')
+    expect(callPlace).toHaveBeenCalledWith('01012345678', 'p1')
     expect(mockPush).not.toHaveBeenCalled()
   })
 
