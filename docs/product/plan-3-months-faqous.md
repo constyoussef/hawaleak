@@ -269,6 +269,10 @@ redesign** of the mobile app ([ADR-048](../decisions/ADR-048.md),
 [`docs/redesign/`](../redesign/)), to ship **before** the closed beta.
 Visual only: no new features, the ux-flow structure stays, the web keeps
 its current look. Run the 5-person usability test on the new UI.
+Phase 5 also adds motion polish, a card-to-page transition, a floating tab
+bar and haptics (haptics live only from the M5 build); the map list sheet,
+WhatsApp share and a richer no-results page wait until after the beta (see
+ADR-048's addendum).
 
 - Design pass for the three types (cards, profiles, empty and error states,
   light/dark, Android).
