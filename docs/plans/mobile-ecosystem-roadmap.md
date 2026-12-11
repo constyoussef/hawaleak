@@ -168,6 +168,9 @@ Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 202
 
 ## P4: Business app
 
+- **Basic operations:** [P4.1](./p4-1-business-app-basics.md): owner mode +
+  team in the Business app, plus a `business` token audience (proposed
+  2026-12-12).
 - **Scaffold first:** [P4.0](./p4-0-app-scaffolds.md) builds inert shells
   of this app and the rider app, plus `api-client` and `auth-core`
   (proposed 2026-12-11).
@@ -226,6 +229,9 @@ Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 202
 
 ## P7: Delivery domain and dispatch
 
+- **Foundations first:** [P7.0](./p7-0-rider-foundations.md): rider
+  accounts, availability and admin-created test tasks, built before P6 by
+  the founder's decision (proposed 2026-12-12).
 - **Objective:** delivery tasks, rider profiles, dispatch and proof
   ([delivery platform](../architecture/delivery-platform.md)).
 - **Prerequisites:** P6; rider employment and pay decided (**UNKNOWN**).
