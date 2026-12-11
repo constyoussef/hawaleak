@@ -48,6 +48,8 @@ Domain terms in this codebase likely to confuse a fresh session.
 - **`ONLINE_CLAIMS`** — the env flag (off by default) that opens the
   claimant, draft and owner sign-up routes; `GET /health` reports it.
 - **JobRun** — one row per run of a scheduled job (P2.4).
+- **PlanItem** — one editable to-do on the admin `/plans` checklist
+  ("What's left"); the migration seeds the starting items.
 - **dev vs main** — `dev` is the integration branch CI runs against;
   `main` is production and only accepts changes via a CODEOWNERS-gated PR.
   Deploys are a separate manual step after merge — see

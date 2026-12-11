@@ -33,6 +33,7 @@ model User {
   transfersIn       OwnershipTransfer[]  @relation("TransferTo")
   decidedTransfers  OwnershipTransfer[]  @relation("TransferDecidedBy")
   placeChanges      PlaceChange[]        @relation("PlaceChangeActor")
+  updatedPlanItems  PlanItem[]           @relation("PlanItemUpdatedBy")
   revertedChanges   PlaceChange[]        @relation("PlaceChangeRevertedBy")
   reviewedChanges   PlaceChange[]        @relation("PlaceChangeReviewedBy")
   createdAt         DateTime             @default(now())

@@ -107,7 +107,12 @@
       "soon": "Soon",
       "entryProgress": "Data-entry progress",
       "goToEntry": "Open data entry",
-      "progressDetail": "{complete} of {total} places fully entered"
+      "progressDetail": "{complete} of {total} places fully entered",
+      "plan": {
+        "title": "Plan",
+        "summary": "Plan: {left} left, {overdue} overdue",
+        "open": "Open the plan"
+      }
     },
     "users": {
       "title": "Users",
@@ -427,6 +432,64 @@
       "error": "Couldn't complete that. Try again."
     },
     "plans": {
+      "checklist": {
+        "title": "What's left",
+        "forbidden": "You don't have permission to see the plan checklist.",
+        "loadError": "Couldn't load the plan checklist. Try again.",
+        "error": "Couldn't save that. Try again.",
+        "progress": "{done} of {total} done",
+        "counts": "{left} left, {inProgress} in progress, {overdue} overdue",
+        "add": "Add item",
+        "create": "Add",
+        "added": "Item added",
+        "deleted": "Item deleted",
+        "edit": "Edit",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "deleteTitle": "Delete this item?",
+        "deleteFor": "Delete: {title}",
+        "statusFor": "Status: {title}",
+        "overdue": "Overdue",
+        "ownerValue": "Owner: {owner}",
+        "dueValue": "Due: {date}",
+        "liveValue": "Now: {value}",
+        "metricVsTarget": "{value} / {target}",
+        "noData": "no data",
+        "owner": "Owner",
+        "due": "Due date",
+        "note": "Note",
+        "titleAr": "Title (Arabic)",
+        "titleEn": "Title (English)",
+        "section": "Section",
+        "metricLabel": "Live figure",
+        "metricNone": "None",
+        "status": { "TODO": "To do", "IN_PROGRESS": "In progress", "DONE": "Done" },
+        "sections": {
+          "FIELD": "Field collection",
+          "OWNERS": "Owners",
+          "BETA": "Beta",
+          "QUALITY": "Quality",
+          "RESEARCH": "Research",
+          "REVIEW": "Review",
+          "SETUP": "Setup",
+          "BUSINESS": "Hawaleak Business"
+        },
+        "metrics": {
+          "PLACES_COLLECTED": "Places collected",
+          "VERIFIED_HOURS_PHONE_PCT": "Verified hours and phone (%)",
+          "CLAIMED_PCT": "Claimed by owners (%)",
+          "BETA_INSTALLS": "Beta installs",
+          "ADDED_THIS_WEEK": "Places added this week"
+        },
+        "metricUnit": {
+          "PLACES_COLLECTED": "{n} places",
+          "BETA_INSTALLS": "{n} installs",
+          "ADDED_THIS_WEEK": "{n} places",
+          "VERIFIED_HOURS_PHONE_PCT": "{n}%",
+          "CLAIMED_PCT": "{n}%"
+        }
+      },
       "title": "Plans and progress",
       "subtitle": "Every plan in the codebase, what is done and what is not. Plan content is written in Arabic.",
       "lastUpdated": "Last updated",

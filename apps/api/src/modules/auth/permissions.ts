@@ -22,6 +22,7 @@ export const PLATFORM_PERMISSIONS = [
   'users.manage',
   'changes.review', // change history, revert, acknowledge
   'usage.view', // usage analytics summary (ADR-049)
+  'plan.manage', // create, edit and delete plan checklist items
   'ops.sentry_test',
   'account.mfa', // own two-step sign-in (P1.6)
   // The platform's own 'business.suspend' / 'business.archive' are separate
@@ -78,6 +79,7 @@ export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'users.manage',
   'changes.review',
   'usage.view',
+  'plan.manage',
   'ops.sentry_test',
   'account.mfa',
   'business.suspend',
