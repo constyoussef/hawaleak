@@ -10,7 +10,8 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "echo 'No lint for mobile-business'",
-    "test": "jest"
+    "test": "jest",
+    "eas-build-post-install": "pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build"
   },
   "dependencies": {
     "@expo-google-fonts/alexandria": "^0.4.2",
