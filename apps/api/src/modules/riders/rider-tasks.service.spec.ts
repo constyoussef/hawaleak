@@ -280,11 +280,12 @@ describe('RiderTasksService reads and availability', () => {
 
   it('availability sets the flag and the change time, also with an active task', async () => {
     const { prisma } = fakePrisma()
-    const at = new Date()
-    prisma.riderProfile.update.mockImplementation(async ({ data }: any) => ({ displayName: 'R', status: 'ACTIVE', mustChangePassword: false, availableChangedAt: at, ...data }))
+    prisma.riderProfile.update.mockImplementation(async ({ data }: any) => ({ displayName: 'R', status: 'ACTIVE', mustChangePassword: false, ...data }))
     const res = await new RiderTasksService(prisma).setAvailability(RIDER, { available: false })
     expect(prisma.riderProfile.update).toHaveBeenCalledWith({ where: { id: 'r1' }, data: { available: false, availableChangedAt: expect.any(Date) } })
-    expect(res.data).toMatchObject({ available: false, availableChangedAt: at.toISOString() })
+    // The response carries the time the service wrote (not a time taken by the test: that raced by a millisecond).
+    const written: Date = prisma.riderProfile.update.mock.calls[0][0].data.availableChangedAt
+    expect(res.data).toMatchObject({ available: false, availableChangedAt: written.toISOString() })
   })
 
   it('me maps the profile', async () => {
