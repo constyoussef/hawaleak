@@ -108,22 +108,26 @@ Rules:
 ## 5. Minimum API contracts before the Rider app
 
 The Rider app is built only against these, with versioned DTOs in
-`@hawaleak/types` (**PROPOSED**; none exist today):
+`@hawaleak/types` (`rider.ts`, `RIDER_API_VERSION = 1`). Status per endpoint:
+**EXISTING** (P7.0.2/P7.0.3), **FUTURE** (the rest, needs orders and dispatch):
 
 | Endpoint | Purpose |
 | :--- | :--- |
-| `POST /rider/auth/otp`, `POST /rider/auth/verify` | Phone sign-in (audience `delivery`) |
-| `GET /rider/me` | Profile, verification status, active shift |
-| `PUT /rider/me/availability` | Go online/offline |
-| `GET /rider/offers` | Open offers for this rider |
-| `POST /rider/offers/:id/accept` / `decline` | Idempotent by offer id |
-| `GET /rider/tasks/active`, `GET /rider/tasks/:id` | Assigned tasks only |
-| `POST /rider/tasks/:id/events` | Status transition `{ type, at, clientEventId, location? }` |
-| `POST /rider/tasks/:id/proof` | Proof photo key + customer code |
-| `POST /rider/location` | Batched positions while on an active task |
-| `GET /rider/history` | Completed tasks (earnings **FUTURE**) |
+| `POST /rider/auth/login`, `POST /rider/auth/password` | **EXISTING** (P7.0.2): phone + password sign-in (audience `delivery`), first-sign-in password change. OTP is **FUTURE** (Q6) |
+| `GET /rider/me` | **EXISTING**: profile and availability (verification, shift: **FUTURE**) |
+| `PUT /rider/me/availability` | **EXISTING**: go online/offline; allowed with an active task |
+| `GET /rider/offers` | **FUTURE** |
+| `POST /rider/offers/:id/accept` / `decline` | **FUTURE**: idempotent by offer id |
+| `GET /rider/tasks/active`, `GET /rider/tasks/:id` | **EXISTING**: assigned tasks only; others 404 |
+| `POST /rider/tasks/:id/events` | **EXISTING**: `{ type, clientEventId, deviceAt, reason? }`; types AT_PICKUP, PICKED_UP, AT_DROPOFF, DELIVERED, FAILED (reason required, only from AT_DROPOFF). `location` is **FUTURE** |
+| `POST /rider/tasks/:id/proof` | **FUTURE**: proof photo key + customer code |
+| `POST /rider/location` | **FUTURE**: batched positions while on an active task |
+| `GET /rider/history` | **EXISTING**: finished tasks, paginated (earnings **FUTURE**) |
 
 ## 6. Offline behaviour, retries and idempotency
+
+**EXISTING** for status events (P7.0.3): the unique `(taskId, clientEventId)`
+returns the first outcome, and a rejected event is stored `flagged` with a 409.
 
 - Riders lose signal. The app queues status events locally, each with
   its `clientEventId` and the device time, and sends them in order when

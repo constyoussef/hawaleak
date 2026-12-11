@@ -1,7 +1,7 @@
 import 'reflect-metadata'
 import * as fs from 'fs'
 import * as path from 'path'
-import { ExecutionContext, RequestMethod, UnauthorizedException } from '@nestjs/common'
+import { ExecutionContext, ForbiddenException, RequestMethod, UnauthorizedException } from '@nestjs/common'
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants'
 import { Reflector } from '@nestjs/core'
 import { UserRole } from '@prisma/client'
@@ -149,6 +149,12 @@ PATCH /platform/plan/:id | JwtAuthGuard,PermissionGuard | ADMIN
 DELETE /platform/plan/:id | JwtAuthGuard,PermissionGuard | ADMIN
 POST /rider/auth/login | RidersEnabledGuard,ThrottlerGuard | -
 POST /rider/auth/password | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
+GET /rider/me | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+PUT /rider/me/availability | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+GET /rider/tasks/active | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+GET /rider/tasks/:id | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+GET /rider/history | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+POST /rider/tasks/:id/events | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -291,6 +297,55 @@ describe('delivery audience (P7.0.2)', () => {
       }
     },
   )
+})
+
+describe('rider routes (P7.0.3)', () => {
+  const riderRoutes = routes().filter((r) => r.key.includes(' /rider/'))
+  const ctxFor = (r: Route, profile: object | null) => {
+    const prisma = { riderProfile: { findUnique: jest.fn().mockResolvedValue(profile) } }
+    return {
+      rg: new RiderGuard(prisma as never, new Reflector()),
+      c: {
+        getHandler: () => r.handler,
+        getClass: () => r.controller,
+        switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'u1', role: UserRole.USER, aud: ['delivery'], sid: 's1' } }) }),
+      } as unknown as ExecutionContext,
+    }
+  }
+  const profile = (mustChangePassword: boolean) => ({ id: 'r1', userId: 'u1', displayName: 'R', status: 'ACTIVE', mustChangePassword })
+
+  it('only the rider routes exist under /rider, all behind the flag guard first', () => {
+    expect(riderRoutes.length).toBe(8)
+    for (const r of riderRoutes) expect(r.guards.split(',')[0]).toBe('RidersEnabledGuard')
+  })
+
+  it('a delivery token with a changed password reaches every rider route', async () => {
+    for (const r of riderRoutes) {
+      const { rg, c } = ctxFor(r, profile(false))
+      await expect(rg.canActivate(c)).resolves.toBe(true)
+    }
+  })
+
+  it('mustChangePassword gives 403 everywhere except GET /rider/me and the password change', async () => {
+    const open: string[] = []
+    for (const r of riderRoutes) {
+      const { rg, c } = ctxFor(r, profile(true))
+      try {
+        await rg.canActivate(c)
+        open.push(r.key)
+      } catch (e) {
+        expect(e).toBeInstanceOf(ForbiddenException)
+      }
+    }
+    expect(open.sort()).toEqual(['GET /rider/me', 'POST /rider/auth/password'])
+  })
+
+  it('a suspended rider gets 401 on every rider route', async () => {
+    for (const r of riderRoutes) {
+      const { rg, c } = ctxFor(r, { ...profile(false), status: 'SUSPENDED' })
+      await expect(rg.canActivate(c)).rejects.toThrow(UnauthorizedException)
+    }
+  })
 })
 
 describe('PermissionGuard', () => {
