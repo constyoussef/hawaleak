@@ -1,0 +1,111 @@
+// Delivery foundations (P7.0, ADR-042/044): riders, delivery tasks and their
+// status history. Schema only; the routes come in P7.0.2 and P7.0.3.
+// No new UserRole: being a rider means an ACTIVE RiderProfile (identity-access §6).
+// No customer or recipient fields until roadmap Q5 (retention) is decided.
+
+enum RiderStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+/// The delivery state machine (delivery-platform §4).
+enum DeliveryTaskStatus {
+  CREATED
+  SEARCHING_RIDER
+  ASSIGNED
+  UNASSIGNABLE
+  AT_PICKUP
+  PICKED_UP
+  AT_DROPOFF
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
+enum DeliveryTaskSource {
+  /// Created by hand in the admin panel.
+  ADMIN
+  /// Created from an accepted order (P6).
+  ORDER
+}
+
+enum DeliveryActorKind {
+  RIDER
+  ADMIN
+  SYSTEM
+}
+
+/// A vetted rider. The account is a `User` (phone + password); this row says
+/// whether that user may work as a rider.
+model RiderProfile {
+  id                 String         @id @default(cuid())
+  userId             String         @unique
+  user               User           @relation("RiderProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+  displayName        String
+  status             RiderStatus    @default(PENDING)
+  available          Boolean        @default(false)
+  availableChangedAt DateTime?
+  /// True until the rider sets their own password after the first sign-in.
+  mustChangePassword Boolean        @default(true)
+  createdById        String
+  createdBy          User           @relation("RiderProfileCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  tasks              DeliveryTask[]
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([status, available])
+}
+
+model DeliveryTask {
+  id            String                  @id @default(cuid())
+  source        DeliveryTaskSource      @default(ADMIN)
+  /// The pickup branch. A real FK (like ClaimRequest and PlaceChange); Restrict
+  /// keeps delivery history from vanishing when a place is deleted.
+  pickupPlaceId String
+  pickupPlace   Place                   @relation("DeliveryTaskPickupPlace", fields: [pickupPlaceId], references: [id], onDelete: Restrict)
+  /// A label and a map point only: no recipient name or phone (roadmap Q5).
+  dropoffLabel  String
+  dropoffLat    Float
+  dropoffLng    Float
+  status        DeliveryTaskStatus      @default(CREATED)
+  riderId       String?
+  rider         RiderProfile?           @relation(fields: [riderId], references: [id], onDelete: Restrict)
+  createdById   String
+  createdBy     User                    @relation("DeliveryTaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  failReason    String?
+  cancelReason  String?
+  /// Optimistic-lock counter, bumped on every status change.
+  version       Int                     @default(0)
+  history       DeliveryStatusHistory[]
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  @@index([riderId, status])
+  @@index([status, createdAt])
+}
+
+/// Append-only: every applied or rejected (flagged) status event.
+model DeliveryStatusHistory {
+  id            String              @id @default(cuid())
+  taskId        String
+  task          DeliveryTask        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  from          DeliveryTaskStatus?
+  to            DeliveryTaskStatus
+  /// The user who acted; null for SYSTEM.
+  actorId       String?
+  actorKind     DeliveryActorKind
+  /// Client-generated id so a retried offline event is applied once.
+  clientEventId String?
+  /// Server time.
+  at            DateTime            @default(now())
+  /// The device clock when the rider tapped, for offline events.
+  deviceAt      DateTime?
+  note          String?
+  /// An invalid or stale event: stored, never applied.
+  flagged       Boolean             @default(false)
+
+  @@unique([taskId, clientEventId])
+  @@index([taskId, at])
+}
