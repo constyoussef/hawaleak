@@ -2,12 +2,14 @@ import type { ExpoConfig, ConfigContext } from 'expo/config'
 
 const APP_VERSION = '0.1.0'
 
-// P4.0 inert scaffold: no EAS project, no OTA url, no permissions. Location,
-// camera and notifications arrive with P8 so no store review question is
-// triggered early. Icon and splash are copies of the Consumer app's, to be
-// replaced before any store build.
+// P4.0 scaffold: no OTA url, no permissions. Location, camera and
+// notifications arrive with P8 so no store review question is triggered
+// early. The EAS project exists for internal TestFlight builds only
+// (founder, 2026-12-11). Icon and splash are copies of the Consumer app's,
+// to be replaced before any public release.
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
+  owner: 'constyoussef_dev',
   name: 'Hawaleak Delivery',
   slug: 'hawaleak-delivery',
   version: APP_VERSION,
@@ -37,6 +39,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     supportsRTL: true,
+    eas: {
+      projectId: '60cb2f8f-1b6a-4629-aef4-cb01a6523938',
+    },
   },
   plugins: [
     'expo-router',

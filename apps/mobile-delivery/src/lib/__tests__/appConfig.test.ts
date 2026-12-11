@@ -11,9 +11,10 @@ describe('app.config', () => {
     expect(config.ios?.infoPlist).not.toHaveProperty('UIBackgroundModes')
   })
 
-  it('has no OTA url or EAS project, and the rider identity', () => {
+  it('has no OTA url, the internal-TestFlight EAS project, and the rider identity', () => {
     expect(config.updates).toBeUndefined()
-    expect(config.extra?.eas).toBeUndefined()
+    expect(config.owner).toBe('constyoussef_dev')
+    expect(config.extra?.eas?.projectId).toBe('60cb2f8f-1b6a-4629-aef4-cb01a6523938')
     expect(config.version).toBe('0.1.0')
     expect(config.runtimeVersion).toBe('0.1.0')
     expect(config.ios?.bundleIdentifier).toBe('com.hawaleak.rider')
