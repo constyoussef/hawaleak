@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { I18nManager, StyleSheet, View } from 'react-native'
 import { AppText, IconButton } from '@/components/ui'
 import { space } from '@/theme'
 
@@ -10,25 +10,25 @@ export interface ScreenTitleProps {
   onBack?: () => void
 }
 
-/** Screen header for pages that draw their own: optional back button, largeTitle, ink2 subtitle. */
+/** Screen header for pages that draw their own: optional back button, largeHeading title, ink2 subtitle. */
 export function ScreenTitle({ title, subtitle, onBack }: ScreenTitleProps) {
   return (
     <View style={styles.wrap}>
       {onBack ? (
         <IconButton
-          // RTL: "back" points to the right edge.
-          icon="chevron-forward"
+          // RTL: "back" points to the right edge, so the glyph flips with the layout.
+          icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
           iconSize={24}
           accessibilityLabel="رجوع"
           onPress={onBack}
         />
       ) : null}
       <View style={styles.texts}>
-        <AppText variant="largeTitle" accessibilityRole="header">
+        <AppText variant="largeHeading" accessibilityRole="header">
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="callout" color="ink2">
+          <AppText variant="bodySmall" color="ink2">
             {subtitle}
           </AppText>
         ) : null}

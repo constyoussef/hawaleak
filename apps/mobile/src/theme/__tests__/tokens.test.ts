@@ -46,6 +46,13 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
     },
   )
 
+  it('ink and ink2 are readable on the warmSoft context band', () => {
+    const c = t.colors
+    expect(contrastRatio(c.ink, c.warmSoft)).toBeGreaterThanOrEqual(AA_BODY)
+    expect(contrastRatio(c.ink2, c.warmSoft)).toBeGreaterThanOrEqual(AA_BODY)
+    expect(contrastRatio(c.onWarm, c.warm)).toBeGreaterThanOrEqual(AA_BODY)
+  })
+
   it('keeps the legacy palette aliases', () => {
     const c = t.colors
     expect(c.accent).toBe(c.brandText)
@@ -71,6 +78,21 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
     expect(
       contrastRatio(t.colors.onBrand, t.colors.brand),
     ).toBeGreaterThanOrEqual(AA_BODY)
+  })
+
+  it('toast inverse surface is readable', () => {
+    const c = t.colors
+    // Light: canvas text on an ink bar; dark: ink text on a surface3 bar.
+    const [text, bar] = scheme === 'light' ? [c.canvas, c.ink] : [c.ink, c.surface3]
+    expect(contrastRatio(text, bar)).toBeGreaterThanOrEqual(AA_BODY)
+    // The success tick on the bar is a glyph (3:1).
+    const tick = scheme === 'light' ? THEMES.dark.colors.open : c.open
+    expect(contrastRatio(tick, bar)).toBeGreaterThanOrEqual(AA_LARGE)
+  })
+
+  it('toggle tick stays visible on the white knob', () => {
+    const tick = scheme === 'light' ? t.colors.open : THEMES.light.colors.open
+    expect(contrastRatio(tick, t.colors.onBrand)).toBeGreaterThanOrEqual(AA_LARGE)
   })
 
   it('every elevation level pairs shadow props with an Android elevation', () => {

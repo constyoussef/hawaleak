@@ -21,8 +21,10 @@ const ICONS: Record<string, { on: IconName; off: IconName }> = {
 }
 
 /**
- * Custom JS tab bar: a solid surface with a 1px separator on top, the same on
- * iOS and Android. A plain row, so the forced RTL puts the first tab on the right.
+ * Custom JS tab bar: a solid surface with a 1px separator on top and `raised`
+ * elevation, the same on iOS and Android. A plain row, so the forced RTL puts
+ * the first tab on the right. The active tab is a filled glyph on a brandSoft
+ * pill with a peach dot at its top-end corner.
  */
 export function TabBar({
   state,
@@ -71,6 +73,14 @@ export function TabBar({
                 size={22}
                 color={focused ? colors.brandText : colors.ink2}
               />
+              {focused ? (
+                <View
+                  testID="tab-active-dot"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={styles.dot}
+                />
+              ) : null}
             </View>
             <AppText
               variant="caption"
@@ -96,15 +106,25 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.surface,
       borderTopWidth: 1,
       borderTopColor: t.colors.separator,
+      ...t.elevation.raised,
     },
     item: { flex: 1, alignItems: 'center', gap: space.hair, minHeight: 44 },
     pill: {
       width: 56,
-      height: 30,
+      height: 32,
       borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
     },
     pillOn: { backgroundColor: t.colors.brandSoft },
+    dot: {
+      position: 'absolute',
+      top: 3,
+      end: 8,
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: t.colors.warm,
+    },
     labelOn: { fontFamily: FONT.semibold },
   })

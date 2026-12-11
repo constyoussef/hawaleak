@@ -47,7 +47,7 @@ function setup(activeIndex = 0) {
       n.props.accessibilityRole === 'tab' &&
       typeof n.props.onPress === 'function',
   )
-  return { navigation, tabs }
+  return { navigation, tabs, tree }
 }
 
 describe('TabBar', () => {
@@ -66,6 +66,11 @@ describe('TabBar', () => {
       true,
       false,
     ])
+  })
+
+  it('shows the peach dot on the active tab only', () => {
+    const { tree } = setup(1)
+    expect(tree.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'tab-active-dot').length).toBe(1)
   })
 
   it('navigates when an inactive tab is pressed', () => {

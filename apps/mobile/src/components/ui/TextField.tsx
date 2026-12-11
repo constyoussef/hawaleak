@@ -30,7 +30,7 @@ export interface TextFieldProps
   style?: StyleProp<ViewStyle>
 }
 
-/** Labelled input: 48 high (multiline grows), 1px separator border, 2px brand border when focused. */
+/** Labelled input: surface, sm radius, 52+ high (multiline grows), 1px separator border, 2px brandText border when focused, danger border on error. */
 export const TextField = forwardRef<TextInput, TextFieldProps>(
   function TextField(
     {
@@ -56,7 +56,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(
     return (
       <View style={[styles.wrap, style]}>
         {label ? (
-          <Text variant="label" color="ink2">
+          <Text variant="label">
             {label}
           </Text>
         ) : null}
@@ -117,8 +117,8 @@ const makeStyles = (t: Theme) =>
     wrap: { gap: space.xs + 2 },
     input: {
       ...typeScale.body,
-      minHeight: 48,
-      borderRadius: radius.md - 2,
+      minHeight: 52,
+      borderRadius: radius.sm,
       paddingHorizontal: space.lg,
       paddingVertical: space.sm,
       color: t.colors.ink,
@@ -126,7 +126,7 @@ const makeStyles = (t: Theme) =>
     },
     multiline: { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md },
     idleBorder: { borderWidth: 1, borderColor: t.colors.separator },
-    focusBorder: { borderWidth: 2, borderColor: t.colors.brand },
+    focusBorder: { borderWidth: 2, borderColor: t.colors.brandText },
     errorBorder: { borderWidth: 1, borderColor: t.colors.danger },
     disabled: { opacity: 0.5 },
   })

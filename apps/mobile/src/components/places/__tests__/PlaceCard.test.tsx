@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { fireEvent, screen, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { PlaceType, type PublicPlace } from '@hawaleak/types'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
@@ -30,14 +30,27 @@ const place = (over: Partial<PublicPlace> = {}): PublicPlace =>
 describe('PlaceCard', () => {
   beforeEach(() => jest.clearAllMocks())
 
-  it('open place: pill is open, row is not dimmed, shows distance and attribute', () => {
+  it('open place: pill is open, row is not dimmed, shows the distance numeral and the attribute', () => {
     renderUi(<PlaceCard place={place()} />)
     expect(screen.getByTestId('status-pill-open')).toBeTruthy()
-    expect(screen.getByText('400 م · 24 ساعة')).toBeTruthy()
+    expect(screen.getByLabelText('400 م')).toBeTruthy()
+    expect(screen.getByText('24 ساعة')).toBeTruthy()
     const style = StyleSheet.flatten(
       screen.getByRole('button', { name: 'صيدلية النور' }).props.style,
     )
     expect(style.opacity).toBeUndefined()
+  })
+
+  it('distance renders in the title line, not in the trailing slot', () => {
+    renderUi(<PlaceCard place={place()} />)
+    const titleEnd = screen.getByTestId('list-title-end')
+    expect(within(titleEnd).getByLabelText('400 م')).toBeTruthy()
+    expect(screen.getAllByLabelText('400 م')).toHaveLength(1)
+  })
+
+  it('no distance: no title-line end', () => {
+    renderUi(<PlaceCard place={place({ distanceKm: undefined })} />)
+    expect(screen.queryByTestId('list-title-end')).toBeNull()
   })
 
   it('closed place: closed pill and a dimmed row', () => {

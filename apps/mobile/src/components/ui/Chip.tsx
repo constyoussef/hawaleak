@@ -7,12 +7,13 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { Text } from './Text'
-import { usePress } from './usePress'
+import { pressedScale, usePress } from './usePress'
 
 export interface ChipProps {
   label: string
   selected?: boolean
   onPress?: () => void
+  disabled?: boolean
   icon?: keyof typeof Ionicons.glyphMap
   style?: StyleProp<ViewStyle>
 }
@@ -22,31 +23,36 @@ export function Chip({
   label,
   selected = false,
   onPress,
+  disabled = false,
   icon,
   style,
 }: ChipProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const { pressed, handlers } = usePress()
-  const fg = selected ? colors.accent : colors.ink2
+  const fg = selected ? colors.brandText : colors.ink2
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
+      hitSlop={4}
       {...handlers}
       style={[
         styles.chip,
         selected && styles.selected,
         pressed && !selected && styles.pressed,
+        pressed && pressedScale,
+        disabled && styles.disabled,
         style,
       ]}
     >
       {selected && !icon ? (
-        <Ionicons name="checkmark" size={16} color={fg} />
+        <Ionicons testID="chip-check" name="checkmark" size={16} color={fg} />
       ) : null}
       {icon ? <Ionicons name={icon} size={16} color={fg} /> : null}
-      <Text variant="label" dense color={selected ? 'accent' : 'ink2'}>
+      <Text variant="label" dense color={selected ? 'brandText' : 'ink2'}>
         {label}
       </Text>
     </Pressable>
@@ -59,7 +65,7 @@ const makeStyles = (t: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: space.xs + 2,
-      height: 40,
+      height: 36,
       paddingHorizontal: space.lg,
       borderRadius: radius.pill,
       backgroundColor: t.colors.surface,
@@ -71,4 +77,5 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.brandSoft,
     },
     pressed: { backgroundColor: t.colors.surface2 },
+    disabled: { opacity: 0.45 },
   })

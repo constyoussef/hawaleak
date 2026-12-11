@@ -3,6 +3,8 @@ import { Text as RNText, View } from 'react-native'
 import {
   Button,
   CategoryIcon,
+  Chip,
+  ErrorState,
   ListRow,
   ListSection,
   Sheet,
@@ -164,5 +166,38 @@ describe('Sheet', () => {
     expect(screen.getByText('inside')).toBeTruthy()
     fireEvent.press(screen.getByTestId('sheet-backdrop', { includeHiddenElements: true }))
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Chip', () => {
+  it('selected shows a check and the selected state', () => {
+    renderUi(<Chip label="Open" selected />)
+    expect(screen.getByRole('button', { name: 'Open' })).toBeSelected()
+    expect(screen.getByTestId('chip-check')).toBeTruthy()
+  })
+
+  it('idle has no check and is not selected', () => {
+    renderUi(<Chip label="Open" />)
+    expect(screen.getByRole('button', { name: 'Open' })).not.toBeSelected()
+    expect(screen.queryByTestId('chip-check')).toBeNull()
+  })
+
+  it('disabled blocks presses', () => {
+    const onPress = jest.fn()
+    renderUi(<Chip label="Open" disabled onPress={onPress} />)
+    fireEvent.press(screen.getByRole('button', { name: 'Open' }))
+    expect(onPress).not.toHaveBeenCalled()
+  })
+})
+
+describe('ErrorState', () => {
+  it('is an alert with the default copy and a retry button', () => {
+    const onRetry = jest.fn()
+    renderUi(<ErrorState onRetry={onRetry} />)
+    // The wrapper is not `accessible` (that would swallow the retry button), so query by prop.
+    expect(screen.UNSAFE_getAllByProps({ accessibilityRole: 'alert' }).length).toBeGreaterThan(0)
+    expect(screen.getByText('تعذر تحميل البيانات')).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'إعادة المحاولة' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 })

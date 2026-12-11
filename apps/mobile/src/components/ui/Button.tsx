@@ -9,7 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { Text, type TextColor } from './Text'
-import { usePress } from './usePress'
+import { pressedScale, usePress } from './usePress'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'destructive'
 
@@ -31,7 +31,7 @@ export interface ButtonProps {
 const LABEL_COLOR: Record<ButtonVariant, TextColor> = {
   primary: 'onBrand',
   secondary: 'ink',
-  plain: 'accent',
+  plain: 'brandText',
   destructive: 'danger',
 }
 
@@ -66,6 +66,7 @@ export function Button({
         size === 'lg' ? styles.lg : styles.md,
         styles[variant],
         pressed && !inactive && styles[`${variant}Pressed`],
+        pressed && !inactive && pressedScale,
         fullWidth && styles.full,
         disabled && styles.disabled,
         style,
@@ -81,7 +82,7 @@ export function Button({
         ) : icon ? (
           <Ionicons name={icon} size={20} color={fg} />
         ) : null}
-        <Text variant="headline" color={LABEL_COLOR[variant]} dense>
+        <Text variant="label" color={LABEL_COLOR[variant]} dense>
           {label}
         </Text>
       </View>
@@ -94,7 +95,7 @@ const makeStyles = (t: Theme) =>
     base: {
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: radius.md,
+      borderRadius: radius.pill,
       paddingHorizontal: space.xl,
     },
     md: { minHeight: 48 },
@@ -104,10 +105,14 @@ const makeStyles = (t: Theme) =>
     disabled: { opacity: 0.45 },
     primary: { backgroundColor: t.colors.brand },
     primaryPressed: { backgroundColor: t.colors.brandPressed },
-    secondary: { backgroundColor: t.colors.surface2 },
-    secondaryPressed: { backgroundColor: t.colors.surface3 },
+    secondary: {
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.ink,
+    },
+    secondaryPressed: { backgroundColor: t.colors.surface2 },
     plain: { backgroundColor: 'transparent' },
     plainPressed: { backgroundColor: t.colors.brandSoft },
     destructive: { backgroundColor: t.colors.dangerSoft },
-    destructivePressed: { backgroundColor: t.colors.surface3 },
+    destructivePressed: { backgroundColor: t.colors.surface2 },
   })

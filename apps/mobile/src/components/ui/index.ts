@@ -38,6 +38,7 @@ export {
 export { Banner, type BannerProps, type BannerVariant } from './Banner'
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader'
 export { Thumbnail, type ThumbnailProps } from './Thumbnail'
+export { ContextBand, type ContextBandProps } from './ContextBand'
 export { Arc, type ArcProps, type PaletteColor } from './Arc'
 export { Numeral, type NumeralProps } from './Numeral'
 export { Wordmark, type WordmarkProps } from './Wordmark'

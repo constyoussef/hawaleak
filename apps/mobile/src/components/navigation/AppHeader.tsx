@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View } from 'react-native'
+import { I18nManager, Platform, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackHeaderProps } from 'expo-router'
 import { AppText, IconButton } from '@/components/ui'
@@ -6,7 +6,8 @@ import { space, useThemedStyles, type Theme } from '@/theme'
 
 /**
  * Stack header drawn in JS so it looks the same on iOS and Android: a solid
- * back (or close, for modals) button at the RTL start, the title centred.
+ * back (or close, for modals) button at the RTL start, the title centred,
+ * over the canvas (no bar fill of its own).
  * Never the system back button, which shows the previous route's name.
  */
 export function AppHeader({ navigation, options, back }: NativeStackHeaderProps) {
@@ -22,15 +23,15 @@ export function AppHeader({ navigation, options, back }: NativeStackHeaderProps)
         {/* canGoBack also covers the first screen of a nested stack (staff). */}
         {back || modal || navigation.canGoBack() ? (
           <IconButton
-            // RTL: "back" points to the right edge.
-            icon={modal ? 'close' : 'chevron-forward'}
+            // RTL: "back" points to the right edge, so the glyph flips with the layout.
+            icon={modal ? 'close' : I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
             accessibilityLabel={modal ? 'إغلاق' : 'رجوع'}
             onPress={navigation.goBack}
           />
         ) : null}
       </View>
       <AppText
-        variant="headline"
+        variant="sectionHeading"
         accessibilityRole="header"
         numberOfLines={1}
         style={styles.title}

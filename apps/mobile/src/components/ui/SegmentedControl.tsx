@@ -14,7 +14,7 @@ export interface SegmentedControlProps<T extends string> {
   style?: StyleProp<ViewStyle>
 }
 
-/** Segments on a surface2 track; the selected one is a raised surface. */
+/** Pill track on surface2 (4 padding); the selected segment is a surface pill with card elevation. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -49,16 +49,16 @@ const makeStyles = (t: Theme) =>
     track: {
       flexDirection: 'row',
       backgroundColor: t.colors.surface2,
-      borderRadius: radius.md,
+      borderRadius: radius.pill,
       padding: space.xs,
       gap: space.xs,
     },
     segment: {
       flex: 1,
-      minHeight: 40,
+      minHeight: 44,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: radius.md - 4,
+      borderRadius: radius.pill,
       paddingHorizontal: space.sm,
     },
     selected: { backgroundColor: t.colors.surface, ...t.elevation.card },

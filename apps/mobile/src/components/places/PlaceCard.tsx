@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
-import { AppText, CategoryIcon, ListRow, StatusPill } from '@/components/ui'
+import { AppText, CategoryIcon, ListRow, Numeral, StatusPill } from '@/components/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { displayName, formatDistance, keyAttribute } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
@@ -17,16 +17,17 @@ interface PlaceCardProps {
   /** Extra trailing control (e.g. remove from saved), after the call button. */
   trailing?: ReactNode
   /**
-   * list: category / search / saved rows (48 call button, no icon).
-   * compact: home's open-now rows (category icon 40, 44 call button).
+   * list: category / search / saved rows (adds a key-attribute line, no icon).
+   * compact: home's open-now rows (category icon disc 40).
    */
   variant?: 'list' | 'compact'
 }
 
 /**
  * The one place row, for use inside a `ListSection` (or `GroupedItem`):
- * name, StatusPill, "distance · key attribute" and a call button. Closed
- * places are dimmed so open ones read first.
+ * name with the distance Numeral at the end of that line, StatusPill (list
+ * rows add the key attribute), and a 44 call button. Closed places are dimmed so open
+ * ones read first.
  */
 export function PlaceCard({
   place,
@@ -43,24 +44,15 @@ export function PlaceCard({
     place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
   const category = placeCategory(place)
   const attribute = keyAttribute(place, definitionsFor(useCategories(), category.id))
-  const meta = [distance, attribute].filter(Boolean).join(' · ')
   const name = displayName(place)
+  const distanceParts = distance?.match(/^(\S+)\s+(.+)$/)
 
-  const subtitle = compact ? (
-    <View style={styles.compactSub}>
-      <StatusPill status={place.openStatus} />
-      {distance ? (
-        <AppText variant="caption" color="ink2" numberOfLines={1}>
-          {distance}
-        </AppText>
-      ) : null}
-    </View>
-  ) : (
+  const subtitle = (
     <View style={styles.sub}>
       <StatusPill status={place.openStatus} />
-      {meta ? (
+      {!compact && attribute ? (
         <AppText variant="caption" color="ink2" numberOfLines={1}>
-          {meta}
+          {attribute}
         </AppText>
       ) : null}
     </View>
@@ -94,6 +86,11 @@ export function PlaceCard({
       dimmed={closed}
       accessibilityLabel={name}
       onPress={onPress ?? (() => router.push(`/place/${place.id}`))}
+      titleEnd={
+        distanceParts ? (
+          <Numeral value={distanceParts[1]} unit={distanceParts[2]} />
+        ) : undefined
+      }
       trailing={
         call || trailing ? (
           <View style={styles.trailing}>
@@ -109,13 +106,12 @@ export function PlaceCard({
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     sub: { gap: space.xs, alignItems: 'flex-start' },
-    compactSub: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     trailing: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     call: {
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: t.colors.surface2,
     },
-    callList: { width: 48, height: 48, borderRadius: radius.pill },
+    callList: { width: 44, height: 44, borderRadius: radius.pill },
     callCompact: { width: 44, height: 44, borderRadius: radius.pill },
   })

@@ -13,7 +13,7 @@ export interface ThumbnailProps {
   style?: StyleProp<ViewStyle>
 }
 
-/** Square image with a surface3 placeholder; decorative (hidden from screen readers). */
+/** Square image with a surface2 placeholder; decorative (hidden from screen readers). */
 export function Thumbnail({
   uri,
   size = 56,
@@ -51,6 +51,6 @@ const makeStyles = (t: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden',
-      backgroundColor: t.colors.surface3,
+      backgroundColor: t.colors.surface2,
     },
   })

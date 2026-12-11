@@ -85,11 +85,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   )
 }
 
-/** The bar itself: an ink pill-ish bar with a green check. Exported for the gallery. */
+/** The bar itself: an inverse-surface pill with a green check. Exported for the gallery. */
 export function ToastBar({ message }: { message: string }) {
   const { scheme } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const { colors } = useTheme()
+  // Inverse surface: ink with canvas text in light; surface3 with ink text in dark.
   const inverse = inversePalette(scheme)
+  const dark = scheme === 'dark'
+  const textColor = dark ? colors.ink : colors.canvas
   const reduceMotion = useReducedMotion()
   const opacity = useSharedValue(reduceMotion ? 1 : 0)
   useEffect(() => {
@@ -102,8 +106,8 @@ export function ToastBar({ message }: { message: string }) {
       accessibilityLiveRegion="polite"
       style={[styles.bar, animated]}
     >
-      <Ionicons name="checkmark-circle" size={22} color={inverse.open} />
-      <Text variant="label" style={[styles.text, { color: inverse.ink }]}>
+      <Ionicons name="checkmark-circle" size={22} color={dark ? colors.open : inverse.open} />
+      <Text variant="label" style={[styles.text, { color: textColor }]}>
         {message}
       </Text>
     </Animated.View>
@@ -120,8 +124,8 @@ const makeStyles = (t: Theme) =>
       marginBottom: space.xl,
       paddingHorizontal: space.lg,
       paddingVertical: space.md,
-      borderRadius: radius.md,
-      backgroundColor: t.colors.ink,
+      borderRadius: radius.pill,
+      backgroundColor: t.scheme === 'dark' ? t.colors.surface3 : t.colors.ink,
       ...t.elevation.overlay,
     },
     text: { ...typeScale.label, flex: 1 },
