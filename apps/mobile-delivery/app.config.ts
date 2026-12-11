@@ -1,0 +1,60 @@
+import type { ExpoConfig, ConfigContext } from 'expo/config'
+
+const APP_VERSION = '0.1.0'
+
+// P4.0 scaffold: no permissions. Location, camera and notifications arrive
+// with P8 so no store review question is triggered early. The EAS project
+// and EAS Update exist for internal TestFlight builds only
+// (founder, 2026-12-11). Icon and splash are copies of the Consumer app's,
+// to be replaced before any public release.
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  owner: 'constyoussef_dev',
+  name: 'Hawaleak Delivery',
+  slug: 'hawaleak-delivery',
+  version: APP_VERSION,
+  runtimeVersion: APP_VERSION,
+  updates: {
+    url: 'https://u.expo.dev/60cb2f8f-1b6a-4629-aef4-cb01a6523938',
+  },
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'automatic',
+  scheme: 'hawaleak-delivery',
+  platforms: ['android', 'ios'],
+  ios: {
+    supportsTablet: false,
+    bundleIdentifier: 'com.hawaleak.rider',
+    infoPlist: {
+      // Arabic-only: iOS lays the whole app out right-to-left.
+      CFBundleDevelopmentRegion: 'ar',
+      CFBundleLocalizations: ['ar'],
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: 'com.hawaleak.rider',
+    permissions: [],
+    adaptiveIcon: {
+      foregroundImage: './assets/icon.png',
+      backgroundColor: '#171725',
+    },
+  },
+  extra: {
+    supportsRTL: true,
+    eas: {
+      projectId: '60cb2f8f-1b6a-4629-aef4-cb01a6523938',
+    },
+  },
+  plugins: [
+    'expo-router',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash.png',
+        resizeMode: 'contain',
+        backgroundColor: '#171725',
+      },
+    ],
+  ],
+})
