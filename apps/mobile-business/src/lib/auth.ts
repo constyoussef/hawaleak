@@ -1,0 +1,178 @@
+import axios from 'axios'
+import Constants from 'expo-constants'
+import {
+  CLIENT_APP_HEADER,
+  CLIENT_SUPPORTS_HEADER,
+  SUPPORTS_REFRESH,
+  type AuthResponse,
+  type MyBusiness,
+  type OwnerLoginInput,
+  type RefreshInput,
+} from '@hawaleak/types'
+import { appVersionHeader, createApiClient } from '@hawaleak/api-client'
+import { createRefresher, createSession } from '@hawaleak/auth-core'
+import { JS_BUILD } from '@/lib/appVersion'
+import { secureTokenStore } from '@/lib/secureTokenStore'
+import { useSessionStore } from '@/store/useSessionStore'
+
+/** The API sees this app as `business` (ADR-047), never as the consumer app. */
+export const CLIENT_APP = 'business'
+
+export const session = createSession({ store: secureTokenStore })
+
+/** The one HTTP client of this app. */
+export const api = createApiClient({
+  // The localhost fallback is dev-only, so release bundles never carry it.
+  baseURL:
+    process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? 'http://localhost:4700' : ''),
+  appVersion: appVersionHeader(Constants.expoConfig?.version, JS_BUILD),
+  getAccessToken: () => {
+    const s = session.getState()
+    return s.status === 'signedIn' ? s.session.accessToken : null
+  },
+  refresh: () => refreshSession(),
+  onSessionOver: () => session.sessionOver(),
+  onUpdateRequired: () => useSessionStore.setState({ updateRequired: true }),
+})
+api.defaults.headers.common[CLIENT_APP_HEADER] = CLIENT_APP
+// Short access token plus a rotating refresh token, as the consumer app asks.
+api.defaults.headers.common[CLIENT_SUPPORTS_HEADER] = SUPPORTS_REFRESH
+
+const refreshSession = createRefresher({
+  getRefreshToken: () => {
+    const s = session.getState()
+    return s.status === 'signedIn' ? (s.session.refreshToken ?? null) : null
+  },
+  post: async (refreshToken) =>
+    (
+      await api.post<AuthResponse>('/auth/refresh', {
+        refreshToken,
+      } satisfies RefreshInput)
+    ).data.data,
+  save: (issued) => session.refreshed(issued),
+})
+
+// Keep the screens' view of the session in step with the session itself.
+session.subscribe((state) => {
+  if (state.status === 'signedIn')
+    useSessionStore.setState({ status: 'signedIn', notice: null })
+  else if (state.status === 'expired')
+    useSessionStore.setState({ status: 'signedOut', notice: 'expired' })
+  else useSessionStore.setState({ status: 'signedOut' })
+})
+
+/** Launch: read the stored session, then let routing decide. Never throws. */
+export async function restoreSession(): Promise<void> {
+  try {
+    await session.restore()
+  } catch {
+    // Unreadable storage is the same as no session.
+  }
+  useSessionStore.setState({
+    status: session.getState().status === 'signedIn' ? 'signedIn' : 'signedOut',
+  })
+}
+
+export type SignInFailure =
+  | 'credentials'
+  | 'notOwner'
+  | 'noBusiness'
+  | 'throttled'
+  | 'network'
+  | 'update'
+  | 'unknown'
+
+export type SignInResult = { ok: true } | { ok: false; reason: SignInFailure }
+
+export const NO_BUSINESS_MESSAGE =
+  'مفيش نشاط مربوط بالحساب ده. افتح تطبيق حواليك العادي، واختار «أنا صاحب مكان» عشان تطالب بنشاطك أو تضيفه، وبعدها ارجع هنا.'
+
+/** Inline Arabic message for each way sign-in can fail. */
+export const SIGN_IN_ERRORS: Record<SignInFailure, string> = {
+  credentials: 'رقم الموبايل أو كلمة السر غير صحيحة.',
+  noBusiness: NO_BUSINESS_MESSAGE,
+  notOwner: 'الحساب ده مش حساب صاحب نشاط.',
+  throttled: 'محاولات كتير. استنى دقيقة وجرّب تاني.',
+  network: 'مفيش اتصال بالإنترنت. اتأكد من الشبكة وجرّب تاني.',
+  update: 'لازم تحدّث التطبيق عشان تسجّل الدخول.',
+  unknown: 'حصلت مشكلة. جرّب تاني.',
+}
+
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+/** Arabic keyboards type ٠١٢...; the API expects Latin digits. */
+export const normalizeDigits = (text: string): string =>
+  text.replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d))).trim()
+
+function failureOf(error: unknown): SignInFailure {
+  if (!axios.isAxiosError(error)) return 'unknown'
+  if (!error.response) return 'network'
+  switch (error.response.status) {
+    case 401:
+      return 'credentials'
+    case 403:
+      return 'notOwner'
+    case 426:
+      return 'update'
+    case 429:
+      return 'throttled'
+    default:
+      return 'unknown'
+  }
+}
+
+/**
+ * Owner sign-in (POST /auth/owner/login), then the membership check: an
+ * account with no business never gets a stored session here.
+ */
+export async function signIn(
+  phone: string,
+  password: string,
+): Promise<SignInResult> {
+  let issued: AuthResponse['data']
+  try {
+    issued = (
+      await api.post<AuthResponse>('/auth/owner/login', {
+        phone: normalizeDigits(phone),
+        password,
+      } satisfies OwnerLoginInput)
+    ).data.data
+  } catch (e) {
+    return { ok: false, reason: failureOf(e) }
+  }
+
+  const auth = { headers: { Authorization: `Bearer ${issued.accessToken}` } }
+  const endServerSession = () =>
+    api.post('/auth/logout', undefined, { ...auth, timeout: 5_000 }).catch(() => undefined)
+
+  let count: number
+  try {
+    count = (await api.get<{ items: MyBusiness[] }>('/me/businesses', auth)).data.items.length
+  } catch (e) {
+    // A plain USER (signed up, nothing approved yet) gets 403 here: no business.
+    if (axios.isAxiosError(e) && e.response?.status === 403) count = 0
+    else {
+      await endServerSession()
+      return { ok: false, reason: failureOf(e) }
+    }
+  }
+
+  if (count === 0) {
+    // Not a member of anything: end the server session we just opened and keep nothing.
+    await endServerSession()
+    useSessionStore.setState({ status: 'signedOut', notice: 'noBusiness' })
+    return { ok: false, reason: 'noBusiness' }
+  }
+
+  await session.signIn(issued)
+  return { ok: true }
+}
+
+/** Sign out: end this device's session on the server (best effort), then forget it. */
+export async function logout(): Promise<void> {
+  if (session.getState().status === 'signedIn') {
+    await api
+      .post('/auth/logout', undefined, { timeout: 5_000 })
+      .catch(() => undefined)
+  }
+  await session.signOut()
+}

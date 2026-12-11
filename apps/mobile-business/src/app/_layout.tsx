@@ -17,7 +17,9 @@ import {
 } from '@expo-google-fonts/alexandria'
 import { I18nManager } from 'react-native'
 import { ThemeProvider, useTheme } from '@/theme'
-import { useDevSession } from '@/store/useDevSession'
+import { EmptyState } from '@/components/ui'
+import { restoreSession } from '@/lib/auth'
+import { useSessionStore } from '@/store/useSessionStore'
 
 // Arabic only. Native startup makes the first launch RTL; this is a fallback for Expo Go or a stale native build.
 if (!I18nManager.isRTL) {
@@ -29,7 +31,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {})
 
 function ThemedStack() {
   const { scheme, colors } = useTheme()
-  const signedIn = useDevSession((s) => s.signedIn)
+  const signedIn = useSessionStore((s) => s.status === 'signedIn')
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -60,12 +62,32 @@ export default function RootLayout() {
     Alexandria_700Bold,
     Alexandria_800ExtraBold,
   })
-  const fontsReady = fontsLoaded || !!fontError
+  const restored = useSessionStore((s) => s.status !== 'restoring')
+  const updateRequired = useSessionStore((s) => s.updateRequired)
+  const ready = (fontsLoaded || !!fontError) && restored
   useEffect(() => {
-    if (fontsReady) SplashScreen.hideAsync().catch(() => {})
-  }, [fontsReady])
+    void restoreSession()
+  }, [])
+  // The splash stays up until the stored session is read: no sign-in flash for a signed-in owner.
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {})
+  }, [ready])
 
-  if (!fontsReady) return null
+  if (!ready) return null
+
+  if (updateRequired) {
+    return (
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <EmptyState
+            icon="cloud-download-outline"
+            title="في تحديث جديد"
+            description="لازم تحدّث التطبيق عشان تكمّل استخدامه."
+          />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    )
+  }
 
   return (
     <SafeAreaProvider>

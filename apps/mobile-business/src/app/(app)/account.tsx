@@ -1,8 +1,8 @@
 import { Pressable, ScrollView, View } from 'react-native'
 import { radius, space, useTheme } from '@/theme'
-import { AppText, Surface } from '@/components/ui'
+import { AppText, Button, Surface } from '@/components/ui'
 import { currentVersionLabel } from '@/lib/appVersion'
-import { useDevSession } from '@/store/useDevSession'
+import { logout } from '@/lib/auth'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
 const OPTIONS: { value: ThemePreference; label: string }[] = [
@@ -15,7 +15,6 @@ export default function Account() {
   const { colors } = useTheme()
   const preference = useThemeStore((s) => s.preference)
   const setPreference = useThemeStore((s) => s.setPreference)
-  const setSignedIn = useDevSession((s) => s.setSignedIn)
   return (
     <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
       <View style={{ gap: space.xs }}>
@@ -56,13 +55,11 @@ export default function Account() {
         </View>
       </Surface>
 
-      {__DEV__ ? (
-        <Pressable accessibilityRole="button" onPress={() => setSignedIn(false)}>
-          <AppText variant="label" tone="brand" center>
-            رجوع لتسجيل الدخول (تطوير)
-          </AppText>
-        </Pressable>
-      ) : null}
+      <Button
+        label="تسجيل الخروج"
+        variant="secondary"
+        onPress={() => void logout()}
+      />
 
       <AppText variant="caption" tone="ink3" center>
         {currentVersionLabel()}
