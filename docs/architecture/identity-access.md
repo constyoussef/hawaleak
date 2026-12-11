@@ -23,6 +23,14 @@ Related: [business platform](./business-platform.md) ·
   - `POST /auth/login`: staff by email. Only `ADMIN` and `DATA_ENTRY`
     (`STAFF_ROLES` in `permissions.ts`); others get 403.
   - `POST /auth/owner/login`: owners by phone (`phone.ts` normalises it).
+    A `PLACE_OWNER` or a `USER` (P2.8) can sign in; staff get 403.
+  - `POST /auth/owner/signup`: phone and password, **no SMS code**
+    (founder decision, 2026-12-10), behind `ONLINE_CLAIMS`, throttled 5
+    per 10 minutes. Creates a plain `USER`, who can only file claims and
+    drafts and answer transfers until an officer approves one (the role
+    becomes `PLACE_OWNER` then, or when they create a draft). The
+    officer's call to the listed phone is the real check. See the
+    [security policy](../ai/security-policy.md#sign-up-without-an-sms-code-p28).
   - `POST /auth/owner/claim`: redeem a claim code and create or attach an
     owner account. The account becomes a member of the place's business.
   - `POST /auth/invite/accept`: the same flow for a business invite.
@@ -81,20 +89,24 @@ Related: [business platform](./business-platform.md) ·
 
 Gaps against the vision:
 
-- Platform roles `REVIEWER` and Verification Officer don't exist yet;
-  they come when M2 and P2 need them (ADR-041).
+- Platform roles `REVIEWER` and Verification Officer don't exist yet.
+  P2 reviews claims and drafts with the `claims.review` permission, held
+  by `ADMIN` only, so a Verification Officer role can be added later
+  without touching routes (ADR-041, D2).
 - Customer accounts and phone OTP sign-in (ADR-039) are **FUTURE**; they
-  wait for a provider (P2/P6).
+  wait for an SMS or WhatsApp provider (P6). Owner sign-up in P2.8 has no
+  code step for the same reason: a phone on an account isn't verified.
 - The mobile app is never asked for a second factor. Its tokens can't
   reach admin-only permissions; asking there needs a mobile release.
 - MFA for business Owners is **UNKNOWN** (undecided).
 - Removing a member does not revoke their sessions. Membership is
   checked on every business call instead.
-- The Owner can't be changed by members; ownership transfer is P2.
+- The Owner can't be changed by members; ownership changes only through
+  an ownership transfer (P2.9, section 3).
 - The Branch Manager's "own branch, roles below own" member management
   waits for P4. In P1 only Owners and Admins manage members.
-- Sessions of long-token clients are not cleaned up until the scheduler
-  (ADR-028) can delete them.
+- Sessions of long-token clients are still not cleaned up: the scheduler
+  (P2.4, ADR-028) exists but has no session-cleanup job yet.
 - `PlaceOwner` and the nullable `Place.businessId` go in P1.7.
 
 ## 2. Target model (PROPOSED)
@@ -165,7 +177,7 @@ the role covers all branches.
 Rules:
 
 - **Ownership is not a regular role change.** It moves only through the
-  ownership transfer workflow ([business lifecycle](./business-lifecycle.md#5-ownership-transfer)).
+  ownership transfer workflow ([business lifecycle](./business-lifecycle.md#7-ownership-transfer-existing-p29)).
   A business has exactly one Owner. Today's co-owners are migrated
   (decided 2026-12-10): the co-owner who redeemed a card first becomes
   Owner, the others become Business Admins.
@@ -185,7 +197,7 @@ Rules:
   (footnote ¹). A limit on another role is a 400.
 - The Owner can't leave or be removed by members (409). Only the admin
   panel removes an Owner, and it promotes the oldest Admin. Ownership
-  transfer is P2.
+  changes through a transfer (P2.9, below).
 - One active Owner per business is enforced by a partial unique index.
 - **Removing a member does not revoke their sessions.** Membership is
   checked on every business call, so the next call answers 404.
@@ -196,6 +208,17 @@ Rules:
 - Co-owners were migrated as decided: the earliest became Owner, the rest
   Admins. Claim cards add Owner (if none) or Admin, up to 3 card-created
   members per business.
+
+**As built (P2):** the business role map gained `business.hide` (Owner
+only); `ownership.transfer` (Owner only) and `business.archive` (Owner
+only) already existed. An approved online claim adds an Owner only when
+the business has none; otherwise it opens a disputed transfer. Memberships
+now also record `source` `OWNER_DRAFT`, `ONLINE_CLAIM` and `TRANSFER`.
+A transfer completion makes the previous Owner a Business Admin (or
+removes them), makes the recipient Owner, and upgrades them to
+`PLACE_OWNER`, in one transaction with the `version` guards, so the
+"exactly one Owner" index never sees two. Routes and states are in
+[business lifecycle §7](./business-lifecycle.md#7-ownership-transfer-existing-p29).
 
 ## 4. Platform roles (EXISTING in part, ADR-041)
 
@@ -218,9 +241,20 @@ Rules:
   `doctors.delete`, `owners.manage`, `areas.manage`,
   `categories.manage`, `users.manage`, `changes.review`,
   `ops.sentry_test`, `account.mfa`;
-- `PLACE_OWNER`: `owner.places`, `business.access`, `uploads.presign`.
+- `PLACE_OWNER`: `owner.places`, `business.access`, `uploads.presign`,
+  and (P2) `claims.submit`, `business.create_draft`, `transfers.respond`;
+- `USER` (an account signed up in the app, P2.8): only `claims.submit`,
+  `business.create_draft` and `transfers.respond`;
+- P2 added to the `ADMIN`-only, admin-token group: `business.suspend`,
+  `business.archive`, `claims.review` (claim review and evidence),
+  `business.review` (reserved for a Verification Officer role, no route
+  uses it yet) and `transfers.decide`. Staff never hold the three app
+  permissions.
 
-REVIEWER and Verification Officer are added when M2 and P2 need them.
+REVIEWER and Verification Officer are added when M2 needs them. The
+claim review that the table above gives to a Verification Officer is
+`claims.review`, held by `ADMIN` only for now; there is no per-claim
+assignment.
 Access for every route is held by `route-access.spec.ts`. The security
 policy has the staff matrix.
 

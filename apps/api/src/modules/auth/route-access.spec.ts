@@ -64,6 +64,7 @@ POST /auth/logout | JwtAuthGuard | -
 POST /auth/logout-all | JwtAuthGuard | -
 POST /auth/owner/claim | ThrottlerGuard | -
 POST /auth/owner/login | ThrottlerGuard | -
+POST /auth/owner/signup | OnlineClaimsGuard,ThrottlerGuard | -
 POST /auth/refresh | ThrottlerGuard | -
 POST /businesses/:id/invites | JwtAuthGuard,PermissionGuard | PLACE_OWNER
 POST /categories | JwtAuthGuard,PermissionGuard | ADMIN
@@ -97,6 +98,46 @@ POST /auth/mfa/setup | JwtAuthGuard,PermissionGuard | ADMIN
 POST /auth/mfa/enable | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
 POST /auth/mfa/backup-codes | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
 POST /auth/mfa/disable | JwtAuthGuard,PermissionGuard,ThrottlerGuard | ADMIN
+POST /businesses/:id/hide | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:id/unhide | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:id/archive | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+PATCH /businesses/:id/branches/:placeId/status | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /platform/businesses/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/suspend | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/lift | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/hide | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/unhide | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/archive | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/businesses/:id/restore | JwtAuthGuard,PermissionGuard | ADMIN
+PATCH /platform/businesses/:id/branches/:placeId/status | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/claims/:id/evidence | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/claims | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/claims/counts | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/claims/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/start-review | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/more-info | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/phone-check | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/approve | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/claims/:id/reject | JwtAuthGuard,PermissionGuard | ADMIN
+POST /claims/evidence | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /claims | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+GET /claims/mine | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /claims/:id/withdraw | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /claims/:id/answer | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+GET /businesses/duplicates | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /businesses | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /businesses/:id/submit | OnlineClaimsGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /businesses/:id/transfer | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:id/transfer/:transferId/cancel | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:id/transfer/:transferId/object | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /me/transfers | JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /me/transfers/:id/accept | JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+POST /me/transfers/:id/object | JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
+GET /platform/transfers | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/transfers/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/transfers | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/transfers/:id/decide | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/transfers/:id/cancel | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -250,14 +291,45 @@ describe('permission map', () => {
   it('ADMIN holds every staff and admin permission; nobody else holds an admin-app one', () => {
     for (const p of PLATFORM_PERMISSIONS) {
       if (p === 'owner.places' || p === 'business.access') continue
+      // Staff never claim a business.
+      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond') {
+        expect(roleHas(UserRole.ADMIN, p)).toBe(false)
+        expect(roleHas(UserRole.DATA_ENTRY, p)).toBe(false)
+        continue
+      }
       expect(roleHas(UserRole.ADMIN, p)).toBe(true)
     }
     for (const p of ADMIN_AUDIENCE_ONLY)
       for (const role of ROLES) expect(roleHas(role, p)).toBe(role === UserRole.ADMIN)
   })
 
-  it('USER holds nothing', () => {
-    for (const p of PLATFORM_PERMISSIONS) expect(roleHas(UserRole.USER, p)).toBe(false)
+  it('claims.submit is held by PLACE_OWNER and USER only, and works from the app', () => {
+    for (const role of ROLES) expect(roleHas(role, 'claims.submit')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
+    expect(ADMIN_AUDIENCE_ONLY.has('claims.submit')).toBe(false)
+  })
+
+  it('business.create_draft is held by PLACE_OWNER and USER only, and works from the app', () => {
+    for (const role of ROLES)
+      expect(roleHas(role, 'business.create_draft')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
+    expect(ADMIN_AUDIENCE_ONLY.has('business.create_draft')).toBe(false)
+  })
+
+  it('transfers.respond is held by PLACE_OWNER and USER only, and works from the app', () => {
+    for (const role of ROLES)
+      expect(roleHas(role, 'transfers.respond')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
+    expect(ADMIN_AUDIENCE_ONLY.has('transfers.respond')).toBe(false)
+  })
+
+  it('transfers.decide is ADMIN only, from the admin app', () => {
+    for (const role of ROLES) expect(roleHas(role, 'transfers.decide')).toBe(role === UserRole.ADMIN)
+    expect(ADMIN_AUDIENCE_ONLY.has('transfers.decide')).toBe(true)
+  })
+
+  it('USER holds nothing but claims.submit, business.create_draft and transfers.respond', () => {
+    for (const p of PLATFORM_PERMISSIONS)
+      expect(roleHas(UserRole.USER, p)).toBe(
+        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond',
+      )
     expect(roleHas(undefined, 'places.write')).toBe(false)
   })
 })

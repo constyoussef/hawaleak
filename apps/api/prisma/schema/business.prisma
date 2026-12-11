@@ -43,6 +43,8 @@ model Business {
   places            Place[]
   memberships       BusinessMembership[]
   invites           BusinessInvite[]
+  claimRequests     ClaimRequest[]
+  transfers         OwnershipTransfer[]
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   archivedAt        DateTime?

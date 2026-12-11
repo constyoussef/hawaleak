@@ -24,7 +24,8 @@ describe('AuthService owner flows', () => {
     claimCode: { updateMany: jest.fn() },
     businessInvite: { updateMany: jest.fn() },
     place: { findUnique: jest.fn(), findMany: jest.fn(), update: jest.fn() },
-    business: { create: jest.fn() },
+    business: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+    claimRequest: { create: jest.fn() },
     businessMembership: {
       findUnique: jest.fn(),
       count: jest.fn(),
@@ -90,6 +91,9 @@ describe('AuthService owner flows', () => {
       where.id.in.filter((id: string) => id !== 'gone').map((id: string) => ({ id })),
     )
     tx.business.create.mockResolvedValue({ id: 'b-new' })
+    tx.business.findUnique.mockResolvedValue({ verification: 'UNVERIFIED' })
+    tx.business.update.mockResolvedValue({})
+    tx.claimRequest.create.mockResolvedValue({ id: 'cr1' })
     tx.businessMembership.findUnique.mockResolvedValue(null)
     cardMembers = 0
     owners = 0
@@ -141,6 +145,25 @@ describe('AuthService owner flows', () => {
       ).rejects.toBeInstanceOf(ForbiddenException)
     })
 
+    it.each([UserRole.DATA_ENTRY, UserRole.ADMIN])('still refuses a %s account', async (role) => {
+      prisma.user.findUnique.mockResolvedValue(owner({ role }))
+      await expect(
+        service.ownerLogin({ phone: '01012345678', password: 'correct-password' }),
+      ).rejects.toBeInstanceOf(ForbiddenException)
+      expect(sessions.start).not.toHaveBeenCalled()
+    })
+
+    it('lets a USER who signed up in the app sign in to follow their claims', async () => {
+      prisma.user.findUnique.mockResolvedValue(owner({ role: UserRole.USER }))
+      const res = await service.ownerLogin({ phone: '01012345678', password: 'correct-password' })
+      expect(sessions.start).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'o1', role: UserRole.USER }),
+        'owner',
+        { refresh: false, audience: 'app' },
+      )
+      expect(res.data.user.role).toBe(UserRole.USER)
+    })
+
     it('looks up the normalised phone and signs a phone token', async () => {
       prisma.user.findUnique.mockResolvedValue(owner())
       const res = await service.ownerLogin({
@@ -172,6 +195,67 @@ describe('AuthService owner flows', () => {
       await expect(
         service.ownerLogin({ phone: '123', password: 'x' }),
       ).rejects.toBeInstanceOf(BadRequestException)
+    })
+  })
+
+  describe('ownerSignup (P2.8)', () => {
+    const signup = { phone: '010 1234 5678', password: 'correct-password' }
+    const created = { id: 'u1', role: UserRole.USER, email: null, phone: PHONE }
+
+    beforeEach(() => {
+      prisma.user.findUnique.mockResolvedValue(null)
+      tx.user.create.mockResolvedValue(created)
+    })
+
+    it('creates a plain USER with the normalised phone and a bcrypt hash, audits it, and returns owner tokens', async () => {
+      const res = await service.ownerSignup(signup)
+      const data = tx.user.create.mock.calls[0][0].data
+      expect(data.phone).toBe(PHONE)
+      expect(data.role).toBe(UserRole.USER)
+      expect(data.password).not.toBe('correct-password')
+      expect(await bcrypt.compare('correct-password', data.password)).toBe(true)
+      expect(tx.auditEvent.create.mock.calls[0][0].data).toMatchObject({
+        action: 'user.signed_up',
+        entityType: 'User',
+        entityId: 'u1',
+        actorId: 'u1',
+      })
+      expect(sessions.start).toHaveBeenCalledWith(created, 'owner', { refresh: false, audience: 'app' })
+      expect(res.data.user).toEqual({ id: 'u1', role: UserRole.USER, email: null, phone: PHONE })
+      expect(JSON.stringify(res)).not.toContain(data.password)
+    })
+
+    it('409s with a generic message when the phone exists, whatever its role', async () => {
+      for (const role of [UserRole.USER, UserRole.PLACE_OWNER, UserRole.ADMIN]) {
+        prisma.user.findUnique.mockResolvedValue({ id: 'x', role })
+        const e = await service.ownerSignup(signup).catch((err) => err)
+        expect(e).toBeInstanceOf(ConflictException)
+        expect(e.message).toBe('This phone number is already registered')
+      }
+      expect(tx.user.create).not.toHaveBeenCalled()
+      expect(sessions.start).not.toHaveBeenCalled()
+    })
+
+    it('409s, not 500, when two sign-ups race on the unique index', async () => {
+      tx.user.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint', { code: 'P2002', clientVersion: 'x' }),
+      )
+      const e = await service.ownerSignup(signup).catch((err) => err)
+      expect(e).toBeInstanceOf(ConflictException)
+      expect(e.message).toBe('This phone number is already registered')
+      expect(sessions.start).not.toHaveBeenCalled()
+    })
+
+    it('rethrows other database errors', async () => {
+      tx.user.create.mockRejectedValue(new Error('db down'))
+      await expect(service.ownerSignup(signup)).rejects.toThrow('db down')
+    })
+
+    it('400s a malformed phone before touching the database', async () => {
+      await expect(service.ownerSignup({ phone: '123', password: 'correct-password' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      )
+      expect(prisma.user.findUnique).not.toHaveBeenCalled()
     })
   })
 
@@ -233,6 +317,80 @@ describe('AuthService owner flows', () => {
         'owner',
         { refresh: false, audience: 'app' },
       )
+    })
+
+    describe('claim request (P2.3)', () => {
+      const verifiedAudits = () =>
+        tx.auditEvent.create.mock.calls
+          .map((c) => c[0].data)
+          .filter((d) => d.action === 'business.verified')
+
+      it('writes one APPROVED CARD claim request carrying the code id', async () => {
+        prisma.claimCode.findUnique.mockResolvedValue(validCode())
+        prisma.user.findUnique.mockResolvedValue(null)
+        await service.claim(dto)
+        expect(tx.claimRequest.create).toHaveBeenCalledTimes(1)
+        const data = tx.claimRequest.create.mock.calls[0][0].data
+        expect(data).toEqual({
+          businessId: 'b1',
+          placeId: 'p1',
+          claimantId: 'new1',
+          channel: 'CARD',
+          status: 'APPROVED',
+          claimCodeId: 'c1',
+          decidedAt: expect.any(Date),
+        })
+        expect(data.decidedById).toBeUndefined()
+      })
+
+      it('verifies an UNVERIFIED business and audits it', async () => {
+        prisma.claimCode.findUnique.mockResolvedValue(validCode())
+        prisma.user.findUnique.mockResolvedValue(null)
+        await service.claim(dto)
+        expect(tx.business.update).toHaveBeenCalledWith({
+          where: { id: 'b1' },
+          data: {
+            verification: 'VERIFIED',
+            verifiedAt: expect.any(Date),
+            version: { increment: 1 },
+          },
+        })
+        expect(verifiedAudits()).toEqual([
+          expect.objectContaining({
+            actorId: 'new1',
+            actorDomain: 'business',
+            entityType: 'Business',
+            entityId: 'b1',
+            before: { verification: 'UNVERIFIED' },
+            after: { verification: 'VERIFIED' },
+          }),
+        ])
+      })
+
+      it('a second card on an already VERIFIED business writes a claim request but no second verification', async () => {
+        prisma.claimCode.findUnique.mockResolvedValue(validCode())
+        prisma.user.findUnique.mockResolvedValue(owner())
+        owners = 1
+        cardMembers = 1
+        tx.business.findUnique.mockResolvedValue({ verification: 'VERIFIED' })
+        await service.claim(dto)
+        expect(tx.claimRequest.create).toHaveBeenCalledTimes(1)
+        expect(tx.business.update).not.toHaveBeenCalled()
+        expect(verifiedAudits()).toHaveLength(0)
+      })
+
+      it.each([
+        ['already a member', () => tx.businessMembership.findUnique.mockResolvedValue({ id: 'm', status: 'ACTIVE', businessId: 'b1', userId: 'o1', role: 'EDITOR', source: 'INVITE', branches: [] }), 'o1'],
+        ['max owners', () => { cardMembers = 3 }, 'o1'],
+        ['an invalid code', () => prisma.claimCode.findUnique.mockResolvedValue(validCode({ usedAt: new Date() })), 'o1'],
+      ])('writes no claim request on a refusal: %s', async (_n, arrange) => {
+        prisma.claimCode.findUnique.mockResolvedValue(validCode())
+        prisma.user.findUnique.mockResolvedValue(owner())
+        ;(arrange as () => void)()
+        await expect(service.claim(dto)).rejects.toBeDefined()
+        expect(tx.claimRequest.create).not.toHaveBeenCalled()
+        expect(tx.business.update).not.toHaveBeenCalled()
+      })
     })
 
     it('makes a later claimer an Admin when the business already has an Owner', async () => {

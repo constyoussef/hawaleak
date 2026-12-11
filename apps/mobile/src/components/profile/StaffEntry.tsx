@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router'
 import { ListRow, ListSection } from '@/components/ui'
 import { logout } from '@/lib/api'
-import { isOwner, isStaff, useAuthStore } from '@/store/useAuthStore'
+import { canClaim, isStaff, useAuthStore } from '@/store/useAuthStore'
 
 /** Account tab entry to the staff field tool (not in the consumer navigation). */
 export function StaffEntry() {
@@ -9,7 +9,7 @@ export function StaffEntry() {
   const user = useAuthStore((s) => s.user)
 
   if (!isStaff(user)) {
-    if (isOwner(user)) return null
+    if (canClaim(user)) return null
     return (
       <ListSection>
         <ListRow

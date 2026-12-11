@@ -116,6 +116,26 @@ export function similarity(a: string, b: string): number {
   return shared / (ta.size + tb.size - shared);
 }
 
+/**
+ * pg_trgm-style similarity of two names, 0..1: the trigrams of every word
+ * (padded per word, the way pg_trgm does) are pooled per name, then Jaccard.
+ * Order-insensitive, spelling-tolerant, Arabic-aware (via `tokenize`). Used
+ * for duplicate detection of owner-created drafts (P2.6).
+ */
+export function nameSimilarity(a: string, b: string): number {
+  const pool = (name: string) => {
+    const out = new Set<string>();
+    for (const word of tokenize(name)) for (const t of trigrams(word)) out.add(t);
+    return out;
+  };
+  const ta = pool(a);
+  const tb = pool(b);
+  if (!ta.size || !tb.size) return 0;
+  let shared = 0;
+  for (const t of ta) if (tb.has(t)) shared++;
+  return shared / (ta.size + tb.size - shared);
+}
+
 /** Typo tolerance only for words long enough to carry a typo signal. */
 const FUZZY_MIN_LENGTH = 4;
 const FUZZY_THRESHOLD = 0.4;

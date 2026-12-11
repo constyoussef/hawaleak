@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common'
+import { ScheduleModule } from '@nestjs/schedule'
+import { ClaimsModule } from '../claims/claims.module'
+import { BranchReopenJob } from './branch-reopen.job'
+import { ClaimInfoTimeoutJob } from './claim-info-timeout.job'
+import { DraftAbandonmentJob } from './draft-abandonment.job'
+import { EvidenceRetentionJob } from './evidence-retention.job'
+import { JobRunner } from './job-runner'
+import { TransferTimersJob } from './transfer-timers.job'
+
+/** Scheduled background jobs (P2.4, ADR-028); `JOBS=off` stops them all. */
+@Module({
+  imports: [ScheduleModule.forRoot(), ClaimsModule],
+  providers: [
+    JobRunner,
+    EvidenceRetentionJob,
+    ClaimInfoTimeoutJob,
+    DraftAbandonmentJob,
+    BranchReopenJob,
+    TransferTimersJob,
+  ],
+})
+export class JobsModule {}

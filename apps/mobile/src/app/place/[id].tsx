@@ -27,6 +27,7 @@ import {
   Thumbnail,
 } from '@/components/ui'
 import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
+import { ClaimThisPlace } from '@/components/owner/ClaimThisPlace'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { usePlace } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
@@ -287,6 +288,8 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
               </ListSection>
             </View>
           ) : null}
+
+          <ClaimThisPlace place={place} />
 
           <AppText variant="caption" color="ink2">
             آخر تحديث: {relativeUpdateLabel(place.updatedAt)}

@@ -19,7 +19,8 @@ Related: [ecosystem overview](../product/ecosystem-overview.md) ·
 - **One app, three modes** (ADR-014):
   - consumer tabs: `src/app/(tabs)/` with home, map, saved, profile;
   - collector staff mode: `src/app/staff/`;
-  - owner mode: `src/app/owner/`.
+  - owner mode: `src/app/owner/` (also the claim and add-business flows,
+    P2.8, behind the API's `ONLINE_CLAIMS` flag).
 - **Identity in the app:** `com.hawaleak.app` (iOS and Android) and the
   scheme `hawaleak` (`app.config.ts`).
 - **Builds:** `eas.json` profiles `development`, `preview` and
@@ -28,7 +29,7 @@ Related: [ecosystem overview](../product/ecosystem-overview.md) ·
 - **OTA updates:**
   - `pnpm --filter @hawaleak/mobile ota:production` runs
     `scripts/ota-publish.mjs`.
-  - `JS_BUILD` in `src/lib/appVersion.ts` (now 3) is bumped every
+  - `JS_BUILD` in `src/lib/appVersion.ts` (now 5) is bumped every
     release, and `ota-builds.json` records it.
   - `runtimeVersion` is the native app version.
 - **Version gate:** every request sends

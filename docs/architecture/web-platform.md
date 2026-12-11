@@ -59,9 +59,9 @@ New sections, each tied to a platform permission (ADR-041):
 
 | Section | Permission | Status |
 | :--- | :--- | :--- |
-| Businesses: list, verification, suspension, archive | `business.review`, `business.suspend` | **PROPOSED** |
-| Claims queue: evidence viewer, approve/reject/more info, conflicts side by side | `claims.review` | **PROPOSED** (ADR-043) |
-| Ownership disputes and transfers | `ownership.decide` (ADMIN) | **PROPOSED** |
+| Businesses: suspension, archive, hide (panel on the place page; no business list yet) | `business.suspend`, `business.archive` | **EXISTING** (P2.7); a list and `business.review` are **PROPOSED** |
+| Claims and drafts queue ("Reviews"): evidence viewer, phone check, approve/reject/more info, conflicts side by side | `claims.review` | **EXISTING** (P2.7, ADR-043) |
+| Ownership disputes and transfers ("Transfers") | `transfers.decide` (ADMIN) | **EXISTING** (P2.9) |
 | Moderation: reports, hidden content | `moderation.*` | **FUTURE** (reports arrive with roadmap M2/M3) |
 | Audit log viewer | `audit.read` | **PROPOSED** |
 | Capability templates per category | `categories.manage` | **PROPOSED** (ADR-046) |

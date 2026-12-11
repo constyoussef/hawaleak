@@ -18,7 +18,7 @@ verification, the admin module, or direct database access.
     one. It also replaces the token's `role` with the account's
     **current** role, so a demoted account loses access on its next call.
     A staff session also ends if the account is no longer staff, and an
-    owner session if it is no longer an owner. Tokens without `sid`
+    owner session if it is neither a `PLACE_OWNER` nor a `USER` (P2.8). Tokens without `sid`
     (issued before P1.1) are accepted until they expire.
   - **Token lifetimes:** a client sending `X-Client-Supports: refresh`
     gets a 15-minute access token (`ACCESS_TOKEN_TTL`) plus a refresh
@@ -113,8 +113,11 @@ verification, the admin module, or direct database access.
 
 ## Owner login and claim flow
 
-- Owners have no public sign-up. Staff issue a **claim code** per place
-  (`POST /places/:id/claim-code`, staff only) and hand it over on a card.
+- Owners have no open sign-up. They get in by a **claim code** that staff
+  issue per place (`POST /places/:id/claim-code`, staff only) and hand
+  over on a card, or by the phone-and-password sign-up behind the
+  `ONLINE_CLAIMS` flag (see
+  [Sign-up without an SMS code](#sign-up-without-an-sms-code-p28)).
 - Codes: 8 chars from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L),
   generated with `crypto.randomInt` (never `Math.random`), shown as
   `XXXX-XXXX`. Only the **sha256 hash** is stored; the plain code is
@@ -146,11 +149,90 @@ verification, the admin module, or direct database access.
 - `POST /auth/owner/login {phone, password}`: phones are normalised to
   `+201XXXXXXXXX` (Arabic digits accepted). Unknown phone and wrong
   password give the same 401 (a dummy bcrypt compare keeps timing alike);
-  non-owner roles get 403.
+  staff accounts get 403. `PLACE_OWNER` and `USER` (P2.8) are admitted.
 - **Rate limits** (`@nestjs/throttler`, per client IP, applied only to
   these routes, not globally): staff login and owner login 10/min, owner
-  claim and invite accept 5/min. Behind nginx / Render the IP comes from `X-Forwarded-For`,
+  claim and invite accept 5/min, owner sign-up 5 per 10 minutes. Behind nginx / Render the IP comes from `X-Forwarded-For`,
   so `main.ts` sets `trust proxy` to 1 hop.
+
+### Sign-up without an SMS code (P2.8)
+
+**Decision (founder, 2026-12-10):** `POST /auth/owner/signup {phone,
+password}` creates an account with a phone and a password and **no SMS
+code**, because no SMS or WhatsApp provider exists yet. A phone is not
+proven to belong to the person. What makes it acceptable:
+
+- **Flag.** It is behind `ONLINE_CLAIMS` (404 while off, before the
+  throttler) and off by default.
+- **Throttle.** 5 per 10 minutes per client IP.
+- **A plain `USER`.** The account is not an owner. It holds only
+  `claims.submit`, `business.create_draft` and `transfers.respond`: it can
+  file claims and drafts and answer transfers, and can't touch any
+  business, upload through `/uploads/presign`, or reach staff routes.
+  It becomes `PLACE_OWNER` only when it creates a draft or an officer
+  approves its claim. (A draft is private and never public until an
+  officer approves it.)
+- **The officer's call is the real check.** Approval of a claim on a place
+  with a listed phone needs the phone check `CONFIRMED` (422
+  `PHONE_CHECK_REQUIRED`); the officer calls the number already on the
+  place, never one the claimant gives. No approval is automatic.
+- **Same rules as a card sign-up** for the phone format and password; a
+  taken phone gets 409 for any account type.
+- **Audited.** `user.signed_up` writes an `AuditEvent`.
+
+An SMS code can be added later without changing the screens. Until then,
+a phone number on an account isn't a verified phone. Don't treat it as
+one (for example for recovery or messaging).
+
+## Claim evidence and online claims (P2.4–P2.8)
+
+- **Private bucket.** Claim photos live in a second R2 bucket
+  (`R2_EVIDENCE_BUCKET`) with **no public domain**. Public place photos
+  stay in the other bucket under `places/`. Never put evidence in the
+  public bucket and never serve it through `R2_PUBLIC_BASE_URL`.
+- **Upload.** `POST /claims/evidence` (`claims.submit`) returns a
+  presigned PUT valid 5 minutes, `image/jpeg` only, at most 8 MB (the
+  length is signed, so R2 refuses another size). The key is chosen by the
+  server, `evidence/<claimantId>/<uuid>.jpg`; a claim may only point at its
+  own claimant's keys.
+- **Who can read.** Only `claims.review` holders (ADMIN, admin app) get a
+  signed GET, valid 5 minutes, from `GET /platform/claims/:id/evidence`.
+  Each view writes an `evidence.viewed` `AuditEvent`. The claimant never
+  gets the photo, the EXIF position or the distances back; owners and
+  `DATA_ENTRY` can't read it.
+- **Retention.** The `evidence-retention` job deletes the photo 90 days
+  after the decision and sets `evidenceDeletedAt`.
+- **Distance is information, not a gate.** The server reads EXIF GPS and
+  computes distances from the client GPS and from EXIF, and shows them to
+  the officer with warnings above 150 m. It never accepts or rejects by
+  distance, because both can be faked. This does **not** change the
+  crowd-report rule below, which is a different feature.
+- **The app takes the photo with the camera**, no gallery, and a photo
+  older than 24 hours or dated in the future is refused.
+- **Limits.** One open claim per user per business, 3 claims or draft
+  submissions per user per day, 5 open claims per business, a 7-day wait
+  after a rejection.
+- **Flag.** The claimant, draft and sign-up routes return 404 unless
+  `ONLINE_CLAIMS=on`. The officer routes (`platform/claims`) don't depend
+  on it.
+
+## Ownership transfers (P2.9)
+
+- Ownership changes hands **only** through a transfer; a claim never
+  replaces an existing Owner. Approving a claim on an owned business
+  opens a transfer in `DISPUTED` for the admin to decide.
+- After the recipient accepts, there is a **cooling-off** (default 72
+  hours, `TRANSFER_COOLING_OFF_HOURS`, shortened only for end-to-end
+  tests) in which either side can object. An objection goes to the admin.
+  A transfer not accepted within 7 days is cancelled.
+- One open transfer per business (a partial unique index). The transfer
+  moves roles in one transaction under the business lock; the Owner is
+  never removed without the recipient taking the role; if the Owner changed
+  since the transfer was made, it goes to the admin instead of completing.
+- The recipient is found by phone and must already have a non-staff
+  account. Staff and unknown numbers get the same answer.
+- A transfer's other party is shown with a masked phone.
+- Every step writes an `AuditEvent`; admin decisions need a reason.
 
 ## Owner role scope
 
@@ -168,8 +250,8 @@ verification, the admin module, or direct database access.
   call without a session revoke.
 - Exactly one active Owner per business (a partial unique index). The
   Owner role is never given or taken by a role change or an invite; the
-  Owner can't be removed by members and can't leave (ownership transfer is
-  P2). Role and branch changes carry the row's `version` (409 when
+  Owner can't be removed by members and can't leave (the way out is an
+  ownership transfer, P2.9). Role and branch changes carry the row's `version` (409 when
   stale). Every membership change writes an `AuditEvent`.
 - Only `ADMIN` can list a place's members through the owners panel (phone
   **masked**, e.g. `+20 10•••••678`) or remove one; removing the Owner
@@ -246,6 +328,29 @@ that may edit that branch):
 | `GET /businesses/:id` | — | — | any member |
 | `PATCH /businesses/:id`, `GET /businesses/:id/members`, `PATCH /businesses/:id/members/:membershipId`, `POST /businesses/:id/invites` | — | — | Owner, Admin |
 | `DELETE /businesses/:id/members/:membershipId` | — | — | Owner, Admin (not the Owner); any member for themselves (not the Owner) |
+
+P2 endpoints (permission in the second column; `app` = any signed-in
+`USER` or `PLACE_OWNER`, never staff; "flag" = 404 unless `ONLINE_CLAIMS=on`;
+"admin app" = ADMIN with an `aud: admin` token, so `ADMIN_AUDIENCE_ONLY`):
+
+| Endpoint | Permission | Who | Flag |
+| :--- | :--- | :--- | :---: |
+| `POST /auth/owner/signup` (throttled 5 per 10 min) | none | public | yes |
+| `POST /claims/evidence`, `POST /claims`, `GET /claims/mine`, `POST /claims/:id/withdraw`, `POST /claims/:id/answer` | `claims.submit` | app | yes |
+| `GET /businesses/duplicates`, `POST /businesses`, `POST /businesses/:id/submit` | `business.create_draft` | app | yes |
+| `POST /businesses/:id/hide`, `/unhide`, `/archive`, `PATCH /businesses/:id/branches/:placeId/status` | `business.access`, then business permission `business.hide` / `business.archive` / branch edit | Owner (archive and hide); branch status per role | — |
+| `POST /businesses/:id/transfer`, `.../:transferId/cancel`, `.../:transferId/object` | `business.access`, then business permission `ownership.transfer` | Owner only | — |
+| `GET /me/transfers`, `POST /me/transfers/:id/accept`, `/object` | `transfers.respond` | app (recipient or Owner of that transfer) | — |
+| `GET /platform/businesses/:id` | `owners.manage` | admin app | — |
+| `POST /platform/businesses/:id/suspend`, `/lift`, `/hide`, `/unhide`, `PATCH .../branches/:placeId/status` | `business.suspend` | admin app | — |
+| `POST /platform/businesses/:id/archive`, `/restore` | `business.archive` | admin app | — |
+| `GET /platform/claims`, `/counts`, `/:id`, `/:id/evidence`; `POST /platform/claims/:id/start-review`, `/more-info`, `/phone-check`, `/approve`, `/reject` | `claims.review` | admin app | no |
+| `GET /platform/transfers`, `/:id`; `POST /platform/transfers`, `/:id/decide`, `/:id/cancel` | `transfers.decide` | admin app | — |
+| `GET /health` (now also returns `onlineClaims`) | none | public | — |
+
+`business.review` exists in the map but no route uses it yet; it is held
+for a Verification Officer role (D2). Staff never hold `claims.submit`,
+`business.create_draft` or `transfers.respond`.
 
 `DATA_ENTRY` is a least-privilege role for helpers entering places: it can
 add and edit places but never delete them or see users. Widening it is a

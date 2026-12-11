@@ -45,9 +45,10 @@ erDiagram
   Place ||--o{ Media : photos
 ```
 
-- **Business.** **PROPOSED** new table: name and Arabic name, primary
-  category, lifecycle status, verification status, and when it was
-  created and archived. It owns its branches and its team.
+- **Business.** **EXISTING** table (P1.3, P2.1): name and Arabic name,
+  primary category, lifecycle status, verification status, hidden state,
+  and when it was created and archived. It owns its branches and its
+  team.
 - **Branch = the existing `Place`.** No rename (ADR-034). A
   `Place.businessId` is added; every existing place gets a one-branch
   business in a migration. Places keep their public URLs, IDs and data.

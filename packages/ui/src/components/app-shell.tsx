@@ -10,6 +10,8 @@ export interface ShellNavItem {
   label: string
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>
   active?: boolean
+  /** Pending-work count shown at the end of the item; hidden when 0 or unset. */
+  badge?: number
 }
 
 export interface ShellNavSection {
@@ -201,6 +203,11 @@ function SidebarBody({
                     >
                       <Icon className="size-[18px] shrink-0" aria-hidden />
                       {rail ? null : <span className="truncate">{item.label}</span>}
+                      {rail || !item.badge ? null : (
+                        <span className="ms-auto inline-flex min-w-5 items-center justify-center rounded-pill bg-brand px-1.5 text-xs font-semibold tabular-nums text-on-brand">
+                          {item.badge > 99 ? "99+" : item.badge}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 )

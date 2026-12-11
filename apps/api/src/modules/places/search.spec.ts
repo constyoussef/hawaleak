@@ -2,6 +2,7 @@ import {
   attributeWords,
   categoryWords,
   matchPlace,
+  nameSimilarity,
   normalizeText,
   similarity,
   tokenize,
@@ -151,5 +152,33 @@ describe('matchPlace', () => {
 
   it('short words do not fuzzy-match', () => {
     expect(matchPlace(place({ name: 'فول' }), 'فل')).toBeNull();
+  });
+});
+
+describe('nameSimilarity (P2.6 duplicate detection)', () => {
+  const THRESHOLD = 0.4;
+
+  it('is 1 for the same name, however it is cased or spaced', () => {
+    expect(nameSimilarity('Pizza King', 'pizza   king')).toBe(1);
+  });
+
+  it('matches Arabic spelling variants (ة/ه, ء dropped, article, diacritics)', () => {
+    expect(nameSimilarity('صيدلية الشفاء', 'صيدليه الشفا')).toBeGreaterThanOrEqual(THRESHOLD);
+    expect(nameSimilarity('صَيدلية الشفاء', 'صيدلية شفاء')).toBeGreaterThanOrEqual(THRESHOLD);
+  });
+
+  it('ignores word order and tolerates a typo in English', () => {
+    expect(nameSimilarity('King Pizza', 'Pizza King')).toBe(1);
+    expect(nameSimilarity('Pizza King', 'Pizza Kingg')).toBeGreaterThanOrEqual(THRESHOLD);
+  });
+
+  it('does not match different places', () => {
+    expect(nameSimilarity('Pizza King', 'Grill House')).toBeLessThan(THRESHOLD);
+    expect(nameSimilarity('صيدلية الشفاء', 'مطعم النيل')).toBeLessThan(THRESHOLD);
+  });
+
+  it('is 0 when either side has no words', () => {
+    expect(nameSimilarity('', 'Pizza King')).toBe(0);
+    expect(nameSimilarity('Pizza King', '  --  ')).toBe(0);
   });
 });

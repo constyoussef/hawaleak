@@ -1,6 +1,8 @@
 import {
   BarChart3,
+  ClipboardCheck,
   ClipboardList,
+  ArrowLeftRight,
   LayoutDashboard,
   ListChecks,
   Map as MapIcon,
@@ -28,6 +30,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/users', key: 'users', icon: Users },
       { href: '/categories', key: 'categories', icon: Shapes },
       { href: '/areas', key: 'areas', icon: MapIcon },
+      { href: '/reviews', key: 'reviews', icon: ClipboardCheck },
+      { href: '/transfers', key: 'transfers', icon: ArrowLeftRight },
       { href: '/changes', key: 'changes', icon: PhoneCall },
       { href: '/reports', key: 'reports', icon: BarChart3 },
       { href: '/plans', key: 'plans', icon: ListChecks },

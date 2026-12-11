@@ -33,7 +33,8 @@ export const hashToken = (token: string) => createHash('sha256').update(token).d
 /** True when the account may still use a session of this kind. */
 export function kindAllows(kind: string, role: UserRole): boolean {
   if (kind === 'staff') return STAFF_ROLES.includes(role);
-  if (kind === 'owner') return role === UserRole.PLACE_OWNER;
+  // A USER signed up in the app (P2.8) until an approval makes them an owner.
+  if (kind === 'owner') return role === UserRole.PLACE_OWNER || role === UserRole.USER;
   return false;
 }
 

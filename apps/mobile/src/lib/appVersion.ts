@@ -10,7 +10,7 @@
  * scripts/ota-publish.mjs prints it so the bump is checked before publishing.
  * Never lower it: the API compares it against MIN_APP_JS_BUILD.
  */
-export const JS_BUILD = 4
+export const JS_BUILD = 5
 
 export const APP_VERSION_HEADER = 'X-App-Version'
 

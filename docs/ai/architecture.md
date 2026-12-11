@@ -15,7 +15,7 @@ schema, navigation structure, state management, or adds a new dependency.
   Multi-file schema in `apps/api/prisma/schema/`: `schema.prisma` holds
   the generator and datasource; each domain has its own file (`place`,
   `category`, `area`, `user`, `doctor`, `owner`, `change`, `session`,
-  `business`, `mfa`). Prisma reads the whole
+  `business`, `mfa`, `claim`, `jobs`, `transfer`). Prisma reads the whole
   folder via `prisma.config.ts` in the package root; put a new model in
   the file of its domain (or a new file). Primary keys use `cuid()`.
   Migrations live in `prisma/migrations/` (`0_init` is a baseline of the
@@ -29,7 +29,9 @@ schema, navigation structure, state management, or adds a new dependency.
   `@UseGuards(JwtAuthGuard, PermissionGuard)` + `@Permission('…')`; the
   role-to-permission map is `auth/permissions.ts` (P1.5), and a new route
   must be added to the table in `auth/route-access.spec.ts`.
-  `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) lists who may sign in to the admin. `POST /auth/login` is staff-only for now.
+  `STAFF_ROLES` (`ADMIN`, `DATA_ENTRY`) lists who may sign in to the admin. `POST /auth/login` is staff-only.
+  Owner-mode sessions (`/auth/owner/*`) accept a `PLACE_OWNER` or a `USER`;
+  `POST /auth/owner/signup` (P2.8, behind `ONLINE_CLAIMS`) creates the `USER`.
   Admin two-step sign-in (TOTP + backup codes, P1.6) is in `auth/mfa/`;
   the secret is sealed with `MFA_KEY`. Permissions that need an admin
   token are listed in `ADMIN_AUDIENCE_ONLY` (`auth/permissions.ts`).
@@ -43,6 +45,45 @@ schema, navigation structure, state management, or adds a new dependency.
   (`POST /auth/invite/accept`) create memberships; `AuditEvent` records
   changes. Owner routes (`modules/owner`) check "edit branches" through
   `BusinessAccess`.
+- **Business lifecycle** (P2.1–P2.2, `modules/business/lifecycle.ts`): the
+  one writer of a business's status, hidden state and branch status (table
+  of allowed transitions, `version` guard, audit in the same transaction).
+  Owner routes `POST /businesses/:id/hide|unhide|archive` and
+  `PATCH /businesses/:id/branches/:placeId/status`; platform routes under
+  `platform/businesses` (`platform-businesses.controller.ts`). Public
+  reads use `PUBLIC_PLACE` / `PUBLISHED_PLACE` from `area/area.service.ts`
+  (raw SQL: `PUBLISHED_PLACE_SQL`); never write a new public place query
+  without one of them.
+- **Drafts** (P2.6, `business/drafts.*`): `GET /businesses/duplicates`,
+  `POST /businesses`, `POST /businesses/:id/submit`, all behind
+  `OnlineClaimsGuard` and `@Permission('business.create_draft')`.
+- **Claims** (P2.3–P2.7, `modules/claims/`):
+  - `claims.controller.ts` / `claim-code.ts`: staff card codes and the
+    owners panel (as before); redeeming a card (in `auth.service.ts`)
+    also writes the `ClaimRequest` and verifies the business.
+  - `claimant-claims.*`: the claimant's routes under `/claims`
+    (`claims.submit`, behind `OnlineClaimsGuard`).
+  - `platform-claims.*`: the officer's routes under `/platform/claims`
+    (`claims.review`, not behind the flag).
+  - `claim-transitions.ts`: the one claim status table.
+  - `claim-evidence.ts`: EXIF GPS and distances.
+  - `evidence.service.ts`: the private evidence bucket (presigned PUT and
+    GET, 5 minutes, S3 client on R2, `R2_EVIDENCE_BUCKET`).
+  - `online-claims.guard.ts`: `ONLINE_CLAIMS=on|off` (default off, 404 when
+    off); `GET /health` reports it as `onlineClaims`.
+- **Ownership transfers** (P2.9, `modules/transfers/`):
+  `transfer-transitions.ts` (the status table, cooling-off), `transfer-ops.ts`
+  (open, cancel and complete under the business lock), and three
+  controllers: `businesses/:id/transfer` (Owner), `me/transfers`
+  (`transfers.respond`) and `platform/transfers` (`transfers.decide`).
+- **Scheduled jobs** (P2.4, `modules/jobs/`): `@nestjs/schedule` in the
+  API process. `JobRunner` wraps each job in a transaction-level Postgres
+  advisory lock and a `JobRun` row; `JOBS=off` stops them all. Jobs:
+  `evidence-retention`, `claim-info-timeout`, `draft-abandonment`,
+  `branch-reopen`, `transfer-timers` (see
+  [business lifecycle §6](../architecture/business-lifecycle.md#6-scheduled-jobs-existing-p24-adr-028)).
+  A new job is a class with `@Cron` that calls `runner.run(NAME, work)`,
+  idempotent and batch-limited.
 - **API responses**: success `{ data: T, message? }`, paginated
   `{ data: T[], total, page, pageSize }`; errors are the NestJS default
   exception filter shape. Never leak raw Prisma errors to clients.
@@ -54,9 +95,12 @@ schema, navigation structure, state management, or adds a new dependency.
     every public place response (`null` = no structured hours yet).
   - `Place.openHours` (free text) is legacy display only.
   - Staff replace a schedule with `PUT /places/:id/hours`.
-- **Uploads**: the client asks `POST /uploads/presign` (staff) for a
-  presigned R2 PUT URL, uploads directly to R2, then saves the returned
-  public URL on the place. Files never pass through the API.
+- **Uploads**: the client asks `POST /uploads/presign` (staff and place
+  owners) for a presigned R2 PUT URL, uploads directly to R2, then saves
+  the returned public URL on the place. Files never pass through the API.
+  Claim evidence is separate: `POST /claims/evidence` presigns a PUT into
+  the **private** bucket (`R2_EVIDENCE_BUCKET`, no public URL), and only a
+  signed GET for `claims.review` holders reads it back.
 - **Public discovery API** (`modules/places`, no auth):
 
   | Endpoint | Purpose |
@@ -261,6 +305,18 @@ schema, navigation structure, state management, or adds a new dependency.
   401 from `/auth/*` never signs the user out; other 401s do. A card adds
   a co-owner (max 3, ADR-012); the admin place page lists owners (masked
   phones, ADMIN only) with a Remove action.
+  - **Claims, drafts and transfers (P2.8–P2.9, JS build 5)**, shown only
+    when `GET /health` says `onlineClaims` (`useOnlineClaims`): "Claim this
+    place" on a place page (`components/owner/ClaimThisPlace`) →
+    `owner/claim/[placeId].tsx` (camera only, no gallery; GPS with its
+    accuracy); "Add my business" → `owner/add-business.tsx` (duplicate
+    check, then the draft) → `owner/submit/[businessId].tsx`; my requests
+    and their status in `owner/requests.tsx`; answering the team's
+    "more information" in `owner/answer/[id].tsx`; sign-up or sign-in in
+    `owner/account.tsx` (phone + password, no SMS code). The owner layout
+    admits a `USER` for these. `components/owner/TransferCards` shows an
+    incoming or outgoing transfer with Accept and Object. Data via
+    `hooks/useTransfers.ts`.
 - **Staff field tool**: `app/staff/*` (guarded layout).
   - Quick add (`components/staff/QuickAddForm.tsx`): GPS with accuracy,
     camera photo, name, phones, structured hours (`HoursEditor`;
