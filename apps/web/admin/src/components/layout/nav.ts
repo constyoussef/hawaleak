@@ -1,4 +1,5 @@
 import {
+  Activity,
   BarChart3,
   ClipboardCheck,
   ClipboardList,
@@ -34,6 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/transfers', key: 'transfers', icon: ArrowLeftRight },
       { href: '/changes', key: 'changes', icon: PhoneCall },
       { href: '/reports', key: 'reports', icon: BarChart3 },
+      { href: '/usage', key: 'usage', icon: Activity },
       { href: '/plans', key: 'plans', icon: ListChecks },
       { href: '/settings', key: 'settings', icon: Settings },
     ],
