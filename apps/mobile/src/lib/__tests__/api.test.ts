@@ -137,3 +137,38 @@ describe('api client sessions (P1.2)', () => {
     expect(useAuthStore.getState()).toMatchObject({ token: null, refreshToken: null })
   })
 })
+
+describe('usage analytics calls (ADR-049)', () => {
+  const answer = (status: number, data: unknown = {}) => {
+    api.defaults.adapter = async (config) => {
+      const response = { config, status, statusText: String(status), headers: {}, data }
+      throw new AxiosError(`HTTP ${status}`, 'ERR_BAD_REQUEST', config, null, response)
+    }
+  }
+
+  it('a usage 401 does not refresh or sign out a session', async () => {
+    const server = fakeApi()
+    await signIn('access-0', 'refresh-0')
+    answer(401)
+    await expect(api.post('/usage/events', {})).rejects.toMatchObject({ response: { status: 401 } })
+    expect(server.refreshCalls).toBe(0)
+    expect(useAuthStore.getState().token).toBe('access-0')
+  })
+
+  it('a usage 426 does not raise the update gate', async () => {
+    const { useUpdateGate } = jest.requireActual('@/store/useUpdateGate')
+    answer(426, { code: 'UPDATE_REQUIRED' })
+    await expect(api.post('/usage/searches', {})).rejects.toBeDefined()
+    expect(useUpdateGate.getState().required).toBe(false)
+    // Control: the same answer to another route does raise it.
+    await expect(api.get('/places')).rejects.toBeDefined()
+    expect(useUpdateGate.getState().required).toBe(true)
+    useUpdateGate.setState({ required: false })
+  })
+
+  it('a usage 429 is just an error', async () => {
+    answer(429)
+    await expect(api.post('/usage/events', {})).rejects.toMatchObject({ response: { status: 429 } })
+    expect(useAuthStore.getState().token).toBeNull()
+  })
+})

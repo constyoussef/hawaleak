@@ -173,14 +173,14 @@ function PracticeActions({
         disabled={!phone}
         style={styles.primaryAction}
         accessibilityLabel={`اتصال بـ ${name}`}
-        onPress={() => phone && callPlace(phone)}
+        onPress={() => phone && callPlace(phone, place.id)}
       />
       <Button
         label="واتساب"
         variant="secondary"
         disabled={!whatsapp}
         style={styles.secondaryAction}
-        onPress={() => whatsapp && whatsappPlace(whatsapp)}
+        onPress={() => whatsapp && whatsappPlace(whatsapp, place.id)}
       />
       <Button
         label="الطريق"

@@ -68,6 +68,9 @@ const bearer = (config: RetriableConfig) =>
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
+    // Usage analytics (ADR-049) is best effort: its failures (401, 426, 429,
+    // anything) never refresh or end a session, and never raise the update gate.
+    if (String(error?.config?.url ?? '').startsWith('/usage/')) return Promise.reject(error)
     // Below the API's minimum build: the root layout swaps in the update screen.
     if (isUpdateRequired(error)) {
       useUpdateGate.getState().setRequired()

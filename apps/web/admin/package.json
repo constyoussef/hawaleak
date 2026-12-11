@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "test": "node --test src/lib/usage-range.test.mjs",
     "i18n:check": "node scripts/check-i18n.mjs"
   },
   "dependencies": {

@@ -60,7 +60,7 @@ describe('DoctorCard', () => {
     fireEvent.press(
       screen.getAllByRole('button', { name: 'اتصال بـ د. أحمد سالم' }).at(-1)!,
     )
-    expect(callPlace).toHaveBeenCalledWith('01012345678')
+    expect(callPlace).toHaveBeenCalledWith('01012345678', 'p1')
     expect(mockPush).not.toHaveBeenCalled()
     fireEvent.press(screen.getByRole('button', { name: 'د. أحمد سالم' }))
     expect(mockPush).toHaveBeenCalledWith('/doctor/d1')

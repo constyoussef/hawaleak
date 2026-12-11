@@ -77,7 +77,7 @@ export function MapPlaceCard({
             label="اتصل"
             icon="call"
             accessibilityLabel={`اتصال بـ ${name}`}
-            onPress={() => callPlace(place.phone!)}
+            onPress={() => callPlace(place.phone!, place.id)}
             style={styles.action}
           />
         ) : null}

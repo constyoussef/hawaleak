@@ -1,4 +1,5 @@
 import { Linking } from 'react-native'
+import { trackEvent } from './usage'
 
 const digitsOnly = (phone: string) => phone.replace(/[^\d]/g, '')
 
@@ -19,10 +20,14 @@ export function whatsappUrl(phone: string): string {
   return `https://wa.me/${d}`
 }
 
-export function callPlace(phone: string) {
-  return Linking.openURL(telUrl(phone))
+/** Open the dialer. With a place id, counts a CALL once the link opened. */
+export async function callPlace(phone: string, placeId?: string) {
+  await Linking.openURL(telUrl(phone))
+  if (placeId) trackEvent('CALL', { placeId })
 }
 
-export function whatsappPlace(phone: string) {
-  return Linking.openURL(whatsappUrl(phone))
+/** Open WhatsApp. With a place id, counts a WHATSAPP once the link opened. */
+export async function whatsappPlace(phone: string, placeId?: string) {
+  await Linking.openURL(whatsappUrl(phone))
+  if (placeId) trackEvent('WHATSAPP', { placeId })
 }
