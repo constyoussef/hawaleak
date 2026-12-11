@@ -1,6 +1,9 @@
+import { useEffect } from 'react'
+import { AppState } from 'react-native'
 import { Tabs } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { FONT, useTheme } from '@/theme'
+import { loadBusinesses } from '@/lib/businessData'
 import { AppHeader } from '@/components/layout/AppHeader'
 
 type IconName = React.ComponentProps<typeof Ionicons>['name']
@@ -15,6 +18,13 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function AppLayout() {
   const { colors } = useTheme()
+  useEffect(() => {
+    void loadBusinesses()
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void loadBusinesses()
+    })
+    return () => sub.remove()
+  }, [])
   return (
     <Tabs
       screenOptions={{

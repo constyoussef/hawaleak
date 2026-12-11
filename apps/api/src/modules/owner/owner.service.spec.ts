@@ -166,6 +166,18 @@ describe('OwnerService', () => {
       })
     })
 
+    it('returns businessId (not omitted) so clients can group branches by business', async () => {
+      prisma.businessMembership.findMany.mockResolvedValue([
+        { businessId: 'b1', role: 'OWNER', status: 'ACTIVE', branches: [], business: { status: 'ACTIVE' } },
+      ])
+      prisma.place.findMany.mockResolvedValue([{ ...row, businessId: 'b1' }])
+      const res = await service.list('me')
+      const omit = prisma.place.findMany.mock.calls[0][0].omit
+      expect(omit.businessId).toBe(false)
+      expect(omit.notes).toBe(true)
+      expect(res.items[0]).toMatchObject({ id: 'p1', businessId: 'b1' })
+    })
+
     it('lists nothing, without a place query, for a user with no editing membership', async () => {
       prisma.businessMembership.findMany.mockResolvedValue([
         { businessId: 'b3', role: 'VIEWER', status: 'ACTIVE', branches: [], business: { status: 'ACTIVE' } },

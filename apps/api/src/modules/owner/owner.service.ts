@@ -13,6 +13,9 @@ import { PlacesService } from '../places/places.service';
 import { LEGACY_ONLY, PUBLIC_OMIT, hoursInclude, withOpenStatus } from '../places/place-response';
 import { OwnerUpdatePlaceDto, StatusOverrideDto } from './dto/owner.dto';
 
+/** Owners see which business a branch belongs to (the Business app filters by it). */
+const OWNER_OMIT = { ...PUBLIC_OMIT, businessId: false } as const;
+
 const MAX_OVERRIDE_MS = 24 * 3_600_000;
 
 @Injectable()
@@ -59,7 +62,7 @@ export class OwnerService {
     const rows = await this.prisma.place.findMany({
       where: { ...mine, ...(legacyOnly && LEGACY_ONLY) },
       orderBy: { createdAt: 'asc' },
-      omit: PUBLIC_OMIT,
+      omit: OWNER_OMIT,
       include: hoursInclude(),
     });
     return { items: rows.map((r) => this.toOwnerPlace(r)) };
@@ -69,7 +72,7 @@ export class OwnerService {
   private async load(placeId: string) {
     const row = await this.prisma.place.findUniqueOrThrow({
       where: { id: placeId },
-      omit: PUBLIC_OMIT,
+      omit: OWNER_OMIT,
       include: hoursInclude(),
     });
     return this.toOwnerPlace(row);
