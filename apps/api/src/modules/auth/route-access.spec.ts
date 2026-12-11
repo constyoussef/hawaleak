@@ -155,6 +155,17 @@ GET /rider/tasks/active | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
 GET /rider/tasks/:id | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
 GET /rider/history | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
 POST /rider/tasks/:id/events | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
+GET /platform/riders | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/riders | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/riders/:id/activate | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/riders/:id/suspend | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/riders/:id/reset-password | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/delivery/tasks | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/delivery/tasks/:id | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/tasks | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/tasks/:id/assign | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/tasks/:id/cancel | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/tasks/:id/returned | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -473,5 +484,26 @@ describe('permission map', () => {
         p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond',
       )
     expect(roleHas(undefined, 'places.write')).toBe(false)
+  })
+})
+
+describe('admin rider and delivery routes (P7.0.4)', () => {
+  const adminRoutes = routes().filter((r) => r.key.includes(' /platform/riders') || r.key.includes(' /platform/delivery/'))
+
+  it('has the 5 rider and 6 task routes, flag guard first, then JWT, then permission', () => {
+    expect(adminRoutes.length).toBe(11)
+    for (const r of adminRoutes) expect(r.guards.split(',').slice(0, 3)).toEqual(['RidersEnabledGuard', 'JwtAuthGuard', 'PermissionGuard'])
+  })
+
+  it.each(['riders.manage', 'delivery.manage'] as const)('%s is ADMIN only and needs an admin-app token', (perm) => {
+    expect(ADMIN_AUDIENCE_ONLY.has(perm)).toBe(true)
+    expect(ROLES.filter((role) => roleHas(role, perm))).toEqual([UserRole.ADMIN])
+  })
+
+  it('every one of them admits only an ADMIN with an admin token (never app, business, delivery)', () => {
+    for (const r of adminRoutes) {
+      expect(ROLES.filter((role) => admits(r, role, 'admin'))).toEqual([UserRole.ADMIN])
+      for (const aud of ['app', 'business', 'delivery']) expect(ROLES.filter((role) => admits(r, role, aud))).toEqual([])
+    }
   })
 })

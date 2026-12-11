@@ -32,6 +32,8 @@ export const PLATFORM_PERMISSIONS = [
   'claims.review', // claim evidence (P2.4) and the review queue (P2.7)
   'business.review', // reserved for a Verification Officer role (D2); ADMIN only
   'transfers.decide', // open, decide and cancel ownership transfers (P2.9)
+  'riders.manage', // create, activate, suspend and reset delivery riders (P7.0.4)
+  'delivery.manage', // create, assign, cancel and close delivery tasks (P7.0.4)
   // Claimants: the app's online claim flow (P2.5). Staff never claim.
   'claims.submit',
   // Owner-created drafts: any signed-in app user (P2.6). Staff never create.
@@ -87,6 +89,8 @@ export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'claims.review',
   'business.review',
   'transfers.decide',
+  'riders.manage',
+  'delivery.manage',
 ])
 
 export function roleHas(role: UserRole | undefined, permission: PlatformPermission): boolean {
