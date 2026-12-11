@@ -1,6 +1,5 @@
-import { StyleSheet, View } from 'react-native'
-import { AppText, SegmentedControl, type SegmentOption } from '@/components/ui'
-import { space } from '@/theme'
+import { SegmentedControl, type SegmentOption } from '@/components/ui'
+import { ProfileGroup } from './ProfileGroup'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
 const OPTIONS: readonly SegmentOption<ThemePreference>[] = [
@@ -15,19 +14,12 @@ export function AppearancePicker() {
   const setPreference = useThemeStore((s) => s.setPreference)
 
   return (
-    <View style={styles.section}>
-      <AppText variant="sectionHeading" accessibilityRole="header">
-        المظهر
-      </AppText>
+    <ProfileGroup icon="color-palette-outline" title="المظهر">
       <SegmentedControl
         options={OPTIONS}
         value={preference}
         onChange={setPreference}
       />
-    </View>
+    </ProfileGroup>
   )
 }
-
-const styles = StyleSheet.create({
-  section: { gap: space.sm },
-})

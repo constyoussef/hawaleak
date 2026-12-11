@@ -1,11 +1,10 @@
 import { I18nManager, Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { AppText, ListRow, ListSection, Surface } from '@/components/ui'
 import { useOnlineClaims } from '@/hooks/useClaims'
-import { logout } from '@/lib/api'
 import { canClaim, isOwner, isStaff, useAuthStore } from '@/store/useAuthStore'
+import { ProfileGroup } from './ProfileGroup'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** The owner call to action: a surface card with a warmSoft icon disc. */
@@ -64,35 +63,43 @@ export const ADD_BUSINESS_VIA_ACCOUNT = {
 export function OwnerEntry() {
   const router = useRouter()
   const styles = useThemedStyles(makeStyles)
-  const qc = useQueryClient()
   const user = useAuthStore((s) => s.user)
   const onlineClaims = useOnlineClaims()
-
-  const signOut = async () => {
-    await logout()
-    qc.removeQueries({ queryKey: ['owner'] })
-  }
 
   if (canClaim(user)) {
     return (
       <View style={styles.group}>
-      {isOwner(user) ? (
-        <OwnerCard
-          icon="storefront"
-          title="مكاني"
-          subtitle={user!.phone ?? undefined}
-          onPress={() => router.push('/owner')}
-        />
-      ) : null}
-      <ListSection header={isOwner(user) ? 'صاحب مكان' : 'طلبات الملكية'}>
-        {onlineClaims ? (
-          <>
-            <ListRow icon="document-text-outline" title="طلباتي" chevron onPress={() => router.push('/owner/requests')} />
-            <ListRow icon="add-circle-outline" title="ضيف نشاطي" chevron onPress={() => router.push('/owner/add-business')} />
-          </>
+        {isOwner(user) ? (
+          <OwnerCard
+            icon="storefront"
+            title="مكاني"
+            subtitle={user!.phone ?? undefined}
+            onPress={() => router.push('/owner')}
+          />
         ) : null}
-        <ListRow icon="log-out-outline" title="خروج" onPress={signOut} />
-      </ListSection>
+        <ProfileGroup
+          icon="storefront-outline"
+          title={isOwner(user) ? 'صاحب مكان' : 'طلبات الملكية'}
+        >
+          <ListSection>
+            {onlineClaims ? (
+              <>
+                <ListRow
+                  icon="document-text-outline"
+                  title="طلباتي"
+                  chevron
+                  onPress={() => router.push('/owner/requests')}
+                />
+                <ListRow
+                  icon="add-circle-outline"
+                  title="ضيف نشاطي"
+                  chevron
+                  onPress={() => router.push('/owner/add-business')}
+                />
+              </>
+            ) : null}
+          </ListSection>
+        </ProfileGroup>
       </View>
     )
   }
