@@ -13,7 +13,7 @@
     "metaTitle": "Privacy Policy — Hawaleak",
     "metaDescription": "What the Hawaleak app collects, what it does not, and how to reach us about your data.",
     "title": "Privacy Policy",
-    "updated": "Last updated: 3 December 2026",
+    "updated": "Last updated: 11 December 2026",
     "intro": "Hawaleak (\"we\", \"the app\") helps you find places near you in Egypt. This page explains in plain language what the app does with your information. We do not sell your data and we do not show ads.",
     "sections": {
       "location": {
@@ -22,7 +22,11 @@
       },
       "consumers": {
         "title": "If you just browse (no account)",
-        "body": "You do not need an account or to sign in to use the app, and we do not ask for your name, phone number or email. Places you like or save are remembered on your device only; our server keeps just a total count per place, not who liked or saved it. The app has no analytics, advertising or crash-reporting tools and does not collect advertising or device identifiers. As with any online service, our server receives your device's IP address when the app connects to it, which it uses to deliver responses and to limit abuse."
+        "body": "You do not need an account or to sign in to use the app, and we do not ask for your name, phone number or email. Places you like or save are remembered on your device only; our server keeps just a total count per place, not who liked or saved it. The app has no advertising or crash-reporting tools and does not collect advertising identifiers. As with any online service, our server receives your device's IP address when the app connects to it, which it uses to deliver responses and to limit abuse."
+      },
+      "usage": {
+        "title": "Usage counts",
+        "body": "To learn what people in your area need, the app counts five things: opening the app, viewing a place, and tapping call, WhatsApp or directions. Each count carries a random number created on your phone. That number is not your name, phone number or an advertising ID, and it is never sent with your location. Searches are handled separately: we keep the words you searched, how many results there were, your area and the date, without that random number and without the time, so a search can't be matched to your phone. Long numbers, such as phone numbers, are removed from searches. We delete all of this after 90 days and keep only daily totals. Place owners see totals only. We use no outside analytics company. You can turn this off at any time in the app's Account tab, which also deletes the random number from your phone. We don't count signed-in staff or place owners."
       },
       "owners": {
         "title": "Place owners",

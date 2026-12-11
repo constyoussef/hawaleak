@@ -16,6 +16,25 @@ describe('scrubEvent (Sentry beforeSend)', () => {
     expect(event.breadcrumbs[0].data).toEqual({ accessToken: FILTERED, apiKey: FILTERED });
   });
 
+  it('filters usage analytics data: install IDs and search words (ADR-049)', () => {
+    const event = scrubEvent({
+      extra: {
+        installId: '3b0c9f6e-1d2a-4c55-9a77-0b6f2f1d9e11',
+        install_id: 'x',
+        query: 'ابوكاليبس',
+        words: 'panadol',
+        body: { installId: 'y', events: [] },
+      },
+    })
+    expect(event.extra).toEqual({
+      installId: FILTERED,
+      install_id: FILTERED,
+      query: FILTERED,
+      words: FILTERED,
+      body: { installId: FILTERED, events: [] },
+    })
+  })
+
   it('keeps unrelated keys that only look similar', () => {
     const event = scrubEvent({ extra: { bypass: 'x', footprint: 1, errorCode: 'P2002', statusCode: 500 } });
     expect(event.extra).toEqual({ bypass: 'x', footprint: 1, errorCode: 'P2002', statusCode: 500 });

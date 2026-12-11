@@ -60,13 +60,48 @@ stored.
 | Phone number | Yes (place owners only) | No | No | Optional (owners only) | Account management |
 | Email address | Yes (staff only) | No | No | Optional (staff only) | Account management |
 | Photos | Yes (owners/staff uploading place photos) | No | No | Optional | App functionality |
+| App interactions (app opened, place viewed, call, WhatsApp, directions) | Yes | No | No | Optional (on by default; users can turn it off in the Account tab) | Analytics |
+| Search history (in-app search words, result count, area, date) | Yes | No | No | Optional (same switch) | Analytics |
+| Device or other IDs (random install ID, not an advertising ID) | Yes | No | No | Optional (same switch; turning it off deletes the ID from the phone) | Analytics |
 
 - Encrypted in transit: **Yes** (HTTPS only).
 - Users can request deletion: **Yes**. Use the privacy page link, which
   describes how to ask for an owner account to be deleted.
-- No ads; no analytics, crash reporting or advertising IDs; no data sold.
+- No ads, crash reporting or advertising IDs; no data sold; no third-party
+  analytics SDK (usage counts go to our own database, ADR-049).
+- Search history is stored without the install ID and without the time, so
+  it is not linked to an identifier. Events carry the install ID, which is
+  not tied to a name, phone or advertising ID. Raw events and search words are
+  deleted after 90 days; only daily totals remain.
+- Staff and signed-in owners are not counted.
+
+**Release order (ADR-049):** submit these answers (and the App Store privacy
+answers below) together with the app version that sends events, not before.
+The Play declaration and the App Store "App Privacy" details must describe
+what the build in review actually does. Order: API, then the updated privacy
+page and these answers, then the app update.
+
 - Content rating: general audience, no user-generated content shown to
   other users apart from place photos uploaded by staff and owners.
+
+## App Store privacy ("App Privacy" details)
+
+Same rule: submit with the build that sends events. Only the rows added by
+ADR-049 are listed; the existing location, contact and photo answers stay as
+they are. All are "not used for tracking" and not shared:
+
+| Apple data type | Collected | Linked to the user | Purpose |
+| :--- | :--- | :--- | :--- |
+| Usage Data > Product Interaction | Yes | Linked to device/install ID, not to identity (see below) | Analytics |
+| Usage Data > Search History | Yes | No (stored without any identifier) | Analytics |
+| Identifiers > Device ID | Yes (random install ID, not the IDFA/IDFV) | Yes | Analytics |
+
+Judgement calls to confirm before submitting: (1) Apple counts an identifier
+that can link events over time as "linked to the user", so Product
+Interaction and Device ID are marked linked even though it is not tied to a
+name; (2) Play's category names ("App activity > App interactions",
+"App activity > In-app search history", "Device or other IDs") were mapped by
+hand from ADR-049 and should be checked against the live form.
 
 **Play rule to know:** personal developer accounts created after November
 2023 must run a **closed test with at least 12 testers for 14 days**

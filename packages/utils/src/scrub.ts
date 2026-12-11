@@ -5,7 +5,8 @@
  * takes and returns a plain object so this package needs no Sentry types.
  *
  * - Values under sensitive keys (passwords, claim codes, tokens, auth
- *   headers, cookies, phone/WhatsApp fields) become "[Filtered]".
+ *   headers, cookies, phone/WhatsApp fields, usage install IDs and search
+ *   words, ADR-049) become "[Filtered]".
  * - Inside any string, "password=…", "code=…", "token: …" and the like
  *   keep the key and lose the value.
  * - Phone numbers inside any string (messages, URLs, breadcrumbs) become
@@ -18,7 +19,7 @@ export const FILTERED = "[Filtered]"
 export const PHONE = "[phone]"
 
 const SENSITIVE_KEY =
-  /password|passcode|secret|token|authorization|cookie|^code$|claim_?code|^otp$|phone|whatsapp|api[-_]?key|^dsn$/i
+  /password|passcode|secret|token|authorization|cookie|^code$|claim_?code|^otp$|phone|whatsapp|api[-_]?key|^dsn$|install_?id|^(query|words)$/i
 
 const EGYPT_MOBILE =
   /(?<![\d+])(?:\+|00)?(?:20)?0?1[0125][\s-]?\d{4}[\s-]?\d{4}(?!\d)/g

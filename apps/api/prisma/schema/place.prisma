@@ -66,6 +66,8 @@ model Place {
   district     String?
   crowdStatus  CrowdStatus   @default(LOW)
   crowdUpdates CrowdUpdate[]
+  usageEvents  UsageEvent[]
+  usageDaily   UsageDaily[]
   menuItems    MenuItem[]
   appointments Appointment[]
   products     Product[]

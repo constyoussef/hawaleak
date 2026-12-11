@@ -7,6 +7,8 @@ import { DraftAbandonmentJob } from './draft-abandonment.job'
 import { EvidenceRetentionJob } from './evidence-retention.job'
 import { JobRunner } from './job-runner'
 import { TransferTimersJob } from './transfer-timers.job'
+import { UsageRetentionJob } from './usage-retention.job'
+import { UsageRollupJob } from './usage-rollup.job'
 
 /** Scheduled background jobs (P2.4, ADR-028); `JOBS=off` stops them all. */
 @Module({
@@ -18,6 +20,8 @@ import { TransferTimersJob } from './transfer-timers.job'
     DraftAbandonmentJob,
     BranchReopenJob,
     TransferTimersJob,
+    UsageRollupJob,
+    UsageRetentionJob,
   ],
 })
 export class JobsModule {}
