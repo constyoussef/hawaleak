@@ -1,6 +1,6 @@
 # P4.1: Hawaleak Business, basic operations (detailed plan)
 
-Status: **proposed 2026-12-12**, waiting for the founder's review. Each
+Status: **approved 2026-12-12** by the founder, with the defaults as written. Each
 numbered part is its own PR into `dev`.
 
 Roadmap entry: [P4 Business app](./mobile-ecosystem-roadmap.md#p4-business-app).

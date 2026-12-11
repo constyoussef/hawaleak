@@ -1,6 +1,6 @@
 # P7.0: Hawaleak Delivery, rider foundations (detailed plan)
 
-Status: **proposed 2026-12-12**, waiting for the founder's review. Each
+Status: **approved 2026-12-12** by the founder, with the defaults as written. Each
 numbered part is its own PR into `dev`.
 
 Roadmap entries: [P7 Delivery domain](./mobile-ecosystem-roadmap.md#p7-delivery-domain-and-dispatch)
