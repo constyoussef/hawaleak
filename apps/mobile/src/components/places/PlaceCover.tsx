@@ -64,13 +64,11 @@ export function PlaceCover({
       style={[styles.typographic, { backgroundColor: accent.bg }]}
     >
       <View pointerEvents="none" style={StyleSheet.absoluteFill} {...HIDDEN}>
-        <Text
-          variant="coverWord"
-          numberOfLines={1}
-          style={[styles.word, { color: accent.fg }]}
-        >
-          {categoryWord}
-        </Text>
+        <View testID="place-cover-word-wrap" style={styles.wordWrap}>
+          <Text variant="coverWord" style={[styles.word, { color: accent.fg }]}>
+            {categoryWord}
+          </Text>
+        </View>
         <Arc
           size={180}
           thickness={3}
@@ -99,12 +97,17 @@ const makeStyles = (t: Theme) =>
     },
     veil: { backgroundColor: MEDIA.veil },
     typographic: { width: '100%', height: 232, overflow: 'hidden' },
-    word: {
+    // Far wider than any screen so iOS never constrains (and truncates) the
+    // word; the cover's overflow crop trims it instead.
+    wordWrap: {
       position: 'absolute',
       bottom: -typeScale.coverWord.lineHeight * 0.18,
       start: 12,
-      opacity: 0.1,
+      width: 1200,
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
     },
+    word: { flexShrink: 0, opacity: 0.1 },
     arc: { position: 'absolute', top: -60, end: -50 },
     disc: {
       position: 'absolute',

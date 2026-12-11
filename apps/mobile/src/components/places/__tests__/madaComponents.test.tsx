@@ -47,6 +47,17 @@ describe('PlaceCover', () => {
     expect(screen.getByText('صيدلية', { includeHiddenElements: true })).toBeTruthy()
   })
 
+  it('the cover word is cropped by the cover edge, never ellipsized', () => {
+    renderUi(<PlaceCover colorKey="teal" icon="medkit" categoryWord="صيدلية" />)
+    const word = screen.getByText('صيدلية', { includeHiddenElements: true })
+    expect(word.props.numberOfLines).toBeUndefined()
+    expect(word.props.ellipsizeMode).toBeUndefined()
+    const wrap = StyleSheet.flatten(screen.getByTestId('place-cover-word-wrap', { includeHiddenElements: true }).props.style)
+    expect(wrap.width).toBeGreaterThan(1000)
+    expect(wrap.flexDirection).toBe('row')
+    expect(StyleSheet.flatten(screen.getByTestId('place-cover-typographic').props.style).overflow).toBe('hidden')
+  })
+
   it('with a photo: 4:3 photo cover, overlay children stay reachable', () => {
     renderUi(
       <PlaceCover imageUrl="https://example.com/a.jpg" categoryWord="صيدلية">
