@@ -168,6 +168,9 @@ Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 202
 
 ## P4: Business app
 
+- **Scaffold first:** [P4.0](./p4-0-app-scaffolds.md) builds inert shells
+  of this app and the rider app, plus `api-client` and `auth-core`
+  (proposed 2026-12-11).
 - **Objective:** Hawaleak Business as its own Expo app (ADR-036).
 - **Prerequisites:** P1–P3; the store names and bundle ids decided
   (**UNKNOWN**).
@@ -241,6 +244,7 @@ Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 202
 
 ## P8: Rider app
 
+- **Scaffold:** the empty shell comes from [P4.0](./p4-0-app-scaffolds.md).
 - **Objective:** Hawaleak Delivery for riders.
 - **Prerequisites:** P7.
 - **Scope:** `apps/mobile-delivery`:

@@ -296,6 +296,11 @@ ADR-048's addendum).
     production.
   - The server's daily backup now dumps Neon (`.env.backup`, see the runbook).
   - CD checks its secrets up front.
+- **Exception (Dec 11, founder):** inert scaffolds of Hawaleak Business
+  and Hawaleak Delivery, plus the `api-client` and `auth-core` packages,
+  may be built during the beta ([P4.0](../plans/p4-0-app-scaffolds.md)).
+  They leave `apps/mobile` and `apps/api` untouched and release nothing.
+  Their features still wait for the Week 13 review.
 - **Still to do:**
   - `.env.backup` and the CD secrets on the server (founder).
   - Android build 1.0.0 (3) → Play internal testing.
