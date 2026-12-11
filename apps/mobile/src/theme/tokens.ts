@@ -150,6 +150,10 @@ export const typeScale = {
   micro: rn('micro'),
   numeral: rnNumeral('numeral'),
   numeralLarge: rnNumeral('numeralLarge'),
+  // Brand-only presets (not in the shared scale): the wordmark and the
+  // category word on a typographic place cover.
+  wordmark: { fontFamily: FONT.displayExtraBold, fontSize: 26, lineHeight: 32, writingDirection: 'rtl' as const },
+  coverWord: { fontFamily: FONT.displayExtraBold, fontSize: 128, lineHeight: 150, writingDirection: 'rtl' as const },
   // Legacy aliases.
   largeTitle: rn('largeHeading'),
   title1: rn('heading'),
