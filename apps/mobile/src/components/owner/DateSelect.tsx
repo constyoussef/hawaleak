@@ -1,4 +1,4 @@
-import { OptionSelect } from '@/components/forms/OptionSelect'
+import { FieldSelect } from '@/components/staff/FieldSelect'
 import { cairoDay } from '@/lib/format'
 import { dayLabel, dayOptions } from '@/lib/ownerHours'
 
@@ -19,7 +19,7 @@ export function DateSelect({
   // An existing exception may start before the list does; keep it visible.
   const options = days.includes(value) || !value ? days : [value, ...days]
   return (
-    <OptionSelect
+    <FieldSelect
       label={label}
       value={value || null}
       options={options}

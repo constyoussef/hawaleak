@@ -12,9 +12,9 @@ import {
   TextField,
   useToast,
 } from '@/components/ui'
-import { ChoiceTiles, type ChoiceTile } from '@/components/forms/ChoiceTiles'
-import { SwitchRow } from '@/components/forms/SwitchRow'
-import { FormScreen } from '@/components/layout/FormScreen'
+import { ChoiceGrid, type ChoiceOption } from '@/components/staff/ChoiceGrid'
+import { SwitchField } from '@/components/staff/SwitchField'
+import { FormPage } from '@/components/staff/FormPage'
 import { HoursEditor } from '@/components/staff/HoursEditor'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
@@ -39,7 +39,7 @@ const SPECIALTY_TILES = SPECIALTIES.map((s) => ({
   value: s,
   label: SPECIALTY_META[s].label,
   icon: SPECIALTY_META[s].icon,
-})) satisfies ChoiceTile<(typeof SPECIALTIES)[number]>[]
+})) satisfies ChoiceOption<(typeof SPECIALTIES)[number]>[]
 
 /** Add or fix a doctor at one clinic (params: placeId, optional doctorId). */
 export default function StaffDoctorScreen() {
@@ -148,7 +148,7 @@ function DoctorForm({
   const ready = formReady(form)
 
   return (
-    <FormScreen
+    <FormPage
       error={error}
       footer={
         <>
@@ -172,7 +172,7 @@ function DoctorForm({
         options={{ title: editing ? 'تعديل دكتور' : 'إضافة دكتور' }}
       />
       {place ? (
-        <AppText variant="callout" color="ink2">
+        <AppText variant="bodyLarge" color="ink2">
           العيادة: {displayName(place)}
         </AppText>
       ) : null}
@@ -200,7 +200,7 @@ function DoctorForm({
 
       <View style={styles.section}>
         <SectionHeader title="التخصص *" />
-        <ChoiceTiles
+        <ChoiceGrid
           options={SPECIALTY_TILES}
           value={form.specialty}
           onChange={(specialty) => patch({ specialty })}
@@ -217,7 +217,7 @@ function DoctorForm({
       />
 
       <ListSection>
-        <SwitchRow
+        <SwitchField
           title="الحجز بالتليفون"
           value={form.bookingByPhone}
           onChange={(bookingByPhone) => patch({ bookingByPhone })}
@@ -249,7 +249,7 @@ function DoctorForm({
             ) : null}
           </>
         ) : multiSession ? (
-          <AppText variant="callout" color="ink2">
+          <AppText variant="bodyLarge" color="ink2">
             مواعيد الدكتور فيها أكتر من فترة في اليوم، مش بتتعدل من هنا ومش
             هتتغير.
           </AppText>
@@ -283,7 +283,7 @@ function DoctorForm({
         onConfirm={removeFromClinic}
         onCancel={() => setConfirming(false)}
       />
-    </FormScreen>
+    </FormPage>
   )
 }
 

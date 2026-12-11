@@ -5,6 +5,7 @@ import { ToastProvider } from '@/components/ui'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
 import OwnerPlaceScreen from '../owner/[id]/index'
 import OwnerContactScreen from '../owner/[id]/contact'
+import { haptics } from '@/lib/haptics'
 
 const mockPush = jest.fn()
 const mockBack = jest.fn()
@@ -18,6 +19,9 @@ jest.mock('expo-router', () => ({
 }))
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: Object.assign(() => null, { glyphMap: {} }),
+}))
+jest.mock('@/lib/haptics', () => ({
+  haptics: { selection: jest.fn(), light: jest.fn(), success: jest.fn(), warning: jest.fn(), error: jest.fn() },
 }))
 jest.mock('@/hooks/useOwner', () => ({
   useOwnerPlace: () => mockPlace(),
@@ -65,6 +69,7 @@ describe('owner place hub', () => {
     fireEvent.press(toggle)
     expect(screen.getByText('مقفول لحد إمتى؟')).toBeTruthy()
     fireEvent.press(screen.getByText('ساعة'))
+    fireEvent.press(screen.getByText('تمام'))
     expect(mockSetStatus).toHaveBeenCalledWith(
       expect.objectContaining({ status: StatusOverride.CLOSED, until: expect.any(String) }),
       expect.any(Object),
@@ -78,8 +83,11 @@ describe('owner place hub', () => {
     fireEvent.press(screen.getByRole('switch'))
     act(() => {
       fireEvent.press(screen.getByText('ساعة'))
+      fireEvent.press(screen.getByText('تمام'))
     })
     expect(screen.getByText('اتحفظ')).toBeTruthy()
+    expect(haptics.success).toHaveBeenCalled()
+    expect(haptics.error).not.toHaveBeenCalled()
   })
 
   it('a failed save stays on screen as an inline error', () => {
@@ -88,7 +96,10 @@ describe('owner place hub', () => {
     render(<OwnerPlaceScreen />)
     fireEvent.press(screen.getByRole('switch'))
     fireEvent.press(screen.getByText('ساعة'))
+    fireEvent.press(screen.getByText('تمام'))
     expect(screen.getByText('الحفظ فشل. اتأكد من النت وجرّب تاني.')).toBeTruthy()
+    expect(haptics.error).toHaveBeenCalled()
+    expect(haptics.success).not.toHaveBeenCalled()
   })
 
   it('lists what the owner can change; doctors only for a clinic', () => {

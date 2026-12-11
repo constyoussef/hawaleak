@@ -5,13 +5,23 @@ import {
   useRef,
   type ComponentRef,
 } from 'react'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import type { Camera, ShapeSource } from '@rnmapbox/maps'
 import type { PublicPlace } from '@hawaleak/types'
 import type { LatLng } from '@/hooks/useUserLocation'
 import { MAP_STYLE, loadMapbox } from '@/lib/mapbox'
 import { useTheme } from '@/theme'
-import { boundsOf, toPinCollection } from './mapFeatures'
+import { Arc } from '@/components/ui'
+import {
+  SELECTED_ARC_SIZE,
+  boundsOf,
+  clusterCountStyle,
+  clusterLayerStyle,
+  pinLayerStyle,
+  toPinCollection,
+  userDotStyle,
+  userHaloStyle,
+} from './mapFeatures'
 
 export interface PlacesMapHandle {
   /** Fly to the user's position. */
@@ -34,8 +44,9 @@ const FLY_MS = 500
 
 /**
  * The real Mapbox map: clustered pins in the category colour (grey when
- * closed), the selected pin ringed in brand, the user's position as the
- * native puck. Render only when `loadMapbox()` returned the SDK.
+ * closed), the selected pin enlarged with a brand arc, the user's position
+ * as a peach `warm` dot with a halo. Every colour comes from the palette.
+ * Render only when `loadMapbox()` returned the SDK.
  */
 export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
   function PlacesMap(
@@ -48,7 +59,14 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
     const camera = useRef<ComponentRef<typeof Camera>>(null)
     const source = useRef<ShapeSource>(null)
 
-    const shape = useMemo(() => toPinCollection(places, theme), [places, theme])
+    const selectedPlace = useMemo(
+      () => places.find((p) => p.id === selectedId),
+      [places, selectedId],
+    )
+    const shape = useMemo(
+      () => toPinCollection(places, theme),
+      [places, theme],
+    )
     // Fit the places once per result set, not on every selection.
     const bounds = useMemo(() => {
       const b = boundsOf(userLocation ? [...places, userLocation] : places)
@@ -105,7 +123,20 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
           animationDuration={0}
         />
         {userLocation ? (
-          <Mapbox.LocationPuck puckBearingEnabled={false} />
+          <Mapbox.ShapeSource
+            id="you"
+            shape={{
+              type: 'Feature',
+              properties: {},
+              geometry: {
+                type: 'Point',
+                coordinates: [userLocation.lng, userLocation.lat],
+              },
+            }}
+          >
+            <Mapbox.CircleLayer id="you-halo" style={userHaloStyle(colors)} />
+            <Mapbox.CircleLayer id="you-dot" style={userDotStyle(colors)} />
+          </Mapbox.ShapeSource>
         ) : null}
         <Mapbox.ShapeSource
           id="places"
@@ -120,59 +151,30 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
           <Mapbox.CircleLayer
             id="place-clusters"
             filter={['has', 'point_count']}
-            style={{
-              circleColor: colors.ink,
-              circleRadius: [
-                'step',
-                ['get', 'point_count'],
-                16,
-                10,
-                20,
-                50,
-                24,
-              ],
-              circleStrokeColor: colors.surface,
-              circleStrokeWidth: 2,
-            }}
+            style={clusterLayerStyle(colors)}
           />
           <Mapbox.SymbolLayer
             id="place-cluster-count"
             filter={['has', 'point_count']}
-            style={{
-              textField: ['get', 'point_count_abbreviated'],
-              textSize: 13,
-              textColor: colors.canvas,
-              textAllowOverlap: true,
-              textIgnorePlacement: true,
-            }}
+            style={clusterCountStyle(colors)}
           />
           <Mapbox.CircleLayer
             id="place-pins"
             filter={['!', ['has', 'point_count']]}
-            style={{
-              circleColor: ['get', 'color'],
-              circleOpacity: ['case', ['==', ['get', 'closed'], 1], 0.7, 1],
-              circleRadius: [
-                'case',
-                ['==', ['get', 'id'], selectedId ?? ''],
-                12,
-                8,
-              ],
-              circleStrokeColor: [
-                'case',
-                ['==', ['get', 'id'], selectedId ?? ''],
-                colors.brand,
-                colors.surface,
-              ],
-              circleStrokeWidth: [
-                'case',
-                ['==', ['get', 'id'], selectedId ?? ''],
-                4,
-                2,
-              ],
-            }}
+            style={pinLayerStyle(colors, selectedId)}
           />
         </Mapbox.ShapeSource>
+        {selectedPlace ? (
+          <Mapbox.MarkerView
+            id="selected-arc"
+            coordinate={[selectedPlace.lng, selectedPlace.lat]}
+            allowOverlap
+          >
+            <View pointerEvents="none">
+              <Arc size={SELECTED_ARC_SIZE} thickness={3} />
+            </View>
+          </Mapbox.MarkerView>
+        ) : null}
       </Mapbox.MapView>
     )
   },

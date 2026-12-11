@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 import type { AttributeDefinition } from '@hawaleak/types'
 import { Chip, ListSection, SectionHeader, TextField } from '@/components/ui'
-import { SwitchRow } from '@/components/forms/SwitchRow'
+import { SwitchField } from './SwitchField'
 import type { AttributeDraft } from '@/lib/attributeForm'
 import { space } from '@/theme'
 
@@ -99,7 +99,7 @@ export function AttributeInputs({ definitions, value, onChange }: AttributeInput
       {bools.length > 0 ? (
         <ListSection>
           {bools.map((def) => (
-            <SwitchRow
+            <SwitchField
               key={def.key}
               title={def.labelAr}
               value={value[def.key] === true}

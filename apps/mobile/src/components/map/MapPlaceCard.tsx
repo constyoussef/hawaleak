@@ -1,9 +1,20 @@
-import { StyleSheet, View } from 'react-native'
+import { I18nManager, StyleSheet, View } from 'react-native'
 import type { PublicPlace } from '@hawaleak/types'
-import { Button, IconButton, Surface } from '@/components/ui'
-import { PlaceCard } from '@/components/places/PlaceCard'
+import {
+  AppText,
+  Button,
+  CategoryIcon,
+  IconButton,
+  Numeral,
+  SaveButton,
+  StatusPill,
+  Surface,
+} from '@/components/ui'
+import { callPlace } from '@/lib/contact'
+import { placeCategory } from '@/lib/categories'
+import { displayName, formatDistance } from '@/lib/format'
 import { useSavedStore } from '@/store/useSavedStore'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 interface MapPlaceCardProps {
   place: PublicPlace
@@ -14,9 +25,9 @@ interface MapPlaceCardProps {
 }
 
 /**
- * The selected pin's card, floating above the tab bar (render inside
- * `<BottomOverlay>`): the same place row as every list, with call and save,
- * then directions and details.
+ * The selected pin's card, floating above the tab bar: category disc, name,
+ * status line, the distance as a numeral and a close button; then call
+ * (primary), directions, save and details.
  */
 export function MapPlaceCard({
   place,
@@ -25,48 +36,71 @@ export function MapPlaceCard({
   onToggleSaved,
   onClose,
 }: MapPlaceCardProps) {
-  const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const isSaved = useSavedStore((s) => !!s.saved[place.id])
+  const category = placeCategory(place)
+  const name = displayName(place)
+  const distance =
+    place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
+  const parts = distance?.match(/^(\S+)\s+(.+)$/)
 
   return (
     <Surface
       testID="map-place-card"
       variant="raised"
-      radius={radius.lg}
+      radius={radius.xl}
       style={styles.card}
     >
-      <PlaceCard
-        place={place}
-        variant="compact"
-        onPress={() => onDetails(place)}
-        trailing={
-          <IconButton
-            icon={isSaved ? 'bookmark' : 'bookmark-outline'}
-            color={isSaved ? colors.brand : undefined}
-            accessibilityLabel={isSaved ? 'إزالة من المحفوظات' : 'حفظ'}
-            onPress={() => onToggleSaved(place)}
-          />
-        }
-      />
-      <View style={styles.actions}>
-        <Button
-          label="الاتجاهات"
-          icon="navigate-outline"
-          onPress={() => onDirections(place)}
-          style={styles.action}
+      <View style={styles.top}>
+        <CategoryIcon
+          icon={category.icon}
+          colorKey={category.colorKey}
+          size={44}
         />
-        <Button
-          label="التفاصيل"
-          variant="secondary"
-          onPress={() => onDetails(place)}
-          style={styles.action}
-        />
+        <View style={styles.texts}>
+          <AppText variant="sectionHeading" numberOfLines={1}>
+            {name}
+          </AppText>
+          <StatusPill status={place.openStatus} />
+        </View>
+        {parts ? <Numeral size="lg" value={parts[1]} unit={parts[2]} /> : null}
         <IconButton
           icon="close"
           accessibilityLabel="إغلاق"
           onPress={onClose}
+          style={styles.close}
+        />
+      </View>
+      <View style={styles.actions}>
+        {place.phone ? (
+          <Button
+            label="اتصل"
+            icon="call"
+            accessibilityLabel={`اتصال بـ ${name}`}
+            onPress={() => callPlace(place.phone!)}
+            style={styles.action}
+          />
+        ) : null}
+        <Button
+          label="الاتجاهات"
+          variant="secondary"
+          onPress={() => onDirections(place)}
+          style={styles.action}
+        />
+        <View style={styles.disc}>
+          <SaveButton
+            saved={isSaved}
+            size={48}
+            accessibilityLabel={isSaved ? 'إزالة من المحفوظات' : 'حفظ'}
+            onToggle={() => onToggleSaved(place)}
+          />
+        </View>
+        <IconButton
+          icon={I18nManager.isRTL ? 'arrow-back' : 'arrow-forward'}
+          accessibilityLabel="التفاصيل"
           size={48}
+          onPress={() => onDetails(place)}
+          style={styles.disc}
         />
       </View>
     </Surface>
@@ -76,19 +110,14 @@ export function MapPlaceCard({
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     card: {
-      marginHorizontal: space.lg,
-      marginBottom: space.md,
-      overflow: 'hidden',
+      marginHorizontal: space.md,
+      padding: space.lg,
+      gap: space.md,
     },
-    actions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
-      paddingHorizontal: space.lg,
-      paddingBottom: space.lg,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: t.colors.separator,
-      paddingTop: space.md,
-    },
+    top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+    texts: { flex: 1, gap: space.hair, alignItems: 'flex-start' },
+    close: { marginTop: -space.sm, marginEnd: -space.sm },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     action: { flex: 1 },
+    disc: { borderRadius: radius.pill, backgroundColor: t.colors.surface2 },
   })

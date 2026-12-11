@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { ListSection, SegmentedControl, type SegmentOption } from '@/components/ui'
+import { AppText, SegmentedControl, type SegmentOption } from '@/components/ui'
 import { space } from '@/theme'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
@@ -15,18 +15,19 @@ export function AppearancePicker() {
   const setPreference = useThemeStore((s) => s.setPreference)
 
   return (
-    <ListSection header="المظهر">
-      <View style={styles.row}>
-        <SegmentedControl
-          options={OPTIONS}
-          value={preference}
-          onChange={setPreference}
-        />
-      </View>
-    </ListSection>
+    <View style={styles.section}>
+      <AppText variant="sectionHeading" accessibilityRole="header">
+        المظهر
+      </AppText>
+      <SegmentedControl
+        options={OPTIONS}
+        value={preference}
+        onChange={setPreference}
+      />
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  row: { padding: space.md },
+  section: { gap: space.sm },
 })

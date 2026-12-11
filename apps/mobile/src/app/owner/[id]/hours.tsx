@@ -14,7 +14,7 @@ import {
   Sheet,
   TextField,
 } from '@/components/ui'
-import { FormScreen } from '@/components/layout/FormScreen'
+import { FormPage } from '@/components/staff/FormPage'
 import { DateSelect } from '@/components/owner/DateSelect'
 import { HoursEditor } from '@/components/staff/HoursEditor'
 import { TimeSelect } from '@/components/staff/TimeSelect'
@@ -94,14 +94,15 @@ function HoursBody({ place }: { place: OwnerPlace }) {
     )
 
   return (
-    <FormScreen
+    <FormPage
+      title="مواعيد الشغل"
+      kicker="مكاني"
       error={feedback.error}
       footer={<Button label="حفظ" size="lg" fullWidth loading={save.isPending} onPress={submit} />}
     >
       <View style={styles.section}>
-        <SectionHeader title="مواعيد الشغل" />
-        {locked ? (
-          <AppText variant="callout" color="ink2">
+                {locked ? (
+          <AppText variant="bodyLarge" color="ink2">
             مواعيدكم فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها، وتقدر تضيف إجازات من تحت.
           </AppText>
         ) : (
@@ -200,7 +201,7 @@ function HoursBody({ place }: { place: OwnerPlace }) {
           </View>
         ) : null}
       </Sheet>
-    </FormScreen>
+    </FormPage>
   )
 }
 

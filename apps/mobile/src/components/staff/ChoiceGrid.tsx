@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { CategoryIcon, Text, type IconName } from '@/components/ui'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
-export interface ChoiceTile<T extends string> {
+export interface ChoiceOption<T extends string> {
   value: T
   label: string
   icon: IconName
@@ -10,14 +10,14 @@ export interface ChoiceTile<T extends string> {
   colorKey?: string
 }
 
-export interface ChoiceTilesProps<T extends string> {
-  options: readonly ChoiceTile<T>[]
+export interface ChoiceGridProps<T extends string> {
+  options: readonly ChoiceOption<T>[]
   value: T | null | undefined
   onChange: (value: T) => void
 }
 
-/** Single choice as a 3-column grid of icon tiles (place type, specialty). */
-export function ChoiceTiles<T extends string>({ options, value, onChange }: ChoiceTilesProps<T>) {
+/** Single choice as a 3-column grid of icon tiles (place type): selected = brandSoft with a 2px brandText border. */
+export function ChoiceGrid<T extends string>({ options, value, onChange }: ChoiceGridProps<T>) {
   const styles = useThemedStyles(makeStyles)
   return (
     <View accessibilityRole="radiogroup" style={styles.grid}>
@@ -36,13 +36,8 @@ export function ChoiceTiles<T extends string>({ options, value, onChange }: Choi
               pressed && styles.pressed,
             ]}
           >
-            <CategoryIcon icon={o.icon} colorKey={o.colorKey} size={40} />
-            <Text
-              variant="label"
-              color={selected ? 'brand' : 'ink'}
-              dense
-              numberOfLines={1}
-            >
+            <CategoryIcon icon={o.icon} colorKey={o.colorKey} size={36} />
+            <Text variant="label" color={selected ? 'brandText' : 'ink'} dense numberOfLines={1}>
               {o.label}
             </Text>
           </Pressable>
@@ -57,16 +52,16 @@ const makeStyles = (t: Theme) =>
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     tile: {
       width: '31.5%',
-      minHeight: 88,
+      minHeight: 80,
       alignItems: 'center',
       justifyContent: 'center',
       gap: space.xs,
       padding: space.sm,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       backgroundColor: t.colors.surface,
       borderWidth: 2,
-      borderColor: t.colors.surface,
+      borderColor: t.colors.separator,
     },
-    selected: { borderColor: t.colors.brand, backgroundColor: t.colors.brandSoft },
-    pressed: { backgroundColor: t.colors.surface3 },
+    selected: { borderColor: t.colors.brandText, backgroundColor: t.colors.brandSoft },
+    pressed: { backgroundColor: t.colors.surface2 },
   })

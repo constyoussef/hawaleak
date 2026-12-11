@@ -9,7 +9,7 @@ interface MapFilterBarProps {
   onChange: (next: MapFilters) => void
   /** Categories that have at least one place on the map, in admin order. */
   categories: PlaceCategory[]
-  /** Floating over the map: chips get the raised elevation to read on tiles. */
+  /** Floating over the map: chips get the card shadow to read on tiles. */
   floating?: boolean
 }
 
@@ -44,7 +44,10 @@ export function MapFilterBar({
           selected={filters.category === c.slug}
           style={chipStyle}
           onPress={() =>
-            onChange({ ...filters, category: filters.category === c.slug ? null : c.slug })
+            onChange({
+              ...filters,
+              category: filters.category === c.slug ? null : c.slug,
+            })
           }
         />
       ))}
@@ -61,5 +64,5 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.lg,
       paddingVertical: space.xs,
     },
-    raised: t.elevation.raised,
+    raised: t.elevation.card,
   })

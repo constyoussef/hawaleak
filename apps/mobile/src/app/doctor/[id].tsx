@@ -1,19 +1,22 @@
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { PlaceType, type DoctorPracticeInfo, type PublicDoctor } from '@hawaleak/types'
+import { I18nManager } from 'react-native'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   Button,
-  CategoryIcon,
   EmptyState,
   ErrorState,
   IconButton,
   ListRow,
   ListSection,
+  Numeral,
   SectionHeader,
   Skeleton,
+  Surface,
   Text,
 } from '@/components/ui'
+import { DoctorAvatar } from '@/components/doctors/DoctorAvatar'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { TodayLine } from '@/components/doctors/TodayLine'
 import { useDoctor } from '@/hooks/useDoctors'
@@ -25,7 +28,6 @@ import {
   TITLE_LABEL,
   callNumber,
   doctorName,
-  feeLabel,
   todayLine,
 } from '@/lib/doctors'
 import { cairoDay, displayName, formatDistance } from '@/lib/format'
@@ -33,6 +35,7 @@ import { WEEK, dayHoursLabel } from '@/lib/hoursForm'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 const CLINIC_COLOR = builtinCategory(PlaceType.CLINIC).colorKey
+const backIcon = () => (I18nManager.isRTL ? 'chevron-forward' : 'chevron-back')
 
 /** Doctor profile: who, then per clinic when and where, and a sticky call / WhatsApp / directions bar. */
 export default function DoctorScreen() {
@@ -48,16 +51,15 @@ export default function DoctorScreen() {
         <ScreenSafeArea>
           <View style={styles.stateBar}>
             <IconButton
-              icon="chevron-forward"
+              icon={backIcon()}
               iconSize={24}
-              size={40}
               accessibilityLabel="رجوع"
               onPress={() => router.back()}
             />
           </View>
           {isPending ? (
             <View testID="doctor-skeleton" style={styles.skeleton}>
-              <Skeleton width={72} height={72} radius={radius.md} />
+              <Skeleton width={72} height={72} radius={radius.pill} />
               <Skeleton width="60%" height={26} />
               <Skeleton height={64} radius={radius.md} />
               <Skeleton height={160} radius={radius.md} />
@@ -96,9 +98,8 @@ function DoctorProfile({ doctor }: { doctor: PublicDoctor }) {
       <ScreenSafeArea>
         <View style={styles.stateBar}>
           <IconButton
-            icon="chevron-forward"
+            icon={backIcon()}
             iconSize={24}
-            size={40}
             accessibilityLabel="رجوع"
             onPress={() => router.back()}
           />
@@ -108,15 +109,11 @@ function DoctorProfile({ doctor }: { doctor: PublicDoctor }) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.head}>
-            <CategoryIcon
-              icon={meta?.icon ?? 'medkit'}
-              colorKey={CLINIC_COLOR}
-              size={72}
-            />
-            <Text variant="title1" accessibilityRole="header">
+            <DoctorAvatar name={name} size={72} />
+            <Text variant="largeHeading" accessibilityRole="header">
               {name}
             </Text>
-            <Text variant="callout" color="ink2">
+            <Text variant="body" color="ink2">
               {[TITLE_LABEL[doctor.title], meta?.label]
                 .filter(Boolean)
                 .join(' · ')}
@@ -206,7 +203,7 @@ function PracticeSection({
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const { place } = practice
-  const fee = feeLabel(practice.fee)
+  const fee = practice.fee ?? null
   const today = cairoDay(new Date()).weekday
   const address = place.addressAr || place.address || place.district
   const distance =
@@ -218,15 +215,30 @@ function PracticeSection({
     <View style={styles.section}>
       <SectionHeader title={clinicName} />
 
-      <View
-        accessible
-        style={[
-          styles.hero,
-          tone === 'now' ? styles.heroOpen : styles.heroNeutral,
-        ]}
-      >
-        <TodayLine practice={practice} large />
-      </View>
+      <Surface variant="card" radius={radius.lg} style={styles.practice}>
+        <View
+          accessible
+          style={[styles.hero, tone === 'now' && styles.heroOpen]}
+        >
+          <TodayLine practice={practice} large />
+        </View>
+        {fee !== null ? (
+          <View
+            accessible
+            accessibilityLabel={fee === 0 ? 'الكشف مجاني' : `الكشف ${fee}ج`}
+            style={styles.feeRow}
+          >
+            <Text variant="body" color="ink2">
+              الكشف
+            </Text>
+            {fee === 0 ? (
+              <Text variant="sectionHeading">مجاني</Text>
+            ) : (
+              <Numeral size="lg" value={String(fee)} unit="ج" />
+            )}
+          </View>
+        ) : null}
+      </Surface>
 
       {showActions ? (
         <PracticeActions practice={practice} name={clinicName} />
@@ -242,9 +254,6 @@ function PracticeSection({
           accessibilityLabel={`فتح ${clinicName}`}
           onPress={() => router.push(`/place/${place.id}`)}
         />
-        {fee ? (
-          <ListRow icon="cash-outline" colorKey={CLINIC_COLOR} title={fee} />
-        ) : null}
         {practice.bookingByPhone ? (
           <ListRow
             icon="call-outline"
@@ -282,20 +291,27 @@ const makeStyles = (t: Theme) =>
     statePad: { paddingHorizontal: space.lg },
     skeleton: { padding: space.lg, gap: space.lg },
     content: {
-      padding: space.lg,
+      padding: space.xl,
       gap: space.xxxl,
       paddingBottom: space.huge,
     },
     head: { alignItems: 'center', gap: space.sm },
     section: { gap: space.md },
+    practice: { padding: space.lg, gap: space.md },
     hero: {
-      minHeight: 64,
+      minHeight: 44,
       justifyContent: 'center',
-      padding: space.md,
+      paddingHorizontal: space.md,
+      paddingVertical: space.sm,
       borderRadius: radius.md,
     },
     heroOpen: { backgroundColor: t.colors.openSoft },
-    heroNeutral: { backgroundColor: t.colors.surface2 },
+    feeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 44,
+    },
     today: { backgroundColor: t.colors.surface2 },
     inlineActions: { flexDirection: 'row', gap: space.sm },
     actionBar: {
@@ -304,6 +320,8 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.surface,
       borderTopWidth: 1,
       borderTopColor: t.colors.separator,
+      ...t.elevation.raised,
+      shadowOffset: { width: 0, height: -4 },
     },
     actionRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     primaryAction: { flex: 2, paddingHorizontal: space.md },

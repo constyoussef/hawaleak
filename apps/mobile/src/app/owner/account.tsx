@@ -68,7 +68,7 @@ export default function OwnerAccountScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <SegmentedControl options={MODES} value={mode} onChange={switchMode} />
-        <AppText variant="callout" color="ink2">
+        <AppText variant="bodyLarge" color="ink2">
           {signup
             ? 'الحساب ده لتقديم طلب ملكية مكان أو إضافة نشاطك. فريق حواليك بيتصل بالرقم المسجل للمكان قبل أي موافقة.'
             : 'ادخل برقم موبايلك وكلمة السر اللي عملتها قبل كده.'}
@@ -124,5 +124,5 @@ export default function OwnerAccountScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxxl },
+    content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxxl },
   })

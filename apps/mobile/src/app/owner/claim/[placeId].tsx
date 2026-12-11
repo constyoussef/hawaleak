@@ -63,7 +63,7 @@ export default function ClaimPlaceScreen() {
       intro={
         <View style={styles.intro}>
           <AppText variant="headline">{`طلب ملكية «${displayName(place)}»`}</AppText>
-          <AppText variant="callout" color="ink2">
+          <AppText variant="bodyLarge" color="ink2">
             عشان نتأكد إنك صاحب المكان، محتاج:
           </AppText>
           <ListSection>

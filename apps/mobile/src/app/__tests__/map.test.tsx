@@ -115,7 +115,7 @@ describe('MapScreen with the map', () => {
     fireEvent.press(screen.getByTestId('pin-a'))
     fireEvent.press(screen.getByText('الاتجاهات'))
     expect(openDirections).toHaveBeenCalledWith(pharmacy)
-    fireEvent.press(screen.getByText('التفاصيل'))
+    fireEvent.press(screen.getByLabelText('التفاصيل'))
     expect(mockPush).toHaveBeenCalledWith('/place/a')
     fireEvent.press(screen.getByLabelText('حفظ'))
     expect(mockSave).toHaveBeenCalledWith({ id: 'a', on: true })

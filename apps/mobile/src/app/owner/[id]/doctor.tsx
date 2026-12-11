@@ -10,8 +10,8 @@ import {
   SectionHeader,
   TextField,
 } from '@/components/ui'
-import { SwitchRow } from '@/components/forms/SwitchRow'
-import { FormScreen } from '@/components/layout/FormScreen'
+import { SwitchField } from '@/components/staff/SwitchField'
+import { FormPage } from '@/components/staff/FormPage'
 import { HoursEditor } from '@/components/staff/HoursEditor'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useDoctor } from '@/hooks/useDoctors'
@@ -55,7 +55,7 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
     )
 
   return (
-    <FormScreen
+    <FormPage
       error={feedback.error}
       footer={
         <Button
@@ -68,7 +68,7 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
         />
       }
     >
-      <AppText variant="title1" accessibilityRole="header">
+      <AppText variant="largeHeading" accessibilityRole="header">
         {doctor.nameAr || doctor.name}
       </AppText>
       <TextField
@@ -80,7 +80,7 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
         onChangeText={(fee) => patch({ fee })}
       />
       <ListSection>
-        <SwitchRow
+        <SwitchField
           title="الحجز بالتليفون"
           value={form.bookingByPhone}
           onChange={(bookingByPhone) => patch({ bookingByPhone })}
@@ -98,7 +98,7 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
       <View style={styles.section}>
         <SectionHeader title="مواعيد الدكتور" />
         {multiSession ? (
-          <AppText variant="callout" color="ink2">
+          <AppText variant="bodyLarge" color="ink2">
             مواعيده فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها.
           </AppText>
         ) : form.hours ? (
@@ -112,11 +112,11 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
           />
         )}
       </View>
-    </FormScreen>
+    </FormPage>
   )
 }
 
 const styles = StyleSheet.create({
-  pad: { padding: space.lg },
+  pad: { padding: space.xl },
   section: { gap: space.md },
 })

@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import type { OwnerPlace } from '@hawaleak/types'
 import { Button, ErrorState, ListSection, TextField } from '@/components/ui'
-import { SwitchRow } from '@/components/forms/SwitchRow'
-import { FormScreen } from '@/components/layout/FormScreen'
+import { SwitchField } from '@/components/staff/SwitchField'
+import { FormPage } from '@/components/staff/FormPage'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
 import { useSaveFeedback } from '@/hooks/useSaveFeedback'
@@ -31,7 +31,9 @@ function DetailsBody({ place }: { place: OwnerPlace }) {
   const [hasDelivery, setHasDelivery] = useState(place.hasDelivery)
 
   return (
-    <FormScreen
+    <FormPage
+      title="بيقدّم إيه / التوصيل"
+      kicker="مكاني"
       error={feedback.error}
       footer={
         <Button
@@ -52,9 +54,9 @@ function DetailsBody({ place }: { place: OwnerPlace }) {
         onChangeText={setOfferings}
       />
       <ListSection>
-        <SwitchRow title="عندكم توصيل؟" value={hasDelivery} onChange={setHasDelivery} />
+        <SwitchField title="عندكم توصيل؟" value={hasDelivery} onChange={setHasDelivery} />
       </ListSection>
-    </FormScreen>
+    </FormPage>
   )
 }
 

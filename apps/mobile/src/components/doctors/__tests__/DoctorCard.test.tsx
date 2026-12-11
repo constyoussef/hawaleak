@@ -38,7 +38,8 @@ describe('DoctorCard', () => {
   it('available now: not dimmed, shows the today line and fee', () => {
     renderUi(<DoctorCard doctor={doctor(true)} />)
     expect(screen.getByText('بيكشف دلوقتي')).toBeTruthy()
-    expect(screen.getByText('الكشف 150ج')).toBeTruthy()
+    expect(screen.getByLabelText('الكشف 150ج')).toBeTruthy()
+    expect(screen.getByTestId('doctor-avatar', { includeHiddenElements: true })).toBeTruthy()
     const style = StyleSheet.flatten(
       screen.getByRole('button', { name: 'د. أحمد سالم' }).props.style,
     )
