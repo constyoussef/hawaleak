@@ -10,10 +10,11 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { Permission } from '../auth/permission.decorator'
 import { PermissionGuard } from '../auth/permission.guard'
 import { onlineClaimsEnabled } from '../claims/online-claims.guard'
+import { ridersEnabled } from '../riders/riders-enabled.guard'
 
 /**
  * Liveness + DB check for the hosting platform's health probe. It also says
- * whether online claims are on (P2.8), so the app can hide its entry points
+ * whether online claims (P2.8) and the rider routes (P7.0) are on, so the apps can hide their entry points
  * without probing a 404: the version gate never blocks this route.
  */
 @Controller('health')
@@ -24,7 +25,7 @@ export class HealthController {
   async check() {
     try {
       await this.prisma.$queryRaw`SELECT 1`
-      return { status: 'ok', onlineClaims: onlineClaimsEnabled() }
+      return { status: 'ok', onlineClaims: onlineClaimsEnabled(), riders: ridersEnabled() }
     } catch {
       throw new ServiceUnavailableException({ status: 'db_unreachable' })
     }

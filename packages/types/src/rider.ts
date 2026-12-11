@@ -137,3 +137,135 @@ export interface RiderHistoryResponse {
   page: number
   pageSize: number
 }
+
+// ---------------------------------------------------------------------------
+// Admin side (P7.0.4): riders and test tasks, under /platform (ADMIN, aud admin).
+// ---------------------------------------------------------------------------
+
+/** One rider as the admin sees them (GET /platform/riders). */
+export interface AdminRiderView {
+  /** RiderProfile id. */
+  id: string
+  displayName: string
+  /** Normalised phone, the rider's sign-in. Admin only. */
+  phone: string | null
+  status: RiderStatusValue
+  available: boolean
+  availableChangedAt: string | null
+  mustChangePassword: boolean
+  /** The rider's active task, if any (P7.0 allows at most one). */
+  activeTaskId: string | null
+  createdAt: string
+}
+
+export interface AdminRiderListResponse {
+  items: AdminRiderView[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+/** POST /platform/riders */
+export interface AdminRiderCreateInput {
+  phone: string
+  displayName: string
+}
+
+/**
+ * POST /platform/riders and POST /platform/riders/:id/reset-password.
+ * `oneTimePassword` is shown ONCE: it is never stored in plain text and
+ * cannot be fetched again (reset to get a new one).
+ */
+export interface AdminRiderCredentialResponse {
+  data: { rider: AdminRiderView; oneTimePassword: string }
+}
+
+export interface AdminRiderResponse {
+  data: AdminRiderView
+}
+
+/** POST /platform/riders/:id/suspend */
+export interface AdminRiderSuspendInput {
+  reason?: string
+}
+
+export interface AdminTaskRider {
+  id: string
+  displayName: string
+}
+
+/** One delivery task as the admin sees it. */
+export interface AdminTaskView {
+  id: string
+  source: "ADMIN" | "ORDER"
+  status: DeliveryTaskStatusValue
+  version: number
+  pickup: { id: string; name: string; nameAr: string | null }
+  dropoff: { label: string; lat: number; lng: number }
+  rider: AdminTaskRider | null
+  failReason: string | null
+  cancelReason: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminTaskHistoryEntry {
+  id: string
+  from: DeliveryTaskStatusValue | null
+  to: DeliveryTaskStatusValue
+  actorKind: "RIDER" | "ADMIN" | "SYSTEM"
+  actorId: string | null
+  at: string
+  deviceAt: string | null
+  note: string | null
+  /** A rejected event: stored, never applied. */
+  flagged: boolean
+}
+
+/** GET /platform/delivery/tasks/:id: the task and its full history (flagged rows included). */
+export interface AdminTaskDetail extends AdminTaskView {
+  history: AdminTaskHistoryEntry[]
+}
+
+export interface AdminTaskListResponse {
+  items: AdminTaskView[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface AdminTaskResponse {
+  data: AdminTaskDetail
+}
+
+/** POST /platform/delivery/tasks. No recipient name or phone (roadmap Q5). */
+export interface AdminTaskCreateInput {
+  pickupPlaceId: string
+  dropoffLabel: string
+  dropoffLat: number
+  dropoffLng: number
+}
+
+/** POST /platform/delivery/tasks/:id/assign */
+export interface AdminTaskAssignInput {
+  riderId: string
+}
+
+/** POST /platform/delivery/tasks/:id/cancel */
+export interface AdminTaskCancelInput {
+  reason: string
+}
+
+/** POST /platform/delivery/tasks/:id/returned */
+export interface AdminTaskReturnedInput {
+  note?: string
+}
+
+/** Error `code`s the admin task routes put in a 409 body. */
+export type AdminTaskErrorCode =
+  | "TASK_NOT_ASSIGNABLE"
+  | "TASK_CHANGED"
+  | "TASK_FINISHED"
+  | "TASK_NOT_FAILED"
+  | "RIDER_NOT_AVAILABLE"
+  | "RIDER_BUSY"

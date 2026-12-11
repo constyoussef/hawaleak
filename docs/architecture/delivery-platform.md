@@ -123,6 +123,7 @@ The Rider app is built only against these, with versioned DTOs in
 | `POST /rider/tasks/:id/proof` | **FUTURE**: proof photo key + customer code |
 | `POST /rider/location` | **FUTURE**: batched positions while on an active task |
 | `GET /rider/history` | **EXISTING**: finished tasks, paginated (earnings **FUTURE**) |
+| `/platform/riders/*`, `/platform/delivery/tasks/*` (admin) | **EXISTING** (P7.0.4): create, activate, suspend, reset riders; create, assign, cancel, mark returned, list and history of admin tasks. Manual only. Offers, timeouts, UNASSIGNABLE automation: **FUTURE** |
 
 ## 6. Offline behaviour, retries and idempotency
 
@@ -169,9 +170,9 @@ phone number. Details load in the app after it opens.
 ## 10. Operational audit
 
 Every dispatch decision, manual reassignment, cancellation and cash
-settlement is logged with actor and reason. ADMIN tools for delivery ops
-(a live task board, manual assignment) are **FUTURE**, in the super
-admin.
+settlement is logged with actor and reason. ADMIN tools for delivery ops:
+manual assignment, cancellation and the task list with history are
+**EXISTING** (P7.0.4, super admin, behind `RIDERS`); a live task board is **FUTURE**.
 
 ## Open questions
 

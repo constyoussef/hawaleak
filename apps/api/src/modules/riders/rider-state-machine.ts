@@ -38,3 +38,17 @@ export const canApply = (
   status: DeliveryTaskStatus,
   type: RiderEventType,
 ): boolean => allowedNext(status).includes(type)
+
+/**
+ * Statuses an admin may cancel from (§4: CREATED, SEARCHING_RIDER and
+ * ASSIGNED have arrows; UNASSIGNABLE and the rider's own steps are
+ * included so a stuck task can always be closed). Past PICKED_UP the
+ * reason matters most and only an admin can do it; the admin route
+ * always requires a reason.
+ */
+export const ADMIN_CANCELLABLE_STATUSES: DeliveryTaskStatus[] = [
+  DeliveryTaskStatus.CREATED,
+  DeliveryTaskStatus.SEARCHING_RIDER,
+  DeliveryTaskStatus.UNASSIGNABLE,
+  ...ACTIVE_STATUSES,
+]

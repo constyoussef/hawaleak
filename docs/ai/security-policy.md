@@ -358,7 +358,7 @@ P2 endpoints (permission in the second column; `app` = any signed-in
 | `POST /platform/businesses/:id/archive`, `/restore` | `business.archive` | admin app | — |
 | `GET /platform/claims`, `/counts`, `/:id`, `/:id/evidence`; `POST /platform/claims/:id/start-review`, `/more-info`, `/phone-check`, `/approve`, `/reject` | `claims.review` | admin app | no |
 | `GET /platform/transfers`, `/:id`; `POST /platform/transfers`, `/:id/decide`, `/:id/cancel` | `transfers.decide` | admin app | — |
-| `GET /health` (now also returns `onlineClaims`) | none | public | — |
+| `GET /health` (now also returns `onlineClaims` and `riders`) | none | public | — |
 
 **Rider routes (P7.0.2).** Behind the `RIDERS` flag: while it is not
 exactly `on` (default off), every `/rider/*` route answers 404, before
@@ -423,6 +423,48 @@ screen).
   the server and 7 days old, else 400. The server clock is the history `at`.
 - The rider API holds no customer data (no recipient name or phone, roadmap
   Q5), and no location.
+
+**Admin rider and delivery routes (P7.0.4).** `riders.manage` and
+`delivery.manage` are ADMIN only and in `ADMIN_AUDIENCE_ONLY` (an `app`,
+`business` or `delivery` token is refused 401/403). Guards: flag (404 while
+off), `JwtAuthGuard`, `PermissionGuard`. Under `/platform`, like the other
+admin routes; the admin web hides the pages when `GET /health` says
+`riders: false`.
+
+| Endpoint | Notes |
+| :--- | :--- |
+| `GET /platform/riders` | `status`, `available`, `page`, `pageSize`; never returns a password hash |
+| `POST /platform/riders` | `{ phone, displayName }`; generates the password; 409 `PHONE_IN_USE` for **any** existing account |
+| `POST /platform/riders/:id/activate` | PENDING or SUSPENDED to ACTIVE; audited |
+| `POST /platform/riders/:id/suspend` | `RidersService.suspend` (audited, revokes sessions) |
+| `POST /platform/riders/:id/reset-password` | new one-time password, `mustChangePassword`, revokes sessions |
+| `GET /platform/delivery/tasks`, `GET .../:id` | filters `status`, `riderId`, `from`, `to`; detail has the full history, flagged rows included |
+| `POST /platform/delivery/tasks` | `{ pickupPlaceId, dropoffLabel, dropoffLat, dropoffLng }`; no recipient data; starts SEARCHING_RIDER |
+| `POST .../:id/assign` | `{ riderId }`; manual, no offers |
+| `POST .../:id/cancel` | `{ reason }` always required |
+| `POST .../:id/returned` | FAILED to RETURNED |
+
+- **One-time password:** 12 characters from a CSPRNG, returned once in the
+  response (`Cache-Control: no-store`), stored only as a bcrypt hash, and
+  never in an audit row, a log or a history row. A lost one is replaced by a
+  reset, never read back. The rider must change it at the first sign-in.
+- **Existing accounts:** creating a rider on a phone that already has any
+  account (staff, owner or plain user) is refused with 409. A person's own
+  password is never replaced and a staff or owner account never gains a
+  delivery profile. A new rider is created ACTIVE: the admin creating them
+  is the vetting step, and the password works at once.
+- **Assignment** needs an ACTIVE, available rider with no active task
+  (P7.0 allows one); the rider row is locked in the transaction so two
+  assignments cannot both pass the check. A task is assignable only from
+  SEARCHING_RIDER; admin-created tasks start there.
+- **Every transition** is one transaction: optimistic update (status and
+  `version`), a `DeliveryStatusHistory` row with `actorKind ADMIN`, and an
+  `AuditEvent`. A stale update is 409 `TASK_CHANGED`. Cancel works from any
+  unfinished status; after PICKED_UP only an admin can cancel (the rider API
+  has no cancel) and the reason is mandatory.
+- Audit actions: `rider.created`, `rider.activated`, `rider.suspended`,
+  `rider.password_reset`, `delivery_task.created`, `.assigned`, `.cancelled`,
+  `.returned`.
 
 `business.review` exists in the map but no route uses it yet; it is held
 for a Verification Officer role (D2). Staff never hold `claims.submit`,
