@@ -35,6 +35,11 @@ verification, the admin module, or direct database access.
   - **Audience:** `X-Client-App: admin` sets `aud: admin`,
     `X-Client-App: business` sets `aud: business` (the business app),
     anything else `aud: app`; refresh keeps the session's audience.
+    `aud: delivery` is **never read from the header** (`X-Client-App:
+    delivery` means `app`): only `POST /rider/auth/login` sets it, on the
+    server, so no other sign-in can mint a delivery token. A `delivery`
+    token is refused by `PermissionGuard` for every permission (401), and
+    `/rider/*` refuses every other audience (401).
     `business` holds exactly what `app` holds for the same user and role
     (owner, business, claim, transfer and upload routes), and the admin-only
     routes refuse it like `app`. It is stored as a plain string on
@@ -354,6 +359,39 @@ P2 endpoints (permission in the second column; `app` = any signed-in
 | `GET /platform/claims`, `/counts`, `/:id`, `/:id/evidence`; `POST /platform/claims/:id/start-review`, `/more-info`, `/phone-check`, `/approve`, `/reject` | `claims.review` | admin app | no |
 | `GET /platform/transfers`, `/:id`; `POST /platform/transfers`, `/:id/decide`, `/:id/cancel` | `transfers.decide` | admin app | — |
 | `GET /health` (now also returns `onlineClaims`) | none | public | — |
+
+**Rider routes (P7.0.2).** Behind the `RIDERS` flag: while it is not
+exactly `on` (default off), every `/rider/*` route answers 404, before
+authentication and the throttler. Session kind `rider`, `aud: delivery`,
+refresh supported; only the rider's own sessions, never an app token.
+
+| Endpoint | Guards | Who |
+| :--- | :--- | :--- |
+| `POST /rider/auth/login` (throttled 10/min per IP, same as owner login) | flag, throttler | phone + password of an `ACTIVE` rider |
+| `POST /rider/auth/password` (throttled) | flag, JWT, `RiderGuard` | the rider, with `delivery` token; works while `mustChangePassword` |
+
+- **Login answers one 401 `Invalid credentials`** for an unknown phone, a
+  wrong password, an account with no rider profile, a `PENDING` rider and a
+  `SUSPENDED` rider, and compares the password first (`DUMMY_HASH`), so it
+  neither says nor times whether a rider exists or is suspended. (Owner
+  login's 403 "Not an owner account" is not copied: it tells a caller with a
+  valid password what the account is.) The response adds `mustChangePassword`.
+- **`RiderGuard` on every rider route:** an `aud: delivery` token with a
+  session (else 401), and an `ACTIVE` `RiderProfile` read on every call
+  (suspended, pending or removed: 401 `Session ended`, the same as a revoked
+  session). Suspension (`RidersService.suspend`) also revokes all of the
+  user's sessions and writes `rider.suspended` to the audit log; refresh of
+  a rider session needs an `ACTIVE` profile too.
+- **Password-change gate:** while `mustChangePassword` is set, every rider
+  route except `POST /rider/auth/password` answers **403**
+  `PASSWORD_CHANGE_REQUIRED`. New rider routes get it automatically from
+  `RiderGuard`; only a route marked `@AllowMustChangePassword()` skips it.
+  The change needs the current password, a new one of 8 to 72 characters
+  that differs, writes `rider.password_changed` to the audit log, and ends
+  the rider's other sessions.
+- A rider account has no staff role; a `delivery` token reaches nothing
+  outside `/rider/*` (except `POST /auth/logout`, `/auth/logout-all` and
+  `/auth/refresh`, which any session may use).
 
 `business.review` exists in the map but no route uses it yet; it is held
 for a Verification Officer role (D2). Staff never hold `claims.submit`,

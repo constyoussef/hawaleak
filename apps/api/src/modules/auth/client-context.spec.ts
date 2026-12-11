@@ -22,6 +22,11 @@ describe('clientContext', () => {
     expect(clientContext({ 'x-client-app': 'superuser' }).audience).toBe('app');
   });
 
+  it('never reads the delivery audience from the header: only rider sign-in sets it', () => {
+    expect(clientContext({ 'x-client-app': 'delivery' }).audience).toBe('app');
+    expect(clientContext({ 'x-client-app': ' DELIVERY ' }).audience).toBe('app');
+  });
+
   it('keeps the user agent', () => {
     expect(clientContext({ 'user-agent': 'okhttp/4' }).userAgent).toBe('okhttp/4');
   });

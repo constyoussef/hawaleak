@@ -136,7 +136,7 @@ erDiagram
 | Consumer | Anyone; signed in only to order | `CustomerProfile` (addresses, phone verified) | **PROPOSED** (ADR-039) |
 | Business | Owner, Business Admin, Branch Manager, Editor, Staff, Viewer | `BusinessMembership` (+ optional branch limits) | **EXISTING** (ADR-038, P1.4) |
 | Platform | ADMIN, REVIEWER, Verification Officer; more when needed | `@Permission` map in code (ADMIN, DATA_ENTRY) | **EXISTING** in part (ADR-041, P1.5); REVIEWER and Verification Officer **PROPOSED** |
-| Rider | Approved riders | `RiderProfile` with verification status | **EXISTING** in part: the table (P7.0.1); rider sign-in is P7.0.2 (ADR-042) |
+| Rider | Approved riders | `RiderProfile` with verification status | **EXISTING** in part: the table (P7.0.1) and sign-in (P7.0.2, ADR-042); tasks and events are P7.0.3 |
 
 Rules:
 
@@ -281,8 +281,11 @@ sequenceDiagram
 - **Audiences.** **EXISTING:** `app`, `admin` and `business` (P4.1.1,
   sent by the business app). A `business` token has the same permissions
   as an `app` token for that user and role, and can't use admin-only
-  permissions (401). The rest (`consumer`, `delivery`, `dashboard`) are
-  **PROPOSED**.
+  permissions (401). `delivery` is **EXISTING** (P7.0.2): signed only by
+  `POST /rider/auth/login`, never chosen by a client header (`X-Client-App:
+  delivery` is ignored, so it means `app`). It reaches only `/rider/*`;
+  every platform permission refuses it (401). The rest (`consumer`,
+  `dashboard`) are **PROPOSED**.
 - **Refresh tokens** are stored hashed (sha256), 30 days, rotated on every
   use, with a 10 s grace for client races. A `Session` row holds the
   audience, user agent and `mfaAt`. Sessions are revoked one by one
@@ -294,16 +297,23 @@ sequenceDiagram
 - **MFA** (TOTP plus backup codes) is built for `ADMIN` on the admin app
   (P1.6). It is optional until `MFA_REQUIRED=on`. The mobile app is never
   asked. **UNKNOWN:** whether to offer it to business Owners.
-- **Customer and rider sign-in** use a phone number with an OTP.
+- **Rider sign-in** is **EXISTING** (P7.0.2, behind the `RIDERS` flag):
+  phone and password, with the account created by an admin, and no OTP.
+  **Customer sign-in** will use a phone number with an OTP.
   **UNKNOWN:** the SMS/WhatsApp provider.
 - **Compatibility.** The old 7-day tokens are accepted until the minimum
   app version passes the release that brought refresh tokens (ADR-034).
   Mobile `JS_BUILD` 4 and the admin already use refresh tokens.
 
-## 6. Rider authorization (FUTURE)
+## 6. Rider authorization
 
-A rider account works only while `RiderProfile.status = ACTIVE` (after
-verification). A rider may read and update **only tasks assigned to them**,
+**EXISTING** (P7.0.2) for sign-in and the guard; the task rules below are
+P7.0.3. A rider account works only while `RiderProfile.status = ACTIVE` (after
+verification), checked **on every call** by `RiderGuard`, so a suspended
+rider gets 401 on the next request even with a live token, and suspending
+also revokes their sessions. `/rider/*` needs an `aud: delivery` token (other
+audiences get 401), and while `mustChangePassword` is set every rider route
+except the password change answers 403 `PASSWORD_CHANGE_REQUIRED`. A rider may read and update **only tasks assigned to them**,
 and only along valid status transitions
 ([delivery platform](./delivery-platform.md#4-delivery-state-machine)).
 Location is sent only while on shift.
@@ -336,5 +346,9 @@ Where they are (`apps/api/src/modules/`):
 - `business/businesses.service.spec.ts`: 404 across businesses, last
   Owner, promotion, version conflicts, invites.
 
-Still to do: the rider and cross-app (business app) cases, which wait for
-those apps.
+- `riders/rider.guard.spec.ts`, `riders/riders.service.spec.ts`,
+  `riders/riders-flag.spec.ts`: the rider guard (audience, ACTIVE on every
+  call, password gate), sign-in, suspension, the `RIDERS` flag. The
+  `delivery` audience against every route is in `auth/route-access.spec.ts`.
+
+Still to do: the cross-app (business app) cases, which wait for that app.
