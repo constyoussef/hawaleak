@@ -32,7 +32,9 @@ export function ConfirmDialog({
   return (
     <Sheet visible={visible} onClose={onCancel}>
       <View style={styles.body}>
-        <Text variant="sectionHeading">{title}</Text>
+        <Text variant="sectionHeading" accessibilityRole="header">
+          {title}
+        </Text>
         {message ? (
           <Text variant="body" color="ink2">
             {message}

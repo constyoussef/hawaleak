@@ -1,9 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Text as RNText, View } from 'react-native'
+import { StyleSheet, Text as RNText, View } from 'react-native'
 import {
   Button,
   CategoryIcon,
   Chip,
+  ConfirmDialog,
+  SearchField,
   ErrorState,
   ListRow,
   ListSection,
@@ -179,6 +181,46 @@ describe('Sheet', () => {
     expect(screen.getByText('inside')).toBeTruthy()
     fireEvent.press(screen.getByTestId('sheet-backdrop', { includeHiddenElements: true }))
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks the title as a header', () => {
+    renderUi(
+      <Sheet visible onClose={() => {}} title="Filters">
+        <RNText>inside</RNText>
+      </Sheet>,
+    )
+    expect(screen.getByRole('header', { name: 'Filters' })).toBeTruthy()
+  })
+})
+
+describe('ConfirmDialog', () => {
+  it('marks the title as a header', () => {
+    renderUi(
+      <ConfirmDialog
+        visible
+        title="Delete place?"
+        confirmLabel="Delete"
+        onConfirm={() => {}}
+        onCancel={() => {}}
+      />,
+    )
+    expect(screen.getByRole('header', { name: 'Delete place?' })).toBeTruthy()
+  })
+})
+
+describe('Dynamic Type sizing', () => {
+  it('Chip uses minHeight, not a fixed height', () => {
+    renderUi(<Chip label="Open" />)
+    const style = StyleSheet.flatten(screen.getByRole('button', { name: 'Open' }).props.style)
+    expect(style.minHeight).toBe(36)
+    expect(style.height).toBeUndefined()
+  })
+
+  it('SearchField uses minHeight, not a fixed height', () => {
+    renderUi(<SearchField placeholder="Search" onPress={() => {}} />)
+    const style = StyleSheet.flatten(screen.getByRole('search').props.style)
+    expect(style.minHeight).toBe(56)
+    expect(style.height).toBeUndefined()
   })
 })
 

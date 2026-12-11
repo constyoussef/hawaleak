@@ -92,7 +92,7 @@ export function Sheet({
           <View style={styles.grabber} />
           {title ? (
             <View style={styles.header}>
-              <Text variant="sectionHeading" style={styles.title}>
+              <Text variant="sectionHeading" accessibilityRole="header" style={styles.title}>
                 {title}
               </Text>
               <IconButton

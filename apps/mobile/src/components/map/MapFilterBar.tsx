@@ -25,6 +25,8 @@ export function MapFilterBar({
 
   return (
     <ScrollView
+      testID="map-filter-bar"
+      style={styles.bar}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
@@ -57,6 +59,9 @@ export function MapFilterBar({
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    // A horizontal ScrollView defaults to flexGrow: 1; in the list fallback's
+    // column that made it claim the free height as an empty gap above the list.
+    bar: { flexGrow: 0 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

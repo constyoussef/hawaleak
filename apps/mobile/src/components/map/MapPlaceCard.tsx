@@ -58,7 +58,7 @@ export function MapPlaceCard({
           size={44}
         />
         <View style={styles.texts}>
-          <AppText variant="sectionHeading" numberOfLines={1}>
+          <AppText variant="sectionHeading" accessibilityRole="header" numberOfLines={1}>
             {name}
           </AppText>
           <StatusPill status={place.openStatus} />

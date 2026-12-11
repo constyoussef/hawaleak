@@ -78,7 +78,7 @@ export function CategoryTiles({
             accessibilityLabel={item.label}
           >
             <CategoryIcon icon={item.icon} colorKey={item.colorKey} size={40} />
-            <Text variant="label" dense numberOfLines={1} style={styles.label}>
+            <Text variant="label" dense numberOfLines={2} style={styles.label}>
               {item.label}
             </Text>
           </Pressable>
@@ -120,7 +120,7 @@ function FeaturedTile({
         />
       </View>
       <CategoryIcon icon={item.icon} colorKey={item.colorKey} size={40} />
-      <Text variant="sectionHeading" numberOfLines={1}>
+      <Text variant="sectionHeading" numberOfLines={2}>
         {item.label}
       </Text>
     </Pressable>
@@ -131,7 +131,7 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
     tile: {
-      height: 96,
+      minHeight: 96,
       borderRadius: radius.lg,
       backgroundColor: t.colors.surface,
       borderWidth: 1,

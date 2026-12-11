@@ -128,4 +128,14 @@ describe('place page', () => {
     expect(screen.getByRole('button', { name: /اتصال/ })).toBeTruthy()
     expect(screen.getByText('واتساب')).toBeTruthy()
   })
+
+  it('shows the distance numeral when the data has it, hides it otherwise', () => {
+    mockPlace.current = place({ distanceKm: 0.4 })
+    const { unmount } = renderUi(<PlaceDetailScreen />)
+    expect(screen.getByLabelText('400 م')).toBeTruthy()
+    unmount()
+    mockPlace.current = place()
+    renderUi(<PlaceDetailScreen />)
+    expect(screen.queryByLabelText('400 م')).toBeNull()
+  })
 })
