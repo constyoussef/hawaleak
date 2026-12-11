@@ -117,6 +117,19 @@ export function ReviewDetail({ initial, businessSlot }: { initial: Detail; busin
         </Card>
       )}
 
+      {detail.transferId && (
+        <Card className="border-closing-soon/40">
+          <CardContent className="space-y-1 pt-6 text-sm">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-closing-soon">
+              <AlertTriangle aria-hidden className="size-5" />
+              {t("transfer.title")}
+            </h2>
+            <p className="text-ink-2">{t("transfer.body")}</p>
+            <Link href={`/transfers/${detail.transferId}`} className="font-medium text-brand-text hover:underline">{t("transfer.open")}</Link>
+          </CardContent>
+        </Card>
+      )}
+
       <ReviewActions detail={detail} onChange={update} />
       <PhoneCheckPanel detail={detail} onChange={update} />
       <EvidencePanel detail={detail} />

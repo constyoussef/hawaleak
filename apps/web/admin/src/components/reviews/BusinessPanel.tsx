@@ -7,6 +7,7 @@ import { Button, Card, CardContent, Field, Textarea, useToast } from "@hawaleak/
 import { useRouter } from "@/i18n/navigation"
 import { businessAction, type BusinessAction } from "@/lib/actions/businesses"
 import { InlineAlert } from "../ui/InlineAlert"
+import { OpenTransferForm } from "../transfers/OpenTransferForm"
 import { BusinessStatusBadge, VerificationBadge, useDateTime } from "./parts"
 
 /** Which lifecycle buttons make sense now (the API still enforces the transitions). */
@@ -86,6 +87,7 @@ export function BusinessPanel({ business: initial }: { business: PlatformBusines
           </div>
         )}
         {error && <InlineAlert>{error}</InlineAlert>}
+        {business.owner && <OpenTransferForm businessId={business.id} />}
       </CardContent>
     </Card>
   )

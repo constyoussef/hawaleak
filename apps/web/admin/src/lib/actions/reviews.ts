@@ -14,7 +14,8 @@ import { reviewListPath, type ReviewStatusFilter } from "@/lib/reviews"
 /** Why a review call failed, so the UI can show a localized message. */
 export type ReviewErrorCode =
   | "PHONE_CHECK_REQUIRED"
-  | "OWNER_EXISTS"
+  | "TRANSFER_OPEN"
+  | "ALREADY_OWNER"
   | "CONFLICT"
   | "INVALID"
   | "NOT_FOUND"
@@ -33,7 +34,7 @@ function fail(err: unknown): ReviewFail {
     // not JSON
   }
   const message = apiReason(err)
-  if (apiCode === "PHONE_CHECK_REQUIRED" || apiCode === "OWNER_EXISTS") return { ok: false, code: apiCode, message }
+  if (apiCode === "PHONE_CHECK_REQUIRED" || apiCode === "TRANSFER_OPEN" || apiCode === "ALREADY_OWNER") return { ok: false, code: apiCode, message }
   if (err.status === 409) return { ok: false, code: "CONFLICT", message }
   if (err.status === 400 || err.status === 422) return { ok: false, code: "INVALID", message }
   if (err.status === 404) return { ok: false, code: "NOT_FOUND", message }

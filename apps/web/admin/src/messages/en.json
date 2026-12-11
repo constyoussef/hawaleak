@@ -23,7 +23,8 @@
     "categories": "Categories",
     "areas": "Areas",
     "changes": "Contact changes",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "transfers": "Transfers"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -1062,7 +1063,7 @@
       "approve": "Approve",
       "reject": "Reject",
       "approveConfirmTitle": "Approve this request?",
-      "approveConfirm": "{place} will get this owner. This is recorded in the audit log.",
+      "approveConfirm": "If this business already has an Owner, approving opens a disputed transfer for you to decide and the Owner does not change. Otherwise {place} gets this owner. This is recorded in the audit log.",
       "approveBlocked": "Confirm the phone check first: this place lists a phone number and the call is not marked Confirmed.",
       "approveNote": "Note for the approval",
       "optional": "Optional",
@@ -1083,11 +1084,17 @@
     },
     "errors": {
       "PHONE_CHECK_REQUIRED": "Record a Confirmed phone check before approving.",
-      "OWNER_EXISTS": "This place already has an owner.",
       "CONFLICT": "This request changed or was already decided. Reload the page to see the latest.",
       "INVALID": "Check what you entered and try again (for example, the duplicate place ID must exist).",
       "NOT_FOUND": "This request was not found.",
-      "UNKNOWN": "Something went wrong. Try again."
+      "UNKNOWN": "Something went wrong. Try again.",
+      "TRANSFER_OPEN": "This business already has an open ownership transfer. Decide or cancel it first.",
+      "ALREADY_OWNER": "The claimant is already the owner of this business."
+    },
+    "transfer": {
+      "title": "This approval opened a disputed transfer",
+      "body": "The business already had an Owner, so the Owner did not change. Decide the transfer to complete or cancel the hand-over.",
+      "open": "Open the transfer"
     }
   },
   "business": {
@@ -1124,6 +1131,113 @@
     "errors": {
       "CONFLICT": "The business changed or this move is not allowed now. Reload the page and try again.",
       "INVALID": "A reason of at least 3 characters is required.",
+      "UNKNOWN": "Something went wrong. Try again."
+    }
+  },
+  "transfers": {
+    "title": "Ownership transfers",
+    "subtitle": "Hand-overs of a business to a new Owner. Disputed ones need your decision. Oldest first.",
+    "filter": "Filter by status",
+    "filters": {
+      "open": "Open",
+      "REQUESTED": "Requested",
+      "ACCEPTED": "Accepted",
+      "DISPUTED": "Disputed",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "status": {
+      "REQUESTED": "Requested",
+      "ACCEPTED": "Accepted",
+      "DISPUTED": "Disputed",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "emptyOpen": "No open transfers.",
+    "emptyFiltered": "Nothing with this status.",
+    "loadMore": "Load more",
+    "loadMoreError": "Couldn't load more. Try again.",
+    "back": "Back to transfers",
+    "detailSubtitle": "Ownership of this business is moving to someone else.",
+    "table": {
+      "business": "Business",
+      "parties": "From → to",
+      "status": "Status",
+      "previousOwner": "Previous owner",
+      "created": "Opened",
+      "completes": "Completes",
+      "source": "Source"
+    },
+    "stays": "Stays as admin",
+    "leaves": "Leaves",
+    "noOwner": "No Owner",
+    "fromClaim": "From a claim",
+    "completesOn": "Completes on {date}",
+    "disputedHint": "Someone objected, or a claim was approved on an owned business. Nothing changes until you decide.",
+    "detail": {
+      "business": "Business",
+      "from": "From (Owner)",
+      "to": "To (recipient)",
+      "previousOwner": "Previous owner",
+      "created": "Opened",
+      "updated": "Last change",
+      "accepted": "Accepted",
+      "completes": "Completes on",
+      "reason": "Reason",
+      "decidedBy": "Decided by",
+      "claim": "Claim",
+      "openClaim": "Open the claim review"
+    },
+    "history": "History",
+    "reason": "Reason",
+    "reasonRequired": "Required. Recorded in the audit log.",
+    "continue": "Continue",
+    "decide": {
+      "title": "Decision",
+      "complete": "Complete transfer",
+      "cancel": "Cancel transfer",
+      "completeConfirmTitle": "Complete this transfer?",
+      "completeExplain": "The recipient becomes the Owner of {business} and the current Owner is moved to Business Admin or removed, as set below.",
+      "staysNote": "The previous owner stays as Business Admin.",
+      "leavesNote": "The previous owner leaves the business.",
+      "cancelConfirmTitle": "Cancel this transfer?",
+      "cancelExplain": "The Owner stays as they are. The transfer is closed and cannot be reopened."
+    },
+    "cancel": {
+      "title": "Cancel",
+      "button": "Cancel transfer",
+      "confirmTitle": "Cancel this transfer?",
+      "confirm": "The transfer is closed and the Owner stays as they are. A new one can be opened afterwards."
+    },
+    "done": {
+      "completed": "Transfer completed",
+      "cancelled": "Transfer cancelled"
+    },
+    "open": {
+      "title": "Open an ownership transfer",
+      "hint": "Use this when the Owner asks to hand the business to someone else. The recipient accepts in the app, then there is a 72-hour waiting period.",
+      "button": "Open a transfer",
+      "phone": "Recipient's phone",
+      "phoneHelp": "The phone number of their Hawaleak account.",
+      "stays": "Previous owner stays as admin",
+      "reason": "Reason",
+      "reasonRequired": "Required. For example, how the Owner asked.",
+      "submit": "Open transfer",
+      "hide": "Close",
+      "done": "Transfer opened",
+      "view": "View the transfer that was opened"
+    },
+    "errors": {
+      "TRANSFER_CLOSED": "This transfer is already final or can't be changed from its current state. Reload the page.",
+      "TRANSFER_CHANGED": "Someone else changed this transfer first. Reload the page to see the latest.",
+      "OWNER_CHANGED": "The business has a different Owner now than when this transfer was made. Cancel it and open a new one.",
+      "TRANSFER_OPEN": "This business already has an open transfer. Decide or cancel it first.",
+      "NO_OWNER": "This business has no Owner, so there is nothing to transfer. Approve a claim instead.",
+      "RECIPIENT_NOT_FOUND": "No account with this phone number can receive ownership.",
+      "RECIPIENT_INVALID": "This is not a valid phone number, or it belongs to the current Owner.",
+      "CONFLICT": "This transfer changed. Reload the page and try again.",
+      "INVALID": "Check what you entered and try again. A reason is required.",
+      "NOT_FOUND": "This transfer or business was not found.",
       "UNKNOWN": "Something went wrong. Try again."
     }
   }
