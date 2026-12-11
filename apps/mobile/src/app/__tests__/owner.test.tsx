@@ -61,7 +61,7 @@ describe('owner place hub', () => {
     expect(screen.getByTestId('screen-skeleton')).toBeTruthy()
   })
 
-  it('leads with the open/closed toggle; it asks until when, then closes', () => {
+  it('leads with the open/closed toggle; tapping a preset saves immediately', () => {
     mockPlace.mockReturnValue(loaded(place()))
     render(<OwnerPlaceScreen />)
     const toggle = screen.getByRole('switch')
@@ -69,7 +69,7 @@ describe('owner place hub', () => {
     fireEvent.press(toggle)
     expect(screen.getByText('مقفول لحد إمتى؟')).toBeTruthy()
     fireEvent.press(screen.getByText('ساعة'))
-    fireEvent.press(screen.getByText('تمام'))
+    expect(screen.queryByText('تمام')).toBeNull()
     expect(mockSetStatus).toHaveBeenCalledWith(
       expect.objectContaining({ status: StatusOverride.CLOSED, until: expect.any(String) }),
       expect.any(Object),
@@ -83,7 +83,6 @@ describe('owner place hub', () => {
     fireEvent.press(screen.getByRole('switch'))
     act(() => {
       fireEvent.press(screen.getByText('ساعة'))
-      fireEvent.press(screen.getByText('تمام'))
     })
     expect(screen.getByText('اتحفظ')).toBeTruthy()
     expect(haptics.success).toHaveBeenCalled()
@@ -96,7 +95,6 @@ describe('owner place hub', () => {
     render(<OwnerPlaceScreen />)
     fireEvent.press(screen.getByRole('switch'))
     fireEvent.press(screen.getByText('ساعة'))
-    fireEvent.press(screen.getByText('تمام'))
     expect(screen.getByText('الحفظ فشل. اتأكد من النت وجرّب تاني.')).toBeTruthy()
     expect(haptics.error).toHaveBeenCalled()
     expect(haptics.success).not.toHaveBeenCalled()

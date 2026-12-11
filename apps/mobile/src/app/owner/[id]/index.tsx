@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
 import { StatusOverride, type OwnerPlace } from '@hawaleak/types'
@@ -45,7 +45,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
   const phone = useAuthStore((s) => s.user?.phone)
   const setStatus = useSetStatus(place.id)
   const [sheet, setSheet] = useState(false)
-  const [until, setUntil] = useState<UntilPreset>('threeHours')
+  const [tapped, setTapped] = useState<UntilPreset | null>(null)
   const [error, setError] = useState<string | null>(null)
   const override = activeOverride(place)
   const isOpen = place.openStatus?.openNow === true
@@ -169,41 +169,32 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
         title={isOpen ? 'مقفول لحد إمتى؟' : 'فاتح لحد إمتى؟'}
       >
         <View style={styles.presets}>
-          {UNTIL_PRESETS.map((p) => {
-            const selected = p.key === until
-            return (
-              <Pressable
-                key={p.key}
-                accessibilityRole="radio"
-                accessibilityLabel={p.label}
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  haptics.selection()
-                  setUntil(p.key)
-                }}
-                style={[styles.preset, selected && styles.presetSelected]}
-              >
-                <Text variant="bodyLarge" color={selected ? 'brandText' : 'ink'} style={styles.presetText}>
-                  {p.label}
-                </Text>
-                {selected ? <Ionicons name="checkmark" size={22} color={colors.brandText} /> : null}
-              </Pressable>
-            )
-          })}
+          {UNTIL_PRESETS.map((p) => (
+            <Pressable
+              key={p.key}
+              accessibilityRole="button"
+              accessibilityLabel={p.label}
+              disabled={setStatus.isPending}
+              onPress={() => {
+                haptics.selection()
+                setTapped(p.key)
+                send({
+                  status: isOpen ? StatusOverride.CLOSED : StatusOverride.OPEN,
+                  until: overrideUntil(p.key),
+                })
+              }}
+              style={styles.preset}
+            >
+              <Text variant="bodyLarge" style={styles.presetText}>
+                {p.label}
+              </Text>
+              {setStatus.isPending && tapped === p.key ? (
+                <ActivityIndicator color={colors.brandText} />
+              ) : null}
+            </Pressable>
+          ))}
         </View>
         {error ? <Banner variant="warning" message={error} /> : null}
-        <Button
-          label="تمام"
-          size="lg"
-          fullWidth
-          loading={setStatus.isPending}
-          onPress={() =>
-            send({
-              status: isOpen ? StatusOverride.CLOSED : StatusOverride.OPEN,
-              until: overrideUntil(until),
-            })
-          }
-        />
       </Sheet>
     </ScrollView>
   )
@@ -261,6 +252,5 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.separator,
       backgroundColor: t.colors.surface,
     },
-    presetSelected: { borderWidth: 2, borderColor: t.colors.brandText, backgroundColor: t.colors.brandSoft },
     presetText: { flex: 1 },
   })
