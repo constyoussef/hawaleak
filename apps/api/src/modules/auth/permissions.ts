@@ -99,6 +99,14 @@ export function isAdminAudience(aud: string | string[] | undefined): boolean {
 }
 
 /**
+ * Whether a token's `aud` claim names the delivery (rider) app (P7.0.2).
+ * A delivery token reaches only `/rider/*`: no platform permission admits it.
+ */
+export function isDeliveryAudience(aud: string | string[] | undefined): boolean {
+  return Array.isArray(aud) ? aud.includes('delivery') : aud === 'delivery'
+}
+
+/**
  * `MFA_REQUIRED=on` (P1.6 rollout): admin-app permissions also need a
  * session that passed the second factor (`amr` includes `otp`). Off by
  * default until the founder has enrolled.

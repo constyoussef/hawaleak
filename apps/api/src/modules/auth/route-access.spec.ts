@@ -7,6 +7,7 @@ import { Reflector } from '@nestjs/core'
 import { UserRole } from '@prisma/client'
 import { PermissionGuard } from './permission.guard'
 import { PERMISSION_KEY } from './permission.decorator'
+import { RiderGuard } from '../riders/rider.guard'
 import { ADMIN_AUDIENCE_ONLY, PLATFORM_PERMISSIONS, roleHas } from './permissions'
 
 /**
@@ -146,6 +147,8 @@ GET /platform/plan | JwtAuthGuard,PermissionGuard | ADMIN
 POST /platform/plan | JwtAuthGuard,PermissionGuard | ADMIN
 PATCH /platform/plan/:id | JwtAuthGuard,PermissionGuard | ADMIN
 DELETE /platform/plan/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /rider/auth/login | RidersEnabledGuard,ThrottlerGuard | -
+POST /rider/auth/password | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -227,6 +230,9 @@ describe('route access is unchanged by the permission guard', () => {
       expect(r.guards).not.toContain('PermissionGuard')
       return
     }
+    // A `delivery` token (P7.0.2) is refused on every existing permission route, for every role.
+    expect(ROLES.filter((role) => admits(r, role, 'delivery'))).toEqual([])
+    expect(ROLES.filter((role) => admits(r, role, ['delivery']))).toEqual([])
     const adminOnly = exp.roles.length === 1 && exp.roles[0] === UserRole.ADMIN
     expect(ROLES.filter((role) => admits(r, role, 'admin'))).toEqual(ROLES.filter((x) => exp.roles!.includes(x)))
     // `business` (P4.1.1) holds exactly what `app` holds.
@@ -235,6 +241,56 @@ describe('route access is unchanged by the permission guard', () => {
         adminOnly ? [] : ROLES.filter((x) => exp.roles!.includes(x)),
       )
   })
+})
+
+describe('delivery audience (P7.0.2)', () => {
+  const all = routes()
+  const riderRoutes = all.filter((r) => r.guards.split(',').includes('RiderGuard'))
+
+  it('every permission is refused to a delivery token with a 401, for every role', () => {
+    for (const perm of PLATFORM_PERMISSIONS) {
+      class C {
+        h() {}
+      }
+      Reflect.defineMetadata(PERMISSION_KEY, perm, C.prototype.h)
+      const r = { key: perm, guards: '', handler: C.prototype.h, controller: C } satisfies Route
+      for (const role of ROLES) {
+        expect(() => guard.canActivate(ctx(r, { role, aud: 'delivery' }))).toThrow(UnauthorizedException)
+      }
+    }
+  })
+
+  it('every route behind the permission guard is covered by the loop above', () => {
+    const behindPermission = all.filter((r) => r.guards.split(',').includes('PermissionGuard'))
+    expect(behindPermission.length).toBeGreaterThan(0)
+    for (const r of behindPermission) expect(Reflect.getMetadata(PERMISSION_KEY, r.handler) ?? Reflect.getMetadata(PERMISSION_KEY, r.controller)).toBeDefined()
+  })
+
+  it('rider routes that need a rider carry the flag guard first, then JwtAuthGuard, then RiderGuard', () => {
+    expect(riderRoutes.length).toBeGreaterThan(0)
+    for (const r of riderRoutes) {
+      const g = r.guards.split(',')
+      expect(g.slice(0, 3)).toEqual(['RidersEnabledGuard', 'JwtAuthGuard', 'RiderGuard'])
+    }
+  })
+
+  it.each(['app', 'business', 'admin', undefined, ['app'], ['admin', 'business']])(
+    'RiderGuard refuses a %p token on every rider route with a 401',
+    async (aud) => {
+      for (const r of riderRoutes) {
+        const prisma = { riderProfile: { findUnique: jest.fn().mockResolvedValue({ id: 'r1', userId: 'u1', displayName: 'R', status: 'ACTIVE', mustChangePassword: false }) } }
+        const rg = new RiderGuard(prisma as never, new Reflector())
+        const c = {
+          getHandler: () => r.handler,
+          getClass: () => r.controller,
+          switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'u1', role: UserRole.USER, aud, sid: 's1' } }) }),
+        } as unknown as ExecutionContext
+        await expect(rg.canActivate(c)).rejects.toThrow(UnauthorizedException)
+        // Refused on the token alone: the account is not even looked up.
+        expect(prisma.riderProfile.findUnique).not.toHaveBeenCalled()
+      }
+    },
+  )
 })
 
 describe('PermissionGuard', () => {

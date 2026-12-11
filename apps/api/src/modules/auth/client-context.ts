@@ -4,7 +4,12 @@ import { CLIENT_SUPPORTS_HEADER, clientSupports } from '../../common/client-supp
 /** Which app is signing in; becomes the token audience (ADR-045). */
 export const CLIENT_APP_HEADER = 'x-client-app';
 
-export type Audience = 'app' | 'admin' | 'business';
+/**
+ * `delivery` is never read from the header: only rider sign-in
+ * (`POST /rider/auth/login`) sets it, server-side, so no other sign-in can
+ * mint a delivery token (P7.0.2).
+ */
+export type Audience = 'app' | 'admin' | 'business' | 'delivery';
 
 /** What a sign-in request tells us about its client. */
 export type ClientContext = {
@@ -17,7 +22,8 @@ export type ClientContext = {
 
 type Headers = Record<string, string | string[] | undefined>;
 
-function audienceOf(raw: string | undefined): Audience {
+/** Only the audiences a client may ask for; `delivery` is deliberately absent. */
+function audienceOf(raw: string | undefined): Exclude<Audience, 'delivery'> {
   const v = raw?.trim().toLowerCase();
   return v === 'admin' || v === 'business' ? v : 'app';
 }
