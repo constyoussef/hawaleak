@@ -2,6 +2,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native'
 import { AppText, Toggle } from '@/components/ui'
 import { setUsageEnabled } from '@/lib/usage'
 import { space } from '@/theme'
+import { ProfileGroup } from './ProfileGroup'
 import { useUsageStore } from '@/store/useUsageStore'
 
 export const PRIVACY_USAGE_URL = 'https://hawaleak.com/ar/privacy#usage'
@@ -12,7 +13,8 @@ const HELPER = 'بتساعدنا نعرف الناس في منطقتك محتا�
 export function UsageToggle() {
   const enabled = useUsageStore((s) => s.enabled)
   return (
-    <View style={styles.section}>
+    <ProfileGroup icon="lock-closed-outline" title="الخصوصية">
+      <View style={styles.section}>
       <Toggle
         value={enabled}
         onChange={setUsageEnabled}
@@ -31,7 +33,8 @@ export function UsageToggle() {
           اعرف أكتر
         </AppText>
       </Pressable>
-    </View>
+      </View>
+    </ProfileGroup>
   )
 }
 
