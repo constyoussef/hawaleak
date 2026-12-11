@@ -311,6 +311,7 @@ replaced) by the admin UI:
 | `POST /health/sentry-test` (deliberate 500 for the Sentry check) | — | — | ✅ |
 | `POST /usage/events` (120/min per IP), `POST /usage/searches` (120/min per IP): public, throttled, 204; staff and owners store nothing | ✅ | ✅ (not stored) | ✅ (not stored) |
 | `GET /usage/summary` (`usage.view`, admin app) | — | — | ✅ |
+| `GET /platform/plan` (`usage.view`), `POST /platform/plan`, `PATCH`/`DELETE /platform/plan/:id` (`plan.manage`), admin app | — | — | ✅ |
 | `POST /auth/login/mfa`, `/auth/login/mfa/setup`, `/auth/login/mfa/enable` (challenge token; throttled) | ✅ | ✅ | ✅ |
 | `GET /auth/mfa`, `POST /auth/mfa/setup`, `/enable`, `/backup-codes`, `/disable` (own account) | — | — | ✅ |
 

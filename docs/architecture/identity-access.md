@@ -239,8 +239,8 @@ removes them), makes the recipient Owner, and upgrades them to
   `doctors.write`, `claims.issue`, `uploads.presign`;
 - `ADMIN` only, and only with an `aud: admin` token: `places.delete`,
   `doctors.delete`, `owners.manage`, `areas.manage`,
-  `categories.manage`, `users.manage`, `changes.review`,
-  `ops.sentry_test`, `account.mfa`;
+  `categories.manage`, `users.manage`, `changes.review`, `usage.view`,
+  `plan.manage` (plan checklist writes), `ops.sentry_test`, `account.mfa`;
 - `PLACE_OWNER`: `owner.places`, `business.access`, `uploads.presign`,
   and (P2) `claims.submit`, `business.create_draft`, `transfers.respond`;
 - `USER` (an account signed up in the app, P2.8): only `claims.submit`,

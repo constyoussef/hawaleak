@@ -1,6 +1,10 @@
 import { CalendarClock, CheckCircle2, Gauge, ListChecks, PauseCircle } from "lucide-react"
 import { getFormatter, getTranslations } from "next-intl/server"
 import { Card, CardContent, PageHeader, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hawaleak/ui"
+import { InlineAlert } from "@/components/ui/InlineAlert"
+import { PlanChecklist } from "@/components/plans/PlanChecklist"
+import { ApiError } from "@/lib/api"
+import { getPlanChecklist } from "@/lib/plan"
 import { PlanStatusBadge } from "@/components/plans/PlanStatusBadge"
 import { ProgressBars, StatusDonut, type ChartRow } from "@/components/plans/PlanCharts"
 import { STATUS_VIEW } from "@/components/plans/status"
@@ -17,7 +21,17 @@ import {
 
 /** Every plan, what is done and what is not. Static snapshot: see plans-status.ts. */
 export default async function PlansPage() {
-  const [t, format] = await Promise.all([getTranslations("admin.plans"), getFormatter()])
+  const [t, format, checklist] = await Promise.all([
+    getTranslations("admin.plans"),
+    getFormatter(),
+    getPlanChecklist().then(
+      (data) => ({ data }),
+      (err: unknown) => {
+        if (err instanceof ApiError) return { status: err.status }
+        throw err
+      },
+    ),
+  ])
 
   const totals = countItems(ALL_ITEMS)
   const rows: ChartRow[] = PLANS.flatMap((plan) =>
@@ -43,6 +57,13 @@ export default async function PlansPage() {
           </p>
         }
       />
+
+      {"data" in checklist ? (
+        <PlanChecklist data={checklist.data} />
+      ) : (
+        <InlineAlert className="mb-8">{checklist.status === 403 ? t("checklist.forbidden") : t("checklist.loadError")}</InlineAlert>
+      )}
+
       <p className="-mt-3 mb-6 text-sm text-ink-3">{t("snapshotNote")}</p>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -8,5 +8,6 @@ import { TargetsService } from './targets.service'
   imports: [AreaModule],
   controllers: [TargetsController],
   providers: [TargetsService],
+  exports: [TargetsService],
 })
 export class TargetsModule {}
