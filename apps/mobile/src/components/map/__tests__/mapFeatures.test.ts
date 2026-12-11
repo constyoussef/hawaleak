@@ -1,14 +1,20 @@
 import { PlaceType, type PublicPlace } from '@hawaleak/types'
 import { BUILTIN_CATEGORIES } from '@/lib/categories'
-import { LIGHT, colorKeys } from '@/theme'
+import { LIGHT, THEMES, colorKeys, contrastRatio } from '@/theme'
 import {
   PIN_RING,
+  PIN_GLYPH,
+  PIN_GLYPH_FILTER,
   PIN_SIZE,
+  SELECTED_PIN_GLYPH,
   SELECTED_PIN_SIZE,
   boundsOf,
   clusterCountStyle,
   clusterLayerStyle,
   filterMapPlaces,
+  ornamentPositions,
+  pinGlyphStyle,
+  pinIconNames,
   pinLayerStyle,
   toPinCollection,
   userDotStyle,
@@ -36,6 +42,12 @@ const bakery = place({
   category: { ...clinic, id: 'cat_x', slug: 'bakery', colorKey: 'cyan', supportsDoctors: false },
 })
 const unknown = place({ id: 'c', openStatus: null })
+const pharmacyIcon = BUILTIN_CATEGORIES.find((c) => c.slug === 'pharmacy')!.icon
+// A category whose icon isn't an Ionicon (data from the admin).
+const oddIcon = place({
+  id: 'e',
+  category: { ...clinic, id: 'cat_y', slug: 'odd', icon: 'not-a-real-icon' },
+})
 
 describe('filterMapPlaces', () => {
   it('keeps everything with no filter', () => {
@@ -65,6 +77,7 @@ describe('toPinCollection', () => {
       id: 'a',
       color: LIGHT.colors.category.PHARMACY.fg,
       closed: 0,
+      icon: 'pin-' + pharmacyIcon,
     })
     // A new category's pin uses its own colour key; it has no legacy type.
     expect(toPinCollection([bakery], LIGHT).features[0].properties.color).toBe(colorKeys.cyan.light.fg)
@@ -72,6 +85,19 @@ describe('toPinCollection', () => {
     expect(features[1].properties.closed).toBe(1)
     expect(features[2].properties.closed).toBe(1)
     for (const f of features) expect(f.properties.color).not.toBe(LIGHT.colors.danger)
+  })
+
+  it('each pin carries its category glyph; a closed place keeps it; an unknown icon is blank', () => {
+    const { features } = toPinCollection([open, closed, oddIcon], LIGHT)
+    expect(features[0].properties.icon).toBe('pin-' + pharmacyIcon)
+    expect(features[1].properties.icon).toBe('pin-' + clinic.icon)
+    expect(features[1].properties.closed).toBe(1)
+    expect(features[2].properties.icon).toBe('')
+  })
+
+  it('registers only the glyphs the places need, once each', () => {
+    expect(pinIconNames([open, unknown, closed, oddIcon])).toEqual([pharmacyIcon, clinic.icon])
+    expect(pinIconNames([])).toEqual([])
   })
 
   it('uses GeoJSON [lng, lat] order', () => {
@@ -113,11 +139,22 @@ describe('marker styles come from palette tokens', () => {
     ])
   })
 
-  it('clusters are ink circles with a numeral count in the on-brand colour', () => {
+  it('clusters are ink circles with a count in the surface colour', () => {
     const circle = clusterLayerStyle(c) as unknown as Record<string, unknown>
     expect(circle.circleColor).toBe(c.ink)
     expect(circle.circleStrokeColor).toBe(c.surface)
-    expect((clusterCountStyle(c) as unknown as Record<string, unknown>).textColor).toBe(c.onBrand)
+    expect((clusterCountStyle(c) as unknown as Record<string, unknown>).textColor).toBe(c.surface)
+  })
+
+  it('the glyph layer draws the feature icon, scales with the selected pin, never hides', () => {
+    const style = pinGlyphStyle('a') as unknown as Record<string, unknown>
+    expect(style.iconImage).toEqual(['get', 'icon'])
+    expect(style.iconSize).toEqual(['case', ['==', ['get', 'id'], 'a'], 1, PIN_GLYPH / SELECTED_PIN_GLYPH])
+    expect(style.iconAllowOverlap).toBe(true)
+    expect(style.iconIgnorePlacement).toBe(true)
+    // Glyph grows with the pin: 16 -> 20 against 28 -> 36.
+    expect(SELECTED_PIN_GLYPH / PIN_GLYPH).toBeCloseTo(SELECTED_PIN_SIZE / PIN_SIZE, 1)
+    expect(JSON.stringify(PIN_GLYPH_FILTER)).toContain('point_count')
   })
 
   it('the user is a warm dot with a soft warm halo', () => {
@@ -128,8 +165,44 @@ describe('marker styles come from palette tokens', () => {
   })
 
   it('contains no colour literals other than palette values', () => {
-    const all = JSON.stringify([pinLayerStyle(c, undefined), clusterLayerStyle(c), clusterCountStyle(c), userDotStyle(c), userHaloStyle(c)])
+    const all = JSON.stringify([pinGlyphStyle(undefined), pinLayerStyle(c, undefined), clusterLayerStyle(c), clusterCountStyle(c), userDotStyle(c), userHaloStyle(c)])
     const palette = new Set(Object.values(c).filter((v) => typeof v === 'string'))
     for (const m of all.match(/#[0-9a-fA-F]{3,8}/g) ?? []) expect(palette.has(m)).toBe(true)
+  })
+})
+
+describe.each([
+  ['light', THEMES.light],
+  ['dark', THEMES.dark],
+] as const)('map contrast, %s', (_name, theme) => {
+  const c = theme.colors
+
+  it('the surface glyph reaches 3:1 on every pin fill, including closed grey', () => {
+    const fills = [
+      c.ink3,
+      c.categoryNeutral.fg,
+      ...Object.values(colorKeys).map((k) => k[theme.scheme].fg),
+    ]
+    for (const fill of fills) {
+      expect(contrastRatio(c.surface, fill)).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('the cluster count reaches 4.5:1 on the ink circle', () => {
+    const count = (clusterCountStyle(c) as unknown as { textColor: string }).textColor
+    const circle = (clusterLayerStyle(c) as unknown as { circleColor: string }).circleColor
+    expect(contrastRatio(count, circle)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('ornamentPositions', () => {
+  it('puts logo and attribution at the leading edge, at the given height, side by side', () => {
+    const { attributionPosition, logoPosition } = ornamentPositions(120)
+    expect(attributionPosition).toEqual({ bottom: 120, left: 8 })
+    expect(logoPosition.bottom).toBe(120)
+    expect(logoPosition.left).toBeGreaterThan(attributionPosition.left)
+    // Never on the physical right-edge props: those are the recenter button's side.
+    expect(attributionPosition).not.toHaveProperty('right')
+    expect(logoPosition).not.toHaveProperty('right')
   })
 })

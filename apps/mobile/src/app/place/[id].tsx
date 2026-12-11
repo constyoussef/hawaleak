@@ -188,14 +188,14 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
   }
 
   // Card-to-page fallback (a shared element transition is not shipped, see the
-  // report): the page content eases in under the cover. Nothing under Reduce Motion.
+  // report): the page content rises under the cover. Nothing under Reduce Motion.
+  // translateY only, never opacity: the body must stay visible if this never runs.
   const enter = useSharedValue(reduced ? 1 : 0)
   useEffect(() => {
     if (!reduced) enter.value = withTiming(1, timing('gentle', 'enter'))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, [])
   const enterStyle = useAnimatedStyle(() => ({
-    opacity: enter.value,
     transform: [{ translateY: (1 - enter.value) * ENTER_OFFSET }],
   }))
 
@@ -238,7 +238,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
           </PlaceCover>
         </View>
 
-        <Animated.View style={[styles.body, enterStyle]}>
+        <Animated.View testID="place-body" style={[styles.body, enterStyle]}>
           <View style={styles.head}>
             <View style={styles.kicker}>
               <View style={[styles.kickerDot, { backgroundColor: accent.fg }]} />

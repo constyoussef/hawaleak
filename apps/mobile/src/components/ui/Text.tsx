@@ -1,5 +1,5 @@
-import { Text as RNText, type TextProps } from 'react-native'
-import { typeScale, useTheme, type Palette, type TypeVariant } from '@/theme'
+import { StyleSheet, Text as RNText, useWindowDimensions, type TextProps } from 'react-native'
+import { bleedStyle, typeScale, useTheme, type Palette, type TypeVariant } from '@/theme'
 
 /** Palette keys that are text colours (not fills or surfaces). */
 export type TextColor = Extract<
@@ -36,13 +36,28 @@ export function Text({
   dense = false,
   style,
   maxFontSizeMultiplier,
+  allowFontScaling,
   ...props
 }: AppTextProps) {
   const { colors } = useTheme()
+  const { fontScale } = useWindowDimensions()
+  const maxScale = maxFontSizeMultiplier ?? (dense ? DENSE_MAX : undefined)
+  const base = [typeScale[variant], { color: colors[color] }, style]
+  // Effective scale the OS will apply to this text (capped like RN does).
+  const scale =
+    allowFontScaling === false
+      ? 1
+      : maxScale
+        ? Math.min(fontScale, maxScale)
+        : fontScale
+  // Arabic glyphs reach past the line box and iOS clips to it: grow the box
+  // (padding) and cancel with negative margin. See theme/textBleed.ts.
+  const bleed = bleedStyle(StyleSheet.flatten(base) as Record<string, unknown>, scale)
   return (
     <RNText
-      maxFontSizeMultiplier={maxFontSizeMultiplier ?? (dense ? DENSE_MAX : undefined)}
-      style={[typeScale[variant], { color: colors[color] }, style]}
+      maxFontSizeMultiplier={maxScale}
+      allowFontScaling={allowFontScaling}
+      style={bleed ? [base, bleed] : base}
       {...props}
     />
   )
