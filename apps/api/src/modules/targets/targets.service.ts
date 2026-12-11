@@ -131,7 +131,7 @@ export class TargetsService {
                  COUNT(*)::int AS "n"
           FROM "Place"
           WHERE "areaId" = ${area.id} AND "source" <> 'DEMO'
-            AND "createdAt" >= ${windowStart} AND "createdAt" < ${windowEnd}
+            AND "createdAt" >= ${windowStart}::timestamp AND "createdAt" < ${windowEnd}::timestamp
           GROUP BY 1`,
         this.prisma.place.groupBy({
           by: ['collectedById'],
