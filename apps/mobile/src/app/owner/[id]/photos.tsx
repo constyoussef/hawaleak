@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
 import type { OwnerPlace } from '@hawaleak/types'
 import { placeCategory } from '@/lib/categories'
-import { AppText, Banner, Button, ErrorState, SectionHeader, useToast } from '@/components/ui'
+import { Banner, Button, ErrorState, SectionHeader, Text, useToast } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
 import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
@@ -68,14 +68,15 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
       ) : (
         <View style={[styles.image, styles.empty]}>
           <Ionicons name="camera-outline" size={32} color={colors.ink2} />
-          <AppText variant="label" color="ink2">
+          <Text variant="bodyLarge" color="ink2">
             لسه مفيش صورة
-          </AppText>
+          </Text>
         </View>
       )}
       <Button
         label={cta}
         variant="secondary"
+        size="lg"
         icon="camera-outline"
         loading={busy === slot}
         disabled={busy !== null}
@@ -86,6 +87,14 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <View>
+        <Text variant="label" color="ink2">
+          مكاني
+        </Text>
+        <Text variant="largeHeading" accessibilityRole="header">
+          الصور
+        </Text>
+      </View>
       {error ? <Banner variant="warning" message={error} /> : null}
       {block('coverImage', 'صورة المكان من برّه', place.coverImage, place.coverImage ? 'غيّر الصورة' : 'صوّر المكان')}
       {/* Menus belong to restaurants (the only built-in with a menu photo). */}
@@ -98,13 +107,13 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxxl },
+    content: { padding: space.xl, gap: space.xl, paddingBottom: space.xxxl },
     block: { gap: space.md },
     image: {
       width: '100%',
       aspectRatio: 16 / 10,
-      borderRadius: radius.md,
-      backgroundColor: t.colors.surface2,
+      borderRadius: radius.lg,
+      backgroundColor: t.colors.surface,
     },
-    empty: { alignItems: 'center', justifyContent: 'center', gap: space.sm },
+    empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: t.colors.separator, alignItems: 'center', justifyContent: 'center', gap: space.sm },
   })

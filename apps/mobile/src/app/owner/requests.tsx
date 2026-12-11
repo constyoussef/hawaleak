@@ -3,16 +3,17 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import type { MyBusiness } from '@hawaleak/types'
 import {
-  AppText,
   Banner,
   Button,
+  CategoryIcon,
   ConfirmDialog,
   EmptyState,
   ErrorState,
   Surface,
-  type TextColor,
+  Text,
 } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
+import { ClaimPill } from '@/components/owner/ClaimPill'
 import { TransferCards } from '@/components/owner/TransferCards'
 import { useMyTransfers } from '@/hooks/useTransfers'
 import { useMyClaims, useMyDrafts, useOnlineClaims, useWithdrawClaim } from '@/hooks/useClaims'
@@ -26,18 +27,11 @@ import {
   type ClaimSummary,
   type ClaimTone,
 } from '@/lib/ownerClaims'
-import { space } from '@/theme'
-
-const TONE_COLOR: Record<ClaimTone, TextColor> = {
-  wait: 'info',
-  action: 'warning',
-  good: 'success',
-  bad: 'danger',
-  muted: 'ink3',
-}
+import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 /** "طلباتي": the user's claims and draft businesses, each with its state and what they can do next. */
 export default function RequestsScreen() {
+  const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const enabled = useOnlineClaims()
   const claims = useMyClaims()
@@ -96,19 +90,25 @@ export default function RequestsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <Text variant="largeHeading" accessibilityRole="header">
+        طلباتي
+      </Text>
       {error ? <Banner variant="warning" message={error} /> : null}
 
       <TransferCards />
 
       {unsent.map((d) => (
         <Surface key={d.business.id} style={styles.card}>
-          <AppText variant="headline">{d.business.nameAr || d.business.name}</AppText>
-          <AppText variant="label" color="warning">
-            مسودة لسه ما اتبعتتش
-          </AppText>
-          <AppText variant="callout" color="ink2">
+          <View style={styles.head}>
+            <CategoryIcon icon="storefront-outline" size={40} />
+            <Text variant="headline" style={styles.name}>
+              {d.business.nameAr || d.business.name}
+            </Text>
+          </View>
+          <ClaimPill tone="action" label="مسودة لسه ما اتبعتتش" />
+          <Text variant="bodySmall" color="ink2">
             كمّل بصورة للمكان عشان نراجعه.
-          </AppText>
+          </Text>
           <Button
             label="كمّل وابعت للمراجعة"
             onPress={() => router.push({ pathname: '/owner/submit/[businessId]', params: { businessId: d.business.id } })}
@@ -124,21 +124,26 @@ export default function RequestsScreen() {
         const canRetryNow = !!retry && retry.getTime() <= Date.now()
         return (
           <Surface key={c.id} style={styles.card} accessibilityLabel={`${c.placeNameAr || c.placeName}: ${state.label}`}>
-            <AppText variant="headline">{c.placeNameAr || c.placeName}</AppText>
-            <AppText variant="label" color={TONE_COLOR[state.tone]}>
-              {state.label}
-            </AppText>
-            <AppText variant="callout" color="ink2">
+            <View style={styles.head}>
+              <CategoryIcon icon="storefront-outline" size={40} />
+              <Text variant="headline" style={styles.name}>
+                {c.placeNameAr || c.placeName}
+              </Text>
+            </View>
+            <ClaimPill tone={state.tone} label={state.label} />
+            <Text variant="bodySmall" color="ink2">
               {state.helper}
-            </AppText>
+            </Text>
             {c.status === 'MORE_INFO_REQUIRED' && c.infoRequest ? (
-              <Banner variant="info" message={`سؤال الفريق: ${c.infoRequest}`} />
+              <View style={styles.question}>
+                <Text variant="bodySmall">{`سؤال الفريق: ${c.infoRequest}`}</Text>
+              </View>
             ) : null}
-            {reason ? <AppText variant="callout">{`السبب: ${reason}`}</AppText> : null}
+            {reason ? <Text variant="bodySmall">{`السبب: ${reason}`}</Text> : null}
             {retry && !draft ? (
-              <AppText variant="caption" color="ink2">
+              <Text variant="caption" color="ink2">
                 {canRetryNow ? 'تقدر تقدّم طلب جديد دلوقتي.' : `تقدر تقدّم تاني بعد ${dateLabel(retry)}.`}
-              </AppText>
+              </Text>
             ) : null}
 
             <View style={styles.actions}>
@@ -163,7 +168,7 @@ export default function RequestsScreen() {
                 />
               ) : null}
               {isOpenClaim(c.status) ? (
-                <Button label="اسحب الطلب" variant="secondary" onPress={() => setConfirming(c)} />
+                <Button label="اسحب الطلب" variant="plain" onPress={() => setConfirming(c)} />
               ) : null}
             </View>
           </Surface>
@@ -185,9 +190,13 @@ export default function RequestsScreen() {
   )
 }
 
-const styles = StyleSheet.create({
-  pad: { padding: space.lg },
-  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxxl },
-  card: { padding: space.lg, gap: space.sm },
-  actions: { gap: space.sm, marginTop: space.sm },
-})
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    pad: { padding: space.xl },
+    content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxxl },
+    card: { padding: space.lg, gap: space.md, borderRadius: radius.xl },
+    head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    name: { flex: 1 },
+    question: { padding: space.md, borderRadius: radius.md, backgroundColor: t.colors.surface2 },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
+  })

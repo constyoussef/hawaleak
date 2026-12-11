@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
+import { haptics } from '@/lib/haptics'
 import { Text } from './Text'
 
 export interface SegmentOption<T extends string> {
@@ -14,7 +15,7 @@ export interface SegmentedControlProps<T extends string> {
   style?: StyleProp<ViewStyle>
 }
 
-/** Segments on a surface2 track; the selected one is a raised surface. */
+/** Pill track on surface2 (4 padding); the selected segment is a surface pill with card elevation. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -31,7 +32,10 @@ export function SegmentedControl<T extends string>({
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              if (!selected) haptics.selection()
+              onChange(o.value)
+            }}
             style={[styles.segment, selected && styles.selected]}
           >
             <Text variant="label" color={selected ? 'ink' : 'ink2'} dense numberOfLines={1}>
@@ -49,16 +53,16 @@ const makeStyles = (t: Theme) =>
     track: {
       flexDirection: 'row',
       backgroundColor: t.colors.surface2,
-      borderRadius: radius.md,
+      borderRadius: radius.pill,
       padding: space.xs,
       gap: space.xs,
     },
     segment: {
       flex: 1,
-      minHeight: 40,
+      minHeight: 44,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: radius.md - 4,
+      borderRadius: radius.pill,
       paddingHorizontal: space.sm,
     },
     selected: { backgroundColor: t.colors.surface, ...t.elevation.card },

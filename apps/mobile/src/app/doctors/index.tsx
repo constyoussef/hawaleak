@@ -67,7 +67,7 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     content: {
-      paddingHorizontal: space.lg,
+      paddingHorizontal: space.xl,
       paddingBottom: space.xxxl,
       gap: space.xxl,
     },
@@ -81,10 +81,11 @@ const makeStyles = (t: Theme) =>
       gap: space.sm,
       paddingVertical: space.md,
       paddingHorizontal: space.xs,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.separator,
+      ...t.elevation.card,
     },
     label: { textAlign: 'center' },
   })

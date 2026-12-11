@@ -11,8 +11,13 @@ import {
   IBMPlexSansArabic_600SemiBold,
   IBMPlexSansArabic_700Bold,
 } from '@expo-google-fonts/ibm-plex-sans-arabic'
+import {
+  Alexandria_500Medium,
+  Alexandria_700Bold,
+  Alexandria_800ExtraBold,
+} from '@expo-google-fonts/alexandria'
 import { I18nManager, StyleSheet, View } from 'react-native'
-import { ThemeProvider, useTheme } from '@/theme'
+import { ThemeProvider, useMotion, useTheme } from '@/theme'
 import { useAuthStore } from '@/store/useAuthStore'
 import { ToastProvider } from '@/components/ui'
 import { AppHeader } from '@/components/navigation/AppHeader'
@@ -29,6 +34,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {})
 
 function ThemedStack() {
   const { scheme, colors } = useTheme()
+  const { reduced } = useMotion()
   // The API answered 426: the update screen covers the app (M1.1). The
   // navigator stays mounted (expo-router needs it) but hidden from screen readers.
   const updateRequired = useUpdateGate((s) => s.required)
@@ -49,8 +55,16 @@ function ThemedStack() {
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           {/* Themed profile with its own floating back/save buttons over the cover. */}
-          <Stack.Screen name="place/[id]" options={{ headerShown: false }} />
+          {/* The card-to-page hand-off: a soft fade, none under Reduce Motion. */}
+          <Stack.Screen
+            name="place/[id]"
+            options={{ headerShown: false, animation: reduced ? 'none' : 'fade' }}
+          />
           {/* Reels left the tab bar; the screen stays as an always-dark stack route. */}
+          <Stack.Screen
+            name="doctor/[id]"
+            options={{ headerShown: false, animation: reduced ? 'none' : 'fade' }}
+          />
           <Stack.Screen name="reels" options={{ headerShown: false }} />
           <Stack.Screen name="category/[type]" />
           <Stack.Screen name="search" options={{ headerShown: false }} />
@@ -85,6 +99,9 @@ export default function RootLayout() {
     IBMPlexSansArabic_500Medium,
     IBMPlexSansArabic_600SemiBold,
     IBMPlexSansArabic_700Bold,
+    Alexandria_500Medium,
+    Alexandria_700Bold,
+    Alexandria_800ExtraBold,
   })
   const fontsReady = fontsLoaded || !!fontError
   useEffect(() => {

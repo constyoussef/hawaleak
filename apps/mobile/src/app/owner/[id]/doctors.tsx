@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
-import { EmptyState, ErrorState, ListRow, ListSection } from '@/components/ui'
+import { EmptyState, ErrorState, ListRow, ListSection, Text } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { SPECIALTY_META, TITLE_LABEL } from '@/lib/doctors'
@@ -26,6 +26,14 @@ export default function OwnerDoctorsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <View>
+        <Text variant="label" color="ink2">
+          مكاني
+        </Text>
+        <Text variant="largeHeading" accessibilityRole="header">
+          الدكاترة
+        </Text>
+      </View>
       {doctors.length === 0 ? (
         <EmptyState title="لسه مفيش دكاترة متسجلين هنا" helper={STAFF_ONLY} icon="people-outline" />
       ) : (
@@ -59,4 +67,4 @@ export default function OwnerDoctorsScreen() {
   )
 }
 
-const styles = StyleSheet.create({ content: { padding: space.lg, gap: space.lg } })
+const styles = StyleSheet.create({ content: { padding: space.xl, gap: space.xl } })

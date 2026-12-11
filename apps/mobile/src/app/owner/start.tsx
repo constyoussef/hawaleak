@@ -80,7 +80,7 @@ export default function OwnerStartScreen() {
 
         {claim ? (
           <>
-            <AppText variant="callout" color="ink2">
+            <AppText variant="bodyLarge" color="ink2">
               الكود مكتوب على الكارت اللي فريق حواليك إداهولك.
             </AppText>
             <TextField
@@ -97,7 +97,7 @@ export default function OwnerStartScreen() {
             />
           </>
         ) : (
-          <AppText variant="callout" color="ink2">
+          <AppText variant="bodyLarge" color="ink2">
             ادخل برقم موبايلك وكلمة السر اللي عملتها قبل كده.
           </AppText>
         )}
@@ -159,5 +159,5 @@ export default function OwnerStartScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxxl },
+    content: { padding: space.xl, gap: space.lg, paddingBottom: space.xxxl },
   })

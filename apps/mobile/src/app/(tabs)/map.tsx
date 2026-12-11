@@ -8,12 +8,13 @@ import {
   Banner,
   EmptyState,
   ErrorState,
+  IconButton,
   ListSection,
   SkeletonRow,
 } from '@/components/ui'
-import { BottomOverlay } from '@/components/layout/BottomOverlay'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { GroupedItem } from '@/components/places/GroupedItem'
+import { useTabBarInset } from '@/components/navigation/TabBar'
 import { PlaceCard } from '@/components/places/PlaceCard'
 import { MapFilterBar } from '@/components/map/MapFilterBar'
 import { MapHeader } from '@/components/map/MapHeader'
@@ -36,11 +37,12 @@ import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 /** Room the floating header + chips and the place card take over the map. */
 const HEADER_H = 132
-const CARD_H = 200
+const CARD_H = 188
 
 export default function MapScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const tabInset = useTabBarInset()
   const styles = useThemedStyles(makeStyles)
   const map = useRef<PlacesMapHandle>(null)
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_MAP_FILTERS)
@@ -59,7 +61,9 @@ export default function MapScreen() {
   // Chips for the categories on the map, in admin order (unknown ones last).
   const categories = useMemo(() => {
     const order = new Map(allCategories.map((c) => [c.slug, c.sort]))
-    const seen = new Map(nearby.places.map((p) => [placeCategory(p).slug, placeCategory(p)]))
+    const seen = new Map(
+      nearby.places.map((p) => [placeCategory(p).slug, placeCategory(p)]),
+    )
     return [...seen.values()]
       .filter((c) => c.slug)
       .sort((a, b) => (order.get(a.slug) ?? 1e9) - (order.get(b.slug) ?? 1e9))
@@ -75,12 +79,7 @@ export default function MapScreen() {
 
   const header = (
     <>
-      <MapHeader
-        onSearchPress={goSearch}
-        onRecenter={
-          hasMap && location ? () => map.current?.recenter(location) : undefined
-        }
-      />
+      <MapHeader onSearchPress={goSearch} />
       <MapFilterBar
         filters={filters}
         onChange={(next) => {
@@ -100,7 +99,7 @@ export default function MapScreen() {
         <ScreenSafeArea>
           {header}
           {nearby.isLoading ? (
-            <View testID="map-list-skeleton" style={styles.pad}>
+            <View testID="map-list-skeleton">
               <ListSection>
                 <SkeletonRow />
                 <SkeletonRow />
@@ -116,27 +115,29 @@ export default function MapScreen() {
               testID="map-list"
               data={places}
               keyExtractor={(p) => p.id}
-              contentContainerStyle={styles.list}
+              contentContainerStyle={[styles.list, { paddingBottom: tabInset }]}
               renderItem={({ item, index }) => (
                 <GroupedItem index={index} count={places.length}>
                   <PlaceCard place={item} />
                 </GroupedItem>
               )}
               ListEmptyComponent={
-                <EmptyState
-                  title="مفيش أماكن مطابقة"
-                  icon="funnel-outline"
-                  helper={
-                    filtered
-                      ? 'جرّب تشيل فلتر علشان تشوف أماكن أكتر.'
-                      : 'جرّب تدوّر باسم المكان.'
-                  }
-                  action={
-                    filtered
-                      ? { label: 'شيل الفلاتر', onPress: clearFilters }
-                      : { label: 'ابحث', onPress: goSearch }
-                  }
-                />
+                <View style={styles.pad}>
+                  <EmptyState
+                    title="مفيش أماكن مطابقة"
+                    icon="funnel-outline"
+                    helper={
+                      filtered
+                        ? 'جرّب تشيل فلتر علشان تشوف أماكن أكتر.'
+                        : 'جرّب تدوّر باسم المكان.'
+                    }
+                    action={
+                      filtered
+                        ? { label: 'شيل الفلاتر', onPress: clearFilters }
+                        : { label: 'ابحث', onPress: goSearch }
+                    }
+                  />
+                </View>
               }
             />
           )}
@@ -156,7 +157,7 @@ export default function MapScreen() {
         userLocation={location}
         padding={{
           top: insets.top + HEADER_H,
-          bottom: selected ? CARD_H : 0,
+          bottom: tabInset + (selected ? CARD_H : 0),
         }}
       />
 
@@ -170,7 +171,10 @@ export default function MapScreen() {
             <Banner
               variant="warning"
               message="مقدرناش نجيب الأماكن."
-              action={{ label: 'إعادة المحاولة', onPress: () => nearby.refetch() }}
+              action={{
+                label: 'إعادة المحاولة',
+                onPress: () => nearby.refetch(),
+              }}
             />
           </View>
         ) : !nearby.isLoading && places.length === 0 && filtered ? (
@@ -184,8 +188,22 @@ export default function MapScreen() {
         ) : null}
       </View>
 
-      {selected ? (
-        <BottomOverlay style={styles.overlay}>
+      <View
+        pointerEvents="box-none"
+        style={[styles.bottom, { bottom: tabInset }]}
+      >
+        {location ? (
+          <View style={styles.recenter}>
+            <IconButton
+              icon="locate"
+              accessibilityLabel="مكاني"
+              onPress={() => map.current?.recenter(location)}
+              size={48}
+              style={styles.recenterBtn}
+            />
+          </View>
+        ) : null}
+        {selected ? (
           <MapPlaceCard
             place={selected}
             onDirections={openDirections}
@@ -193,16 +211,14 @@ export default function MapScreen() {
             onToggleSaved={toggleSaved}
             onClose={() => setSelectedId(undefined)}
           />
-        </BottomOverlay>
-      ) : nearby.isLoading ? (
-        <BottomOverlay style={styles.overlay}>
+        ) : nearby.isLoading ? (
           <View style={styles.loading}>
             <AppText variant="caption" color="ink2">
               بندوّر على الأماكن اللي حواليك…
             </AppText>
           </View>
-        </BottomOverlay>
-      ) : null}
+        ) : null}
+      </View>
     </View>
   )
 }
@@ -212,11 +228,15 @@ const makeStyles = (t: Theme) =>
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     top: { position: 'absolute', top: 0, start: 0, end: 0, gap: space.sm },
     pad: { paddingHorizontal: space.lg },
-    list: { paddingHorizontal: space.lg, paddingBottom: space.xxxl },
-    overlay: { zIndex: 40 },
+    list: { paddingTop: space.sm },
+    bottom: { position: 'absolute', start: 0, end: 0, gap: space.md },
+    recenter: { alignItems: 'flex-end', paddingHorizontal: space.lg },
+    recenterBtn: {
+      backgroundColor: t.colors.surface,
+      ...t.elevation.raised,
+    },
     loading: {
       alignSelf: 'center',
-      marginBottom: space.lg,
       paddingHorizontal: space.lg,
       paddingVertical: space.sm,
       borderRadius: radius.pill,

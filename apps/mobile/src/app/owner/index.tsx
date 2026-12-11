@@ -83,6 +83,6 @@ function OwnerHomeScreen() {
 
 const makeStyles = (_t: Theme) =>
   StyleSheet.create({
-    content: { padding: space.lg, gap: space.xl },
-    pad: { padding: space.lg },
+    content: { padding: space.xl, gap: space.xl, paddingBottom: space.xxxl },
+    pad: { padding: space.xl },
   })

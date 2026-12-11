@@ -1,10 +1,14 @@
-import { useMemo, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { useEffect, useMemo, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import {
   AppText,
+  Arc,
+  ArcRefresh,
+  ArcRefreshIndicator,
   EmptyState,
   ErrorState,
   ListSection,
@@ -12,10 +16,12 @@ import {
   SectionHeader,
   Skeleton,
   SkeletonRow,
+  Wordmark,
 } from '@/components/ui'
 import { CategoryTiles } from '@/components/places/CategoryTiles'
 import { NightPharmacyCard } from '@/components/places/NightPharmacyCard'
 import { DoctorsTodayCard } from '@/components/doctors/DoctorsTodayCard'
+import { useTabBarInset } from '@/components/navigation/TabBar'
 import { PlaceCard } from '@/components/places/PlaceCard'
 import { NoAreaPanel } from '@/components/areas/NoAreaPanel'
 import { useArea, useAreaStartup } from '@/hooks/useArea'
@@ -25,16 +31,32 @@ import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { visibleCategories } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
 import { isDoctorsCardHours } from '@/lib/doctors'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { radius, space, useMotion, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** First open places shown on home; "الكل" opens the full list. */
 const OPEN_NOW_LIMIT = 5
+
+/** Screen margin: 20 on 360dp and wider, 16 below. */
+const WIDE_SCREEN = 360
 
 /** Home: where am I, what do I need, what is open now. */
 export default function HomeScreen() {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const tabInset = useTabBarInset()
+  const { width } = useWindowDimensions()
+  const margin = width >= WIDE_SCREEN ? space.xl : space.lg
+  const { reduced, timing } = useMotion()
+  // Content reveal on first load: fade + small rise; instant under Reduce Motion.
+  const reveal = useSharedValue(reduced ? 1 : 0)
+  useEffect(() => {
+    reveal.value = withTiming(1, timing('gentle'))
+  }, [])
+  const revealStyle = useAnimatedStyle(() => ({
+    opacity: reveal.value,
+    transform: [{ translateY: (1 - reveal.value) * 8 }],
+  }))
   // Which area to browse: GPS on launch, else the saved choice (M1.3).
   useAreaStartup()
   const area = useArea()
@@ -46,6 +68,17 @@ export default function HomeScreen() {
   const allCategories = useCategories()
   const categories = useMemo(() => visibleCategories(allCategories, area.data), [allCategories, area.data])
   const open = useMemo(() => flattenBrowse(openNow.data).items, [openNow.data])
+
+  // The time-relevant tile leads: doctors by day, pharmacies at night (same
+  // Cairo-hour rule as the context card), only when that tile exists.
+  const daytime = isDoctorsCardHours()
+  const featured = daytime
+    ? categories.some((c) => c.supportsDoctors)
+      ? 'doctors'
+      : undefined
+    : categories.some((c) => c.slug === 'pharmacy')
+      ? 'pharmacy'
+      : undefined
 
   const refresh = async () => {
     setRefreshing(true)
@@ -61,20 +94,15 @@ export default function HomeScreen() {
       {/* ScreenSafeArea already pads the top inset; the ScrollView must not add it again. */}
       <ScreenSafeArea>
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            { paddingHorizontal: margin, paddingBottom: tabInset },
+          ]}
           showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={colors.accent}
-            />
-          }
+          refreshControl={<ArcRefresh refreshing={refreshing} onRefresh={refresh} />}
         >
           <View style={styles.top}>
-            <AppText variant="title1" color="brandText">
-              حواليك
-            </AppText>
+            <Wordmark />
             {area.data ? (
               <Pressable
                 style={styles.location}
@@ -84,7 +112,8 @@ export default function HomeScreen() {
                 accessibilityHint="غيّر المنطقة"
                 hitSlop={8}
               >
-                <Ionicons name="location" size={18} color={colors.ink2} />
+                {/* The prototype's peach dot marks a GPS-chosen area; the store
+                    does not record how the area was chosen, so it is omitted. */}
                 <AppText variant="label" color="ink2" dense numberOfLines={1}>
                   {area.data.nameAr}
                 </AppText>
@@ -93,6 +122,7 @@ export default function HomeScreen() {
             ) : null}
           </View>
 
+          <Animated.View style={[styles.body, revealStyle]}>
           {!area.isPending && !area.isError && !area.data ? (
             <NoAreaPanel
               start={area.start}
@@ -102,9 +132,12 @@ export default function HomeScreen() {
             />
           ) : (
             <>
-            <AppText variant="largeTitle" accessibilityRole="header">
-              محتاج إيه؟
-            </AppText>
+            <View style={styles.headline}>
+              <AppText variant="display" accessibilityRole="header" style={styles.headlineText}>
+                محتاج إيه؟
+              </AppText>
+              <Arc size={72} dot={12} />
+            </View>
 
             <SearchField
               placeholder="دوا، أكل، دكتور…"
@@ -113,9 +146,12 @@ export default function HomeScreen() {
               onPress={() => router.push('/search')}
             />
 
+            <View style={styles.hairline} />
+
             {area.isPending ? (
               <View testID="home-tiles-skeleton" style={styles.tilesSkeleton}>
-                {[0, 1, 2, 3].map((i) => (
+                <Skeleton width="47%" height={96} radius={radius.md} />
+                {[0, 1, 2, 3, 4].map((i) => (
                   <Skeleton key={i} width="22.5%" height={96} radius={radius.md} />
                 ))}
               </View>
@@ -130,6 +166,7 @@ export default function HomeScreen() {
               <>
                 <CategoryTiles
                   categories={categories}
+                  featured={featured}
                   onPress={(c) => router.push(`/category/${c.slug}`)}
                   onDoctorsPress={
                     categories.some((c) => c.supportsDoctors)
@@ -138,7 +175,7 @@ export default function HomeScreen() {
                   }
                 />
                 {/* One contextual card at a time: doctors by day, pharmacies at night. */}
-                {isDoctorsCardHours() ? (
+                {daytime ? (
                   <DoctorsTodayCard />
                 ) : (
                   <NightPharmacyCard />
@@ -184,7 +221,9 @@ export default function HomeScreen() {
             )}
             </>
           )}
+          </Animated.View>
         </ScrollView>
+        <ArcRefreshIndicator refreshing={refreshing} />
       </ScreenSafeArea>
     </View>
   )
@@ -194,11 +233,17 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     content: {
-      paddingHorizontal: space.lg,
       paddingTop: space.md,
-      paddingBottom: space.xxl,
       gap: space.lg,
     },
+    body: { gap: space.lg },
+    headline: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    headlineText: { flexShrink: 1 },
+    hairline: { height: 1, backgroundColor: t.colors.hairline },
     top: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -209,15 +254,13 @@ const makeStyles = (t: Theme) =>
       alignItems: 'center',
       gap: space.xs,
       minHeight: 44,
-    },
-    search: {
-      minHeight: 52,
-      borderRadius: radius.md,
+      paddingHorizontal: space.md,
+      borderRadius: radius.pill,
       borderWidth: 1,
-      borderColor: t.colors.separator,
-      shadowOpacity: 0,
-      elevation: 0,
+      borderColor: t.colors.hairline,
+      backgroundColor: t.colors.surface,
     },
-    tilesSkeleton: { flexDirection: 'row', gap: space.sm },
+    search: { alignSelf: 'stretch' },
+    tilesSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
     section: { gap: space.md },
   })

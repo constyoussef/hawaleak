@@ -20,9 +20,9 @@ export default function StaffLayout() {
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >
-      <Stack.Screen name="add" options={{ title: 'إضافة سريعة' }} />
-      <Stack.Screen name="recent" options={{ title: 'إضافاتي' }} />
-      <Stack.Screen name="edit/[id]" options={{ title: 'تعديل مكان' }} />
+      <Stack.Screen name="add" options={{ title: '' }} />
+      <Stack.Screen name="recent" options={{ title: '' }} />
+      <Stack.Screen name="edit/[id]" options={{ title: '' }} />
       <Stack.Screen name="doctor" options={{ title: 'دكتور' }} />
     </Stack>
   )

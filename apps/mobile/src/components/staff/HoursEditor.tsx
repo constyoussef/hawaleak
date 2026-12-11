@@ -6,7 +6,7 @@ import {
   type HoursForm,
   type Interval,
 } from '@/lib/hoursForm'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { TimeSelect } from './TimeSelect'
 
 const MODES = [
@@ -88,21 +88,37 @@ export function HoursEditor({
                 testID={`hours-day-${day}`}
                 style={[styles.dayRow, i > 0 && styles.separated]}
               >
-                <View style={styles.dayHead}>
-                  <Text variant="headline" style={styles.dayName}>
-                    {label}
+                <Text variant="bodyLarge" style={styles.dayName} numberOfLines={1}>
+                  {label}
+                </Text>
+                {interval ? (
+                  <View style={styles.fields}>
+                    <TimeSelect
+                      label={`${label} بيفتح`}
+                      compact
+                      value={interval.opens}
+                      onChange={(opens) => setDay({ ...interval, opens })}
+                    />
+                    <TimeSelect
+                      label={`${label} بيقفل`}
+                      compact
+                      closing
+                      value={interval.closes}
+                      onChange={(closes) => setDay({ ...interval, closes })}
+                    />
+                  </View>
+                ) : (
+                  <Text variant="body" color="ink3" style={styles.closed}>
+                    مقفول
                   </Text>
-                  <Text variant="caption" color={interval ? 'open' : 'closed'}>
-                    {interval ? 'فاتح' : 'إجازة'}
-                  </Text>
-                  <Switch
-                    accessibilityLabel={`${label} فاتح`}
-                    value={!!interval}
-                    onValueChange={(on) => setDay(on ? { ...DEFAULT_INTERVAL } : null)}
-                    trackColor={{ true: colors.open, false: colors.surface3 }}
-                  />
-                </View>
-                {interval ? <IntervalRow interval={interval} onChange={setDay} /> : null}
+                )}
+                <Switch
+                  accessibilityLabel={`${label} فاتح`}
+                  value={!!interval}
+                  onValueChange={(on) => setDay(on ? { ...DEFAULT_INTERVAL } : null)}
+                  trackColor={{ true: colors.open, false: colors.surface3 }}
+                  thumbColor={colors.onBrand}
+                />
               </View>
             )
           })}
@@ -110,7 +126,7 @@ export function HoursEditor({
       ) : null}
 
       {value.mode === 'always' ? (
-        <Text variant="callout" color="ink2">
+        <Text variant="bodyLarge" color="ink2">
           فاتح طول اليوم، كل الأيام.
         </Text>
       ) : null}
@@ -154,18 +170,20 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     wrap: { gap: space.md },
     days: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    group: {
-      backgroundColor: t.colors.surface,
-      borderRadius: radius.md,
-      overflow: 'hidden',
+    group: {},
+    dayRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      minHeight: 64,
     },
-    dayRow: { padding: space.lg, gap: space.md },
+    dayName: { width: 64 },
+    fields: { flex: 1, flexDirection: 'row', gap: space.sm },
+    closed: { flex: 1 },
     separated: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: t.colors.separator,
     },
-    dayHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
-    dayName: { flex: 1 },
     interval: { gap: space.xs },
     pair: { flexDirection: 'row', gap: space.sm },
   })

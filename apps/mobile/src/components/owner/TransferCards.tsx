@@ -9,18 +9,11 @@ import {
   Sheet,
   Surface,
   TextField,
-  type TextColor,
 } from '@/components/ui'
+import { ClaimPill } from './ClaimPill'
 import { useMyTransfers, useTransferAction } from '@/hooks/useTransfers'
 import { COOLING_OFF_HOURS, transferError, transferView, type TransferTone } from '@/lib/ownerTransfers'
-import { space } from '@/theme'
-
-const TONE_COLOR: Record<TransferTone, TextColor> = {
-  wait: 'info',
-  action: 'warning',
-  good: 'success',
-  muted: 'ink3',
-}
+import { radius, space } from '@/theme'
 
 type Pending = { kind: 'accept' | 'object' | 'cancel'; transfer: MyTransfer } | null
 
@@ -68,18 +61,16 @@ export function TransferCards() {
         return (
           <Surface key={t.id} style={styles.card} accessibilityLabel={`${name}: ${view.label}`}>
             <AppText variant="headline">{name}</AppText>
-            <AppText variant="label" color={TONE_COLOR[view.tone]}>
-              {view.label}
-            </AppText>
+            <ClaimPill tone={view.tone} label={view.label} />
             {t.otherPartyPhoneMasked ? (
-              <AppText variant="callout" color="ink2">
+              <AppText variant="bodyLarge" color="ink2">
                 {t.direction === 'incoming' ? 'من: ' : 'إلى: '}
-                <AppText variant="callout" color="ink2" style={styles.ltr}>
+                <AppText variant="bodyLarge" color="ink2" style={styles.ltr}>
                   {t.otherPartyPhoneMasked}
                 </AppText>
               </AppText>
             ) : null}
-            <AppText variant="callout" color="ink2">
+            <AppText variant="bodyLarge" color="ink2">
               {view.helper}
             </AppText>
             {t.reason && t.status === 'DISPUTED' ? (
@@ -94,7 +85,7 @@ export function TransferCards() {
                   <Button label="أعترض" variant="secondary" onPress={() => setPending({ kind: 'object', transfer: t })} />
                 ) : null}
                 {view.actions.includes('cancel') ? (
-                  <Button label="الغي النقل" variant="secondary" onPress={() => setPending({ kind: 'cancel', transfer: t })} />
+                  <Button label="الغي النقل" variant="plain" onPress={() => setPending({ kind: 'cancel', transfer: t })} />
                 ) : null}
               </View>
             ) : null}
@@ -125,7 +116,7 @@ export function TransferCards() {
       />
       <Sheet visible={pending?.kind === 'object'} onClose={close} title="اعتراض على النقل">
         <View style={styles.sheet}>
-          <AppText variant="callout" color="ink2">
+          <AppText variant="bodyLarge" color="ink2">
             فريق حواليك هيراجع اعتراضك ويقرر. الملكية مش هتتغير لحد ما يقرر.
           </AppText>
           <TextField label="سبب الاعتراض" value={reason} onChangeText={setReason} multiline maxLength={500} />
@@ -138,8 +129,8 @@ export function TransferCards() {
 
 const styles = StyleSheet.create({
   list: { gap: space.lg },
-  card: { padding: space.lg, gap: space.sm },
-  actions: { gap: space.sm, marginTop: space.sm },
+  card: { padding: space.lg, gap: space.md, borderRadius: radius.xl },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
   sheet: { gap: space.md, padding: space.lg },
   ltr: { writingDirection: 'ltr' },
 })

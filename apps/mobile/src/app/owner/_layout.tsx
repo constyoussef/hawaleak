@@ -30,18 +30,18 @@ export default function OwnerLayout() {
     >
       <Stack.Screen name="start" options={{ title: 'أنا صاحب مكان' }} />
       <Stack.Screen name="account" options={{ title: 'حسابي' }} />
-      <Stack.Screen name="requests" options={{ title: 'طلباتي' }} />
+      <Stack.Screen name="requests" options={{ title: '' }} />
       <Stack.Screen name="claim/[placeId]" options={{ title: 'طلب ملكية' }} />
       <Stack.Screen name="add-business" options={{ title: 'ضيف نشاطي' }} />
       <Stack.Screen name="submit/[businessId]" options={{ title: 'إرسال للمراجعة' }} />
       <Stack.Screen name="answer/[id]" options={{ title: 'الرد على الفريق' }} />
       <Stack.Screen name="index" options={{ title: 'مكاني' }} />
-      <Stack.Screen name="[id]/index" options={{ title: 'مكاني' }} />
-      <Stack.Screen name="[id]/hours" options={{ title: 'المواعيد' }} />
-      <Stack.Screen name="[id]/contact" options={{ title: 'الأرقام' }} />
-      <Stack.Screen name="[id]/photos" options={{ title: 'الصور' }} />
-      <Stack.Screen name="[id]/details" options={{ title: 'بيقدّم إيه / التوصيل' }} />
-      <Stack.Screen name="[id]/doctors" options={{ title: 'الدكاترة' }} />
+      <Stack.Screen name="[id]/index" options={{ title: '' }} />
+      <Stack.Screen name="[id]/hours" options={{ title: '' }} />
+      <Stack.Screen name="[id]/contact" options={{ title: '' }} />
+      <Stack.Screen name="[id]/photos" options={{ title: '' }} />
+      <Stack.Screen name="[id]/details" options={{ title: '' }} />
+      <Stack.Screen name="[id]/doctors" options={{ title: '' }} />
       <Stack.Screen name="[id]/doctor" options={{ title: 'دكتور' }} />
     </Stack>
   )

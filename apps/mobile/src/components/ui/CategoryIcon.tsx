@@ -26,7 +26,7 @@ export function useCategoryAccent(colorKey: string | null | undefined) {
     : colors.categoryNeutral
 }
 
-/** Tinted rounded square with a glyph. Unknown icon -> generic glyph; unknown colorKey -> neutral. */
+/** Tinted circle with a glyph. Unknown icon -> generic glyph; unknown colorKey -> neutral. */
 export function CategoryIcon({ icon, colorKey, size = 44 }: CategoryIconProps) {
   const { colors, scheme } = useTheme()
   const tone = isColorKey(colorKey)
@@ -43,7 +43,7 @@ export function CategoryIcon({ icon, colorKey, size = 44 }: CategoryIconProps) {
         {
           width: size,
           height: size,
-          borderRadius: size * 0.3,
+          borderRadius: size / 2,
           backgroundColor: tone.bg,
         },
       ]}

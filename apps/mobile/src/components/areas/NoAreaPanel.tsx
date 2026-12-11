@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native'
-import { AppText, EmptyState } from '@/components/ui'
+import { AppText, Arc, EmptyState } from '@/components/ui'
 import type { LatLng } from '@/hooks/useUserLocation'
 import type { AreaStart, ListedArea } from '@/lib/areas'
 import { formatDistance } from '@/lib/format'
-import { space } from '@/theme'
+import { space, useThemedStyles, type Theme } from '@/theme'
 import { AreaList } from './AreaList'
 
 export interface NoAreaPanelProps {
@@ -20,6 +20,7 @@ export interface NoAreaPanelProps {
  * none live yet. The user can still browse any live area.
  */
 export function NoAreaPanel({ start, areas, location, onSelect }: NoAreaPanelProps) {
+  const styles = useThemedStyles(makeStyles)
   if (areas.length === 0) {
     return (
       <EmptyState
@@ -42,14 +43,22 @@ export function NoAreaPanel({ start, areas, location, onSelect }: NoAreaPanelPro
 
   return (
     <View style={styles.panel} testID="no-area-panel">
+      {outside ? (
+        <View style={styles.graphic} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Arc size={96} style={styles.arc} />
+          <View style={styles.centre} />
+          <View style={styles.you} />
+        </View>
+      ) : null}
       <View style={styles.texts}>
-        <AppText variant="title2" accessibilityRole="header">
+        <AppText variant="largeHeading" accessibilityRole="header">
           {outside ? 'حواليك لسه مش في منطقتك' : 'اختار منطقتك'}
         </AppText>
         <AppText variant="body" color="ink2">
           {helper}
         </AppText>
       </View>
+      <View style={styles.hairline} />
       <AppText variant="label" color="ink2">
         المناطق المتاحة
       </AppText>
@@ -58,7 +67,31 @@ export function NoAreaPanel({ start, areas, location, onSelect }: NoAreaPanelPro
   )
 }
 
-const styles = StyleSheet.create({
-  panel: { gap: space.md },
-  texts: { gap: space.xs },
-})
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    panel: { gap: space.md },
+    texts: { gap: space.xs },
+    hairline: { height: 1, backgroundColor: t.colors.hairline },
+    // "You are outside the radius": the arc with an indigo centre, and the
+    // peach dot out beyond it.
+    graphic: { width: 120, height: 96, alignSelf: 'flex-start' },
+    arc: { position: 'absolute', end: 0, top: 0 },
+    centre: {
+      position: 'absolute',
+      end: 42,
+      top: 42,
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      backgroundColor: t.colors.brand,
+    },
+    you: {
+      position: 'absolute',
+      start: 0,
+      bottom: 4,
+      width: 14,
+      height: 14,
+      borderRadius: 7,
+      backgroundColor: t.colors.warm,
+    },
+  })

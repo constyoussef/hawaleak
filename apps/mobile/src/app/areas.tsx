@@ -62,5 +62,5 @@ export default function AreasScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    content: { paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.lg },
+    content: { paddingHorizontal: space.xl, paddingBottom: space.xxl, gap: space.lg },
   })

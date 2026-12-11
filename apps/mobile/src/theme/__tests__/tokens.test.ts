@@ -46,6 +46,13 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
     },
   )
 
+  it('ink and ink2 are readable on the warmSoft context band', () => {
+    const c = t.colors
+    expect(contrastRatio(c.ink, c.warmSoft)).toBeGreaterThanOrEqual(AA_BODY)
+    expect(contrastRatio(c.ink2, c.warmSoft)).toBeGreaterThanOrEqual(AA_BODY)
+    expect(contrastRatio(c.onWarm, c.warm)).toBeGreaterThanOrEqual(AA_BODY)
+  })
+
   it('keeps the legacy palette aliases', () => {
     const c = t.colors
     expect(c.accent).toBe(c.brandText)
@@ -73,6 +80,21 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
     ).toBeGreaterThanOrEqual(AA_BODY)
   })
 
+  it('toast inverse surface is readable', () => {
+    const c = t.colors
+    // Light: canvas text on an ink bar; dark: ink text on a surface3 bar.
+    const [text, bar] = scheme === 'light' ? [c.canvas, c.ink] : [c.ink, c.surface3]
+    expect(contrastRatio(text, bar)).toBeGreaterThanOrEqual(AA_BODY)
+    // The success tick on the bar is a glyph (3:1).
+    const tick = scheme === 'light' ? THEMES.dark.colors.open : c.open
+    expect(contrastRatio(tick, bar)).toBeGreaterThanOrEqual(AA_LARGE)
+  })
+
+  it('toggle tick stays visible on the white knob', () => {
+    const tick = scheme === 'light' ? t.colors.open : THEMES.light.colors.open
+    expect(contrastRatio(tick, t.colors.onBrand)).toBeGreaterThanOrEqual(AA_LARGE)
+  })
+
   it('every elevation level pairs shadow props with an Android elevation', () => {
     for (const level of Object.values(t.elevation)) {
       expect(level.shadowOpacity).toBeGreaterThan(0)
@@ -90,18 +112,37 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
 describe('themes', () => {
   it('maps categories to the approved colorKeys', () => {
     expect(LIGHT.colors.category.PHARMACY.fg).toBe('#0F766E')
-    expect(LIGHT.colors.category.CLINIC.fg).toBe('#4338CA')
+    // CLINIC keeps the 'indigo' key but renders berry in Mada.
+    expect(LIGHT.colors.category.CLINIC.fg).toBe('#A83E6B')
     expect(DARK.colors.category.CAFE.fg).toBe('#C8A07E')
   })
 })
 
 describe('typeScale', () => {
-  it('uses the Plex scale and keeps the legacy variant names', () => {
+  it('uses the Mada scale (Alexandria display, Plex text)', () => {
     expect(typeScale.body).toMatchObject({ fontSize: 16, lineHeight: 26 })
-    expect(typeScale.display).toEqual(typeScale.largeTitle)
-    expect(typeScale.title).toEqual(typeScale.title1)
+    expect(typeScale.display).toMatchObject({
+      fontSize: 40,
+      lineHeight: 52,
+      fontFamily: 'Alexandria_800ExtraBold',
+    })
+    expect(typeScale.heading.fontFamily).toBe('Alexandria_700Bold')
+    expect(typeScale.sectionHeading.fontFamily).toBe('Alexandria_500Medium')
+    expect(typeScale.headline.fontFamily).toBe('IBMPlexSansArabic_600SemiBold')
     expect(typeScale.micro.fontSize).toBe(12)
-    expect(typeScale.largeTitle.fontFamily).toBe('IBMPlexSansArabic_700Bold')
+  })
+
+  it('keeps the legacy variant names mapped to Mada variants', () => {
+    expect(typeScale.largeTitle).toEqual(typeScale.largeHeading)
+    expect(typeScale.title1).toEqual(typeScale.heading)
+    expect(typeScale.title).toEqual(typeScale.heading)
+    expect(typeScale.title2).toEqual(typeScale.sectionHeading)
+    expect(typeScale.callout).toEqual(typeScale.bodySmall)
+  })
+
+  it('uses tabular figures for numerals', () => {
+    expect(typeScale.numeral.fontVariant).toEqual(['tabular-nums'])
+    expect(typeScale.numeralLarge.fontVariant).toEqual(['tabular-nums'])
   })
 
   it('never sets fontWeight (each weight is its own family)', () => {

@@ -11,12 +11,12 @@ export interface SectionHeaderProps {
 export function SectionHeader({ title, action }: SectionHeaderProps) {
   return (
     <View style={styles.row}>
-      <Text variant="title2" accessibilityRole="header" style={styles.title}>
+      <Text variant="sectionHeading" accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
       {action ? (
-        <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
-          <Text variant="label" color="accent">
+        <Pressable accessibilityRole="button" onPress={action.onPress} style={styles.action}>
+          <Text variant="label" color="brandText">
             {action.label}
           </Text>
         </Pressable>
@@ -28,4 +28,5 @@ export function SectionHeader({ title, action }: SectionHeaderProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { flex: 1 },
+  action: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
 })
