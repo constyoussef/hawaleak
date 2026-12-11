@@ -6,9 +6,10 @@ interface ButtonProps {
   label: string
   onPress?: () => void
   disabled?: boolean
+  variant?: 'primary' | 'secondary'
 }
 
-export function Button({ label, onPress, disabled }: ButtonProps) {
+export function Button({ label, onPress, disabled, variant = 'primary' }: ButtonProps) {
   const { colors } = useTheme()
   return (
     <Pressable
@@ -23,10 +24,16 @@ export function Button({ label, onPress, disabled }: ButtonProps) {
         justifyContent: 'center',
         paddingHorizontal: space.xl,
         borderRadius: radius.md,
-        backgroundColor: disabled ? colors.surface3 : pressed ? colors.brandPressed : colors.brand,
+        backgroundColor: disabled
+          ? colors.surface3
+          : variant === 'secondary'
+            ? colors.surface2
+            : pressed
+              ? colors.brandPressed
+              : colors.brand,
       })}
     >
-      <AppText variant="label" style={{ color: disabled ? colors.ink3 : colors.onBrand }}>
+      <AppText variant="label" style={{ color: disabled ? colors.ink3 : variant === 'secondary' ? colors.ink : colors.onBrand }}>
         {label}
       </AppText>
     </Pressable>
