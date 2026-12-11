@@ -400,7 +400,11 @@ chmod 600 /opt/hawaleak/.env.backup
 nano /opt/hawaleak/.env.backup   # POSTGRES_HOST, POSTGRES_PASSWORD
 docker compose up -d postgres-backup
 docker compose exec -T postgres-backup /backup.sh
-ls -lh backups/postgres/last/   # the newest dump should be ~1 MB+, not a few KB
+ls -lh backups/postgres/last/   # newest file: neondb-<date>.sql.gz
+# Check what's inside, not the size (the pilot's dump is only ~20 KB).
+# A dump of an empty database is ~400 bytes and has no Place rows.
+zcat backups/postgres/last/neondb-latest.sql.gz | grep -c '^COPY public\.'      # tables: one per model (34 + _prisma_migrations)
+zcat backups/postgres/last/neondb-latest.sql.gz | sed -n '/^COPY public."Place" /,/^\\\./p' | wc -l   # Place rows + 2
 ```
 
 **Restore from a dump** (into a new Neon branch, never straight over

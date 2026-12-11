@@ -19,9 +19,19 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.hawaleak.com"
       }
+    },
+    "production-apk": {
+      "extends": "production",
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6836748324"
+      }
+    }
   }
 }

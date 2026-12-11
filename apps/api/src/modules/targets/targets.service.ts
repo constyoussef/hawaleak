@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { BusinessRole, ChangeSource, MembershipStatus, PlaceSource, Prisma, UsageKind } from '@prisma/client'
 import {
+  TARGETS_COLLECTION_DAYS,
   TARGETS_PLACE_TYPES,
   TARGETS_WINDOW_DAYS,
   TARGET_BETA_INSTALLS_MAX,
@@ -8,12 +9,13 @@ import {
   TARGET_CLAIMED_PERCENT,
   TARGET_VERIFIED_PERCENT,
   type PlanTargetsReport,
+  type TargetsCollection,
   type TargetShare,
   type TargetsPlaceType,
 } from '@hawaleak/types'
 import { PrismaService } from '../../prisma.service'
 import { AreaService } from '../area/area.service'
-import { addDays, cairoDay, dayToDate } from '../usage/cairo-day'
+import { addDays, cairoDay, cairoDayStart, dayToDate } from '../usage/cairo-day'
 
 const DAY_MS = 86_400_000
 const ACTION_KINDS = [UsageKind.CALL, UsageKind.WHATSAPP, UsageKind.DIRECTIONS] as const
@@ -21,6 +23,19 @@ const ACTION_KINDS = [UsageKind.CALL, UsageKind.WHATSAPP, UsageKind.DIRECTIONS] 
 const share = (count: number, total: number, targetPercent: number): TargetShare => {
   const percent = total > 0 ? Math.round((count / total) * 1000) / 10 : null
   return { count, total, percent, targetPercent, met: percent !== null && percent >= targetPercent }
+}
+
+/** Saturday-to-Friday week (Egypt's work week) containing a Cairo day. */
+export function cairoWeek(today: string): { from: string; to: string } {
+  const dow = new Date(`${today}T00:00:00Z`).getUTCDay() // 0 Sunday .. 6 Saturday
+  const from = addDays(today, -((dow + 1) % 7))
+  return { from, to: addDays(from, 6) }
+}
+
+/** A collector's display name: the email's local part. Never the full email or the phone. */
+export const collectorName = (email: string | null): string | null => {
+  const local = email?.split('@')[0]?.trim()
+  return local ? local : null
 }
 
 /**
@@ -39,6 +54,11 @@ const share = (count: number, total: number, targetPercent: number): TargetShare
  *   PlaceOwner table is not used: new claims do not write it.
  * - Owner updates: PlaceChange rows with `source = OWNER` in the last 30 days.
  * - Doctors: non-demo doctors with a practice at a place in the area.
+ * - Field collection: "added" = `Place.createdAt`; the person is
+ *   `Place.collectedBy` (set from the token on field create, null for places
+ *   from imports or admin entry). Staff have no display-name column, so the
+ *   name shown is the email's local part. Weeks run Saturday to Friday in
+ *   Cairo time; days are Cairo days (ADR-049).
  * - Beta usage: raw UsageEvent rows (kept 90 days, so 30 days are complete).
  *   Searches carry no install ID (ADR-049), so actions per 100 searches is a
  *   ratio of two totals, not a funnel.
@@ -75,7 +95,15 @@ export class TargetsService {
       place: { is: scope },
     }
 
-    const [byType, verifiedCount, claimedCount, doctors, ownerChanges, ownerPlaces, events, searches, installs] =
+    const today = cairoDay(now)
+    const week = cairoWeek(today)
+    const firstDay = addDays(today, -(TARGETS_COLLECTION_DAYS - 1))
+    const windowStart = cairoDayStart(firstDay)
+    const windowEnd = cairoDayStart(addDays(today, 1))
+    const weekStart = cairoDayStart(week.from)
+    const weekEnd = cairoDayStart(addDays(week.to, 1))
+
+    const [byType, verifiedCount, claimedCount, doctors, ownerChanges, ownerPlaces, events, searches, installs, dayRows, collectors, verifiedThisWeek] =
       await Promise.all([
         this.prisma.place.groupBy({ by: ['type'], where: scope, _count: { _all: true } }),
         this.prisma.place.count({ where: verified }),
@@ -98,7 +126,41 @@ export class TargetsService {
           SELECT COUNT(DISTINCT "installId")::int AS "n"
           FROM "UsageEvent"
           WHERE "areaId" = ${area.id} AND "createdAt" >= ${since}`,
+        this.prisma.$queryRaw<{ day: string; n: number }[]>`
+          SELECT to_char((("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Cairo')::date, 'YYYY-MM-DD') AS "day",
+                 COUNT(*)::int AS "n"
+          FROM "Place"
+          WHERE "areaId" = ${area.id} AND "source" <> 'DEMO'
+            AND "createdAt" >= ${windowStart}::timestamp AND "createdAt" < ${windowEnd}::timestamp
+          GROUP BY 1`,
+        this.prisma.place.groupBy({
+          by: ['collectedById'],
+          where: { ...scope, createdAt: { gte: weekStart, lt: weekEnd } },
+          _count: { _all: true },
+        }),
+        this.prisma.place.count({ where: { ...scope, verifiedAt: { gte: weekStart, lt: weekEnd } } }),
       ])
+
+    const ids = collectors.map((c) => c.collectedById).filter((id): id is string => !!id)
+    const people = ids.length
+      ? await this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true } })
+      : []
+    const emailById = new Map(people.map((u) => [u.id, u.email]))
+    const personCounts = new Map<string | null, number>()
+    for (const c of collectors) {
+      const name = c.collectedById ? collectorName(emailById.get(c.collectedById) ?? null) : null
+      personCounts.set(name, (personCounts.get(name) ?? 0) + c._count._all)
+    }
+    const byPerson = [...personCounts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count)
+
+    const perDay = new Map(dayRows.map((r) => [r.day, r.n]))
+    const byDay = Array.from({ length: TARGETS_COLLECTION_DAYS }, (_, i) => {
+      const day = addDays(firstDay, i)
+      return { day, count: perDay.get(day) ?? 0 }
+    })
+    // The week lies inside the 14 days, so this week's total is read off them.
+    const addedThisWeek = byDay.filter((d) => d.day >= week.from && d.day <= week.to).reduce((s, d) => s + d.count, 0)
+    const collection: TargetsCollection = { week, addedThisWeek, byDay, byPerson, verifiedThisWeek }
 
     const typeCounts = Object.fromEntries(TARGETS_PLACE_TYPES.map((t) => [t, 0])) as Record<TargetsPlaceType, number>
     let total = 0
@@ -135,6 +197,7 @@ export class TargetsService {
         actions,
         actionsPer100Searches: searches > 0 ? Math.round((actions.total / searches) * 1000) / 10 : null,
       },
+      collection,
     }
   }
 }
