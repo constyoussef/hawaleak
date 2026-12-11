@@ -9,20 +9,24 @@ enum AreaStatus {
 
 /// A served town/district: a centre and a radius. Every place belongs to one.
 model Area {
-  id         String     @id @default(cuid())
+  id               String             @id @default(cuid())
   /// Latin, unique; URLs and `?area=` use it.
-  slug       String     @unique
-  slugAr     String     @unique
-  nameAr     String
-  nameEn     String
-  lat        Float
-  lng        Float
-  radiusKm   Float
-  status     AreaStatus @default(COLLECTING)
+  slug             String             @unique
+  slugAr           String             @unique
+  nameAr           String
+  nameEn           String
+  lat              Float
+  lng              Float
+  radiusKm         Float
+  status           AreaStatus         @default(COLLECTING)
   /// First time the area went LIVE.
-  launchedAt DateTime?
-  sort       Int        @default(0)
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  places     Place[]
+  launchedAt       DateTime?
+  sort             Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  places           Place[]
+  usageEvents      UsageEvent[]
+  usageSearches    UsageSearch[]
+  usageDaily       UsageDaily[]
+  usageSearchDaily UsageSearchDaily[]
 }

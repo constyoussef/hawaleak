@@ -7,7 +7,7 @@ import { isLocale, type Locale } from "@/lib/landing"
 import ar from "../../../messages/ar.json"
 import en from "../../../messages/en.json"
 
-const SECTIONS = ["location", "consumers", "owners", "staff", "public", "photos", "hosting", "contact"] as const
+const SECTIONS = ["location", "consumers", "usage", "owners", "staff", "public", "photos", "hosting", "contact"] as const
 const CONTACT_EMAIL = "privacy@hawaleak.com"
 
 // Messages are read directly (not via next-intl's getTranslations) because the

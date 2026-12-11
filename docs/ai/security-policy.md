@@ -309,6 +309,8 @@ replaced) by the admin UI:
 | `GET /areas/:id/coverage`, `POST /areas`, `PATCH /areas/:id` | — | — | ✅ |
 | `GET /places/:id/changes`, `GET /changes`, `POST /changes/:id/revert`, `POST /changes/:id/ack` | — | — | ✅ |
 | `POST /health/sentry-test` (deliberate 500 for the Sentry check) | — | — | ✅ |
+| `POST /usage/events` (120/min per IP), `POST /usage/searches` (120/min per IP): public, throttled, 204; staff and owners store nothing | ✅ | ✅ (not stored) | ✅ (not stored) |
+| `GET /usage/summary` (`usage.view`, admin app) | — | — | ✅ |
 | `POST /auth/login/mfa`, `/auth/login/mfa/setup`, `/auth/login/mfa/enable` (challenge token; throttled) | ✅ | ✅ | ✅ |
 | `GET /auth/mfa`, `POST /auth/mfa/setup`, `/enable`, `/backup-codes`, `/disable` (own account) | — | — | ✅ |
 
@@ -374,6 +376,33 @@ options; NUMBER 0–1e6; TEXT ≤ 200). Never trust the admin form or the app
 to have done it. Legacy type-specific columns sent by installed apps are
 mapped onto attributes, never written straight to the columns.
 
+## Usage analytics (ADR-018, ADR-049)
+
+- **Stored.** Events (app opened, place viewed, call, WhatsApp,
+  directions): kind, the phone's random install ID, the place, its area and
+  server time. Searches: normalized words (digit runs of 6 or more removed,
+  60 characters at most), result count, area and the Cairo **date only**.
+  Never a position, IP, name or phone.
+- **Searches can't be matched to a phone.** `POST /usage/searches` has no
+  install ID (the DTO doesn't declare one and the global pipe strips extra
+  fields), keeps no time of day, and its id is a random uuid v4 (not cuid or
+  a serial, which reveal order).
+- **Never logged.** Install IDs, search text and IPs are not written to
+  logs or Sentry: the service logs a failed write by error class and code
+  only, request bodies are not collected, and `scrubEvent()` filters any
+  `installId`/`install_id`, `query` or `words` key.
+- **Retention.** Raw events and search words: 90 days (whole Cairo days),
+  deleted by `usage-retention` only for days `usage-rollup` has finished. The
+  daily totals (no install ID, no words) are kept.
+- **Not counted.** Requests with a staff or `PLACE_OWNER` token; they answer
+  204 and store nothing.
+- **Admin read.** `GET /usage/summary` never returns an install ID, lists a
+  search term only when 3 or more searches used it, caps the range at 366
+  days, and flags unique-install counts that cover only part of the range.
+- **Open.** The public rate limits (120 requests a minute per IP, for both
+  write routes) are per IP, and phones on one carrier share an IP, so they
+  are loose on purpose; abuse beyond that is not handled yet.
+
 ## Version gate and error reports
 
 - **Version gate (M1.1):** `MIN_APP_JS_BUILD` refuses outdated app builds
@@ -384,7 +413,8 @@ mapped onto attributes, never written straight to the columns.
   only with a DSN. Every event goes through `@hawaleak/utils`
   `scrubEvent()`:
   - values under sensitive keys are filtered: passwords, codes, tokens,
-    authorization, cookies, phone/WhatsApp;
+    authorization, cookies, phone/WhatsApp, usage install IDs and search
+    words;
   - phone numbers in any text become `[phone]`, and `key=value` secrets
     in text are filtered;
   - `user` keeps only its id.
