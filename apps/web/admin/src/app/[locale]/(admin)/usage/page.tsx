@@ -53,6 +53,7 @@ export default async function UsagePage({
     day: t("table.day"),
     searches: t("table.searches"),
     zeroResult: t("table.zeroResult"),
+    phones: t("table.phones"),
     place: t("table.place"),
     count: t("table.count"),
     term: t("table.term"),
@@ -157,8 +158,8 @@ export default async function UsagePage({
             <h2 id="usage-places" className="mb-3 text-lg font-bold text-ink">
               {t("topPlacesTitle")}
             </h2>
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-              {(["CALL", "WHATSAPP", "DIRECTIONS"] as const).map((k) => (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+              {(["PLACE_VIEW", "CALL", "WHATSAPP", "DIRECTIONS"] as const).map((k) => (
                 <div key={k} className="space-y-2">
                   <h3 className="text-base font-semibold text-ink-2">{labels.kinds[k]}</h3>
                   <TopPlacesTable rows={s.topPlaces[k]} labels={labels} locale={locale} />
@@ -171,7 +172,7 @@ export default async function UsagePage({
             <h2 id="usage-daily" className="mb-3 text-lg font-bold text-ink">
               {t("dailyTitle")}
             </h2>
-            <DailyTable days={s.days} labels={labels} formatDay={formatDay} />
+            <DailyTable days={s.days} labels={labels} formatDay={formatDay} formatNumber={n} />
           </section>
         </div>
       )}

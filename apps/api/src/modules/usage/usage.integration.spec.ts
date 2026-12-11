@@ -420,10 +420,17 @@ suite('usage analytics on a real Postgres', () => {
           const mine = events.filter((e) => e.day === day && (!area || e.areaId === area))
           const searches = SEARCHES().filter((s) => s.day === day && (!area || s.areaId === area))
           const counts = Object.fromEntries(Object.values(UsageKind).map((k) => [k, mine.filter((e) => e.kind === k).length]))
-          return { day, counts, searches: searches.length, zeroResultSearches: searches.filter((s) => s.resultCount === 0).length }
+          return {
+            day,
+            counts,
+            searches: searches.length,
+            zeroResultSearches: searches.filter((s) => s.resultCount === 0).length,
+            // Every raw row still exists, so each day has a known phone count (0 when empty).
+            uniqueInstalls: new Set(mine.map((e) => e.install)).size,
+          }
         })
       const truthPlaces = (area: string | null, events: TEv[]) => {
-        const out: Record<string, Record<string, number>> = { CALL: {}, WHATSAPP: {}, DIRECTIONS: {} }
+        const out: Record<string, Record<string, number>> = { PLACE_VIEW: {}, CALL: {}, WHATSAPP: {}, DIRECTIONS: {} }
         for (const e of events.filter((x) => !area || x.areaId === area)) {
           if (e.placeId && out[e.kind]) out[e.kind][e.placeId] = (out[e.kind][e.placeId] ?? 0) + 1
         }
@@ -463,7 +470,12 @@ suite('usage analytics on a real Postgres', () => {
         // The totals really are what is read for finished days: with their raw rows gone, nothing changes.
         await p.usageEvent.deleteMany({ where: { createdAt: { lt: new Date('2027-01-14T22:00:00Z') } } })
         const after = await c().summary.summary({ from: FROM, to: TO, ...(area ? { areaId: area } : {}) }, NOW)
-        expect(after.days).toEqual(out.days)
+        // Counts are unchanged; phones per day become unknown (null) before the first raw row left.
+        const withoutPhones = (ds: typeof out.days) => ds.map(({ uniqueInstalls: _u, ...rest }) => rest)
+        expect(withoutPhones(after.days)).toEqual(withoutPhones(out.days))
+        expect(after.days.map((d) => d.uniqueInstalls)).toEqual(
+          out.days.map((d) => (d.day < '2027-01-15' ? null : d.uniqueInstalls)),
+        )
         expect(placesOf(after)).toEqual(placesOf(out))
         const later = EVENTS().filter((e) => e.day >= '2027-01-15' && (!area || e.areaId === area))
         expect(after.uniqueInstalls).toMatchObject({ count: new Set(later.map((e) => e.install)).size, from: '2027-01-15', partial: true })
