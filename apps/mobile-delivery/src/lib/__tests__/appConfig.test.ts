@@ -11,8 +11,8 @@ describe('app.config', () => {
     expect(config.ios?.infoPlist).not.toHaveProperty('UIBackgroundModes')
   })
 
-  it('has no OTA url, the internal-TestFlight EAS project, and the rider identity', () => {
-    expect(config.updates).toBeUndefined()
+  it('has the internal-TestFlight EAS project and update url, and the rider identity', () => {
+    expect(config.updates?.url).toBe('https://u.expo.dev/60cb2f8f-1b6a-4629-aef4-cb01a6523938')
     expect(config.owner).toBe('constyoussef_dev')
     expect(config.extra?.eas?.projectId).toBe('60cb2f8f-1b6a-4629-aef4-cb01a6523938')
     expect(config.version).toBe('0.1.0')

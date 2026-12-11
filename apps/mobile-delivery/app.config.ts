@@ -2,9 +2,9 @@ import type { ExpoConfig, ConfigContext } from 'expo/config'
 
 const APP_VERSION = '0.1.0'
 
-// P4.0 scaffold: no OTA url, no permissions. Location, camera and
-// notifications arrive with P8 so no store review question is triggered
-// early. The EAS project exists for internal TestFlight builds only
+// P4.0 scaffold: no permissions. Location, camera and notifications arrive
+// with P8 so no store review question is triggered early. The EAS project
+// and EAS Update exist for internal TestFlight builds only
 // (founder, 2026-12-11). Icon and splash are copies of the Consumer app's,
 // to be replaced before any public release.
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -14,6 +14,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'hawaleak-delivery',
   version: APP_VERSION,
   runtimeVersion: APP_VERSION,
+  updates: {
+    url: 'https://u.expo.dev/60cb2f8f-1b6a-4629-aef4-cb01a6523938',
+  },
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
