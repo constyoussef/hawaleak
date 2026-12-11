@@ -10,6 +10,10 @@ export const TARGET_CLAIMED_PERCENT = 30
 export const TARGET_BETA_INSTALLS_MIN = 50
 export const TARGET_BETA_INSTALLS_MAX = 100
 export const TARGETS_WINDOW_DAYS = 30
+export const TARGETS_COLLECTION_DAYS = 14
+export const TARGET_WEEK_DEFAULT = 30
+export const TARGET_WEEK_MIN = 1
+export const TARGET_WEEK_MAX = 500
 
 /** A share of the area's places, with its plan target. `percent` is null when there are no places. */
 export interface TargetShare {
@@ -18,6 +22,20 @@ export interface TargetShare {
   percent: number | null
   targetPercent: number
   met: boolean
+}
+
+/** Field collection: places added per Cairo day and per collector (demo places excluded). */
+export interface TargetsCollection {
+  /** The current Cairo week, Saturday to Friday, as `YYYY-MM-DD` days (inclusive). */
+  week: { from: string; to: string }
+  /** Places created this week (so far). */
+  addedThisWeek: number
+  /** The last 14 Cairo days, oldest first, today last; days with nothing are 0. */
+  byDay: { day: string; count: number }[]
+  /** This week's places per collector, most first. `name` is a display name or the email's local part, never a full email or phone; null when no collector is recorded. */
+  byPerson: { name: string | null; count: number }[]
+  /** Places whose `verifiedAt` falls this week. */
+  verifiedThisWeek: number
 }
 
 export interface PlanTargetsReport {
@@ -49,4 +67,5 @@ export interface PlanTargetsReport {
     actions: { CALL: number; WHATSAPP: number; DIRECTIONS: number; total: number }
     actionsPer100Searches: number | null
   }
+  collection: TargetsCollection
 }

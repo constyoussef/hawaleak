@@ -557,14 +557,31 @@
         "title": "How these are counted",
         "verified": "Verified by staff, with weekly opening hours entered and a phone number.",
         "claimed": "The place's business has an active owner.",
-        "demo": "Demo places are left out of every figure."
+        "demo": "Demo places are left out of every figure.",
+        "collected": "Added = the place was created in the app; the week and each day follow Cairo time."
       },
       "empty": {
         "title": "No data yet",
         "description": "Nothing has been collected or recorded for this area yet."
       },
       "error": "Couldn't load the targets. Try again in a moment.",
-      "forbidden": "You don't have permission to see these numbers."
+      "forbidden": "You don't have permission to see these numbers.",
+      "collection": {
+        "title": "Field collection",
+        "weekTarget": "Weekly target: {value} places",
+        "weekTile": "Added this week ({from} to {to})",
+        "weekTargetLabel": "Weekly target",
+        "verifiedThisWeek": "{count} verified this week",
+        "status": {
+          "met": "Weekly target met",
+          "notMet": "Weekly target not met"
+        },
+        "byDay": "Places added per day, last 14 days",
+        "byPerson": "Added this week, by person",
+        "noPeople": "Nobody has added a place this week.",
+        "unknownPerson": "Not recorded",
+        "note": "The week runs Saturday to Friday, Cairo time. The person is the staff member who collected the place (shown by the first part of their email)."
+      }
     }
   },
   "entry": {

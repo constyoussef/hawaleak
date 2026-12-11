@@ -98,7 +98,13 @@ schema, navigation structure, state management, or adds a new dependency.
   phone, % claimed (business with an active OWNER membership), owner
   `PlaceChange` rows and places in 30 days, and beta installs, searches and
   actions per 100 searches (a ratio, not a funnel: searches carry no install
-  ID). Counts and groupBys only; the admin page is `/targets`.
+  ID). It also returns `collection` (field collection): the current Cairo
+  week (Saturday to Friday), places added this week, places added per Cairo
+  day for the last 14 days (zeros included), this week's count per collector
+  (`Place.collectedBy`, shown as the email's local part, never a full email or
+  phone) and places verified this week; the weekly target is an admin-page
+  URL param (`weekTarget`, default 30, clamped 1..500), not stored. Counts,
+  groupBys and two raw queries only; the admin page is `/targets`.
 - **Scheduled jobs** (P2.4, `modules/jobs/`): `@nestjs/schedule` in the
   API process. `JobRunner` wraps each job in a transaction-level Postgres
   advisory lock and a `JobRun` row; `JOBS=off` stops them all. Jobs:
