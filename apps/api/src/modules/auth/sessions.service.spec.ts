@@ -70,6 +70,15 @@ describe('SessionsService.start', () => {
     );
   });
 
+  it('records the business audience on the session and in the token', async () => {
+    const { prisma, service } = setup();
+    const res = await service.start(owner, 'owner', { refresh: true, audience: 'business' }, NOW);
+    expect(prisma.session.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ audience: 'business', kind: 'owner' }) }),
+    );
+    expect(res).toMatchObject({ accessToken: 'jwt:15m:business' });
+  });
+
   it('falls back to long tokens for everyone when REFRESH_TOKENS=off', async () => {
     const { service } = setup({ REFRESH_TOKENS: 'off' });
     const res = await service.start(owner, 'owner', { refresh: true, audience: 'app' }, NOW);
@@ -98,6 +107,13 @@ describe('SessionsService.refresh', () => {
     expect(res.refreshToken).toBeDefined();
     expect(res.user).toBe(owner);
     expect(prisma.session.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps the business audience across refresh', async () => {
+    const { prisma, service } = setup();
+    prisma.refreshToken.findUnique.mockResolvedValue(row({}, { audience: 'business' }));
+    const res = await service.refresh('old-token-value-xxxxxxxx', NOW);
+    expect(res.accessToken).toBe('jwt:15m:business');
   });
 
   it('keeps amr across refresh for a session that passed the second factor', async () => {

@@ -229,9 +229,11 @@ describe('route access is unchanged by the permission guard', () => {
     }
     const adminOnly = exp.roles.length === 1 && exp.roles[0] === UserRole.ADMIN
     expect(ROLES.filter((role) => admits(r, role, 'admin'))).toEqual(ROLES.filter((x) => exp.roles!.includes(x)))
-    expect(ROLES.filter((role) => admits(r, role, 'app'))).toEqual(
-      adminOnly ? [] : ROLES.filter((x) => exp.roles!.includes(x)),
-    )
+    // `business` (P4.1.1) holds exactly what `app` holds.
+    for (const aud of ['app', 'business'])
+      expect(ROLES.filter((role) => admits(r, role, aud))).toEqual(
+        adminOnly ? [] : ROLES.filter((x) => exp.roles!.includes(x)),
+      )
   })
 })
 
@@ -258,6 +260,22 @@ describe('PermissionGuard', () => {
     // Tokens from before P1.1 carry no audience: the admin signs in again.
     expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN }))).toThrow(UnauthorizedException)
     expect(guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: ['admin'] }))).toBe(true)
+  })
+
+  it('refuses an admin-only permission to a business token, with a 401, even for an ADMIN', () => {
+    const r = route('users.manage')
+    expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'business' }))).toThrow(UnauthorizedException)
+    expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: ['business'] }))).toThrow(UnauthorizedException)
+  })
+
+  it('gives a business token the owner and business permissions an app token has, and staff nothing more', () => {
+    for (const perm of ['owner.places', 'business.access', 'claims.submit', 'business.create_draft', 'transfers.respond'])
+      for (const role of ROLES)
+        expect(guard.canActivate(ctx(route(perm), { role, aud: 'business' }))).toBe(
+          guard.canActivate(ctx(route(perm), { role, aud: 'app' })),
+        )
+    // Field-staff permissions: same as app. Admin-only ones: 401 (above).
+    expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.DATA_ENTRY, aud: 'business' }))).toBe(true)
   })
 
   it('does not tell a non-admin about the audience rule', () => {

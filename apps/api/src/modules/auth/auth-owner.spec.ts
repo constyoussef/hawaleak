@@ -8,6 +8,7 @@ import { Test } from '@nestjs/testing'
 import { Prisma, UserRole } from '@prisma/client'
 import * as bcrypt from 'bcryptjs'
 import { PrismaService } from '../../prisma.service'
+import { clientContext } from './client-context'
 import { hashClaimCode } from '../claims/claim-code'
 import { AuthService } from './auth.service'
 import { SessionsService } from './sessions.service'
@@ -162,6 +163,18 @@ describe('AuthService owner flows', () => {
         { refresh: false, audience: 'app' },
       )
       expect(res.data.user.role).toBe(UserRole.USER)
+    })
+
+    it.each([
+      ['no header', 'app'],
+      ['business', 'business'],
+      ['admin', 'admin'],
+      ['something else', 'app'],
+    ] as const)('owner login with %s starts a session with audience %s', async (header, aud) => {
+      prisma.user.findUnique.mockResolvedValue(owner())
+      const client = clientContext(header === 'no header' ? {} : { 'x-client-app': header })
+      await service.ownerLogin({ phone: '01012345678', password: 'correct-password' }, client)
+      expect(sessions.start).toHaveBeenCalledWith(expect.anything(), 'owner', expect.objectContaining({ audience: aud }))
     })
 
     it('looks up the normalised phone and signs a phone token', async () => {
