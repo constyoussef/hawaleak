@@ -29,7 +29,7 @@ export interface AppTextProps extends TextProps {
 
 const DENSE_MAX = 1.3
 
-/** Text in a type-scale variant (IBM Plex Sans Arabic, weight baked into the family) and a palette colour. */
+/** Text in a type-scale variant (Mada: Alexandria for display and numerals, IBM Plex Sans Arabic for text; weight baked into the family) and a palette colour. */
 export function Text({
   variant = 'body',
   color = 'ink',

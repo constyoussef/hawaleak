@@ -11,6 +11,11 @@ import {
   IBMPlexSansArabic_600SemiBold,
   IBMPlexSansArabic_700Bold,
 } from '@expo-google-fonts/ibm-plex-sans-arabic'
+import {
+  Alexandria_500Medium,
+  Alexandria_700Bold,
+  Alexandria_800ExtraBold,
+} from '@expo-google-fonts/alexandria'
 import { I18nManager, StyleSheet, View } from 'react-native'
 import { ThemeProvider, useTheme } from '@/theme'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -85,6 +90,9 @@ export default function RootLayout() {
     IBMPlexSansArabic_500Medium,
     IBMPlexSansArabic_600SemiBold,
     IBMPlexSansArabic_700Bold,
+    Alexandria_500Medium,
+    Alexandria_700Bold,
+    Alexandria_800ExtraBold,
   })
   const fontsReady = fontsLoaded || !!fontError
   useEffect(() => {

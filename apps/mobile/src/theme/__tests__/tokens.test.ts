@@ -90,18 +90,37 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
 describe('themes', () => {
   it('maps categories to the approved colorKeys', () => {
     expect(LIGHT.colors.category.PHARMACY.fg).toBe('#0F766E')
-    expect(LIGHT.colors.category.CLINIC.fg).toBe('#4338CA')
+    // CLINIC keeps the 'indigo' key but renders berry in Mada.
+    expect(LIGHT.colors.category.CLINIC.fg).toBe('#A83E6B')
     expect(DARK.colors.category.CAFE.fg).toBe('#C8A07E')
   })
 })
 
 describe('typeScale', () => {
-  it('uses the Plex scale and keeps the legacy variant names', () => {
+  it('uses the Mada scale (Alexandria display, Plex text)', () => {
     expect(typeScale.body).toMatchObject({ fontSize: 16, lineHeight: 26 })
-    expect(typeScale.display).toEqual(typeScale.largeTitle)
-    expect(typeScale.title).toEqual(typeScale.title1)
+    expect(typeScale.display).toMatchObject({
+      fontSize: 40,
+      lineHeight: 52,
+      fontFamily: 'Alexandria_800ExtraBold',
+    })
+    expect(typeScale.heading.fontFamily).toBe('Alexandria_700Bold')
+    expect(typeScale.sectionHeading.fontFamily).toBe('Alexandria_500Medium')
+    expect(typeScale.headline.fontFamily).toBe('IBMPlexSansArabic_600SemiBold')
     expect(typeScale.micro.fontSize).toBe(12)
-    expect(typeScale.largeTitle.fontFamily).toBe('IBMPlexSansArabic_700Bold')
+  })
+
+  it('keeps the legacy variant names mapped to Mada variants', () => {
+    expect(typeScale.largeTitle).toEqual(typeScale.largeHeading)
+    expect(typeScale.title1).toEqual(typeScale.heading)
+    expect(typeScale.title).toEqual(typeScale.heading)
+    expect(typeScale.title2).toEqual(typeScale.sectionHeading)
+    expect(typeScale.callout).toEqual(typeScale.bodySmall)
+  })
+
+  it('uses tabular figures for numerals', () => {
+    expect(typeScale.numeral.fontVariant).toEqual(['tabular-nums'])
+    expect(typeScale.numeralLarge.fontVariant).toEqual(['tabular-nums'])
   })
 
   it('never sets fontWeight (each weight is its own family)', () => {
