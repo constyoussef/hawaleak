@@ -484,12 +484,13 @@
         "since": "Search words are available from {day}."
       },
       "topSearchesTitle": "Most searched words",
-      "topPlacesTitle": "Most contacted places",
+      "topPlacesTitle": "Most viewed and contacted places",
       "dailyTitle": "Day by day",
       "table": {
         "day": "Day",
         "searches": "Searches",
         "zeroResult": "No-result searches",
+        "phones": "Phones",
         "place": "Place",
         "count": "Times",
         "term": "Words",

@@ -347,8 +347,12 @@ describe('UsageSummaryService', () => {
     return { p, svc: new UsageSummaryService(p as never) }
   }
   /** Answers the raw SQL by what it asks for: distinct installs, or per-day rows. */
-  const raw = (installs: number, rows: unknown[] = []) => async (strings: TemplateStringsArray) =>
-    String(strings.join('?')).includes('COUNT(DISTINCT') ? [{ n: installs }] : rows
+  const raw = (installs: number, rows: unknown[] = [], daily: unknown[] = []) => async (strings: TemplateStringsArray) =>
+    {
+    const sql = String(strings.join('?'))
+    if (!sql.includes('COUNT(DISTINCT')) return rows
+    return sql.includes('GROUP BY') ? daily : [{ n: installs }]
+  }
   /** Search groups: by day, or by words. */
   const searchGroups = (byWords: unknown[]) => async (a: { by: string[] }) => (a.by.includes('words') ? byWords : [])
 
@@ -386,6 +390,35 @@ describe('UsageSummaryService', () => {
     expect(byDay['2027-03-01'].counts.CALL).toBe(3)
     expect(out.topPlaces.CALL).toEqual([{ placeId: 'p1', name: 'Pharmacy', nameAr: 'صيدلية', count: 7 }])
     expect(out.uniqueInstalls).toMatchObject({ count: 7, from: '2027-02-27', to: '2027-03-01', partial: false })
+  })
+
+  it('adds PLACE_VIEW to the top places', async () => {
+    const { p, svc } = fake()
+    p.usageDaily.groupBy.mockImplementation(async (a: { by: string[] }) =>
+      a.by.includes('day') ? [] : [{ placeId: 'p1', kind: 'PLACE_VIEW', _sum: { count: 8 } }],
+    )
+    p.place.findMany.mockResolvedValue([{ id: 'p1', name: 'Pharmacy', nameAr: null }])
+    const out = await svc.summary({ from: '2027-02-27', to: '2027-03-01' }, NOW)
+    expect(out.topPlaces.PLACE_VIEW).toEqual([{ placeId: 'p1', name: 'Pharmacy', nameAr: null, count: 8 }])
+    expect(out.topPlaces.CALL).toEqual([])
+    const kinds = p.usageDaily.groupBy.mock.calls.find((c: any[]) => c[0].by.includes('placeId'))[0].where.kind.in
+    expect(kinds).toContain('PLACE_VIEW')
+  })
+
+  it('counts distinct phones per day, and leaves days older than raw retention null', async () => {
+    const { p, svc } = fake()
+    p.usageEvent.findFirst.mockResolvedValue({ createdAt: new Date('2027-02-28T10:00:00Z') })
+    p.$queryRaw.mockImplementation(raw(4, [], [{ day: dayToDate('2027-03-01'), n: 4 }, { day: '2027-02-28', n: 2 }]))
+    const out = await svc.summary({ from: '2027-02-26', to: '2027-03-01' }, NOW)
+    const byDay = Object.fromEntries(out.days.map((d) => [d.day, d.uniqueInstalls]))
+    expect(byDay).toEqual({ '2027-02-26': null, '2027-02-27': null, '2027-02-28': 2, '2027-03-01': 4 })
+  })
+
+  it('shows zero phones for a day inside raw retention with no events', async () => {
+    const { p, svc } = fake()
+    p.$queryRaw.mockImplementation(raw(0))
+    const out = await svc.summary({ from: '2027-02-27', to: '2027-03-01' }, NOW)
+    expect(out.days.map((d) => d.uniqueInstalls)).toEqual([0, 0, 0])
   })
 
   it('says so when unique installs cover only part of the range', async () => {
