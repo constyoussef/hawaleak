@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
+import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, useTheme } from '@/theme'
 import { AppText, Button, TextField } from '@/components/ui'
@@ -20,6 +21,7 @@ const EXPIRED_MESSAGE = 'انتهت جلستك. سجّل الدخول تاني.'
 export default function SignIn() {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
+  const router = useRouter()
   const notice = useSessionStore((s) => s.notice)
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
@@ -107,6 +109,11 @@ export default function SignIn() {
         label={busy ? 'جاري الدخول…' : 'تسجيل الدخول'}
         disabled={!canSubmit}
         onPress={submit}
+      />
+      <Button
+        label="عندي كود دعوة"
+        variant="secondary"
+        onPress={() => router.push('/invite')}
       />
       <Button
         label="نسيت كلمة السر؟"

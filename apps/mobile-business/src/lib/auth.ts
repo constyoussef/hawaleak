@@ -183,3 +183,80 @@ export async function logout(): Promise<void> {
   }
   await session.signOut()
 }
+
+export type InviteFailure =
+  | 'code'
+  | 'credentials'
+  | 'alreadyMember'
+  | 'throttled'
+  | 'network'
+  | 'update'
+  | 'unknown'
+
+export type InviteResult = { ok: true } | { ok: false; reason: InviteFailure }
+
+/** Inline Arabic message for each way accepting an invite can fail. */
+export const INVITE_ERRORS: Record<InviteFailure, string> = {
+  code: 'الكود غلط أو منتهي أو اتستخدم قبل كده. اطلب كود جديد من صاحب النشاط.',
+  credentials: 'كلمة السر غلط لحساب الموبايل ده. لو عندك حساب استخدم كلمة سرك الحالية.',
+  alreadyMember: 'أنت عضو في النشاط ده بالفعل. سجّل الدخول عادي.',
+  throttled: SIGN_IN_ERRORS.throttled,
+  network: SIGN_IN_ERRORS.network,
+  update: SIGN_IN_ERRORS.update,
+  unknown: SIGN_IN_ERRORS.unknown,
+}
+
+function inviteFailureOf(error: unknown): InviteFailure {
+  if (!axios.isAxiosError(error)) return 'unknown'
+  if (!error.response) return 'network'
+  switch (error.response.status) {
+    case 400:
+      return 'code'
+    case 401:
+      return 'credentials'
+    case 409:
+      return 'alreadyMember'
+    case 426:
+      return 'update'
+    case 429:
+      return 'throttled'
+    default:
+      return 'unknown'
+  }
+}
+
+/**
+ * Join a business with an invite code (POST /auth/invite/accept). The body is
+ * the same as a claim: code, phone, password. A new phone creates the account
+ * with that password; an existing owner account must give its own password.
+ * The response is a normal session, stored the same way as sign-in.
+ */
+export async function acceptInvite(
+  code: string,
+  phone: string,
+  password: string,
+): Promise<InviteResult> {
+  let issued: AuthResponse['data']
+  try {
+    issued = (
+      await api.post<AuthResponse>('/auth/invite/accept', {
+        code: normalizeDigits(code),
+        phone: normalizeDigits(phone),
+        password,
+      })
+    ).data.data
+  } catch (e) {
+    return { ok: false, reason: inviteFailureOf(e) }
+  }
+  // Load the businesses before the app opens, so the first screen is not empty.
+  try {
+    const res = await api.get<{ items: MyBusiness[] }>('/me/businesses', {
+      headers: { Authorization: `Bearer ${issued.accessToken}` },
+    })
+    useBusinessStore.getState().setItems(res.data.items)
+  } catch {
+    // The signed-in layout loads them again.
+  }
+  await session.signIn(issued)
+  return { ok: true }
+}
