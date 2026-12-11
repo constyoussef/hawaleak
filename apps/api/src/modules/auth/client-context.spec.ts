@@ -10,7 +10,14 @@ describe('clientContext', () => {
     expect(clientContext({ 'x-client-supports': 'categories' }).refresh).toBe(false);
   });
 
-  it('only recognises the admin audience; anything else is the app', () => {
+  it('recognises the business audience, ignoring case and spaces', () => {
+    expect(clientContext({ 'x-client-app': 'business' }).audience).toBe('business');
+    expect(clientContext({ 'x-client-app': '  Business ' }).audience).toBe('business');
+    expect(clientContext({ 'x-client-app': ['BUSINESS'] }).audience).toBe('business');
+    expect(clientContext({ 'x-client-app': 'businesses' }).audience).toBe('app');
+  });
+
+  it('only recognises the admin and business audiences; anything else is the app', () => {
     expect(clientContext({ 'x-client-app': 'Admin' }).audience).toBe('admin');
     expect(clientContext({ 'x-client-app': 'superuser' }).audience).toBe('app');
   });

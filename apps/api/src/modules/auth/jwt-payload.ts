@@ -12,7 +12,7 @@ export interface JwtPayload {
    * until they expire; tokens with one fail once the session is revoked.
    */
   sid?: string;
-  /** Audience: `app` or `admin` (set by the signer). */
+  /** Audience: `app`, `admin` or `business` (set by the signer). */
   aud?: string | string[];
   /**
    * How the sign-in was proven (RFC 8176): `['pwd', 'otp']` once the

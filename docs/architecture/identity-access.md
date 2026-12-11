@@ -40,7 +40,8 @@ Related: [business platform](./business-platform.md) ·
   - These routes are rate-limited (`@Throttle` in `auth.controller.ts`).
   - Every sign-in opens a `Session`. `X-Client-Supports: refresh` asks for
     a short access token plus a refresh token. `X-Client-App: admin` sets
-    the audience to `admin` (otherwise `app`).
+    the audience to `admin`, `X-Client-App: business` to `business`
+    (otherwise `app`).
   - `POST /auth/refresh` rotates the refresh token, `POST /auth/logout`
     revokes the current session and `POST /auth/logout-all` every session
     of the account.
@@ -66,7 +67,8 @@ Related: [business platform](./business-platform.md) ·
     `@Permission('…')`. The role-to-permission map is `auth/permissions.ts`;
     a route with the guard but no permission is refused.
     `ADMIN_AUDIENCE_ONLY` lists the permissions that need an `aud: admin`
-    token (wrong audience: 401). Staff permissions accept both audiences.
+    token (wrong audience: 401). Staff permissions accept `app`, `admin`
+    and `business`; `business` is never more than `app`.
   - Business routes: the `BusinessAccess` service
     (`apps/api/src/modules/business/`) checks an active membership, the
     role's permission and the branch limit. No access, or another
@@ -276,9 +278,11 @@ sequenceDiagram
   Note over API: reuse of a spent refresh token → revoke the whole session
 ```
 
-- **Audiences.** Built: `app` and `admin`. The rest (`consumer`,
-  `business`, `delivery`, `dashboard`) are **PROPOSED**. An `app` token
-  can't use admin-only permissions (401).
+- **Audiences.** **EXISTING:** `app`, `admin` and `business` (P4.1.1,
+  sent by the business app). A `business` token has the same permissions
+  as an `app` token for that user and role, and can't use admin-only
+  permissions (401). The rest (`consumer`, `delivery`, `dashboard`) are
+  **PROPOSED**.
 - **Refresh tokens** are stored hashed (sha256), 30 days, rotated on every
   use, with a 10 s grace for client races. A `Session` row holds the
   audience, user agent and `mfaAt`. Sessions are revoked one by one

@@ -32,9 +32,13 @@ verification, the admin module, or direct database access.
     is treated as a client race.
   - **Sign-out:** `POST /auth/logout` revokes the current session;
     `POST /auth/logout-all` revokes every session of the account.
-  - **Audience:** `X-Client-App: admin` sets `aud: admin`, anything else
-    `aud: app`; refresh keeps the session's audience. It only ever narrows
-    what a token can do. **ADMIN-only routes** (rows with ✅ only under `ADMIN` in
+  - **Audience:** `X-Client-App: admin` sets `aud: admin`,
+    `X-Client-App: business` sets `aud: business` (the business app),
+    anything else `aud: app`; refresh keeps the session's audience.
+    `business` holds exactly what `app` holds for the same user and role
+    (owner, business, claim, transfer and upload routes), and the admin-only
+    routes refuse it like `app`. It is stored as a plain string on
+    `Session`. It only ever narrows what a token can do. **ADMIN-only routes** (rows with ✅ only under `ADMIN` in
     the staff matrix below) need an `aud: admin` token: an `ADMIN` with an
     app token, or one from before P1.1 with no `aud`, gets **401** and
     signs in again through the admin. Routes open to `DATA_ENTRY` accept
