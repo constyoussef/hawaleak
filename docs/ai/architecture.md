@@ -105,6 +105,22 @@ schema, navigation structure, state management, or adds a new dependency.
   phone) and places verified this week; the weekly target is an admin-page
   URL param (`weekTarget`, default 30, clamped 1..500), not stored. Counts,
   groupBys and two raw queries only; the admin page is `/targets`.
+- **Plan checklist** (`modules/plan/`): the editable "What's left" list
+  at the top of the admin `/plans` page, and a "Plan: N left, M overdue"
+  card on the admin home page. Table `PlanItem` (section enum incl.
+  `BUSINESS`, Arabic and English titles, free-text owner, `@db.Date` due
+  date, status TODO/IN_PROGRESS/DONE, note, optional `metric`, `sortOrder`,
+  `doneAt`, `updatedById`); the migration seeds the starting items
+  (idempotent, fixed ids). `GET /platform/plan` (`usage.view`) returns items
+  ordered by section then `sortOrder`, a `summary` (total, done, inProgress,
+  overdue = due before today in Cairo and not DONE) and, for items with a
+  `metric`, the live value from one `TargetsService.report()` call (no
+  duplicated queries; the list still loads if the report fails).
+  `POST /platform/plan`, `PATCH`/`DELETE /platform/plan/:id` need
+  `plan.manage` (ADMIN only, admin app). Setting DONE stamps `doneAt`,
+  leaving DONE clears it; `updatedById` comes from the token. The admin
+  mutates through server actions (`lib/actions/plan.ts`: origin check by
+  Next, staff token from the session cookie in `apiFetch`).
 - **Scheduled jobs** (P2.4, `modules/jobs/`): `@nestjs/schedule` in the
   API process. `JobRunner` wraps each job in a transaction-level Postgres
   advisory lock and a `JobRun` row; `JOBS=off` stops them all. Jobs:

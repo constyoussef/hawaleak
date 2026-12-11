@@ -5,13 +5,16 @@ import { Button, Card, CardContent, PageHeader } from "@hawaleak/ui"
 import { Link } from "@/i18n/navigation"
 import { StatCard } from "@/components/ui/StatCard"
 import { apiFetch } from "@/lib/api"
+import { getPlanChecklist } from "@/lib/plan"
 import type { EntryStats } from "@/lib/types/places"
 
 export default async function AdminDashboardPage() {
   const t = await getTranslations("admin.dashboard")
-  const [stats, users] = await Promise.all([
+  const [stats, users, plan] = await Promise.all([
     apiFetch<EntryStats>("/places/stats"),
     apiFetch<PaginatedResponse<User>>("/users?pageSize=1"),
+    // A card only: the overview still loads if the checklist can't.
+    getPlanChecklist().catch(() => null),
   ])
   const progress = stats.total ? Math.round((stats.complete / stats.total) * 100) : 0
 
@@ -26,6 +29,25 @@ export default async function AdminDashboardPage() {
         {/* Crowd-report endpoints don't exist yet: say so, don't show a number. */}
         <StatCard label={t("crowdReports")} value={t("soon")} icon={Radio} tone="neutral" placeholder />
       </div>
+
+      {plan && (
+        <Card className="mt-6">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-ink">{t("plan.title")}</h2>
+              <p className="text-sm text-ink-2">
+                {t("plan.summary", { left: plan.summary.total - plan.summary.done, overdue: plan.summary.overdue })}
+              </p>
+            </div>
+            <Button asChild variant="link" size="sm">
+              <Link href="/plans">
+                {t("plan.open")}
+                <ArrowLeft aria-hidden className="ltr:rotate-180" />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="mt-6">
         <CardContent className="space-y-4">

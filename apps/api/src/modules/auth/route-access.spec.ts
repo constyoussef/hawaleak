@@ -142,6 +142,10 @@ POST /usage/events | ThrottlerGuard,OptionalJwtAuthGuard | -
 POST /usage/searches | ThrottlerGuard,OptionalJwtAuthGuard | -
 GET /usage/summary | JwtAuthGuard,PermissionGuard | ADMIN
 GET /platform/targets | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/plan | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/plan | JwtAuthGuard,PermissionGuard | ADMIN
+PATCH /platform/plan/:id | JwtAuthGuard,PermissionGuard | ADMIN
+DELETE /platform/plan/:id | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -322,6 +326,11 @@ describe('permission map', () => {
     for (const role of ROLES)
       expect(roleHas(role, 'transfers.respond')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
     expect(ADMIN_AUDIENCE_ONLY.has('transfers.respond')).toBe(false)
+  })
+
+  it('plan.manage is ADMIN only, from the admin app', () => {
+    for (const role of ROLES) expect(roleHas(role, 'plan.manage')).toBe(role === UserRole.ADMIN)
+    expect(ADMIN_AUDIENCE_ONLY.has('plan.manage')).toBe(true)
   })
 
   it('transfers.decide is ADMIN only, from the admin app', () => {

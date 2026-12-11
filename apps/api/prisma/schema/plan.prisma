@@ -1,0 +1,51 @@
+// The plan checklist (admin `/plan`): editable to-do items for the Faqous
+// pilot, seeded by the migration and kept by the founder.
+
+enum PlanSection {
+  FIELD
+  OWNERS
+  BETA
+  QUALITY
+  RESEARCH
+  REVIEW
+  SETUP
+  /// The Hawaleak Business track (P1.7 to P4).
+  BUSINESS
+}
+
+enum PlanItemStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+/// A live figure from the plan-targets report that an item is measured by.
+enum PlanMetric {
+  PLACES_COLLECTED
+  VERIFIED_HOURS_PHONE_PCT
+  CLAIMED_PCT
+  BETA_INSTALLS
+  ADDED_THIS_WEEK
+}
+
+model PlanItem {
+  id          String         @id @default(cuid())
+  section     PlanSection
+  titleAr     String
+  titleEn     String
+  /// Free text, e.g. "Founder".
+  owner       String?
+  dueDate     DateTime?      @db.Date
+  status      PlanItemStatus @default(TODO)
+  note        String?
+  metric      PlanMetric?
+  sortOrder   Int
+  /// Set when the status becomes DONE, cleared when it leaves DONE.
+  doneAt      DateTime?
+  updatedById String?
+  updatedBy   User?          @relation("PlanItemUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([section, sortOrder])
+}

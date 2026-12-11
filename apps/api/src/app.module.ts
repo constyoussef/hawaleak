@@ -19,6 +19,7 @@ import { ChangesModule } from './modules/changes/changes.module';
 import { BusinessModule } from './modules/business/business.module';
 import { UsageModule } from './modules/usage/usage.module';
 import { TargetsModule } from './modules/targets/targets.module';
+import { PlanModule } from './modules/plan/plan.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { TransfersModule } from './modules/transfers/transfers.module';
 import { AppVersionMiddleware } from './common/app-version.middleware';
@@ -48,6 +49,7 @@ import { AppVersionMiddleware } from './common/app-version.middleware';
     TransfersModule,
     UsageModule,
     TargetsModule,
+    PlanModule,
     JobsModule,
   ],
   // Reports unexpected errors (not 4xx HttpExceptions) to Sentry, then
