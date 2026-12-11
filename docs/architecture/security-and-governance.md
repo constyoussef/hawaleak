@@ -18,8 +18,15 @@ only if every endpoint applies them and tests prove it.
 
 - **Passwords:** bcrypt. User queries select explicit fields and never
   return `password`.
-- **Rate limits:** on login and claim routes (`@Throttle` in
-  `apps/api/src/modules/auth/auth.controller.ts`).
+- **Rate limits:** on login, claim and owner sign-up routes (`@Throttle`
+  in `apps/api/src/modules/auth/auth.controller.ts`), and per-user and
+  per-business limits on online claims.
+- **Claim evidence and ownership changes (P2):** a private evidence
+  bucket read only by `claims.review` holders through audited, 5-minute
+  signed URLs; claims that never displace an Owner; ownership moved only
+  by a transfer with a cooling-off; a feature flag, `ONLINE_CLAIMS`, over
+  every claimant-facing route. Details in section 5 and in the
+  [security policy](../ai/security-policy.md).
 - **Owner scope:**
   - one server-side check, `BusinessAccess`: an active membership of the
     place's business whose role may edit that branch (P1.4; `PlaceOwner`
@@ -52,8 +59,8 @@ only if every endpoint applies them and tests prove it.
 | A rejected claimant keeps or gains access | Only an `APPROVED` claim creates a membership; drafts created by a claimant are never linked to an existing business without approval; a rejected claim's evidence links expire | Rejected claimant calls business routes → 404 |
 | A rider modifies an unassigned task | Rider routes load the task by (taskId, active assignment for `sub`); transitions are validated server-side; idempotent event ids | Rider B posts events on rider A's task → 404 |
 | A business owner reaches platform admin | Separate token audiences (`business` vs `admin`); admin routes require a platform permission, never a business role; admin web accepts only platform staff | Owner token on `/admin/*` → 401/403 |
-| An administrator views evidence without need | Evidence readable only by the claim's assigned officer and ADMIN, via short-lived signed URLs; every view is an audit event; evidence deleted 90 days after the decision | Unassigned officer → 403; audit row exists after a view |
-| Ownership stolen through a fake claim | Claims never displace an existing Owner; transfers have a cooling-off period and notify the current Owner; disputes go to ADMIN | Claim approved on an owned business → no Owner change |
+| An administrator views evidence without need | Evidence readable only by `claims.review` holders (ADMIN today; **as built**, there is no per-claim assignment), via 5-minute signed URLs; every view is an audit event; evidence deleted 90 days after the decision | Owner or `DATA_ENTRY` → 403; audit row exists after a view |
+| Ownership stolen through a fake claim | Claims never displace an existing Owner; transfers have a cooling-off period (72 h) in which the Owner can object; disputes go to ADMIN. **As built**, the Owner is not notified (no push or email yet, D4): they see the transfer in the app | Claim approved on an owned business → no Owner change |
 | A stolen phone or token | Short access tokens, rotating refresh tokens, revoke per device; remote sign-out in the app; MFA for platform roles | Revoked refresh token → session family revoked |
 | OTP abuse / SMS pumping | Rate limits per phone, per IP and per device; OTP expiry 5 minutes, 5 attempts; Egyptian numbers only at first | Flood test hits limits |
 | Order fraud (fake cash orders) | Phone-verified customers; per-customer open-order limit; businesses can flag no-shows; repeated refusals block ordering | Limits enforced in service tests |
@@ -84,17 +91,19 @@ only if every endpoint applies them and tests prove it.
 
 ## 5. Evidence handling
 
-- **Claim evidence (ADR-043):** a shop photo plus the result of the phone
-  check. No official documents.
-- **Storage:** a private R2 bucket (separate from the public `places/`
-  images), server-side upload keys, no public URLs, signed GETs valid 5
-  minutes.
+- **Claim evidence (ADR-043), EXISTING (P2.4–P2.5):** a shop photo plus
+  the result of the phone check, which is the officer's call to the
+  listed number. No official documents.
+- **Storage:** a private R2 bucket (`R2_EVIDENCE_BUCKET`, separate from
+  the public `places/` images), server-chosen upload keys
+  (`evidence/<claimantId>/<uuid>.jpg`), JPEG only, 8 MB, no public URLs,
+  presigned PUT and signed GET valid 5 minutes. The claimant can't read
+  the photo back.
 - **Retention:**
-  - claim evidence is deleted 90 days after the decision;
-  - delivery proof photos 90 days after delivery;
-  - rider locations after 30 days.
-
-  All three are **PROPOSED** and run by the scheduler (ADR-028).
+  - claim evidence is deleted 90 days after the decision (**EXISTING**,
+    the `evidence-retention` job, ADR-028);
+  - delivery proof photos 90 days after delivery (**PROPOSED**);
+  - rider locations after 30 days (**PROPOSED**).
 - **Rider verification documents:** **UNKNOWN** until the rider
   employment model is decided. They will need their own retention rule.
 

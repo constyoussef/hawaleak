@@ -1,12 +1,14 @@
 import { Body, Controller, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AcceptInviteDto } from '../business/dto/business.dto';
+import { OnlineClaimsGuard } from '../claims/online-claims.guard';
 import { AuthService } from './auth.service';
 import { Client, type ClientContext } from './client-context';
 import { ClaimDto } from './dto/claim.dto';
 import { LoginDto } from './dto/login.dto';
 import { MfaChallengeDto, MfaLoginDto } from './dto/mfa.dto';
 import { OwnerLoginDto } from './dto/owner-login.dto';
+import { OwnerSignupDto } from './dto/owner-signup.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { MFA_CODE_LIMIT } from './mfa/mfa.controller';
@@ -19,6 +21,8 @@ import { SessionsService } from './sessions.service';
  */
 const LOGIN_LIMIT = { default: { limit: 10, ttl: 60_000 } };
 const CLAIM_LIMIT = { default: { limit: 5, ttl: 60_000 } };
+/** Sign-up creates accounts: 5 per 10 minutes per client IP. */
+const SIGNUP_LIMIT = { default: { limit: 5, ttl: 600_000 } };
 /** A client refreshes about every 15 minutes; this only stops abuse. */
 const REFRESH_LIMIT = { default: { limit: 30, ttl: 60_000 } };
 
@@ -70,6 +74,19 @@ export class AuthController {
   @Throttle(LOGIN_LIMIT)
   ownerLogin(@Body() dto: OwnerLoginDto, @Client() client: ClientContext) {
     return this.authService.ownerLogin(dto, client);
+  }
+
+  /**
+   * Phone + password sign-up for a new owner with no card (P2.8). Behind
+   * `ONLINE_CLAIMS` (404 while off, before the throttler). The account is a
+   * plain USER: it can only file claims and drafts until an officer approves.
+   */
+  @Post('owner/signup')
+  @HttpCode(200)
+  @UseGuards(OnlineClaimsGuard, ThrottlerGuard)
+  @Throttle(SIGNUP_LIMIT)
+  ownerSignup(@Body() dto: OwnerSignupDto, @Client() client: ClientContext) {
+    return this.authService.ownerSignup(dto, client);
   }
 
   @Post('owner/claim')

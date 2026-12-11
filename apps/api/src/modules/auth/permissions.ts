@@ -23,6 +23,19 @@ export const PLATFORM_PERMISSIONS = [
   'changes.review', // change history, revert, acknowledge
   'ops.sentry_test',
   'account.mfa', // own two-step sign-in (P1.6)
+  // The platform's own 'business.suspend' / 'business.archive' are separate
+  // from the business roles' map of the same names (business-permissions.ts).
+  'business.suspend', // suspend, lift, hide or unhide a business (P2.2)
+  'business.archive', // platform archive and restore of a business (P2.2)
+  'claims.review', // claim evidence (P2.4) and the review queue (P2.7)
+  'business.review', // reserved for a Verification Officer role (D2); ADMIN only
+  'transfers.decide', // open, decide and cancel ownership transfers (P2.9)
+  // Claimants: the app's online claim flow (P2.5). Staff never claim.
+  'claims.submit',
+  // Owner-created drafts: any signed-in app user (P2.6). Staff never create.
+  'business.create_draft',
+  // Ownership transfers: the recipient (or Owner) answers from the app (P2.9). Staff never own.
+  'transfers.respond',
   // PLACE_OWNER: the app's owner mode.
   'owner.places',
   'business.access',
@@ -42,10 +55,12 @@ const STAFF: PlatformPermission[] = [
 ]
 
 const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<PlatformPermission>> = {
-  [UserRole.ADMIN]: new Set(PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access')),
+  [UserRole.ADMIN]: new Set(
+    PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access' && p !== 'claims.submit' && p !== 'business.create_draft' && p !== 'transfers.respond'),
+  ),
   [UserRole.DATA_ENTRY]: new Set(STAFF),
-  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign']),
-  [UserRole.USER]: new Set(),
+  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign', 'claims.submit', 'business.create_draft', 'transfers.respond']),
+  [UserRole.USER]: new Set(['claims.submit', 'business.create_draft', 'transfers.respond']),
 }
 
 /**
@@ -63,6 +78,11 @@ export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'changes.review',
   'ops.sentry_test',
   'account.mfa',
+  'business.suspend',
+  'business.archive',
+  'claims.review',
+  'business.review',
+  'transfers.decide',
 ])
 
 export function roleHas(role: UserRole | undefined, permission: PlatformPermission): boolean {

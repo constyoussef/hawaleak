@@ -61,7 +61,7 @@ flowchart LR
 | Hawaleak Business | Owners, managers, staff | **PROPOSED** (ADR-036) | Manage businesses, branches, catalog and prices, offers, team, and (later) orders. Grows from today's owner mode (`apps/mobile/src/app/owner/`). |
 | Hawaleak Delivery | Delivery riders | **FUTURE** (ADR-042) | Availability, assigned tasks, pickup and drop-off, status updates, proof of delivery, history. |
 | Landing website | Public, search engines | **EXISTING** (`apps/web/landing`) | Marketing today; the SEO directory is roadmap M4 (ADR-009). |
-| Super admin | Hawaleak staff | **EXISTING** (`apps/web/admin`) | Places, categories, areas, users, change log. **PROPOSED:** claims review, business verification, moderation, audit (ADR-041). |
+| Super admin | Hawaleak staff | **EXISTING** (`apps/web/admin`) | Places, categories, areas, users, change log, claims and draft review, business lifecycle, ownership transfers (P2). **PROPOSED:** moderation, an audit log viewer (ADR-041). |
 | Business Dashboard | Owners and staff on desktop | **PROPOSED, built later** (ADR-037) | The Business app's workspace on the web. The placeholder `apps/web/dashboard` (8 pages that only print a title) is still removed in M1.6. |
 
 Collectors (paid field staff, ADR-004/024) keep the consumer app's staff
@@ -114,9 +114,9 @@ exists today.
 | Discovery, search, open-now, contact | **EXISTING** | Kept; consumer work continues in its own milestones |
 | Categories as data, areas | **EXISTING** (M1.2, M1.3) | Base for capabilities ([business platform](../architecture/business-platform.md)) |
 | Owner mode: hours, contact, photos, open/closed override | **EXISTING** | Moves to the Business app |
-| Ownership by printed claim card, up to 3 co-owners | **EXISTING** (`ClaimCode` creating `BusinessMembership`s since P1.4; `PlaceOwner` frozen, dropped in P1.7) | Online claims added (ADR-038, ADR-043) |
+| Ownership by printed claim card, up to 3 co-owners | **EXISTING** (`ClaimCode` creating `BusinessMembership`s since P1.4; `PlaceOwner` frozen, dropped in P1.7) | Online claims **EXISTING** since P2 (ADR-043), behind the `ONLINE_CLAIMS` flag |
 | Change log with revert | **EXISTING** (M1.4, `PlaceChange`) | Extended into a general audit log |
-| Businesses with branches, team roles | **EXISTING** (P1.3, P1.4; no Business app yet) | Business app in P4 (ADR-038) |
+| Businesses with branches, team roles | **EXISTING** (P1.3, P1.4; lifecycle states, owner drafts and ownership transfers since P2; no Business app yet) | Business app in P4 (ADR-038) |
 | Catalog with prices, offers | — | **PROPOSED** (ADR-040) |
 | Customer accounts | — | **PROPOSED**, optional (ADR-039) |
 | Ordering, cash on delivery | — | **PROPOSED** (ADR-042) |

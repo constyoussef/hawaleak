@@ -25,10 +25,14 @@ const ShellLink: ShellLinkComponent = ({ href, children, ...props }) => (
 interface AdminShellProps {
   email: string
   role: StaffRole
+  /** Open claims + drafts, for the Reviews badge. */
+  reviewsOpen?: number
+  /** Disputed ownership transfers, for the Transfers badge. */
+  transfersOpen?: number
   children: React.ReactNode
 }
 
-export function AdminShell({ email, role, children }: AdminShellProps) {
+export function AdminShell({ email, role, reviewsOpen = 0, transfersOpen = 0, children }: AdminShellProps) {
   const t = useTranslations("nav")
   const tRoles = useTranslations("roles")
   const pathname = usePathname()
@@ -50,6 +54,7 @@ export function AdminShell({ email, role, children }: AdminShellProps) {
       label: t(item.key),
       icon: item.icon,
       active: item.href === current?.href,
+      badge: item.href === '/reviews' ? reviewsOpen : item.href === '/transfers' ? transfersOpen : undefined,
     })),
   }))
 

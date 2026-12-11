@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { BusinessRole, MembershipStatus, Prisma } from '@prisma/client'
+import { BranchStatus, BusinessRole, BusinessStatus, MembershipStatus, Prisma } from '@prisma/client'
 import type {
   BusinessDetail,
   BusinessMember,
@@ -21,10 +21,18 @@ import { maskPhone } from '../claims/phone-mask'
 import { BusinessAccess } from './business-access.service'
 import { BRANCH_LIMITED_ROLES } from './business-permissions'
 import {
+  BranchStatusDto,
+  BusinessVersionDto,
   CreateInviteDto,
+  OptionalReasonDto,
   UpdateBusinessDto,
   UpdateMemberDto,
 } from './dto/business.dto'
+import {
+  changeBranchStatus,
+  resolveReopensAt,
+  transitionBusiness,
+} from './lifecycle'
 import {
   type Actor,
   audit,
@@ -36,8 +44,22 @@ import {
 /** Invites are valid for 7 days. */
 export const INVITE_TTL_MS = 7 * 86_400_000
 
-const branchSelect = { id: true, name: true, nameAr: true } as const
+const branchSelect = {
+  id: true,
+  name: true,
+  nameAr: true,
+  branchStatus: true,
+  reopensAt: true,
+} as const
 const branchOrder = { createdAt: 'asc' } as const
+
+const branchOut = (p: {
+  id: string
+  name: string
+  nameAr: string | null
+  branchStatus: BranchStatus
+  reopensAt: Date | null
+}) => ({ ...p, reopensAt: p.reopensAt?.toISOString() ?? null })
 
 const business = (userId: string): Actor => ({ id: userId, domain: 'business' })
 
@@ -64,6 +86,10 @@ export class BusinessesService {
             name: true,
             nameAr: true,
             status: true,
+            verification: true,
+            hiddenAt: true,
+            hiddenBy: true,
+            version: true,
             places: { select: branchSelect, orderBy: branchOrder },
           },
         },
@@ -80,7 +106,12 @@ export class BusinessesService {
           name: r.business.name,
           nameAr: r.business.nameAr,
           status: r.business.status,
-          branches: r.business.places,
+          verification: r.business.verification,
+          hiddenAt: r.business.hiddenAt?.toISOString() ?? null,
+          hiddenBy: r.business.hiddenBy,
+          // Not `version`: that one is the membership's.
+          businessVersion: r.business.version,
+          branches: r.business.places.map(branchOut),
         },
       })),
     }
@@ -105,14 +136,20 @@ export class BusinessesService {
         name: true,
         nameAr: true,
         status: true,
+        verification: true,
+        hiddenAt: true,
+        hiddenBy: true,
+        version: true,
         primaryCategoryId: true,
         places: { select: branchSelect, orderBy: branchOrder },
       },
     })
-    const { places, ...rest } = b
+    const { places, version, hiddenAt, ...rest } = b
     return {
       ...rest,
-      branches: places,
+      hiddenAt: hiddenAt?.toISOString() ?? null,
+      businessVersion: version,
+      branches: places.map(branchOut),
       membership: {
         id: m.id,
         role: m.role,
@@ -136,21 +173,112 @@ export class BusinessesService {
       await this.prisma.$transaction(async (tx) => {
         const before = await tx.business.findUniqueOrThrow({
           where: { id: businessId },
-          select: { name: true, nameAr: true },
+          select: { name: true, nameAr: true, status: true },
         })
+        const { status, ...old } = before
         await tx.business.update({ where: { id: businessId }, data })
+        // A draft is reviewed and duplicate-searched through its branch, so
+        // while it is a draft with a single branch the branch keeps the name.
+        if (status === BusinessStatus.DRAFT) {
+          const branches = await tx.place.findMany({
+            where: { businessId },
+            select: { id: true },
+            take: 2,
+          })
+          if (branches.length === 1)
+            await tx.place.update({
+              where: { id: branches[0].id },
+              data: {
+                ...(dto.name !== undefined ? { name: dto.name } : {}),
+                ...(dto.nameAr !== undefined ? { nameAr: dto.nameAr } : {}),
+              },
+            })
+        }
         await audit(
           tx,
           business(userId),
           'business.updated',
           { type: 'Business', id: businessId },
           {
-            before,
-            after: { ...before, ...data },
+            before: old,
+            after: { ...old, ...data },
           },
         )
       })
     }
+    return { data: await this.detail(businessId, m) }
+  }
+
+  /** POST /businesses/:id/hide */
+  hide(businessId: string, userId: string, dto: BusinessVersionDto) {
+    return this.change(businessId, userId, 'business.hide', dto.version, {
+      kind: 'hide',
+    })
+  }
+
+  /** POST /businesses/:id/unhide */
+  unhide(businessId: string, userId: string, dto: BusinessVersionDto) {
+    return this.change(businessId, userId, 'business.hide', dto.version, {
+      kind: 'unhide',
+    })
+  }
+
+  /** POST /businesses/:id/archive: ACTIVE or DRAFT only (the table says so). */
+  archive(businessId: string, userId: string, dto: OptionalReasonDto) {
+    return this.change(
+      businessId,
+      userId,
+      'business.archive',
+      dto.version,
+      { kind: 'status', to: 'ARCHIVED' },
+      dto.reason,
+    )
+  }
+
+  private async change(
+    businessId: string,
+    userId: string,
+    permission: 'business.hide' | 'business.archive',
+    version: number,
+    change: Parameters<typeof transitionBusiness>[1]['change'],
+    reason?: string,
+  ): Promise<{ data: BusinessDetail }> {
+    const m = await this.access.require(userId, businessId, permission)
+    await this.prisma.$transaction((tx) =>
+      transitionBusiness(tx, {
+        businessId,
+        version,
+        change,
+        actor: business(userId),
+        reason,
+      }),
+    )
+    return { data: await this.detail(businessId, m) }
+  }
+
+  /** PATCH /businesses/:id/branches/:placeId/status */
+  async setBranchStatus(
+    businessId: string,
+    placeId: string,
+    userId: string,
+    dto: BranchStatusDto,
+  ): Promise<{ data: BusinessDetail }> {
+    const m = await this.access.require(
+      userId,
+      businessId,
+      'branch.edit',
+      placeId,
+    )
+    const reopensAt = resolveReopensAt(dto.status, dto.reopensAt)
+    await this.prisma.$transaction((tx) =>
+      changeBranchStatus(tx, {
+        businessId,
+        placeId,
+        to: dto.status,
+        reopensAt,
+        actor: business(userId),
+      }),
+    )
     return { data: await this.detail(businessId, m) }
   }
 

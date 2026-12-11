@@ -15,6 +15,7 @@ export type BusinessPermission =
   | 'roles.change' // never to or from Owner
   | 'ownership.transfer' // only through the transfer workflow (P2)
   | 'business.archive'
+  | 'business.hide' // hide the business from the public, or show it again
 
 const ALL: readonly BusinessPermission[] = [
   'business.view',
@@ -27,6 +28,7 @@ const ALL: readonly BusinessPermission[] = [
   'roles.change',
   'ownership.transfer',
   'business.archive',
+  'business.hide',
 ]
 
 /**
@@ -40,7 +42,7 @@ export const ROLE_PERMISSIONS: Record<
 > = {
   OWNER: new Set(ALL),
   ADMIN: new Set(
-    ALL.filter((p) => p !== 'ownership.transfer' && p !== 'business.archive'),
+    ALL.filter((p) => p !== 'ownership.transfer' && p !== 'business.archive' && p !== 'business.hide'),
   ),
   BRANCH_MANAGER: new Set([
     'business.view',

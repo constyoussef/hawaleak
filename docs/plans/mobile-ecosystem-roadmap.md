@@ -81,7 +81,8 @@ and decisions recorded in ADR-035–047 and these documents.
   - Refresh tokens with rotation and revocation, per-app audiences, and
     MFA for platform roles.
   - Sign-in stays phone/email + password. Phone OTP waits for a provider
-    (decided 2026-12-10), so it comes in P2 or P6.
+    (decided 2026-12-10), so it comes in P6. P2.8 sign-up for claims has
+    no code step for that reason (founder decision, 2026-12-10).
   - Customer accounts are built with ordering in P6 (decided 2026-12-10).
   - The `Business` table; `Place.businessId`, backfilled with one
     business per place (built, P1.3; `NOT NULL` in P1.7).
@@ -115,16 +116,24 @@ Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 202
 - **Objective:** businesses can be created by owners or admins and
   claimed online, under separate state machines.
 - **Prerequisites:** P1.
+- **Status:** built (P2.1–P2.9, 2026-12). The state of the code is in
+  [business lifecycle](../architecture/business-lifecycle.md), with its
+  [deviations from the proposal](../architecture/business-lifecycle.md#8-deviations-from-the-proposal).
+  Online claims are off until `ONLINE_CLAIMS=on` (runbook section 12).
 - **Scope:**
-  - Lifecycle, verification, publication and branch states.
-  - Owner-created drafts with duplicate checks.
-  - Online claims with a shop photo (server location check) and a phone
-    check.
-  - Card claims recorded as claim requests.
-  - Review queue in the super admin.
-  - Ownership transfer workflow.
-  - Private evidence storage and retention jobs (needs the scheduler,
-    ADR-028).
+  - Lifecycle, verification, publication and branch states (built, P2.1–P2.2).
+  - Owner-created drafts with duplicate checks (built, P2.6).
+  - Online claims with a shop photo and a phone check (built, P2.5, P2.7;
+    the location is shown to the officer, not enforced; the phone check
+    is the officer's call).
+  - Card claims recorded as claim requests (built, P2.3).
+  - Review queue in the super admin (built, P2.7).
+  - Ownership transfer workflow (built, P2.9; owners don't start it in the
+    app yet).
+  - Private evidence storage and retention jobs (built, P2.4; the
+    scheduler, ADR-028).
+  - Still open: notifications, draft merge, re-verification (open
+    question 9), a map picker, a plain `USER` redeeming a card.
 - **Acceptance:**
   - An owner with no card creates a business; it's reviewed and
     published in a `LIVE` area.

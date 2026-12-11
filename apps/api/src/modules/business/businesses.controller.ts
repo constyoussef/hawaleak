@@ -4,7 +4,14 @@ import type { JwtPayload } from '../auth/jwt-payload';
 import { Permission } from '../auth/permission.decorator';
 import { PermissionGuard } from '../auth/permission.guard';
 import { BusinessesService } from './businesses.service';
-import { CreateInviteDto, UpdateBusinessDto, UpdateMemberDto } from './dto/business.dto';
+import {
+  BranchStatusDto,
+  BusinessVersionDto,
+  CreateInviteDto,
+  OptionalReasonDto,
+  UpdateBusinessDto,
+  UpdateMemberDto,
+} from './dto/business.dto';
 
 type Req_ = { user: JwtPayload };
 
@@ -57,5 +64,33 @@ export class BusinessesController {
   @Post('businesses/:id/invites')
   createInvite(@Req() req: Req_, @Param('id') id: string, @Body() dto: CreateInviteDto) {
     return this.businesses.createInvite(id, req.user.sub, dto);
+  }
+
+  @Post('businesses/:id/hide')
+  @HttpCode(200)
+  hide(@Req() req: Req_, @Param('id') id: string, @Body() dto: BusinessVersionDto) {
+    return this.businesses.hide(id, req.user.sub, dto);
+  }
+
+  @Post('businesses/:id/unhide')
+  @HttpCode(200)
+  unhide(@Req() req: Req_, @Param('id') id: string, @Body() dto: BusinessVersionDto) {
+    return this.businesses.unhide(id, req.user.sub, dto);
+  }
+
+  @Post('businesses/:id/archive')
+  @HttpCode(200)
+  archive(@Req() req: Req_, @Param('id') id: string, @Body() dto: OptionalReasonDto) {
+    return this.businesses.archive(id, req.user.sub, dto);
+  }
+
+  @Patch('businesses/:id/branches/:placeId/status')
+  setBranchStatus(
+    @Req() req: Req_,
+    @Param('id') id: string,
+    @Param('placeId') placeId: string,
+    @Body() dto: BranchStatusDto,
+  ) {
+    return this.businesses.setBranchStatus(id, placeId, req.user.sub, dto);
   }
 }

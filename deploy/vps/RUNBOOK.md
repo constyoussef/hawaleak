@@ -102,6 +102,16 @@ openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
    R2_BUCKET=
    R2_PUBLIC_BASE_URL=
 
+   # Claim evidence (P2.4): a second, PRIVATE R2 bucket (section 12). Without
+   # it the online claim routes answer 503 and card claims are unaffected.
+   R2_EVIDENCE_BUCKET=
+
+   # Online claims, owner sign-up and drafts (P2.5-P2.8). Off by default; turn
+   # on only in the rollout order of section 12.
+   ONLINE_CLAIMS=off
+   # JOBS=off stops every scheduled job (section 12). Leave unset: jobs run.
+   # TRANSFER_COOLING_OFF_HOURS=72  # only shorten for an end-to-end test
+
    # Optional: slug of the area old apps get (default faqous). Areas
    # themselves are managed in the admin since M1.3; the other
    # PILOT_AREA_* variables are no longer read.
@@ -383,3 +393,88 @@ the bundled `postgres` service, which production doesn't use.
 | :--- | :--- | :--- |
 | — | — | — |
 
+---
+
+## 12. Claims, evidence, jobs and transfers (P2)
+
+### The private evidence bucket (P2.4)
+
+Claim photos go to a **second** R2 bucket that must never be public.
+
+1. In Cloudflare R2 create a bucket (for example `hawaleak-evidence`).
+   Leave it private: no custom domain, and keep the `r2.dev` public URL
+   **disabled**.
+2. The API uses the same `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and
+   `R2_SECRET_ACCESS_KEY` for both buckets, so the API token must have
+   Object Read & Write on the evidence bucket too (edit the token's
+   bucket scope).
+3. Set `R2_EVIDENCE_BUCKET=<bucket name>` in `apps/api/.env` and restart
+   the API: `docker compose up -d api`.
+4. Check: a bucket URL without a signature must be refused. Do this
+   before turning the flag on.
+
+Without `R2_EVIDENCE_BUCKET` the evidence routes answer 503.
+
+### Scheduled jobs (P2.4, P2.9)
+
+Five jobs run inside the API (Cairo time): `evidence-retention` 03:00,
+`claim-info-timeout` 03:10, `draft-abandonment` 03:20 (daily),
+`branch-reopen` hourly at :00, `transfer-timers` hourly at :20. Each run
+is a row in `JobRun`. Check them the morning after a deploy:
+
+```bash
+psql "$DATABASE_URL" -c 'SELECT name, "startedAt", "finishedAt", ok, count, error
+  FROM "JobRun" ORDER BY "startedAt" DESC LIMIT 20;'
+```
+
+`ok = true` is a good run; `count` is how many items it handled (often 0).
+`ok = false` carries the error (also in Sentry). A row with no
+`finishedAt` is running, or the process died mid-run; a stale one is
+harmless. With two API instances only one runs a job at a time (an
+advisory lock). To stop all jobs without a deploy, set `JOBS=off` and
+restart the API.
+
+### Turning on online claims (`ONLINE_CLAIMS`)
+
+`ONLINE_CLAIMS` is **off** by default. While off, the claim, draft and
+sign-up routes answer 404 and the app hides its entry points
+(`GET /health` shows `"onlineClaims": false`). Card claims, the officer
+routes (`platform/claims`) and transfers work either way.
+
+Rollout order:
+
+1. Run the migrations (`docker compose run --rm api npx prisma migrate deploy`).
+2. Deploy the API (flag still off) and check `/health` and the next
+   morning's `JobRun`.
+3. Create the evidence bucket and set `R2_EVIDENCE_BUCKET` (above).
+4. Deploy the admin (the Reviews and Transfers sections).
+5. Publish the mobile OTA update, JS build 5.
+6. Test on a real phone: sign up, claim a place with the camera, add a
+   business, in Arabic and English; approve and reject in the admin.
+7. Only then set `ONLINE_CLAIMS=on` in `apps/api/.env` and restart the
+   API. Check `curl -fsS https://api.hawaleak.com/health` shows
+   `"onlineClaims": true`.
+
+To turn it off again, set `ONLINE_CLAIMS=off` and restart. Claims already
+filed stay and can still be reviewed.
+
+### Ownership transfers (P2.9)
+
+The cooling-off after a transfer is accepted is **72 hours**
+(`TRANSFER_COOLING_OFF_HOURS`, default 72). Set a shorter value only on a
+test environment for an end-to-end check, never in production. A
+transfer not accepted in 7 days is cancelled by the `transfer-timers`
+job.
+
+### Rolling a P2 part back
+
+Nothing in P2 drops an existing column. Revert the code first, then, only
+if the tables must go, run the part's script from
+`apps/api/prisma/rollback/` and delete the part's row from
+`_prisma_migrations`: `p2-1-business-states.sql`,
+`p2-3-claim-requests.sql`, `p2-4-job-runs.sql`,
+`p2-9-ownership-transfers.sql`. Each file's header says when it is safe and what it loses (P2.1 and P2.3 only before later parts ship).
+Roll back newest first (P2.9, then P2.4, P2.3, P2.1). Dropping
+`OwnershipTransfer` loses the transfers, including finished ones; the role
+changes themselves stay as memberships and `AuditEvent` rows. Businesses
+already suspended or archived stay so until changed back in the admin.

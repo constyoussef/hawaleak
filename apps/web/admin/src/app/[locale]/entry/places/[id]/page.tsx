@@ -15,6 +15,8 @@ import { PlaceStatusBadge } from '@/components/places/PlaceStatusBadge'
 import { ApiError, apiFetch } from '@/lib/api'
 import { getCategories } from '@/lib/categories'
 import { ClaimCardSection } from '@/components/claims/ClaimCardSection'
+import { BusinessPanel } from '@/components/reviews/BusinessPanel'
+import { getPlatformBusiness } from '@/lib/reviews'
 import { DoctorsSection } from '@/components/doctors/DoctorsSection'
 import arMessages from '@/messages/ar.json'
 import { EditPlaceForm } from './EditPlaceForm'
@@ -66,6 +68,11 @@ export default async function EditPlacePage({
   // The owners endpoint is ADMIN-only; other staff would get a 403.
   const isAdmin = session?.user.role === UserRole.ADMIN
   const owners = isAdmin ? await getOwners(id) : null
+  // Platform moderation of the owning business (ADMIN only; null for staff-created places).
+  const business =
+    isAdmin && typeof place.businessId === 'string'
+      ? await getPlatformBusiness(place.businessId)
+      : null
   const placeName = String(place.nameAr || place.name)
   const doctors = category.supportsDoctors ? await getDoctors(id) : null
 
@@ -122,6 +129,8 @@ export default async function EditPlacePage({
         owners={owners}
         card={arMessages.claim.card}
       />
+
+      {business && <BusinessPanel key={business.version} business={business} />}
 
       {doctors && (
         <DoctorsSection placeId={id} doctors={doctors} canDelete={isAdmin} />

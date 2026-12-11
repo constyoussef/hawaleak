@@ -4,19 +4,20 @@
 /// create their account and become the place's owner. Only a hash is
 /// stored; a new code for the place revokes the previous ones.
 model ClaimCode {
-  id          String    @id @default(cuid())
-  codeHash    String    @unique
-  placeId     String
-  place       Place     @relation(fields: [placeId], references: [id], onDelete: Cascade)
-  createdById String?
-  createdBy   User?     @relation("ClaimCodeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime  @default(now())
-  expiresAt   DateTime
-  usedAt      DateTime?
-  usedById    String?
-  usedBy      User?     @relation("ClaimCodeUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
-  revokedAt   DateTime?
-  placeOwner  PlaceOwner? @relation("PlaceOwnerClaimCode")
+  id           String        @id @default(cuid())
+  codeHash     String        @unique
+  placeId      String
+  place        Place         @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  createdById  String?
+  createdBy    User?         @relation("ClaimCodeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now())
+  expiresAt    DateTime
+  usedAt       DateTime?
+  usedById     String?
+  usedBy       User?         @relation("ClaimCodeUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
+  revokedAt    DateTime?
+  placeOwner   PlaceOwner?   @relation("PlaceOwnerClaimCode")
+  claimRequest ClaimRequest? @relation("ClaimRequestClaimCode")
 
   @@index([placeId])
 }

@@ -161,6 +161,7 @@ model Place {
   statusOverride StatusOverride?
   overrideUntil  DateTime?
   claimCodes     ClaimCode[]
+  claimRequests  ClaimRequest[]  @relation("ClaimRequestPlace")
   owners         PlaceOwner[]    @relation("PlaceOwnerPlace")
 
   /// The business this place is a branch of (P1.3). Nullable until P1.7.
