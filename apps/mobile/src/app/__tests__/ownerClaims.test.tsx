@@ -32,7 +32,9 @@ jest.mock('@expo/vector-icons', () => ({
 }))
 jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: async () => ({ status: 'granted' }),
-  getCurrentPositionAsync: async () => ({ coords: { latitude: 30.1, longitude: 31.2, accuracy: 8 } }),
+  getCurrentPositionAsync: async () => ({
+    coords: { latitude: 30.1, longitude: 31.2, accuracy: 8 },
+  }),
   Accuracy: { Highest: 6 },
 }))
 jest.mock('expo-secure-store', () => ({
@@ -45,7 +47,10 @@ jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }))
 jest.mock('@/lib/api', () => ({
-  api: { post: (...a: unknown[]) => mockPost(...a), get: (...a: unknown[]) => mockGet(...a) },
+  api: {
+    post: (...a: unknown[]) => mockPost(...a),
+    get: (...a: unknown[]) => mockGet(...a),
+  },
 }))
 jest.mock('@/lib/evidence', () => ({
   ...jest.requireActual('@/lib/evidence'),
@@ -53,7 +58,10 @@ jest.mock('@/lib/evidence', () => ({
   uploadEvidence: (e: unknown) => mockUploadEvidence(e),
 }))
 jest.mock('@/hooks/usePlaces', () => ({
-  usePlace: () => ({ data: { id: 'p1', name: 'Nour', nameAr: 'صيدلية النور' }, isLoading: false }),
+  usePlace: () => ({
+    data: { id: 'p1', name: 'Nour', nameAr: 'صيدلية النور' },
+    isLoading: false,
+  }),
 }))
 jest.mock('@/hooks/useClaims', () => ({
   ...jest.requireActual('@/hooks/useClaims'),
@@ -64,11 +72,32 @@ jest.mock('@/hooks/useClaims', () => ({
   useAnswerClaim: () => ({ mutateAsync: jest.fn() }),
 }))
 
-const render = (ui: ReactElement) => renderUi(<ToastProvider>{ui}</ToastProvider>)
+jest.mock('@/hooks/useTransfers', () => ({
+  useMyTransfers: () => ({ data: [], isPending: false, isError: false }),
+  useTransferAction: () => ({ mutate: jest.fn(), isPending: false }),
+}))
 
-const evidence = { uri: 'file:///s.jpg', lat: 30.1, lng: 31.2, accuracyM: 8, takenAt: new Date(), sizeBytes: 1000 }
-const payload = { photoKey: 'evidence/u1/a.jpg', photoLat: 30.1, photoLng: 31.2, photoAccuracyM: 8, photoTakenAt: '2026-12-10T10:00:00.000Z' }
-const http = (status: number, message: string, extra: object = {}) => ({ response: { status, data: { message, ...extra } } })
+const render = (ui: ReactElement) =>
+  renderUi(<ToastProvider>{ui}</ToastProvider>)
+
+const evidence = {
+  uri: 'file:///s.jpg',
+  lat: 30.1,
+  lng: 31.2,
+  accuracyM: 8,
+  takenAt: new Date(),
+  sizeBytes: 1000,
+}
+const payload = {
+  photoKey: 'evidence/u1/a.jpg',
+  photoLat: 30.1,
+  photoLng: 31.2,
+  photoAccuracyM: 8,
+  photoTakenAt: '2026-12-10T10:00:00.000Z',
+}
+const http = (status: number, message: string, extra: object = {}) => ({
+  response: { status, data: { message, ...extra } },
+})
 
 const claim = (over: object = {}) => ({
   id: 'c1',
@@ -83,7 +112,12 @@ const claim = (over: object = {}) => ({
   decidedAt: null,
   ...over,
 })
-const loaded = <T,>(data: T) => ({ data, isPending: false, isError: false, refetch: jest.fn() })
+const loaded = <T,>(data: T) => ({
+  data,
+  isPending: false,
+  isError: false,
+  refetch: jest.fn(),
+})
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -93,7 +127,15 @@ beforeEach(() => {
   mockUploadEvidence.mockResolvedValue(payload)
   mockClaims.mockReturnValue(loaded([]))
   mockDrafts.mockReturnValue(loaded([]))
-  useAuthStore.setState({ user: { id: 'u1', role: UserRole.USER, email: null, phone: '+201012345678' }, token: 't' })
+  useAuthStore.setState({
+    user: {
+      id: 'u1',
+      role: UserRole.USER,
+      email: null,
+      phone: '+201012345678',
+    },
+    token: 't',
+  })
 })
 
 describe('claim this place', () => {
@@ -107,28 +149,47 @@ describe('claim this place', () => {
     fireEvent.press(screen.getByText('ابعت طلب الملكية'))
     expect(mockPost).not.toHaveBeenCalled() // needs the photo first
 
-    await act(async () => fireEvent.press(screen.getByLabelText('صوّر واجهة المكان')))
+    await act(async () =>
+      fireEvent.press(screen.getByLabelText('صوّر واجهة المكان')),
+    )
     expect(mockCapture).toHaveBeenCalled()
-    fireEvent.changeText(screen.getByLabelText('ملاحظة للفريق (اختياري)'), 'أنا المدير')
+    fireEvent.changeText(
+      screen.getByLabelText('ملاحظة للفريق (اختياري)'),
+      'أنا المدير',
+    )
     await act(async () => fireEvent.press(screen.getByText('ابعت طلب الملكية')))
 
     expect(mockUploadEvidence).toHaveBeenCalledWith(evidence)
-    expect(mockPost).toHaveBeenCalledWith('/claims', { placeId: 'p1', ...payload, note: 'أنا المدير' })
+    expect(mockPost).toHaveBeenCalledWith('/claims', {
+      placeId: 'p1',
+      ...payload,
+      note: 'أنا المدير',
+    })
     expect(mockReplace).toHaveBeenCalledWith('/owner/requests')
   })
 
   it('shows the daily limit and an open claim in Arabic and stays on the screen', async () => {
     mockParams = { placeId: 'p1' }
     render(<ClaimPlaceScreen />)
-    await act(async () => fireEvent.press(screen.getByLabelText('صوّر واجهة المكان')))
+    await act(async () =>
+      fireEvent.press(screen.getByLabelText('صوّر واجهة المكان')),
+    )
 
-    mockPost.mockRejectedValueOnce(http(429, 'Too many claims today, try again tomorrow'))
+    mockPost.mockRejectedValueOnce(
+      http(429, 'Too many claims today, try again tomorrow'),
+    )
     await act(async () => fireEvent.press(screen.getByText('ابعت طلب الملكية')))
-    expect(screen.getByText('وصلت للحد اليومي للطلبات. جرّب تاني بكره.')).toBeTruthy()
+    expect(
+      screen.getByText('وصلت للحد اليومي للطلبات. جرّب تاني بكره.'),
+    ).toBeTruthy()
 
-    mockPost.mockRejectedValueOnce(http(409, 'You already have an open claim on this business'))
+    mockPost.mockRejectedValueOnce(
+      http(409, 'You already have an open claim on this business'),
+    )
     await act(async () => fireEvent.press(screen.getByText('ابعت طلب الملكية')))
-    expect(screen.getByText('عندك طلب مفتوح على المكان ده. استنى نتيجته أو اسحبه.')).toBeTruthy()
+    expect(
+      screen.getByText('عندك طلب مفتوح على المكان ده. استنى نتيجته أو اسحبه.'),
+    ).toBeTruthy()
     expect(mockUploadEvidence).toHaveBeenCalledTimes(1) // the photo is uploaded once
     expect(mockReplace).not.toHaveBeenCalled()
   })
@@ -138,7 +199,9 @@ describe('claim this place', () => {
     const { EvidenceError } = jest.requireActual('@/lib/evidence')
     mockCapture.mockRejectedValueOnce(new EvidenceError('camera'))
     render(<ClaimPlaceScreen />)
-    await act(async () => fireEvent.press(screen.getByLabelText('صوّر واجهة المكان')))
+    await act(async () =>
+      fireEvent.press(screen.getByLabelText('صوّر واجهة المكان')),
+    )
     expect(screen.getByText(/الكاميرا مش متاحة/)).toBeTruthy()
   })
 
@@ -159,7 +222,9 @@ describe('the claim entry on the place page', () => {
     expect(screen.queryByText('ده مكانك؟ اطلب ملكيته')).toBeNull()
     unmount()
     mockOnline.mockReturnValue(true)
-    useAuthStore.setState({ user: { id: 's', role: UserRole.ADMIN, email: 'a@b.c', phone: null } })
+    useAuthStore.setState({
+      user: { id: 's', role: UserRole.ADMIN, email: 'a@b.c', phone: null },
+    })
     render(<ClaimThisPlace place={place} />)
     expect(screen.queryByText('ده مكانك؟ اطلب ملكيته')).toBeNull()
   })
@@ -167,12 +232,18 @@ describe('the claim entry on the place page', () => {
   it('goes straight to the claim when signed in, and through sign-up when not', () => {
     const { unmount } = render(<ClaimThisPlace place={place} />)
     fireEvent.press(screen.getByText('ده مكانك؟ اطلب ملكيته'))
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/owner/claim/[placeId]', params: { placeId: 'p1' } })
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/owner/claim/[placeId]',
+      params: { placeId: 'p1' },
+    })
     unmount()
     useAuthStore.setState({ user: null, token: null })
     render(<ClaimThisPlace place={place} />)
     fireEvent.press(screen.getByText('ده مكانك؟ اطلب ملكيته'))
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/owner/account', params: { next: '/owner/claim/p1' } })
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/owner/account',
+      params: { next: '/owner/claim/p1' },
+    })
   })
 })
 
@@ -180,29 +251,45 @@ describe('sign up', () => {
   const fill = () => {
     fireEvent.changeText(screen.getByLabelText('رقم الموبايل'), '01012345678')
     fireEvent.changeText(screen.getByLabelText('كلمة السر'), 'long-enough')
-    fireEvent.changeText(screen.getByLabelText('اكتب كلمة السر تاني'), 'long-enough')
+    fireEvent.changeText(
+      screen.getByLabelText('اكتب كلمة السر تاني'),
+      'long-enough',
+    )
   }
   beforeEach(() => useAuthStore.setState({ user: null, token: null }))
 
   it('posts phone and password to /auth/owner/signup, keeps the session and continues to `next`', async () => {
     mockParams = { next: '/owner/add-business' }
     mockPost.mockResolvedValue({
-      data: { data: { accessToken: 'tok', refreshToken: 'ref', user: { id: 'u9', role: 'USER', email: null, phone: '+201012345678' } } },
+      data: {
+        data: {
+          accessToken: 'tok',
+          refreshToken: 'ref',
+          user: { id: 'u9', role: 'USER', email: null, phone: '+201012345678' },
+        },
+      },
     })
     render(<OwnerAccountScreen />)
     fill()
     await act(async () => fireEvent.press(screen.getByText('سجّل وكمّل')))
-    expect(mockPost).toHaveBeenCalledWith('/auth/owner/signup', { phone: '01012345678', password: 'long-enough' })
+    expect(mockPost).toHaveBeenCalledWith('/auth/owner/signup', {
+      phone: '01012345678',
+      password: 'long-enough',
+    })
     expect(useAuthStore.getState().token).toBe('tok')
     expect(mockReplace).toHaveBeenCalledWith('/owner/add-business')
   })
 
   it('a taken phone says so in Arabic and does not sign in', async () => {
-    mockPost.mockRejectedValue(http(409, 'This phone number is already registered'))
+    mockPost.mockRejectedValue(
+      http(409, 'This phone number is already registered'),
+    )
     render(<OwnerAccountScreen />)
     fill()
     await act(async () => fireEvent.press(screen.getByText('سجّل وكمّل')))
-    expect(screen.getByText('الرقم ده متسجل قبل كده. ادخل بحسابك.')).toBeTruthy()
+    expect(
+      screen.getByText('الرقم ده متسجل قبل كده. ادخل بحسابك.'),
+    ).toBeTruthy()
     expect(useAuthStore.getState().token).toBeNull()
   })
 
@@ -210,7 +297,10 @@ describe('sign up', () => {
     render(<OwnerAccountScreen />)
     fireEvent.changeText(screen.getByLabelText('رقم الموبايل'), '01012345678')
     fireEvent.changeText(screen.getByLabelText('كلمة السر'), 'long-enough')
-    fireEvent.changeText(screen.getByLabelText('اكتب كلمة السر تاني'), 'different1')
+    fireEvent.changeText(
+      screen.getByLabelText('اكتب كلمة السر تاني'),
+      'different1',
+    )
     expect(screen.getByText('كلمتين السر مش زي بعض')).toBeTruthy()
     fireEvent.press(screen.getByText('سجّل وكمّل'))
     expect(mockPost).not.toHaveBeenCalled()
@@ -218,31 +308,65 @@ describe('sign up', () => {
 })
 
 describe('add my business', () => {
-  const match = { id: 'p7', name: 'Nour', nameAr: 'صيدلية النور', lat: 30.1, lng: 31.2, distanceM: 40, businessStatus: 'ACTIVE', reason: 'name' }
+  const match = {
+    id: 'p7',
+    name: 'Nour',
+    nameAr: 'صيدلية النور',
+    lat: 30.1,
+    lng: 31.2,
+    distanceM: 40,
+    businessStatus: 'ACTIVE',
+    reason: 'name',
+  }
 
   const fillForm = async () => {
     fireEvent.press(screen.getByLabelText('صيدلية'))
-    fireEvent.changeText(screen.getByLabelText('اسم المكان بالعربي'), 'صيدلية الشفاء')
-    fireEvent.changeText(screen.getByLabelText('رقم تليفون المكان'), '01012345678')
+    fireEvent.changeText(
+      screen.getByLabelText('اسم المكان بالعربي'),
+      'صيدلية الشفاء',
+    )
+    fireEvent.changeText(
+      screen.getByLabelText('رقم تليفون المكان'),
+      '01012345678',
+    )
     await act(async () => fireEvent.press(screen.getByText('خد موقعي الحالي')))
   }
 
   it('no duplicates: creates the draft, then the photo step, then submits for review', async () => {
     mockGet.mockResolvedValue({ data: { items: [] } })
     mockPost.mockImplementation(async (url: string) =>
-      url === '/businesses' ? { data: { data: { businessId: 'b1' } } } : { data: { data: {} } },
+      url === '/businesses'
+        ? { data: { data: { businessId: 'b1' } } }
+        : { data: { data: {} } },
     )
     render(<AddBusinessScreen />)
     await fillForm()
     await act(async () => fireEvent.press(screen.getByText('كمّل')))
     expect(mockGet).toHaveBeenCalledWith('/businesses/duplicates', {
-      params: { lat: 30.1, lng: 31.2, name: 'صيدلية الشفاء', nameAr: 'صيدلية الشفاء', phone: '01012345678' },
+      params: {
+        lat: 30.1,
+        lng: 31.2,
+        name: 'صيدلية الشفاء',
+        nameAr: 'صيدلية الشفاء',
+        phone: '01012345678',
+      },
     })
-    expect(mockPost).toHaveBeenCalledWith('/businesses', expect.objectContaining({ primaryCategoryId: 'cat_pharmacy', notDuplicateOf: [] }))
+    expect(mockPost).toHaveBeenCalledWith(
+      '/businesses',
+      expect.objectContaining({
+        primaryCategoryId: 'cat_pharmacy',
+        notDuplicateOf: [],
+      }),
+    )
 
-    await act(async () => fireEvent.press(screen.getByLabelText('صوّر واجهة المكان')))
+    await act(async () =>
+      fireEvent.press(screen.getByLabelText('صوّر واجهة المكان')),
+    )
     await act(async () => fireEvent.press(screen.getByText('ابعت للمراجعة')))
-    expect(mockPost).toHaveBeenLastCalledWith('/businesses/b1/submit', expect.objectContaining(payload))
+    expect(mockPost).toHaveBeenLastCalledWith(
+      '/businesses/b1/submit',
+      expect.objectContaining(payload),
+    )
     expect(mockReplace).toHaveBeenCalledWith('/owner/requests')
   })
 
@@ -259,8 +383,13 @@ describe('add my business', () => {
     fireEvent.press(screen.getByText('كمّل بإضافة نشاطي'))
     expect(mockPost).not.toHaveBeenCalled() // still disabled
     fireEvent.press(screen.getByText('مش مكاني'))
-    await act(async () => fireEvent.press(screen.getByText('كمّل بإضافة نشاطي')))
-    expect(mockPost).toHaveBeenCalledWith('/businesses', expect.objectContaining({ notDuplicateOf: ['p7'] }))
+    await act(async () =>
+      fireEvent.press(screen.getByText('كمّل بإضافة نشاطي')),
+    )
+    expect(mockPost).toHaveBeenCalledWith(
+      '/businesses',
+      expect.objectContaining({ notDuplicateOf: ['p7'] }),
+    )
   })
 
   it('duplicates: "this is mine" opens the claim for that place instead', async () => {
@@ -269,13 +398,18 @@ describe('add my business', () => {
     await fillForm()
     await act(async () => fireEvent.press(screen.getByText('كمّل')))
     fireEvent.press(screen.getByText('ده مكاني، اطلب ملكيته'))
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/owner/claim/[placeId]', params: { placeId: 'p7' } })
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/owner/claim/[placeId]',
+      params: { placeId: 'p7' },
+    })
     expect(mockPost).not.toHaveBeenCalled()
   })
 
   it('a 409 with matches from the create call shows the duplicate step', async () => {
     mockGet.mockResolvedValue({ data: { items: [] } })
-    mockPost.mockRejectedValue(http(409, 'This place may already be on Hawaleak', { matches: [match] }))
+    mockPost.mockRejectedValue(
+      http(409, 'This place may already be on Hawaleak', { matches: [match] }),
+    )
     render(<AddBusinessScreen />)
     await fillForm()
     await act(async () => fireEvent.press(screen.getByText('كمّل')))
@@ -284,11 +418,17 @@ describe('add my business', () => {
 
   it('outside the service area is a 422 in Arabic on the form', async () => {
     mockGet.mockResolvedValue({ data: { items: [] } })
-    mockPost.mockRejectedValue(http(422, 'Hawaleak does not cover this location yet'))
+    mockPost.mockRejectedValue(
+      http(422, 'Hawaleak does not cover this location yet'),
+    )
     render(<AddBusinessScreen />)
     await fillForm()
     await act(async () => fireEvent.press(screen.getByText('كمّل')))
-    expect(screen.getByText('حواليك لسه مش في المنطقة دي. اختار مكان جوه المناطق اللي بنغطيها.')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'حواليك لسه مش في المنطقة دي. اختار مكان جوه المناطق اللي بنغطيها.',
+      ),
+    ).toBeTruthy()
   })
 })
 
@@ -298,14 +438,37 @@ describe('my requests', () => {
       loaded([
         claim({ id: 'a', status: 'PENDING', placeNameAr: 'أ' }),
         claim({ id: 'b', status: 'UNDER_REVIEW', placeNameAr: 'ب' }),
-        claim({ id: 'c', status: 'MORE_INFO_REQUIRED', placeNameAr: 'ج', infoRequest: 'الرقم ده بتاع مين؟' }),
+        claim({
+          id: 'c',
+          status: 'MORE_INFO_REQUIRED',
+          placeNameAr: 'ج',
+          infoRequest: 'الرقم ده بتاع مين؟',
+        }),
         claim({ id: 'd', status: 'APPROVED', placeNameAr: 'د' }),
-        claim({ id: 'e', status: 'REJECTED', placeNameAr: 'هـ', reason: 'الصورة مش واضحة', decidedAt: new Date(Date.now() + 86_400_000).toISOString() }),
-        claim({ id: 'f', status: 'WITHDRAWN', placeNameAr: 'و', reason: 'claimant' }),
+        claim({
+          id: 'e',
+          status: 'REJECTED',
+          placeNameAr: 'هـ',
+          reason: 'الصورة مش واضحة',
+          decidedAt: new Date(Date.now() + 86_400_000).toISOString(),
+        }),
+        claim({
+          id: 'f',
+          status: 'WITHDRAWN',
+          placeNameAr: 'و',
+          reason: 'claimant',
+        }),
       ]),
     )
     render(<RequestsScreen />)
-    for (const label of ['في الانتظار', 'بيتراجع', 'محتاجين منك معلومة', 'اتقبل', 'اترفض', 'اتسحب'])
+    for (const label of [
+      'في الانتظار',
+      'بيتراجع',
+      'محتاجين منك معلومة',
+      'اتقبل',
+      'اترفض',
+      'اتسحب',
+    ])
       expect(screen.getByText(label)).toBeTruthy()
     expect(screen.getByText('سؤال الفريق: الرقم ده بتاع مين؟')).toBeTruthy()
     expect(screen.getByText('السبب: الصورة مش واضحة')).toBeTruthy()
@@ -315,11 +478,17 @@ describe('my requests', () => {
 
   it('more info opens the answer screen; open claims can be withdrawn after a confirmation', () => {
     mockClaims.mockReturnValue(
-      loaded([claim({ id: 'c', status: 'MORE_INFO_REQUIRED', infoRequest: 'س' }), claim({ id: 'a', status: 'APPROVED' })]),
+      loaded([
+        claim({ id: 'c', status: 'MORE_INFO_REQUIRED', infoRequest: 'س' }),
+        claim({ id: 'a', status: 'APPROVED' }),
+      ]),
     )
     render(<RequestsScreen />)
     fireEvent.press(screen.getByText('رد على الفريق'))
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/owner/answer/[id]', params: { id: 'c' } })
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/owner/answer/[id]',
+      params: { id: 'c' },
+    })
 
     fireEvent.press(screen.getByText('اسحب الطلب'))
     expect(mockWithdraw).not.toHaveBeenCalled()
@@ -329,19 +498,40 @@ describe('my requests', () => {
 
   it('an unsent draft is resumed; a rejected draft is fixed and sent again', () => {
     const draft = (verification: string) => ({
-      business: { id: 'b1', name: 'Shifa', nameAr: 'الشفاء', status: 'DRAFT', verification, branches: [{ id: 'p1' }] },
+      business: {
+        id: 'b1',
+        name: 'Shifa',
+        nameAr: 'الشفاء',
+        status: 'DRAFT',
+        verification,
+        branches: [{ id: 'p1' }],
+      },
     })
     mockDrafts.mockReturnValue(loaded([draft('UNVERIFIED')]))
     const { unmount } = render(<RequestsScreen />)
     fireEvent.press(screen.getByText('كمّل وابعت للمراجعة'))
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/owner/submit/[businessId]', params: { businessId: 'b1' } })
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/owner/submit/[businessId]',
+      params: { businessId: 'b1' },
+    })
     unmount()
 
     mockDrafts.mockReturnValue(loaded([draft('REJECTED')]))
-    mockClaims.mockReturnValue(loaded([claim({ status: 'REJECTED', reason: 'مش واضح', decidedAt: '2026-12-01T00:00:00.000Z' })]))
+    mockClaims.mockReturnValue(
+      loaded([
+        claim({
+          status: 'REJECTED',
+          reason: 'مش واضح',
+          decidedAt: '2026-12-01T00:00:00.000Z',
+        }),
+      ]),
+    )
     render(<RequestsScreen />)
     fireEvent.press(screen.getByText('عدّل وابعت تاني'))
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/owner/submit/[businessId]', params: { businessId: 'b1' } })
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/owner/submit/[businessId]',
+      params: { businessId: 'b1' },
+    })
   })
 
   it('empty and error states', async () => {

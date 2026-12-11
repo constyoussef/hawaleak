@@ -13,6 +13,8 @@ import {
   type TextColor,
 } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
+import { TransferCards } from '@/components/owner/TransferCards'
+import { useMyTransfers } from '@/hooks/useTransfers'
 import { useMyClaims, useMyDrafts, useOnlineClaims, useWithdrawClaim } from '@/hooks/useClaims'
 import {
   CLAIM_STATE,
@@ -41,6 +43,7 @@ export default function RequestsScreen() {
   const claims = useMyClaims()
   const drafts = useMyDrafts()
   const withdraw = useWithdrawClaim()
+  const transfers = useMyTransfers()
   const [confirming, setConfirming] = useState<ClaimSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -78,7 +81,7 @@ export default function RequestsScreen() {
     })
   }
 
-  if (claims.data.length === 0 && unsent.length === 0) {
+  if (claims.data.length === 0 && unsent.length === 0 && (transfers.data?.length ?? 0) === 0) {
     return (
       <View style={styles.pad}>
         <EmptyState
@@ -94,6 +97,8 @@ export default function RequestsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {error ? <Banner variant="warning" message={error} /> : null}
+
+      <TransferCards />
 
       {unsent.map((d) => (
         <Surface key={d.business.id} style={styles.card}>
