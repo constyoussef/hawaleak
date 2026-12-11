@@ -276,7 +276,7 @@ as today** unless noted, so screens keep compiling.
 | **Tab bar** | `surface` bar, `raised`, hairline top. Active = filled glyph + `brandSoft` pill behind + `label`; inactive = outline glyph + `ink2` label; the peach dot marks the active tab | — |
 | **Header** | No bar on top-level screens (wordmark masthead). Stack screens: back (flips in RTL) + `sectionHeading` title, transparent over canvas | scrolled (hairline appears) |
 | **List row / PlaceCard** | No surface; hairline between rows. Line 1: name (`headline`) + distance (`numeral`, end-aligned). Line 2: status dot + status words + "closes 2 AM" (`bodySmall`) + one key attribute. Trailing: call `IconButton`. Closed rows dim to `ink3` and sink | pressed (`surface2`), closed |
-| **Editorial (context) card** | `warmSoft` band with a 4 px `warm` start edge; kicker (`label`, "بالليل"), headline sentence (`heading`) with the count as `numeralLarge`; chevron | pressed |
+| **Editorial (context) card** | `warmSoft` band, `lg` radius, a `warm` arc motif (no coloured edge stripe; see `03-high-fidelity-prototypes.md` §3.3); kicker (`label` + moon/sun glyph), headline sentence (`heading`), a count as `numeralLarge` when the card has one; round `warm` go button | pressed |
 | **Status** (StatusPill / dot) | dot 8: filled = open/closing; **hollow = closed**; words always | open, closingSoon, closed |
 | **Sheet** | `surface`, `xl` top radius, `overlay`, grabber, `sectionHeading` title | enter/exit per motion |
 | **Dialog** (ConfirmDialog) | `surface`, `xl`, `overlay`; names the thing; destructive = destructive button | — |
