@@ -1,0 +1,13 @@
+{
+  "extends": "expo/tsconfig.base.json",
+  "compilerOptions": {
+    "strict": true,
+    // TS 6 no longer auto-includes @types/*; Jest globals for the specs.
+    "types": ["jest"],
+    "declaration": false,
+    "declarationMap": false,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  }
+}
