@@ -2,9 +2,9 @@ import type { ExpoConfig, ConfigContext } from 'expo/config'
 
 const APP_VERSION = '0.1.0'
 
-// P4.0 shell: no updates.url and no permission strings yet (camera / photos
-// arrive with the feature that needs them). The EAS project exists for
-// internal TestFlight builds only (founder, 2026-12-11).
+// P4.0 shell: no permission strings yet (camera / photos arrive with the
+// feature that needs them). The EAS project and EAS Update exist for internal
+// TestFlight builds only (founder, 2026-12-11).
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   owner: 'constyoussef_dev',
@@ -12,6 +12,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'hawaleak-business',
   version: APP_VERSION,
   runtimeVersion: APP_VERSION,
+  updates: {
+    url: 'https://u.expo.dev/84aa7059-168c-418c-b833-744c7df155bc',
+  },
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
