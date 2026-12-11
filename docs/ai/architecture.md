@@ -15,7 +15,7 @@ schema, navigation structure, state management, or adds a new dependency.
   Multi-file schema in `apps/api/prisma/schema/`: `schema.prisma` holds
   the generator and datasource; each domain has its own file (`place`,
   `category`, `area`, `user`, `doctor`, `owner`, `change`, `session`,
-  `business`, `mfa`, `claim`, `jobs`, `transfer`). Prisma reads the whole
+  `business`, `mfa`, `claim`, `jobs`, `transfer`, `usage`). Prisma reads the whole
   folder via `prisma.config.ts` in the package root; put a new model in
   the file of its domain (or a new file). Primary keys use `cuid()`.
   Migrations live in `prisma/migrations/` (`0_init` is a baseline of the
@@ -76,11 +76,27 @@ schema, navigation structure, state management, or adds a new dependency.
   (open, cancel and complete under the business lock), and three
   controllers: `businesses/:id/transfer` (Owner), `me/transfers`
   (`transfers.respond`) and `platform/transfers` (`transfers.decide`).
+- **Usage analytics** (ADR-018, ADR-049, `modules/usage/`): the app posts
+  `POST /usage/events` (a batch of up to 50 events with the phone's random
+  install ID) and `POST /usage/searches` (no install ID); both are public,
+  throttled per IP (30 and 20 a minute, opting in to `ThrottlerGuard`
+  because the 60/min default is not global) and answer 204 with no body.
+  Staff and `PLACE_OWNER` tokens (via `OptionalJwtAuthGuard`) store nothing.
+  `UsageEvent` rows are raw (90 days); `UsageSearch` holds only normalized
+  words, result count, area and the Cairo date (random uuid id, no install
+  ID, no time); `UsageDaily`, `UsageSearchDaily` and `UsageRollup` are the
+  permanent totals and their done-markers. `cairo-day.ts` finds Cairo day
+  boundaries (23/24/25-hour days). `GET /usage/summary` (`usage.view`, ADMIN
+  from the admin app) reads totals for finished days and raw rows after the
+  last rollup, and hides search terms used fewer than 3 times.
 - **Scheduled jobs** (P2.4, `modules/jobs/`): `@nestjs/schedule` in the
   API process. `JobRunner` wraps each job in a transaction-level Postgres
   advisory lock and a `JobRun` row; `JOBS=off` stops them all. Jobs:
   `evidence-retention`, `claim-info-timeout`, `draft-abandonment`,
-  `branch-reopen`, `transfer-timers` (see
+  `branch-reopen`, `transfer-timers`, `usage-rollup` (01:10 Cairo: finished
+  days into the daily totals, catching up missed days, 100 a run) and
+  `usage-retention` (03:40: deletes raw events and searches older than 90
+  days in batches of 5000, never past the last rolled-up day) (see
   [business lifecycle §6](../architecture/business-lifecycle.md#6-scheduled-jobs-existing-p24-adr-028)).
   A new job is a class with `@Cron` that calls `runner.run(NAME, work)`,
   idempotent and batch-limited.

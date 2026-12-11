@@ -1,0 +1,87 @@
+// Usage analytics (ADR-018, ADR-049): events with an anonymous install ID,
+// searches with none, and permanent daily totals. Raw rows live 90 days.
+
+enum UsageKind {
+  APP_OPEN
+  PLACE_VIEW
+  CALL
+  WHATSAPP
+  DIRECTIONS
+}
+
+/// One thing a phone did. `installId` is a random ID made on the phone: no
+/// name, phone, IP or position. Deleted after 90 days, once rolled up.
+model UsageEvent {
+  id        String    @id @default(cuid())
+  kind      UsageKind
+  installId String    @db.Uuid
+  /// Null for APP_OPEN, and after the place is deleted.
+  placeId   String?
+  place     Place?    @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  /// The place's area; for APP_OPEN, the area the phone is in (if known).
+  areaId    String?
+  area      Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  /// Server time, never the phone's.
+  createdAt DateTime  @default(now())
+
+  /// The 90-day delete and the nightly rollup both scan a time range.
+  @@index([createdAt, kind])
+  /// Per-place totals.
+  @@index([placeId, kind])
+}
+
+/// One search, deliberately NOT linkable to a phone's events (ADR-049): no
+/// install ID, no time of day, and an ID that says nothing about when it was
+/// made (random uuid v4: not cuid, not a serial). `words` are normalized,
+/// digit runs of 6+ removed, capped at 60 characters.
+model UsageSearch {
+  id          String   @id @default(uuid()) @db.Uuid
+  words       String
+  resultCount Int
+  areaId      String?
+  area        Area?    @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  /// The Cairo calendar day, date only.
+  day         DateTime @db.Date
+
+  @@index([day])
+}
+
+/// Permanent totals of events for one Cairo day, area, kind and place. No
+/// install IDs. `id` is built by the rollup as `day|area|kind|place` (`-`
+/// for none): a unique index could not make the rollup idempotent because
+/// NULLs are distinct in Postgres, a primary key can.
+model UsageDaily {
+  id             String    @id
+  day            DateTime  @db.Date
+  areaId         String?
+  area           Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  kind           UsageKind
+  placeId        String?
+  place          Place?    @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  count          Int
+  /// Distinct installs behind `count` on that day (not summable across rows).
+  uniqueInstalls Int
+
+  @@index([day])
+  @@index([placeId, kind, day])
+}
+
+/// Permanent search totals for one Cairo day and area. No words.
+model UsageSearchDaily {
+  /// `day|area` (`-` for none), as for UsageDaily.
+  id          String   @id
+  day         DateTime @db.Date
+  areaId      String?
+  area        Area?    @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  searches    Int
+  zeroResults Int
+
+  @@index([day])
+}
+
+/// A Cairo day the rollup has finished. Retention never deletes raw rows of
+/// a day without one, and an empty day still gets one.
+model UsageRollup {
+  day    DateTime @id @db.Date
+  doneAt DateTime @default(now())
+}
