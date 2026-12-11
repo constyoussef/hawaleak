@@ -1,7 +1,7 @@
 # 03 — High-fidelity prototypes (redesign, Phase 3)
 
-Status: **Home: for review** (2026-12-11). Other screens follow after Home
-is approved.
+Status: **Home approved** (2026-12-11). The place page for every category,
+plus the consumer, owner and staff screens, are **for review** (§6–§9).
 
 Prototype canvas (private to the founder until shared):
 https://claude.ai/artifact/AQHhn8J4WtLNJ72w8jSe8y
@@ -131,10 +131,116 @@ changes data, the API or navigation.
 Not checkable in HTML: Dynamic Type at 1.3×/2×, VoiceOver order, and
 reduced motion. These are covered in Phase 5/6 on the device.
 
-## 5. Next
+## 5. Canvas pages
 
-After Home is approved:
-- **Prototypes for:** place profile (photo and typographic cover), the
-  map with its place card, search results, saved, and one owner screen.
-- **Phase 4:** the primitives these need: `Wordmark`, `Arc`, `Numeral`,
-  `ContextBand`, plus the restyles listed in `02-design-system.md` §7.
+| Page | Artboards |
+| :--- | :--- |
+| Home | 2 ready screens + 4 states (§1) |
+| Place page by category | pharmacy (photo cover), restaurant, clinic, cafe (dark), barbershop, gym (dark) |
+| Consumer screens | category list, search results, map with a selected place, saved, account (حسابي), doctor profile |
+| Owner (مكاني) | place control, "closed until…" sheet, hours editor, طلباتي |
+| Staff (إضافة سريعة) | quick add, إضافاتي |
+
+All copy is today's app copy, taken from the screens' source. The sample
+content is: seed place names, distances, times, two doctors' names and fees,
+a search query, and a reviewer's question.
+
+## 6. Place page: one layout, every category
+
+- **Cover.**
+  - With a photo, the cover is full-bleed (4:3) and the back and save
+    buttons sit on an ink veil.
+  - Without one, the cover is **typographic**: the category tint, the
+    category word at 128 pt and 10%, an arc, and the icon on a `surface`
+    disc. Most pilot places have no photo, so this is the cover people will
+    usually see.
+- **Kicker + name.** A category dot plus the category name (`ink2`), then the
+  name in `largeHeading`.
+- **Status block (the answer).** Hairlines above and below. The status dot
+  and words sit in the status colour (hollow dot = closed), with today's
+  hours under them. The distance is `numeralLarge` on the end side.
+- **Sections in today's order:**
+  1. المواعيد (today and tomorrow, then "كل أيام الأسبوع")
+  2. الخدمات / تفاصيل (a seeded attribute is a tinted check; a choice
+     shows its value on the end side)
+  3. بيقدّم
+  4. المنيو
+  5. الدكاترة
+  6. العنوان with الاتجاهات
+  7. the claim card
+  8. آخر تحديث
+- **What changes by category is data only:**
+  - **Restaurant:** cuisine/price, offerings, the menu row.
+  - **Clinic:** the doctors list (TodayLine + fee as a numeral).
+  - **Cafe, barbershop, gym:** their seeded attributes.
+- **Sticky action bar.** اتصل (primary, wider) · واتساب · الاتجاهات
+  (secondary pills).
+
+## 7. Consumer screens
+
+- **Category list.**
+  - Title in `display` with the count as a numeral.
+  - Chips: selected = `brandSoft` + check.
+  - Rows use the list variant: no glyph disc, a meta line, and the call
+    button.
+- **Search.**
+  - The focused field has a 2 px indigo border and a clear button.
+  - Results are grouped under دكاترة (with "كل النتايج") and أماكن.
+- **Map.** It's drawn by hand (not Mapbox) to show the marker rules:
+  - category-coloured pins, grey when closed
+  - an ink cluster with a count
+  - the selected pin is 36 with an indigo arc
+  - the peach "you" dot with a halo
+  - the floating card is `surface`, radius 24, with a numeral distance and
+    actions
+
+  Custom Mapbox styles are still a separate, later task.
+- **Saved.** Same rows. The trailing action is the filled bookmark
+  (remove).
+- **Account.** The appearance control is a pill segmented control. "أنا
+  صاحب مكان" is a card with a warm icon, and staff entry is a plain row.
+- **Doctor profile.** It shows:
+  - an initial avatar in the clinic tint
+  - a practice card with TodayLine, the fee as a numeral and the week
+  - a sticky "اتصل للحجز" bar
+
+## 8. Owner screens
+
+- **Place control.** The status is the hero: "فاتح دلوقتي" at 30 pt on
+  `openSoft` with a large switch, and "دوس لو هتقفل" under it. The override
+  shows as a banner with "رجّع للمواعيد العادية". Rows below are hours,
+  numbers, photos, details, and offerings/delivery.
+- **"Closed until…" sheet.** The three real presets. The selected one is
+  `brandSoft` with a 2 px indigo border, then "تمام".
+- **Hours editor.** One row per day: two time fields and a switch. A closed
+  day reads مقفول. Exceptions come next, and the bottom bar has "حفظ".
+- **طلباتي.** One card per claim, with a soft status pill:
+  - "محتاجين منك معلومة" (amber), with the team's question and "رد على
+    الفريق"
+  - "بيتراجع" (slate)
+  - "اتقبل" (green)
+
+## 9. Staff screens
+
+- **Quick add.** One long form. Its order is:
+  1. type tiles (3 columns, selected = `brandSoft`)
+  2. GPS accuracy, with "تحديث الموقع"
+  3. the nearby-duplicate warning banner, shown before any typing
+  4. the dashed camera slot "صوّر الواجهة واليافطة"
+  5. name fields (focused = 2 px indigo)
+  6. phone, then the WhatsApp switch
+  7. hours
+
+  The bottom bar holds "حفظ المكان".
+- **إضافاتي.** This week's entries, each with an edit glyph, plus a sticky
+  "ضيف مكان".
+
+## 10. Notes for review
+
+1. **Status pills on owner claims** use the status soft fills (amber /
+   slate / green). These pairs are already AA-tested.
+2. **The phone field label** "رقم التليفون" and the count wording "3 أماكن"
+   are placeholders. Phase 5 uses whatever the screens say today.
+3. **Next:** Phase 4 builds the primitives these screens need: `Wordmark`,
+   `Arc`, `Numeral`, `ContextBand`, the typographic `PlaceCover`, and the
+   restyles in `02-design-system.md` §7.
