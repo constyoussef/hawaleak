@@ -23,5 +23,12 @@
         "buildType": "apk"
       }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6846213934"
+      }
+    }
   }
 }
