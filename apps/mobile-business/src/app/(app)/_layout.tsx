@@ -46,6 +46,8 @@ export default function AppLayout() {
           }}
         />
       ))}
+      {/* Reached from a branch card, not a tab. */}
+      <Tabs.Screen name="branch/[id]" options={{ href: null, title: 'الفرع' }} />
     </Tabs>
   )
 }

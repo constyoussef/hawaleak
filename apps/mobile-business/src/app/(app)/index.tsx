@@ -1,54 +1,21 @@
 import { RefreshControl, ScrollView, View } from 'react-native'
-import type { OwnerPlace } from '@hawaleak/types'
-import { radius, space, useTheme } from '@/theme'
+import { space } from '@/theme'
 import { AppText, Button, EmptyState, Surface } from '@/components/ui'
+import { BRANCH_TEXT, BranchRow } from '@/components/branch/BranchRow'
 import { loadBusinesses, useBranches } from '@/lib/businessData'
-import { activeOverride, overrideLabel } from '@/lib/ownerStatus'
 import { roleLabel } from '@/lib/roles'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 
 export const HOME_TEXT = {
   branchesTitle: 'فروعك',
-  open: 'فاتح دلوقتي',
-  closed: 'مقفول دلوقتي',
+  open: BRANCH_TEXT.open,
+  closed: BRANCH_TEXT.closed,
   noBranches: 'مفيش فروع ظاهرة ليك',
   noBranchesHelp: 'لما يتضاف فرع لنشاطك أو يتربط بحسابك هيظهر هنا.',
   error: 'مقدرناش نحمّل بياناتك',
   errorHelp: 'اتأكد من الاتصال وجرّب تاني.',
   retry: 'حاول تاني',
 } as const
-
-function BranchRow({ place }: { place: OwnerPlace }) {
-  const { colors } = useTheme()
-  const override = activeOverride(place)
-  const openNow = place.openStatus ? place.openStatus.openNow : null
-  return (
-    <Surface style={{ gap: space.sm }}>
-      <AppText variant="headline">{place.nameAr || place.name}</AppText>
-      {openNow !== null ? (
-        <View style={{ flexDirection: 'row' }}>
-          <View
-            style={{
-              backgroundColor: openNow ? colors.openSoft : colors.surface2,
-              borderRadius: radius.pill,
-              paddingHorizontal: space.md,
-              paddingVertical: space.xs,
-            }}
-          >
-            <AppText variant="label" style={{ color: openNow ? colors.open : colors.closed }}>
-              {openNow ? HOME_TEXT.open : HOME_TEXT.closed}
-            </AppText>
-          </View>
-        </View>
-      ) : null}
-      {override ? (
-        <AppText variant="bodySmall" tone="ink2">
-          {overrideLabel(override)}
-        </AppText>
-      ) : null}
-    </Surface>
-  )
-}
 
 export default function Home() {
   const businessStatus = useBusinessStore((s) => s.status)

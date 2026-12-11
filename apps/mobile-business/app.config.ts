@@ -47,6 +47,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-font',
     [
+      'expo-image-picker',
+      {
+        cameraPermission: 'حواليك بيزنس بيستخدم الكاميرا لتصوير صور فرعك.',
+        photosPermission: 'حواليك بيزنس بيستخدم صورك لاختيار صور فرعك.',
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/splash.png',
