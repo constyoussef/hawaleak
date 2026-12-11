@@ -10,14 +10,14 @@ export interface ConfirmDialogProps {
   message?: string
   confirmLabel: string
   cancelLabel?: string
-  /** Destructive confirm: danger styling instead of the crimson primary. */
+  /** Destructive confirm: destructive Button (dangerSoft / danger) instead of the primary. */
   destructive?: boolean
   loading?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
-/** Confirm / cancel on a Sheet. */
+/** Confirm / cancel on a Sheet (surface, xl radius, overlay elevation). */
 export function ConfirmDialog({
   visible,
   title,
@@ -32,7 +32,9 @@ export function ConfirmDialog({
   return (
     <Sheet visible={visible} onClose={onCancel}>
       <View style={styles.body}>
-        <Text variant="title2">{title}</Text>
+        <Text variant="sectionHeading" accessibilityRole="header">
+          {title}
+        </Text>
         {message ? (
           <Text variant="body" color="ink2">
             {message}

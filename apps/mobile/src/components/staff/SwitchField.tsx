@@ -2,8 +2,8 @@ import { Switch } from 'react-native'
 import { ListRow } from '@/components/ui'
 import { useTheme } from '@/theme'
 
-/** A ListRow with a trailing switch; tapping the row flips it too. Use inside a ListSection. */
-export function SwitchRow({
+/** A ListRow with a trailing switch (open-green track, white knob); tapping the row flips it too. Use inside a ListSection. */
+export function SwitchField({
   title,
   subtitle,
   value,
@@ -25,7 +25,8 @@ export function SwitchRow({
           accessibilityLabel={title}
           value={value}
           onValueChange={onChange}
-          trackColor={{ true: colors.brand, false: colors.surface3 }}
+          trackColor={{ true: colors.open, false: colors.surface3 }}
+          thumbColor={colors.onBrand}
         />
       }
     />

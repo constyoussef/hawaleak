@@ -1,8 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Text as RNText, View } from 'react-native'
+import { StyleSheet, Text as RNText, View } from 'react-native'
 import {
   Button,
   CategoryIcon,
+  Chip,
+  ConfirmDialog,
+  SearchField,
+  ErrorState,
   ListRow,
   ListSection,
   Sheet,
@@ -12,7 +16,20 @@ import {
   ToastProvider,
   useToast,
 } from '..'
+import { haptics } from '@/lib/haptics'
 import { renderUi } from './testUtils'
+
+jest.mock('@/lib/haptics', () => ({
+  haptics: {
+    selection: jest.fn(),
+    light: jest.fn(),
+    success: jest.fn(),
+    warning: jest.fn(),
+    error: jest.fn(),
+  },
+}))
+
+beforeEach(() => jest.clearAllMocks())
 
 const minutes = (m: number) => new Date(Date.now() + m * 60_000).toISOString()
 
@@ -164,5 +181,86 @@ describe('Sheet', () => {
     expect(screen.getByText('inside')).toBeTruthy()
     fireEvent.press(screen.getByTestId('sheet-backdrop', { includeHiddenElements: true }))
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks the title as a header', () => {
+    renderUi(
+      <Sheet visible onClose={() => {}} title="Filters">
+        <RNText>inside</RNText>
+      </Sheet>,
+    )
+    expect(screen.getByRole('header', { name: 'Filters' })).toBeTruthy()
+  })
+})
+
+describe('ConfirmDialog', () => {
+  it('marks the title as a header', () => {
+    renderUi(
+      <ConfirmDialog
+        visible
+        title="Delete place?"
+        confirmLabel="Delete"
+        onConfirm={() => {}}
+        onCancel={() => {}}
+      />,
+    )
+    expect(screen.getByRole('header', { name: 'Delete place?' })).toBeTruthy()
+  })
+})
+
+describe('Dynamic Type sizing', () => {
+  it('Chip uses minHeight, not a fixed height', () => {
+    renderUi(<Chip label="Open" />)
+    const style = StyleSheet.flatten(screen.getByRole('button', { name: 'Open' }).props.style)
+    expect(style.minHeight).toBe(36)
+    expect(style.height).toBeUndefined()
+  })
+
+  it('SearchField uses minHeight, not a fixed height', () => {
+    renderUi(<SearchField placeholder="Search" onPress={() => {}} />)
+    const style = StyleSheet.flatten(screen.getByRole('search').props.style)
+    expect(style.minHeight).toBe(56)
+    expect(style.height).toBeUndefined()
+  })
+})
+
+describe('Chip', () => {
+  it('selected shows a check and the selected state', () => {
+    renderUi(<Chip label="Open" selected />)
+    expect(screen.getByRole('button', { name: 'Open' })).toBeSelected()
+    expect(screen.getByTestId('chip-check')).toBeTruthy()
+  })
+
+  it('idle has no check and is not selected', () => {
+    renderUi(<Chip label="Open" />)
+    expect(screen.getByRole('button', { name: 'Open' })).not.toBeSelected()
+    expect(screen.queryByTestId('chip-check')).toBeNull()
+  })
+
+  it('fires a selection haptic and onPress', () => {
+    const onPress = jest.fn()
+    renderUi(<Chip label="Open" onPress={onPress} />)
+    fireEvent.press(screen.getByRole('button', { name: 'Open' }))
+    expect(haptics.selection).toHaveBeenCalledTimes(1)
+    expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('disabled blocks presses', () => {
+    const onPress = jest.fn()
+    renderUi(<Chip label="Open" disabled onPress={onPress} />)
+    fireEvent.press(screen.getByRole('button', { name: 'Open' }))
+    expect(onPress).not.toHaveBeenCalled()
+  })
+})
+
+describe('ErrorState', () => {
+  it('is an alert with the default copy and a retry button', () => {
+    const onRetry = jest.fn()
+    renderUi(<ErrorState onRetry={onRetry} />)
+    // The wrapper is not `accessible` (that would swallow the retry button), so query by prop.
+    expect(screen.UNSAFE_getAllByProps({ accessibilityRole: 'alert' }).length).toBeGreaterThan(0)
+    expect(screen.getByText('تعذر تحميل البيانات')).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'إعادة المحاولة' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 })

@@ -24,6 +24,7 @@ export function NightPharmacyCard() {
   return (
     <ContextCard
       icon="moon"
+      kicker="بالليل"
       title="صيدليات فاتحة دلوقتي"
       caption={`${displayName(place)} · ${openStatusLabel(place.openStatus).text}`}
       onPress={() => router.push('/category/pharmacy?openNow=1')}

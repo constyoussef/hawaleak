@@ -2,20 +2,19 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import { PlaceType, type PublicDoctor } from '@hawaleak/types'
-import { CategoryIcon, ListRow, Text } from '@/components/ui'
+import type { PublicDoctor } from '@hawaleak/types'
+import { ListRow, Numeral, Text } from '@/components/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { displayName, formatDistance } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
-import { builtinCategory } from '@/lib/categories'
 import {
   SPECIALTY_META,
   TITLE_LABEL,
   callNumber,
   doctorName,
-  feeLabel,
   todayLine,
 } from '@/lib/doctors'
+import { DoctorAvatar } from './DoctorAvatar'
 import { TodayLine } from './TodayLine'
 
 /**
@@ -47,7 +46,7 @@ export function DoctorCard({
   ]
     .filter(Boolean)
     .join(' · ')
-  const fee = practice ? feeLabel(practice.fee) : null
+  const fee = practice?.fee ?? null
   const phone = practice ? callNumber(practice) : null
   const unavailable = practice ? todayLine(practice).tone === 'other' : false
 
@@ -59,9 +58,9 @@ export function DoctorCard({
         </Text>
       ) : null}
       {practice ? <TodayLine practice={practice} /> : null}
-      {fee ? (
+      {fee === 0 ? (
         <Text variant="caption" color="ink2">
-          {fee}
+          الكشف مجاني
         </Text>
       ) : null}
     </View>
@@ -82,12 +81,11 @@ export function DoctorCard({
     <ListRow
       title={name}
       subtitle={subtitle}
-      leading={
-        <CategoryIcon
-          icon={SPECIALTY_META[doctor.specialty]?.icon ?? 'medkit'}
-          colorKey={builtinCategory(PlaceType.CLINIC).colorKey}
-          size={48}
-        />
+      leading={<DoctorAvatar name={name} />}
+      titleEnd={
+        fee ? (
+          <Numeral value={String(fee)} unit="ج" accessibilityLabel={`الكشف ${fee}ج`} />
+        ) : undefined
       }
       tall
       dimmed={unavailable}

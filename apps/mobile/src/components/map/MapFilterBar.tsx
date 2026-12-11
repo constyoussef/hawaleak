@@ -9,7 +9,7 @@ interface MapFilterBarProps {
   onChange: (next: MapFilters) => void
   /** Categories that have at least one place on the map, in admin order. */
   categories: PlaceCategory[]
-  /** Floating over the map: chips get the raised elevation to read on tiles. */
+  /** Floating over the map: chips get the card shadow to read on tiles. */
   floating?: boolean
 }
 
@@ -25,6 +25,8 @@ export function MapFilterBar({
 
   return (
     <ScrollView
+      testID="map-filter-bar"
+      style={styles.bar}
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
@@ -44,7 +46,10 @@ export function MapFilterBar({
           selected={filters.category === c.slug}
           style={chipStyle}
           onPress={() =>
-            onChange({ ...filters, category: filters.category === c.slug ? null : c.slug })
+            onChange({
+              ...filters,
+              category: filters.category === c.slug ? null : c.slug,
+            })
           }
         />
       ))}
@@ -54,6 +59,9 @@ export function MapFilterBar({
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    // A horizontal ScrollView defaults to flexGrow: 1; in the list fallback's
+    // column that made it claim the free height as an empty gap above the list.
+    bar: { flexGrow: 0 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -61,5 +69,5 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.lg,
       paddingVertical: space.xs,
     },
-    raised: t.elevation.raised,
+    raised: t.elevation.card,
   })

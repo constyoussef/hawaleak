@@ -68,7 +68,7 @@ export function LoadingState() {
   const styles = useThemedStyles(makeStyles)
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.accent} />
+      <ActivityIndicator color={colors.brandText} />
     </View>
   )
 }

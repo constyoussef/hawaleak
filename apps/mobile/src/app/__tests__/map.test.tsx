@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { fireEvent, screen } from '@testing-library/react-native'
 import { PlaceType, type PublicPlace } from '@hawaleak/types'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
@@ -115,7 +116,7 @@ describe('MapScreen with the map', () => {
     fireEvent.press(screen.getByTestId('pin-a'))
     fireEvent.press(screen.getByText('الاتجاهات'))
     expect(openDirections).toHaveBeenCalledWith(pharmacy)
-    fireEvent.press(screen.getByText('التفاصيل'))
+    fireEvent.press(screen.getByLabelText('التفاصيل'))
     expect(mockPush).toHaveBeenCalledWith('/place/a')
     fireEvent.press(screen.getByLabelText('حفظ'))
     expect(mockSave).toHaveBeenCalledWith({ id: 'a', on: true })
@@ -154,6 +155,18 @@ describe('MapScreen without the map (no token or native module)', () => {
     expect(screen.getByTestId('map-list')).toBeTruthy()
     expect(screen.getByText('صيدلية النور')).toBeTruthy()
     expect(screen.getByText('عيادة الشفاء')).toBeTruthy()
+  })
+
+  it('keeps the chip bar from growing (no gap above the list) and clears the tab bar', () => {
+    mockNearby.mockReturnValue(loaded([pharmacy, clinic]))
+    renderUi(<MapScreen />)
+    expect(screen.getByTestId('map-filter-bar').props.style).toEqual(
+      expect.objectContaining({ flexGrow: 0 }),
+    )
+    const content = StyleSheet.flatten(
+      screen.getByTestId('map-list').props.contentContainerStyle,
+    )
+    expect(content.paddingBottom).toBeGreaterThan(0)
   })
 
   it('shows skeleton rows while loading', () => {

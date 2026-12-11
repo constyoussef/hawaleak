@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { AppText, Banner, Button, TextField } from '@/components/ui'
-import { PhotoSlot } from '@/components/forms/PhotoSlot'
-import { FormScreen } from '@/components/layout/FormScreen'
+import { PhotoCard } from '@/components/staff/PhotoCard'
+import { FormPage } from '@/components/staff/FormPage'
 import {
   ACCURACY_WARN_M,
   EvidenceError,
@@ -99,7 +99,7 @@ export function EvidenceStep({
   const weak = !!evidence && evidence.accuracyM > ACCURACY_WARN_M
 
   return (
-    <FormScreen
+    <FormPage
       error={error}
       footer={
         <>
@@ -114,7 +114,7 @@ export function EvidenceStep({
     >
       {intro}
       <View style={styles.block}>
-        <PhotoSlot
+        <PhotoCard
           uri={evidence?.uri}
           emptyLabel={photoOptional ? 'صوّر صورة جديدة (اختياري)' : 'صوّر واجهة المكان'}
           onPress={take}
@@ -143,7 +143,7 @@ export function EvidenceStep({
         value={note}
         onChangeText={setNote}
       />
-    </FormScreen>
+    </FormPage>
   )
 }
 

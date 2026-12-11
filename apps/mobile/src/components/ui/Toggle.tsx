@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { inversePalette, radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { haptics } from '@/lib/haptics'
 import { Text } from './Text'
 
 export interface ToggleProps {
@@ -13,7 +14,7 @@ export interface ToggleProps {
   accessibilityLabel?: string
 }
 
-/** The big owner open/closed card: openSoft when on, a 72x40 track with a thumb. */
+/** The big owner open/closed card: openSoft when on, a 52x32 track (open / surface3) with a 24 onBrand knob. */
 export function Toggle({
   value,
   onChange,
@@ -22,7 +23,9 @@ export function Toggle({
   disabled = false,
   accessibilityLabel,
 }: ToggleProps) {
-  const { colors } = useTheme()
+  const { colors, scheme } = useTheme()
+  // The knob is white in both schemes, so the tick needs the light palette's green.
+  const tick = scheme === 'dark' ? inversePalette(scheme).open : colors.open
   const styles = useThemedStyles(makeStyles)
   const sub = value ? subtitle?.on : subtitle?.off
   return (
@@ -31,11 +34,14 @@ export function Toggle({
       accessibilityLabel={accessibilityLabel ?? (value ? title.on : title.off)}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        haptics.light()
+        onChange(!value)
+      }}
       style={[styles.card, value ? styles.cardOn : styles.cardOff, disabled && styles.disabled]}
     >
       <View style={styles.texts}>
-        <Text variant="title2" color={value ? 'open' : 'ink'}>
+        <Text variant="sectionHeading" color={value ? 'open' : 'ink'}>
           {value ? title.on : title.off}
         </Text>
         {sub ? (
@@ -45,8 +51,8 @@ export function Toggle({
         ) : null}
       </View>
       <View style={[styles.track, value ? styles.trackOn : styles.trackOff]}>
-        <View style={[styles.thumb,]}>
-          {value ? <Ionicons name="checkmark" size={18} color={colors.open} /> : null}
+        <View style={styles.thumb}>
+          {value ? <Ionicons name="checkmark" size={16} color={tick} /> : null}
         </View>
       </View>
     </Pressable>
@@ -69,8 +75,8 @@ const makeStyles = (t: Theme) =>
     disabled: { opacity: 0.5 },
     texts: { flex: 1, gap: space.xs },
     track: {
-      width: 72,
-      height: 40,
+      width: 52,
+      height: 32,
       borderRadius: radius.pill,
       padding: space.xs,
       justifyContent: 'center',
@@ -79,10 +85,10 @@ const makeStyles = (t: Theme) =>
     trackOn: { backgroundColor: t.colors.open, alignItems: 'flex-end' },
     trackOff: { backgroundColor: t.colors.surface3, alignItems: 'flex-start' },
     thumb: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: t.colors.surface,
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      backgroundColor: t.colors.onBrand,
       alignItems: 'center',
       justifyContent: 'center',
       ...t.elevation.card,

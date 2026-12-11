@@ -20,6 +20,7 @@ export function DoctorsTodayCard() {
   return (
     <ContextCard
       icon="sunny"
+      kicker="النهارده"
       title="دكاترة بيكشفوا النهارده"
       caption={`${total} دكتور`}
       onPress={() => router.push('/doctors/list?today=1')}

@@ -3,8 +3,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-/** Tap to take (or retake) a photo; shows it once there is one. */
-export function PhotoSlot({
+/** Tap to take (or retake) a photo: a dashed surface card until there is one, then the photo. */
+export function PhotoCard({
   uri,
   emptyLabel,
   onPress,
@@ -27,9 +27,7 @@ export function PhotoSlot({
       ) : (
         <>
           <Ionicons name="camera-outline" size={28} color={colors.ink2} />
-          <Text variant="label" color="ink2">
-            {emptyLabel}
-          </Text>
+          <Text variant="headline">{emptyLabel}</Text>
         </>
       )}
     </Pressable>
@@ -39,15 +37,16 @@ export function PhotoSlot({
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     slot: {
+      minHeight: 120,
       aspectRatio: 16 / 9,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       overflow: 'hidden',
       alignItems: 'center',
       justifyContent: 'center',
       gap: space.sm,
       backgroundColor: t.colors.surface,
     },
-    empty: { borderWidth: 1, borderStyle: 'dashed', borderColor: t.colors.ink3 },
+    empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: t.colors.separator },
     pressed: { opacity: 0.85 },
     image: { width: '100%', height: '100%' },
   })

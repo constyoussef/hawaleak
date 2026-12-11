@@ -1,7 +1,7 @@
 import { Children, Fragment, type ReactNode } from 'react'
 import { I18nManager, Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { CategoryIcon, type IconName } from './CategoryIcon'
 import { Text } from './Text'
 import { usePress } from './usePress'
@@ -14,6 +14,8 @@ export interface ListRowProps {
   colorKey?: string
   /** Custom leading node; wins over `icon`. */
   leading?: ReactNode
+  /** Rendered at the end of the title line (e.g. a distance numeral). */
+  titleEnd?: ReactNode
   /** Trailing value text. */
   value?: string
   chevron?: boolean
@@ -33,6 +35,7 @@ export function ListRow({
   icon,
   colorKey,
   leading,
+  titleEnd,
   value,
   chevron = false,
   trailing,
@@ -49,9 +52,20 @@ export function ListRow({
     <>
       {lead}
       <View style={styles.texts}>
-        <Text variant="headline" numberOfLines={1}>
-          {title}
-        </Text>
+        {titleEnd ? (
+          <View style={styles.titleLine}>
+            <Text variant="headline" numberOfLines={1} style={styles.titleText}>
+              {title}
+            </Text>
+            <View testID="list-title-end" style={styles.titleEnd}>
+              {titleEnd}
+            </View>
+          </View>
+        ) : (
+          <Text variant="headline" numberOfLines={1}>
+            {title}
+          </Text>
+        )}
         {typeof subtitle === 'string' ? (
           <Text variant="caption" color="ink2" numberOfLines={2}>
             {subtitle}
@@ -100,7 +114,7 @@ export interface ListSectionProps {
   children: ReactNode
 }
 
-/** Inset-grouped list: one surface container, 1px separators between rows (rows are not cards). */
+/** Grouped list on the canvas: no surface, no radius; 1px separator hairlines between rows (not above the first). */
 export function ListSection({ header, footer, children }: ListSectionProps) {
   const styles = useThemedStyles(makeStyles)
   const rows = Children.toArray(children)
@@ -111,7 +125,7 @@ export function ListSection({ header, footer, children }: ListSectionProps) {
           {header}
         </Text>
       ) : null}
-      <View style={styles.group}>
+      <View>
         {rows.map((row, i) => (
           <Fragment key={i}>
             {i > 0 ? <View testID="list-separator" style={styles.separator} /> : null}
@@ -133,16 +147,7 @@ const makeStyles = (t: Theme) =>
     section: { gap: space.sm },
     header: { paddingHorizontal: space.lg },
     footer: { paddingHorizontal: space.lg },
-    group: {
-      backgroundColor: t.colors.surface,
-      borderRadius: radius.md,
-      overflow: 'hidden',
-    },
-    separator: {
-      height: 1,
-      backgroundColor: t.colors.separator,
-      marginHorizontal: space.lg,
-    },
+    separator: { height: 1, backgroundColor: t.colors.separator },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -154,6 +159,9 @@ const makeStyles = (t: Theme) =>
     tall: { minHeight: 84 },
     dimmed: { opacity: 0.6 },
     pressed: { backgroundColor: t.colors.surface2 },
+    titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+    titleText: { flex: 1 },
+    titleEnd: { flexShrink: 0 },
     texts: { flex: 1, gap: space.hair },
     value: { flexShrink: 1, maxWidth: '45%' },
   })

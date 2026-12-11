@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import type { OwnerPlace } from '@hawaleak/types'
 import { Button, ErrorState, TextField } from '@/components/ui'
-import { FormScreen } from '@/components/layout/FormScreen'
+import { FormPage } from '@/components/staff/FormPage'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
 import { useSaveFeedback } from '@/hooks/useSaveFeedback'
@@ -32,7 +32,9 @@ function ContactBody({ place }: { place: OwnerPlace }) {
   const whatsappError = phoneProblem(whatsapp)
 
   return (
-    <FormScreen
+    <FormPage
+      title="الأرقام"
+      kicker="مكاني"
       error={feedback.error}
       footer={
         <Button
@@ -66,7 +68,7 @@ function ContactBody({ place }: { place: OwnerPlace }) {
         value={whatsapp}
         onChangeText={setWhatsapp}
       />
-    </FormScreen>
+    </FormPage>
   )
 }
 

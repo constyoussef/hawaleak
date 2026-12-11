@@ -1,29 +1,33 @@
 /**
- * Hawaleak mobile theme. Colour, space, radius and the type scale come from
- * `@hawaleak/tokens` ("Quiet Heritage"); this file adds the React Native
- * shape (font families, elevation, legacy aliases). No colour literals other
- * than elevation shadows and photo overlays (MEDIA) live here.
+ * Hawaleak mobile theme ("Mada", ADR-048). Colour, space, radius, the type
+ * scale and motion come from `@hawaleak/tokens`; this file adds the React
+ * Native shape (font families, elevation, legacy aliases). No colour literals
+ * other than elevation shadows and photo overlays (MEDIA) live here.
  * `@hawaleak/tokens` checks AA contrast; `__tests__/tokens.test.ts` re-checks
  * the derived theme.
  */
 import {
-  colorKeys,
   contrastRatio,
-  palettes,
+  madaColorKeys,
+  madaPalettes,
+  madaTypeScale,
+  motion,
   radius as baseRadius,
   space as baseSpace,
-  typeScale as baseTypeScale,
   type ColorKey,
-  type PaletteTokens,
+  type MadaPaletteTokens,
+  type MadaTypeVariantName,
   type SchemeName,
 } from '@hawaleak/tokens'
 
 export type { SchemeName, ColorKey }
-export { colorKeys, contrastRatio }
+/** Kept under the old name: the mobile app only uses the Mada tints. */
+export const colorKeys = madaColorKeys
+export { contrastRatio, motion }
 
 /** The opposite scheme's palette: ink-coloured surfaces (toasts) read against it. */
-export const inversePalette = (scheme: SchemeName): PaletteTokens =>
-  palettes[scheme === 'light' ? 'dark' : 'light']
+export const inversePalette = (scheme: SchemeName): MadaPaletteTokens =>
+  madaPalettes[scheme === 'light' ? 'dark' : 'light']
 
 /** Business categories that get a tile accent on home and search. */
 export type CategoryKey =
@@ -46,7 +50,7 @@ export const CATEGORY_COLOR: Record<CategoryKey, ColorKey> = {
   GYM: 'olive',
 }
 
-export interface Palette extends PaletteTokens {
+export interface Palette extends MadaPaletteTokens {
   /** @deprecated alias of `separator`. */
   hairline: string
   /** Accent text/icons (active tab, links); alias of `brandText`. */
@@ -82,53 +86,88 @@ export const radius = baseRadius
 
 export const space = baseSpace
 
-/** IBM Plex Sans Arabic family names as registered by `useFonts` in the root layout. */
+/** Font family names as registered by `useFonts` in the root layout. */
 export const FONT = {
   regular: 'IBMPlexSansArabic_400Regular',
   medium: 'IBMPlexSansArabic_500Medium',
   semibold: 'IBMPlexSansArabic_600SemiBold',
   bold: 'IBMPlexSansArabic_700Bold',
+  displayMedium: 'Alexandria_500Medium',
+  displayBold: 'Alexandria_700Bold',
+  displayExtraBold: 'Alexandria_800ExtraBold',
 } as const
 
-const FAMILY_BY_WEIGHT = {
+const TEXT_FAMILY = {
   400: FONT.regular,
   500: FONT.medium,
   600: FONT.semibold,
   700: FONT.bold,
 } as const
 
-const rn = (v: keyof typeof baseTypeScale) => ({
-  fontFamily: FAMILY_BY_WEIGHT[baseTypeScale[v].weight],
-  fontSize: baseTypeScale[v].fontSize,
-  lineHeight: baseTypeScale[v].lineHeight,
+const DISPLAY_FAMILY = {
+  500: FONT.displayMedium,
+  700: FONT.displayBold,
+  800: FONT.displayExtraBold,
+} as const
+
+const fontFamilyFor = (s: (typeof madaTypeScale)[MadaTypeVariantName]): string => {
+  if (s.family === 'display') {
+    return s.weight === 500 || s.weight === 700 || s.weight === 800
+      ? DISPLAY_FAMILY[s.weight]
+      : FONT.displayBold
+  }
+  return s.weight === 800 ? FONT.bold : TEXT_FAMILY[s.weight]
+}
+
+const rn = (v: MadaTypeVariantName) => ({
+  fontFamily: fontFamilyFor(madaTypeScale[v]),
+  fontSize: madaTypeScale[v].fontSize,
+  lineHeight: madaTypeScale[v].lineHeight,
   writingDirection: 'rtl' as const,
+})
+
+const rnNumeral = (v: 'numeral' | 'numeralLarge') => ({
+  ...rn(v),
+  fontVariant: ['tabular-nums' as const],
 })
 
 /**
  * Each weight is its own family: Android can't pick weights from one family
- * name. Don't add fontWeight. `display` and `title` are the old names of
- * `largeTitle` and `title1`.
+ * name. Don't add fontWeight. The legacy names (largeTitle, title1, title,
+ * title2, callout) map to the closest Mada variant until screens move over.
  */
 export const typeScale = {
-  largeTitle: rn('largeTitle'),
-  title1: rn('title1'),
-  title2: rn('title2'),
+  display: rn('display'),
+  largeHeading: rn('largeHeading'),
+  heading: rn('heading'),
+  sectionHeading: rn('sectionHeading'),
   headline: rn('headline'),
+  bodyLarge: rn('bodyLarge'),
   body: rn('body'),
-  callout: rn('callout'),
+  bodySmall: rn('bodySmall'),
   label: rn('label'),
   caption: rn('caption'),
   micro: rn('micro'),
-  display: rn('largeTitle'),
-  title: rn('title1'),
+  numeral: rnNumeral('numeral'),
+  numeralLarge: rnNumeral('numeralLarge'),
+  // Brand-only presets (not in the shared scale): the wordmark and the
+  // category word on a typographic place cover.
+  wordmark: { fontFamily: FONT.displayExtraBold, fontSize: 26, lineHeight: 32, writingDirection: 'rtl' as const },
+  coverWord: { fontFamily: FONT.displayExtraBold, fontSize: 128, lineHeight: 150, writingDirection: 'rtl' as const },
+  // Legacy aliases.
+  largeTitle: rn('largeHeading'),
+  title1: rn('heading'),
+  title: rn('heading'),
+  title2: rn('sectionHeading'),
+  callout: rn('bodySmall'),
 } as const
 export type TypeVariant = keyof typeof typeScale
 
 const buildPalette = (scheme: SchemeName, star: string): Palette => {
-  const p = palettes[scheme]
+  const p = madaPalettes[scheme]
   const category = {} as Record<CategoryKey, CategoryAccent>
   for (const [cat, key] of Object.entries(CATEGORY_COLOR) as [CategoryKey, ColorKey][]) {
-    category[cat] = colorKeys[key][scheme]
+    category[cat] = madaColorKeys[key][scheme]
   }
   return {
     ...p,
@@ -147,24 +186,24 @@ export const LIGHT: Theme = {
   colors: buildPalette('light', '#D97706'),
   elevation: {
     card: {
-      shadowColor: '#1C1917',
-      shadowOpacity: 0.06,
-      shadowRadius: 8,
+      shadowColor: '#171725',
+      shadowOpacity: 0.05,
+      shadowRadius: 6,
       shadowOffset: { width: 0, height: 2 },
       elevation: 2,
     },
     raised: {
-      shadowColor: '#1C1917',
+      shadowColor: '#171725',
       shadowOpacity: 0.1,
       shadowRadius: 16,
       shadowOffset: { width: 0, height: 6 },
       elevation: 6,
     },
     overlay: {
-      shadowColor: '#1C1917',
-      shadowOpacity: 0.16,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: 10 },
+      shadowColor: '#171725',
+      shadowOpacity: 0.18,
+      shadowRadius: 28,
+      shadowOffset: { width: 0, height: 12 },
       elevation: 12,
     },
   },
@@ -176,23 +215,23 @@ export const DARK: Theme = {
   elevation: {
     card: {
       shadowColor: '#000000',
-      shadowOpacity: 0.3,
+      shadowOpacity: 0.35,
       shadowRadius: 8,
       shadowOffset: { width: 0, height: 2 },
       elevation: 2,
     },
     raised: {
       shadowColor: '#000000',
-      shadowOpacity: 0.4,
+      shadowOpacity: 0.45,
       shadowRadius: 16,
       shadowOffset: { width: 0, height: 6 },
       elevation: 6,
     },
     overlay: {
       shadowColor: '#000000',
-      shadowOpacity: 0.5,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.55,
+      shadowRadius: 28,
+      shadowOffset: { width: 0, height: 12 },
       elevation: 12,
     },
   },
@@ -211,14 +250,14 @@ export const MEDIA = {
   /** Even dim over a whole photo so white text reads anywhere on it. */
   dim: 'rgba(0, 0, 0, 0.42)',
   /** Lighter veil over full-screen video / hero photos. */
-  veil: 'rgba(15, 14, 13, 0.4)',
+  veil: 'rgba(23, 23, 37, 0.4)',
   /** Small solid chip over a photo (type tags, icon circles). */
   chip: 'rgba(0, 0, 0, 0.55)',
   chipBorder: 'rgba(255, 255, 255, 0.2)',
   /** Caption panel along the bottom of an image card. */
-  panel: 'rgba(15, 14, 13, 0.8)',
+  panel: 'rgba(23, 23, 37, 0.8)',
   /** Bottom-up fade for full-bleed media screens [top, bottom]. */
-  scrim: ['rgba(15, 14, 13, 0)', 'rgba(15, 14, 13, 0.78)'] as const,
+  scrim: ['rgba(23, 23, 37, 0)', 'rgba(23, 23, 37, 0.78)'] as const,
   textShadow: 'rgba(0, 0, 0, 0.75)',
   heart: '#FF5A5F',
   star: '#FFC107',

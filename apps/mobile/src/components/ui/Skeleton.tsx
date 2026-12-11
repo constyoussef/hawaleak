@@ -13,7 +13,7 @@ export interface SkeletonProps {
   width?: DimensionValue
   height?: number
   radius?: number
-  /** Lighter bar for use on a surface3 background. */
+  /** surface2 by default; surface3 for use on a surface2 background. */
   tone?: 'surface3' | 'surface2'
   style?: StyleProp<ViewStyle>
 }
@@ -23,7 +23,7 @@ export function Skeleton({
   width = '100%',
   height = 14,
   radius: r = radius.xs,
-  tone = 'surface3',
+  tone = 'surface2',
   style,
 }: SkeletonProps) {
   const styles = useThemedStyles(makeStyles)
@@ -46,16 +46,21 @@ export function Skeleton({
   )
 }
 
-/** A list row placeholder: thumbnail block + two text bars. */
+/**
+ * A place-row placeholder, shaped like the real row: a 40 disc, two lines
+ * (62% / 38%), a short numeral block and a 44 circle (the call button).
+ */
 export function SkeletonRow({ avatar = true }: { avatar?: boolean }) {
   const styles = useThemedStyles(makeStyles)
   return (
     <View style={styles.row} accessibilityLabel="جاري التحميل">
-      {avatar ? <Skeleton width={48} height={48} radius={radius.md} /> : null}
+      {avatar ? <Skeleton width={40} height={40} radius={radius.pill} /> : null}
       <View style={styles.lines}>
-        <Skeleton width="60%" height={14} />
-        <Skeleton width="35%" height={12} tone="surface2" />
+        <Skeleton width="62%" height={14} />
+        <Skeleton width="38%" height={12} />
       </View>
+      <Skeleton width={36} height={16} />
+      <Skeleton width={44} height={44} radius={radius.pill} />
     </View>
   )
 }

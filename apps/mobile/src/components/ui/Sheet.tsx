@@ -29,7 +29,7 @@ export interface SheetProps {
 const EXIT_MS = 200
 
 /**
- * Bottom sheet: backdrop fades, sheet springs up. Closes from the backdrop,
+ * Bottom sheet (surface, xl top radius, overlay elevation, grabber): backdrop fades, sheet springs up. Closes from the backdrop,
  * the close button or the Android back button (no drag: gesture-handler is not
  * a dependency). Skips motion when Reduce Motion is on.
  */
@@ -92,7 +92,7 @@ export function Sheet({
           <View style={styles.grabber} />
           {title ? (
             <View style={styles.header}>
-              <Text variant="title2" style={styles.title}>
+              <Text variant="sectionHeading" accessibilityRole="header" style={styles.title}>
                 {title}
               </Text>
               <IconButton
@@ -117,8 +117,11 @@ const makeStyles = (t: Theme) =>
     backdrop: { backgroundColor: MEDIA.dim },
     sheet: {
       backgroundColor: t.colors.surface,
-      borderTopLeftRadius: radius.lg,
-      borderTopRightRadius: radius.lg,
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+      // Shadows barely read on dark ink: a hairline carries the edge (spec section 4).
+      borderTopWidth: t.scheme === 'dark' ? 1 : 0,
+      borderColor: t.colors.separator,
       paddingHorizontal: space.lg,
       gap: space.md,
       ...t.elevation.overlay,

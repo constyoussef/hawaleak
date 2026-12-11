@@ -55,6 +55,7 @@ export default function EditPlaceScreen() {
   return (
     <QuickAddForm
       draft={draft}
+      title="تعديل مكان"
       editingId={id}
       saved={place ? { categoryId: place.categoryId, attributes: place.attributes ?? {} } : undefined}
       extra={
@@ -73,4 +74,4 @@ export default function EditPlaceScreen() {
   )
 }
 
-const styles = StyleSheet.create({ pad: { padding: space.lg } })
+const styles = StyleSheet.create({ pad: { padding: space.xl } })

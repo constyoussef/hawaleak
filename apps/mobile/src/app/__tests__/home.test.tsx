@@ -1,3 +1,4 @@
+import { ScrollView, StyleSheet } from 'react-native'
 import { fireEvent, screen } from '@testing-library/react-native'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
 import HomeScreen from '../(tabs)/index'
@@ -6,6 +7,9 @@ const mockArea = jest.fn()
 const mockBrowse = jest.fn()
 
 const mockPush = jest.fn()
+const mockTiles = jest.fn()
+const mockDaytime = jest.fn(() => true)
+const mockDoctors = { on: true }
 const mockChoose = jest.fn()
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
@@ -25,6 +29,26 @@ jest.mock('@/store/useAreaStore', () => ({
 jest.mock('@/hooks/useBrowse', () => ({
   ...jest.requireActual('@/hooks/useBrowse'),
   useBrowse: () => mockBrowse(),
+}))
+jest.mock('@/hooks/useCategories', () => {
+  const { BUILTIN_CATEGORIES } = jest.requireActual('@/lib/categories')
+  return {
+    useCategories: () =>
+      BUILTIN_CATEGORIES.map((c: { slug: string }) => ({
+        ...c,
+        supportsDoctors: c.slug === 'clinic' && mockDoctors.on,
+      })),
+  }
+})
+jest.mock('@/lib/doctors', () => ({
+  ...jest.requireActual('@/lib/doctors'),
+  isDoctorsCardHours: () => mockDaytime(),
+}))
+jest.mock('@/components/places/CategoryTiles', () => ({
+  CategoryTiles: (props: object) => {
+    mockTiles(props)
+    return null
+  },
 }))
 jest.mock('@/components/doctors/DoctorsTodayCard', () => ({
   DoctorsTodayCard: () => null,
@@ -99,5 +123,52 @@ describe('HomeScreen', () => {
     renderUi(<HomeScreen />)
     expect(screen.getByText('اختار منطقتك')).toBeTruthy()
     expect(screen.getByText('الزقازيق')).toBeTruthy()
+  })
+
+  describe('featured tile and tab inset', () => {
+    beforeEach(() => {
+      mockTiles.mockClear()
+      mockArea.mockReturnValue(
+        areaState({
+          isPending: false,
+          data: {
+            ...FAQOUS,
+            categories: [
+              { slug: 'pharmacy', count: 3 },
+              { slug: 'clinic', count: 2 },
+            ],
+          },
+        }),
+      )
+      mockBrowse.mockReturnValue(pending)
+    })
+
+    it('features doctors by day (the doctors-card hour rule)', () => {
+      mockDaytime.mockReturnValue(true)
+      renderUi(<HomeScreen />)
+      expect(mockTiles.mock.calls[0][0].featured).toBe('doctors')
+    })
+
+    it('features nothing by day when no category has doctors', () => {
+      mockDaytime.mockReturnValue(true)
+      mockDoctors.on = false
+      renderUi(<HomeScreen />)
+      mockDoctors.on = true
+      expect(mockTiles.mock.calls[0][0].featured).toBeUndefined()
+    })
+
+    it('features pharmacies at night', () => {
+      mockDaytime.mockReturnValue(false)
+      renderUi(<HomeScreen />)
+      expect(mockTiles.mock.calls[0][0].featured).toBe('pharmacy')
+    })
+
+    it('pads the content bottom for the floating tab bar', () => {
+      renderUi(<HomeScreen />)
+      const style = StyleSheet.flatten(
+        screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle,
+      )
+      expect(style.paddingBottom).toBeGreaterThan(60)
+    })
   })
 })

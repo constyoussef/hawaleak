@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Pressable,
   StyleSheet,
@@ -17,7 +18,7 @@ import {
   type Theme,
 } from '@/theme'
 import { Text } from './Text'
-import { usePress } from './usePress'
+import { AnimatedPressable, useAnimatedPress } from './usePress'
 
 interface BaseProps {
   placeholder: string
@@ -37,33 +38,36 @@ interface InputProps
 }
 export type SearchFieldProps = ButtonProps | InputProps
 
-/** Search pill: surface, raised, search icon. Either a button or a TextInput. */
+/** Search field: surface, lg radius, 56 high, card elevation, search glyph. Either a button or a TextInput (clear button once filled). */
 export function SearchField(props: SearchFieldProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const { pressed, handlers } = usePress()
+  const { pressed, handlers, animatedStyle } = useAnimatedPress()
+  const [focused, setFocused] = useState(false)
 
   if (props.onPress) {
     const { onPress, placeholder, accessibilityLabel, style } = props
     return (
-      <Pressable
+      <AnimatedPressable
         accessibilityRole="search"
         accessibilityLabel={accessibilityLabel ?? placeholder}
         onPress={onPress}
         {...handlers}
-        style={[styles.pill, pressed && styles.pressed, style]}
+        style={[styles.pill, pressed && styles.pressed, animatedStyle, style]}
       >
         <Ionicons name="search" size={22} color={colors.ink2} />
         <Text variant="body" color="ink2" style={styles.flex}>
           {placeholder}
         </Text>
-      </Pressable>
+      </AnimatedPressable>
     )
   }
 
-  const { placeholder, style, trailing, ...input } = props
+  const { placeholder, style, trailing, onFocus, onBlur, ...input } = props
+  const filled = typeof input.value === 'string' && input.value.length > 0
+  const clearable = filled && !trailing && !!input.onChangeText && input.editable !== false
   return (
-    <View style={[styles.pill, style]}>
+    <View style={[styles.pill, focused && styles.focused, style]}>
       <Ionicons name="search" size={22} color={colors.ink2} />
       <TextInput
         placeholder={placeholder}
@@ -71,7 +75,26 @@ export function SearchField(props: SearchFieldProps) {
         style={styles.input}
         textAlign="right"
         {...input}
+        onFocus={(e) => {
+          setFocused(true)
+          onFocus?.(e)
+        }}
+        onBlur={(e) => {
+          setFocused(false)
+          onBlur?.(e)
+        }}
       />
+      {clearable ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="مسح"
+          hitSlop={space.sm}
+          onPress={() => input.onChangeText?.('')}
+          style={styles.clear}
+        >
+          <Ionicons name="close-circle" size={20} color={colors.ink2} />
+        </Pressable>
+      ) : null}
       {trailing}
     </View>
   )
@@ -83,15 +106,29 @@ const makeStyles = (t: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: space.sm + 2,
-      minHeight: 52,
-      paddingHorizontal: space.lg + 2,
-      borderRadius: radius.pill,
+      minHeight: 56,
+      paddingHorizontal: space.lg,
+      borderRadius: radius.lg,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.separator,
-      ...t.elevation.raised,
+      ...t.elevation.card,
+    },
+    // Border grows to 2px on focus; trim the padding so the content doesn't shift.
+    focused: {
+      borderWidth: 2,
+      borderColor: t.colors.brandText,
+      paddingHorizontal: space.lg - 1,
     },
     pressed: { backgroundColor: t.colors.surface2 },
+    clear: {
+      width: 44,
+      height: 44,
+      marginVertical: -space.sm,
+      marginEnd: -space.sm,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     flex: { flex: 1 },
     input: {
       ...typeScale.body,

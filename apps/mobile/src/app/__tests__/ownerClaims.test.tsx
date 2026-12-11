@@ -470,6 +470,12 @@ describe('my requests', () => {
       'اتسحب',
     ])
       expect(screen.getByText(label)).toBeTruthy()
+    // One soft pill per claim, in the tone of its state.
+    const tones = ['wait', 'wait', 'action', 'good', 'bad', 'muted']
+    for (const tone of new Set(tones))
+      expect(screen.getAllByTestId(`claim-pill-${tone}`)).toHaveLength(tones.filter((t) => t === tone).length)
+    expect(screen.getByLabelText('محتاجين منك معلومة').props.testID).toBe('claim-pill-action')
+    expect(screen.getByLabelText('اترفض').props.testID).toBe('claim-pill-bad')
     expect(screen.getByText('سؤال الفريق: الرقم ده بتاع مين؟')).toBeTruthy()
     expect(screen.getByText('السبب: الصورة مش واضحة')).toBeTruthy()
     expect(screen.getByText(/تقدر تقدّم تاني بعد/)).toBeTruthy()

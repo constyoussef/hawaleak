@@ -1,20 +1,21 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import * as Location from 'expo-location'
 import type { FieldPlaceInput, PlaceAttributes } from '@hawaleak/types'
 import {
-  AppText,
   Banner,
   Button,
   ListSection,
+  Surface,
+  Text,
   isIconName,
-  SectionHeader,
   TextField,
 } from '@/components/ui'
-import { ChoiceTiles, type ChoiceTile } from '@/components/forms/ChoiceTiles'
-import { PhotoSlot } from '@/components/forms/PhotoSlot'
-import { SwitchRow } from '@/components/forms/SwitchRow'
-import { FormScreen } from '@/components/layout/FormScreen'
+import { ChoiceGrid, type ChoiceOption } from './ChoiceGrid'
+import { PhotoCard } from './PhotoCard'
+import { SwitchField } from './SwitchField'
+import { FormPage } from './FormPage'
 import { attributesPayload, attributesToDraft as attributesFromSaved } from '@/lib/attributeForm'
 import { useCategories } from '@/hooks/useCategories'
 import { displayName, formatDistance } from '@/lib/format'
@@ -23,7 +24,7 @@ import { toWeekly } from '@/lib/hoursForm'
 import { captureStorefront, uploadPlacePhoto } from '@/lib/photos'
 import { useNearbyDuplicates } from '@/hooks/useStaffPlaces'
 import type { QuickAddDraft } from '@/store/useQuickAddDraft'
-import { space } from '@/theme'
+import { space, useTheme } from '@/theme'
 import { AttributeInputs } from './AttributeInputs'
 import { HoursEditor } from './HoursEditor'
 
@@ -41,6 +42,18 @@ interface QuickAddFormProps {
   saved?: { categoryId: string; attributes: PlaceAttributes }
   /** Rendered after the form fields (e.g. a clinic's doctors). */
   extra?: ReactNode
+  /** Page heading and its small line above (defaults to the quick add). */
+  title?: string
+  kicker?: string
+}
+
+/** Section label: label type in ink, a header for screen readers. */
+function Kicker({ children }: { children: string }) {
+  return (
+    <Text variant="label" accessibilityRole="header">
+      {children}
+    </Text>
+  )
 }
 
 export function QuickAddForm({
@@ -51,10 +64,13 @@ export function QuickAddForm({
   editingId,
   saved,
   extra,
+  title = 'إضافة سريعة',
+  kicker = 'فريق العمل',
 }: QuickAddFormProps) {
+  const { colors } = useTheme()
   const categories = useCategories()
   const category = categories.find((c) => c.id === draft.categoryId)
-  const tiles = useMemo<ChoiceTile<string>[]>(
+  const tiles = useMemo<ChoiceOption<string>[]>(
     () =>
       [...categories]
         .sort((a, b) => a.sort - b.sort)
@@ -174,7 +190,9 @@ export function QuickAddForm({
   const inaccurate = (draft.accuracyM ?? 0) > ACCURACY_WARN_M
 
   return (
-    <FormScreen
+    <FormPage
+      title={title}
+      kicker={kicker}
       error={error}
       footer={
         <>
@@ -187,16 +205,16 @@ export function QuickAddForm({
             onPress={submit}
           />
           {!ready ? (
-            <AppText variant="caption" color="ink2" style={styles.center}>
+            <Text variant="caption" color="ink2" style={styles.center}>
               لازم: الفئة، الموقع، والاسم
-            </AppText>
+            </Text>
           ) : null}
         </>
       }
     >
       <View style={styles.section}>
-        <SectionHeader title="نوع المكان" />
-        <ChoiceTiles
+        <Kicker>نوع المكان</Kicker>
+        <ChoiceGrid
           options={tiles}
           value={draft.categoryId}
           onChange={(categoryId) =>
@@ -211,21 +229,39 @@ export function QuickAddForm({
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="الموقع (وانت واقف على الباب)" />
-        <Button
-          label={draft.lat !== undefined ? 'تحديث الموقع' : 'استخدم موقعي'}
-          variant="secondary"
-          icon="locate"
-          loading={locating}
-          onPress={locate}
-        />
-        {draft.lat !== undefined ? (
-          <AppText variant="caption" color={inaccurate ? 'closingSoon' : 'ink2'}>
-            {draft.lat.toFixed(5)}, {draft.lng?.toFixed(5)}
-            {draft.accuracyM !== undefined ? ` · دقة ± ${Math.round(draft.accuracyM)} م` : ''}
-            {inaccurate ? ' — قرّب من الباب وحدّث' : ''}
-          </AppText>
-        ) : null}
+        <Kicker>الموقع (وانت واقف على الباب)</Kicker>
+        <Surface style={styles.gps}>
+          <View style={[styles.gpsDisc, { backgroundColor: inaccurate ? colors.closingSoonSoft : colors.openSoft }]}>
+            <Ionicons
+              name="location"
+              size={20}
+              color={inaccurate ? colors.closingSoon : draft.lat !== undefined ? colors.open : colors.ink2}
+            />
+          </View>
+          <View style={styles.gpsTexts}>
+            {draft.lat !== undefined ? (
+              <>
+                <Text variant="bodyLarge" color={inaccurate ? 'closingSoon' : 'ink'}>
+                  {draft.accuracyM !== undefined ? `دقة ± ${Math.round(draft.accuracyM)} م` : 'اتسجّل الموقع'}
+                </Text>
+                <Text variant="caption" color="ink2" style={styles.coords}>
+                  {draft.lat.toFixed(5)}, {draft.lng?.toFixed(5)}
+                </Text>
+              </>
+            ) : (
+              <Text variant="bodyLarge" color="ink2">
+                لسه ما حددناش الموقع
+              </Text>
+            )}
+          </View>
+          <Button
+            label={draft.lat !== undefined ? 'تحديث الموقع' : 'استخدم موقعي'}
+            variant="plain"
+            loading={locating}
+            onPress={locate}
+          />
+        </Surface>
+        {inaccurate ? <Banner variant="warning" message="الإشارة ضعيفة. قرّب من الباب وحدّث الموقع." /> : null}
         {duplicates.length > 0 ? (
           <Banner
             variant="warning"
@@ -237,8 +273,8 @@ export function QuickAddForm({
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="صورة الواجهة" />
-        <PhotoSlot
+        <Kicker>صورة الواجهة</Kicker>
+        <PhotoCard
           uri={draft.photoUri ?? draft.photoUrl}
           emptyLabel="صوّر الواجهة واليافطة"
           onPress={takePhoto}
@@ -248,7 +284,7 @@ export function QuickAddForm({
       <View style={styles.section}>
         <TextField
           label="اسم المكان *"
-          placeholder="زي ما مكتوب على اليافطة"
+          helper="زي ما مكتوب على اليافطة"
           value={draft.nameAr}
           onChangeText={(nameAr) => update({ nameAr })}
         />
@@ -271,7 +307,7 @@ export function QuickAddForm({
           onChangeText={(phone) => update({ phone })}
         />
         <ListSection>
-          <SwitchRow
+          <SwitchField
             title="الواتساب نفس الرقم"
             value={draft.whatsappSameAsPhone}
             onChange={(v) => update({ whatsappSameAsPhone: v })}
@@ -290,12 +326,12 @@ export function QuickAddForm({
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="المواعيد" />
+        <Kicker>المواعيد</Kicker>
         <HoursEditor value={draft.hours} onChange={(hours) => update({ hours })} />
       </View>
 
       <ListSection>
-        <SwitchRow
+        <SwitchField
           title="بيوصّل للبيت"
           value={draft.hasDelivery}
           onChange={(v) => update({ hasDelivery: v })}
@@ -315,8 +351,8 @@ export function QuickAddForm({
 
       {hasMenu ? (
         <View style={styles.section}>
-          <SectionHeader title="صورة المنيو" />
-          <PhotoSlot
+          <Kicker>صورة المنيو</Kicker>
+          <PhotoCard
             uri={draft.menuUri ?? draft.menuUrl}
             emptyLabel="صوّر المنيو"
             onPress={takeMenuPhoto}
@@ -333,11 +369,15 @@ export function QuickAddForm({
         onChangeText={(offerings) => update({ offerings })}
       />
       {extra}
-    </FormScreen>
+    </FormPage>
   )
 }
 
 const styles = StyleSheet.create({
   section: { gap: space.md },
+  gps: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
+  gpsDisc: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  gpsTexts: { flex: 1 },
+  coords: { writingDirection: 'ltr', textAlign: 'left' },
   center: { textAlign: 'center' },
 })

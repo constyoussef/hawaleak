@@ -15,8 +15,8 @@ import {
   isIconName,
   useToast,
 } from '@/components/ui'
-import { ChoiceTiles, type ChoiceTile } from '@/components/forms/ChoiceTiles'
-import { FormScreen } from '@/components/layout/FormScreen'
+import { ChoiceGrid, type ChoiceOption } from '@/components/staff/ChoiceGrid'
+import { FormPage } from '@/components/staff/FormPage'
 import { EvidenceStep } from '@/components/owner/EvidenceStep'
 import { claimKeys, useOnlineClaims } from '@/hooks/useClaims'
 import { useCategories } from '@/hooks/useCategories'
@@ -60,7 +60,7 @@ export default function AddBusinessScreen() {
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const tiles = useMemo<ChoiceTile<string>[]>(
+  const tiles = useMemo<ChoiceOption<string>[]>(
     () =>
       [...categories]
         .sort((a, b) => a.sort - b.sort)
@@ -167,7 +167,7 @@ export default function AddBusinessScreen() {
   if (step === 'duplicates') {
     const allDismissed = matches.every((m) => dismissed.includes(m.id))
     return (
-      <FormScreen
+      <FormPage
         error={error}
         footer={
           <Button
@@ -181,10 +181,10 @@ export default function AddBusinessScreen() {
         }
       >
         <View style={styles.block}>
-          <AppText variant="title2" accessibilityRole="header">
+          <AppText variant="sectionHeading" accessibilityRole="header">
             ممكن المكان ده موجود أصلاً
           </AppText>
-          <AppText variant="callout" color="ink2">
+          <AppText variant="bodyLarge" color="ink2">
             لقينا أماكن قريبة أو برقم قريب من اللي كتبته. لو واحد منهم مكانك، اطلب ملكيته بدل ما تضيفه تاني.
           </AppText>
         </View>
@@ -220,13 +220,13 @@ export default function AddBusinessScreen() {
             </View>
           )
         })}
-      </FormScreen>
+      </FormPage>
     )
   }
 
   const inaccurate = (form.accuracyM ?? 0) > ACCURACY_WARN_M
   return (
-    <FormScreen
+    <FormPage
       error={error}
       footer={
         <>
@@ -239,12 +239,12 @@ export default function AddBusinessScreen() {
         </>
       }
     >
-      <AppText variant="callout" color="ink2">
+      <AppText variant="bodyLarge" color="ink2">
         ضيف نشاطك على حواليك. بعد المراجعة بيظهر للناس. لازم تكون في المكان وانت بتضيفه.
       </AppText>
       <View style={styles.block}>
         <SectionHeader title="نوع المكان" />
-        <ChoiceTiles options={tiles} value={form.categoryId} onChange={(categoryId) => patch({ categoryId })} />
+        <ChoiceGrid options={tiles} value={form.categoryId} onChange={(categoryId) => patch({ categoryId })} />
       </View>
       <TextField label="اسم المكان بالعربي" value={form.nameAr} onChangeText={(nameAr) => patch({ nameAr })} />
       <TextField label="الاسم بالإنجليزي (اختياري)" ltr value={form.name} onChangeText={(name) => patch({ name })} />
@@ -275,7 +275,7 @@ export default function AddBusinessScreen() {
           <Banner variant="warning" message="إشارة الـ GPS ضعيفة. اطلع في مكان مفتوح وحدّث الموقع." />
         ) : null}
       </View>
-    </FormScreen>
+    </FormPage>
   )
 }
 

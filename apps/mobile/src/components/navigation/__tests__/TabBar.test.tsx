@@ -1,7 +1,14 @@
 import { create, act, type ReactTestInstance } from 'react-test-renderer'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import { ThemeProvider } from '@/theme'
+import { haptics } from '@/lib/haptics'
 import { TabBar } from '../TabBar'
+
+jest.mock('@/lib/haptics', () => ({
+  haptics: { selection: jest.fn(), light: jest.fn() },
+}))
+
+beforeEach(() => jest.clearAllMocks())
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }))
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -47,7 +54,7 @@ function setup(activeIndex = 0) {
       n.props.accessibilityRole === 'tab' &&
       typeof n.props.onPress === 'function',
   )
-  return { navigation, tabs }
+  return { navigation, tabs, tree }
 }
 
 describe('TabBar', () => {
@@ -68,15 +75,22 @@ describe('TabBar', () => {
     ])
   })
 
+  it('shows the peach dot on the active tab only', () => {
+    const { tree } = setup(1)
+    expect(tree.root.findAll((n) => typeof n.type === 'string' && n.props.testID === 'tab-active-dot').length).toBe(1)
+  })
+
   it('navigates when an inactive tab is pressed', () => {
     const { tabs, navigation } = setup(0)
     act(() => tabs[1].props.onPress())
     expect(navigation.navigate).toHaveBeenCalledWith('map', undefined)
+    expect(haptics.selection).toHaveBeenCalledTimes(1)
   })
 
   it('does not navigate when the active tab is pressed', () => {
     const { tabs, navigation } = setup(0)
     act(() => tabs[0].props.onPress())
     expect(navigation.navigate).not.toHaveBeenCalled()
+    expect(haptics.selection).not.toHaveBeenCalled()
   })
 })

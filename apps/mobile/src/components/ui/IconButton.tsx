@@ -1,18 +1,17 @@
 import {
-  Pressable,
   StyleSheet,
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { MEDIA, useTheme, useThemedStyles, type Theme } from '@/theme'
-import { usePress } from './usePress'
+import { AnimatedPressable, useAnimatedPress } from './usePress'
 
 export interface IconButtonProps {
   icon: keyof typeof Ionicons.glyphMap
   onPress?: () => void
   accessibilityLabel: string
-  /** media: over photos and video (dark chip, white icon). */
+  /** media: over photos and video (ink veil, white icon). */
   variant?: 'default' | 'media'
   size?: number
   iconSize?: number
@@ -21,7 +20,7 @@ export interface IconButtonProps {
   style?: StyleProp<ViewStyle>
 }
 
-/** 44pt solid circle with an icon. */
+/** 44pt circle with an icon: transparent over the canvas (ink glyph), or an ink veil over photos. */
 export function IconButton({
   icon,
   onPress,
@@ -34,10 +33,10 @@ export function IconButton({
 }: IconButtonProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const { pressed, handlers } = usePress()
+  const { pressed, handlers, animatedStyle } = useAnimatedPress()
   const media = variant === 'media'
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
@@ -48,6 +47,7 @@ export function IconButton({
         { width: size, height: size, borderRadius: size / 2 },
         media ? styles.media : styles.plain,
         media ? pressed && styles.mediaPressed : pressed && styles.plainPressed,
+        animatedStyle,
         style,
       ]}
     >
@@ -56,22 +56,17 @@ export function IconButton({
         size={iconSize}
         color={color ?? (media ? MEDIA.ink : colors.ink)}
       />
-    </Pressable>
+    </AnimatedPressable>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     base: { alignItems: 'center', justifyContent: 'center' },
-    plain: {
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.separator,
-      ...t.elevation.card,
-    },
+    plain: { backgroundColor: 'transparent' },
     plainPressed: { backgroundColor: t.colors.surface2 },
     media: {
-      backgroundColor: MEDIA.chip,
+      backgroundColor: MEDIA.veil,
       borderWidth: 1,
       borderColor: MEDIA.chipBorder,
     },

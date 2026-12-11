@@ -1,5 +1,10 @@
 # Design system — "Quiet Heritage"
 
+> **Mobile app: superseded (2026-12-11).** The app moves to the **"Mada"**
+> identity: see [`docs/redesign/02-design-system.md`](../redesign/02-design-system.md)
+> and [ADR-048](../decisions/ADR-048.md). This page stays the reference for the
+> web (landing, admin, `@hawaleak/ui`) until its own pass.
+
 One visual identity for the app, the admin and the website. Calm, warm
 neutrals carry the content. The brand red is kept for the one main action
 on a screen. Colour is used for **status**, not decoration. Arabic and RTL

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { isAxiosError } from 'axios'
-import { AppText, Banner, Button, TextField } from '@/components/ui'
+import { AppText, Banner, Button, TextField, Wordmark } from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { api } from '@/lib/api'
 import type { AuthResponse } from '@hawaleak/types'
@@ -50,11 +50,14 @@ export default function LoginScreen() {
           style={styles.fill}
         >
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <View style={styles.brand}>
+              <Wordmark />
+            </View>
             <View style={styles.heading}>
-              <AppText variant="largeTitle" accessibilityRole="header">
+              <AppText variant="largeHeading" accessibilityRole="header">
                 دخول فريق العمل
               </AppText>
-              <AppText variant="callout" color="ink2">
+              <AppText variant="bodyLarge" color="ink2">
                 لإضافة الأماكن وتعديلها من الشارع.
               </AppText>
             </View>
@@ -97,6 +100,7 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     fill: { flex: 1 },
-    content: { flexGrow: 1, justifyContent: 'center', padding: space.lg, gap: space.lg },
+    content: { flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.lg },
+    brand: { alignItems: 'center', marginBottom: space.xl },
     heading: { gap: space.xs, marginBottom: space.sm },
   })

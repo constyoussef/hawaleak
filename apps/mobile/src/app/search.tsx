@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
-  Pressable,
+  I18nManager,
   SectionList,
   StyleSheet,
   View,
 } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { PublicDoctor, PublicPlace } from '@hawaleak/types'
 import {
@@ -17,6 +16,7 @@ import {
   IconButton,
   ListSection,
   SearchField,
+  SectionHeader,
   SkeletonRow,
 } from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
@@ -53,16 +53,24 @@ export default function SearchScreen() {
 
   const area = useArea()
   const allCategories = useCategories()
-  const categories = useMemo(() => visibleCategories(allCategories, area.data), [allCategories, area.data])
+  const categories = useMemo(
+    () => visibleCategories(allCategories, area.data),
+    [allCategories, area.data],
+  )
   const query = useBrowse({ q, openNow, delivery }, { enabled: q.length > 0 })
   const items = useMemo(() => flattenBrowse(query.data).items, [query.data])
   const doctorsQuery = useDoctors(
     { q, pageSize: 6 },
     { enabled: q.length > 0 },
   )
+  // Doctors lead, then places, then places that offer it (the prototype order).
   const sections = useMemo(() => {
     const d = flattenDoctors(doctorsQuery.data)
-    return withDoctorsSection(groupSearchResults(items), d.items, d.total)
+    const all = withDoctorsSection(groupSearchResults(items), d.items, d.total)
+    return [
+      ...all.filter((x) => x.key === 'doctors'),
+      ...all.filter((x) => x.key !== 'doctors'),
+    ]
   }, [items, doctorsQuery.data])
   const searching = text.trim().length > 0
 
@@ -71,7 +79,7 @@ export default function SearchScreen() {
       <ScreenSafeArea>
         <View style={styles.bar}>
           <IconButton
-            icon="chevron-forward"
+            icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
             iconSize={24}
             accessibilityLabel="رجوع"
             onPress={() => router.back()}
@@ -84,18 +92,6 @@ export default function SearchScreen() {
             returnKeyType="search"
             autoCorrect={false}
             style={styles.field}
-            trailing={
-              text ? (
-                <Pressable
-                  onPress={() => setText('')}
-                  style={styles.clearBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel="مسح"
-                >
-                  <Ionicons name="close-circle" size={20} color={colors.ink3} />
-                </Pressable>
-              ) : null
-            }
           />
         </View>
 
@@ -124,7 +120,7 @@ export default function SearchScreen() {
             ) : null}
           </View>
         ) : query.isPending || doctorsQuery.isPending || q !== text.trim() ? (
-          <View testID="search-skeleton" style={styles.pad}>
+          <View testID="search-skeleton">
             <ListSection>
               <SkeletonRow />
               <SkeletonRow />
@@ -143,28 +139,24 @@ export default function SearchScreen() {
             contentContainerStyle={styles.list}
             stickySectionHeadersEnabled={false}
             renderSectionHeader={({ section }) => (
-              <AppText variant="title2" accessibilityRole="header" style={styles.sectionTitle}>
-                {section.title}
-              </AppText>
-            )}
-            renderSectionFooter={({ section }) =>
-              section.key === 'doctors' && section.more ? (
-                <Pressable
-                  style={styles.clear}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/doctors/list',
-                      params: { q, today: '0' },
-                    })
+              <View style={styles.sectionHeader}>
+                <SectionHeader
+                  title={section.title}
+                  action={
+                    section.key === 'doctors' && section.more
+                      ? {
+                          label: 'كل النتايج',
+                          onPress: () =>
+                            router.push({
+                              pathname: '/doctors/list',
+                              params: { q, today: '0' },
+                            }),
+                        }
+                      : undefined
                   }
-                  accessibilityRole="link"
-                >
-                  <AppText variant="label" color="brandText">
-                    كل النتايج
-                  </AppText>
-                </Pressable>
-              ) : null
-            }
+                />
+              </View>
+            )}
             renderItem={({ item, index, section }) =>
               section.key === 'doctors' ? (
                 <GroupedItem index={index} count={section.data.length}>
@@ -193,30 +185,35 @@ export default function SearchScreen() {
                 query.fetchNextPage()
             }}
             ListEmptyComponent={
-              <EmptyState
-                title={`مفيش نتايج لـ "${q}"`}
-                helper={
-                  openNow || delivery
-                    ? 'جرّب تشيل الفلاتر أو تكتب كلمة تانية.'
-                    : 'جرّب كلمة تانية أو اسم النوع، زي صيدلية أو دكتور.'
-                }
-                icon="search-outline"
-                action={
-                  openNow || delivery
-                    ? {
-                        label: 'شيل الفلاتر',
-                        onPress: () => {
-                          setOpenNow(false)
-                          setDelivery(false)
-                        },
-                      }
-                    : { label: 'امسح البحث', onPress: () => setText('') }
-                }
-              />
+              <View style={styles.pad}>
+                <EmptyState
+                  title={`مفيش نتايج لـ "${q}"`}
+                  helper={
+                    openNow || delivery
+                      ? 'جرّب تشيل الفلاتر أو تكتب كلمة تانية.'
+                      : 'جرّب كلمة تانية أو اسم النوع، زي صيدلية أو دكتور.'
+                  }
+                  icon="search-outline"
+                  action={
+                    openNow || delivery
+                      ? {
+                          label: 'شيل الفلاتر',
+                          onPress: () => {
+                            setOpenNow(false)
+                            setDelivery(false)
+                          },
+                        }
+                      : { label: 'امسح البحث', onPress: () => setText('') }
+                  }
+                />
+              </View>
             }
             ListFooterComponent={
               query.isFetchingNextPage ? (
-                <ActivityIndicator color={colors.accent} />
+                <ActivityIndicator
+                  color={colors.brandText}
+                  style={styles.footer}
+                />
               ) : null
             }
           />
@@ -239,15 +236,9 @@ const makeStyles = (t: Theme) =>
     field: {
       flex: 1,
       minHeight: 52,
-      borderRadius: radius.md,
+      borderRadius: radius.lg,
       shadowOpacity: 0,
       elevation: 0,
-    },
-    clearBtn: {
-      minWidth: 44,
-      minHeight: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     pad: { paddingHorizontal: space.lg },
     shortcuts: { paddingHorizontal: space.lg, paddingTop: space.sm },
@@ -258,13 +249,16 @@ const makeStyles = (t: Theme) =>
       paddingBottom: space.sm,
     },
     list: {
-      paddingHorizontal: space.lg,
       paddingBottom: space.xxxl,
     },
-    sectionTitle: { paddingTop: space.lg, paddingBottom: space.sm },
+    sectionHeader: {
+      paddingHorizontal: space.lg,
+      paddingTop: space.xl,
+      paddingBottom: space.xs,
+    },
+    footer: { paddingVertical: space.lg },
     offerings: {
       paddingHorizontal: space.lg,
       paddingBottom: space.md,
     },
-    clear: { alignItems: 'center', paddingVertical: space.md },
   })
