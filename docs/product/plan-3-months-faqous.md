@@ -264,6 +264,12 @@ A6 card) and the app's owner mode ("أنا صاحب مكان", "مكاني"). Th
 cards, a custom tab bar and Cairo, identical on iOS and Android. This
 sprint keeps the empty and error states, the Android polish and the beta.
 
+**Status (Dec 11):** the design pass below is replaced by the **"Mada"
+redesign** of the mobile app ([ADR-048](../decisions/ADR-048.md),
+[`docs/redesign/`](../redesign/)), to ship **before** the closed beta.
+Visual only: no new features, the ux-flow structure stays, the web keeps
+its current look. Run the 5-person usability test on the new UI.
+
 - Design pass for the three types (cards, profiles, empty and error states,
   light/dark, Android).
 - Closed beta: 50–100 Faqous users (TestFlight + Play internal testing),

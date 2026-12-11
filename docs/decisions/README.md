@@ -44,5 +44,7 @@ through a new ADR that supersedes it — never by silent edits.
 
 > **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (all approved on 2026-12-10); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 
+> **2026-12-11:** [ADR-048](./ADR-048.md) — "Mada" visual identity for the mobile app, shipped before the closed beta (approved).
+
 Summary, open questions, recommendations and deferred features:
 [`docs/product/strategy-next-stage.md`](../product/strategy-next-stage.md).
