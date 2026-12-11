@@ -98,9 +98,8 @@ jobs:
 
       - name: Check the migrations match the Prisma schema (drift)
         # Compares the database the migrations just built with prisma/schema;
-        # exit code 2 = they differ. Reported, not blocking, until a first run
-        # shows the existing history is clean: then remove continue-on-error.
-        continue-on-error: true
+        # exit code 2 = they differ, which fails the job. The first run was
+        # clean, so this is now a blocking check.
         env:
           DATABASE_URL: postgresql://hawaleak_ci:hawaleak_ci@localhost:5432/hawaleak_test
         run: >-
