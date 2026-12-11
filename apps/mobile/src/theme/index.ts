@@ -8,3 +8,4 @@ export {
   type DurationKind,
   type EasingKind,
 } from './motion'
+export { bleedFor, bleedForVariant, bleedStyle, boxRoom, FONT_REACH, type Bleed } from './textBleed'
