@@ -7,6 +7,7 @@ export interface UsageLabels {
   day: string
   searches: string
   zeroResult: string
+  phones: string
   place: string
   count: string
   term: string
@@ -14,7 +15,7 @@ export interface UsageLabels {
 }
 
 /** One row per day, one column per kind (a table: no chart library). Newest day first. */
-export function DailyTable({ days, labels, formatDay }: { days: UsageDayTotals[]; labels: UsageLabels; formatDay: (day: string) => string }) {
+export function DailyTable({ days, labels, formatDay, formatNumber }: { days: UsageDayTotals[]; labels: UsageLabels; formatDay: (day: string) => string; formatNumber: (n: number) => string }) {
   const kinds = Object.keys(labels.kinds) as UsageKind[]
   return (
     <Table>
@@ -26,6 +27,7 @@ export function DailyTable({ days, labels, formatDay }: { days: UsageDayTotals[]
           ))}
           <TableHead>{labels.searches}</TableHead>
           <TableHead>{labels.zeroResult}</TableHead>
+          <TableHead>{labels.phones}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -39,6 +41,7 @@ export function DailyTable({ days, labels, formatDay }: { days: UsageDayTotals[]
             ))}
             <TableCell className="tabular-nums">{d.searches}</TableCell>
             <TableCell className="tabular-nums">{d.zeroResultSearches}</TableCell>
+            <TableCell className="tabular-nums">{d.uniqueInstalls === null ? "—" : formatNumber(d.uniqueInstalls)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

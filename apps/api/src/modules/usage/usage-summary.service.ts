@@ -14,7 +14,7 @@ import { lastRolledDay } from './usage-rollup'
 
 const TOP_N = 10
 const TOP_SEARCHES = 20
-const PLACE_KINDS = [UsageKind.CALL, UsageKind.WHATSAPP, UsageKind.DIRECTIONS] as const
+const PLACE_KINDS = [UsageKind.PLACE_VIEW, UsageKind.CALL, UsageKind.WHATSAPP, UsageKind.DIRECTIONS] as const
 
 const zeroCounts = (): Record<UsageKind, number> =>
   Object.fromEntries(Object.values(UsageKind).map((k) => [k, 0])) as Record<UsageKind, number>
@@ -62,7 +62,7 @@ export class UsageSummaryService {
 
     const days = new Map<string, UsageDayTotals>()
     for (let d = from; d <= to; d = addDays(d, 1)) {
-      days.set(d, { day: d, counts: zeroCounts(), searches: 0, zeroResultSearches: 0 })
+      days.set(d, { day: d, counts: zeroCounts(), searches: 0, zeroResultSearches: 0, uniqueInstalls: null })
     }
     const placeTotals = new Map<string, number>() // `${kind}|${placeId}`
 
@@ -127,8 +127,11 @@ export class UsageSummaryService {
       }
     }
 
-    const [uniqueInstalls, topPlaces, search] = await Promise.all([
-      this.uniqueInstalls(from, to, areaId),
+    const first = await this.prisma.usageEvent.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } })
+    const firstDay = first ? cairoDay(first.createdAt) : null
+    const [uniqueInstalls, , topPlaces, search] = await Promise.all([
+      this.uniqueInstalls(from, to, areaId, firstDay),
+      this.fillDailyInstalls(days, from, to, areaId, firstDay),
       this.topPlaces(placeTotals),
       this.topSearches(from, to, areaId),
     ])
@@ -145,9 +148,12 @@ export class UsageSummaryService {
   }
 
   /** Distinct phones over the days raw events still cover, and whether the range reaches past them. */
-  private async uniqueInstalls(from: string, to: string, areaId: string | null): Promise<UsageSummary['uniqueInstalls']> {
-    const first = await this.prisma.usageEvent.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } })
-    const firstDay = first ? cairoDay(first.createdAt) : null
+  private async uniqueInstalls(
+    from: string,
+    to: string,
+    areaId: string | null,
+    firstDay: string | null,
+  ): Promise<UsageSummary['uniqueInstalls']> {
     const effFrom = firstDay && firstDay > from ? firstDay : from
     // Days before the first raw event that still have totals: the count misses them.
     if (!firstDay || effFrom > to) {
@@ -180,6 +186,36 @@ export class UsageSummaryService {
     }
   }
 
+  /**
+   * Distinct phones per Cairo day, from raw events (the totals keep no install
+   * ID). Days before the first raw event stay null (unknown, not zero).
+   */
+  private async fillDailyInstalls(
+    days: Map<string, UsageDayTotals>,
+    from: string,
+    to: string,
+    areaId: string | null,
+    firstDay: string | null,
+  ): Promise<void> {
+    if (!firstDay) return
+    const effFrom = firstDay > from ? firstDay : from
+    if (effFrom > to) return
+    const rows = await this.prisma.$queryRaw<{ day: Date | string; n: number }[]>`
+      SELECT (("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Cairo')::date AS "day",
+             COUNT(DISTINCT "installId")::int AS "n"
+      FROM "UsageEvent"
+      WHERE "createdAt" >= ${cairoDayStart(effFrom)}::timestamp AND "createdAt" < ${cairoDayRange(to).end}::timestamp ${areaClause(areaId)}
+      GROUP BY 1`
+    for (let d = effFrom; d <= to; d = addDays(d, 1)) {
+      const day = days.get(d)
+      if (day) day.uniqueInstalls = 0
+    }
+    for (const r of rows) {
+      const day = days.get(typeof r.day === 'string' ? r.day.slice(0, 10) : dateToDay(r.day))
+      if (day) day.uniqueInstalls = r.n
+    }
+  }
+
   private async topPlaces(totals: Map<string, number>): Promise<UsageSummary['topPlaces']> {
     const ranked = Object.fromEntries(
       PLACE_KINDS.map((kind) => [
@@ -201,7 +237,7 @@ export class UsageSummaryService {
         const place = byId.get(p.placeId)
         return place ? [{ placeId: p.placeId, name: place.name, nameAr: place.nameAr, count: p.count }] : []
       })
-    return { CALL: named(ranked.CALL), WHATSAPP: named(ranked.WHATSAPP), DIRECTIONS: named(ranked.DIRECTIONS) }
+    return { PLACE_VIEW: named(ranked.PLACE_VIEW), CALL: named(ranked.CALL), WHATSAPP: named(ranked.WHATSAPP), DIRECTIONS: named(ranked.DIRECTIONS) }
   }
 
   /** Terms with at least 3 searches (counted as searches with no result for the second list). */

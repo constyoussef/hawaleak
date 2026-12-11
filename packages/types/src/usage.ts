@@ -65,6 +65,8 @@ export interface UsageDayTotals {
   counts: Record<UsageKind, number>
   searches: number
   zeroResultSearches: number
+  /** Distinct phones that day, from raw events; null when the day is older than raw retention (90 days). */
+  uniqueInstalls: number | null
 }
 
 export interface UsageTopPlace {
@@ -97,6 +99,7 @@ export interface UsageSummary {
     note: string | null
   }
   topPlaces: {
+    PLACE_VIEW: UsageTopPlace[]
     CALL: UsageTopPlace[]
     WHATSAPP: UsageTopPlace[]
     DIRECTIONS: UsageTopPlace[]
