@@ -108,7 +108,7 @@ flowchart TB
 | catalog | Items, variants, add-ons, offers | `CatalogItem`, `CatalogVariant`, `CatalogAddon`, `Offer` | businesses | **PROPOSED** (ADR-040) |
 | discovery | Public search and browse | none (reads places, catalog via their services) | places, catalog, area | **EXISTING** (inside `places`) |
 | ordering | Orders, status, cash amounts | `Order`, `OrderItem`, `OrderStatusHistory`, `CustomerAddress` | catalog, identity | **PROPOSED** (ADR-042) |
-| delivery | Riders, tasks, dispatch, assignments, proof, locations | `RiderProfile`, `DeliveryTask`, `DeliveryAssignment`, `DeliveryStatusHistory`, `DeliveryProof`, `RiderLocation` | ordering (events) | **FUTURE** |
+| delivery | Riders, tasks, dispatch, assignments, proof, locations | `RiderProfile`, `DeliveryTask`, `DeliveryAssignment`, `DeliveryStatusHistory`, `DeliveryProof`, `RiderLocation` | ordering (events) | **EXISTING** in part: `RiderProfile`, `DeliveryTask`, `DeliveryStatusHistory` tables (P7.0.1); the rest **FUTURE** |
 | notifications | Push tokens, push sending, OTP messages | `PushToken`, `NotificationLog` | identity | **FUTURE** (ADR-029, roadmap M5) |
 | media | Public uploads, private claim evidence (`EvidenceService`, no table), proof uploads | `MediaObject` (private only) | — | public and claim evidence **EXISTING**; proof **PROPOSED** |
 | audit | Place change log, audit events for status/membership/claims/transfers/admin actions | `PlaceChange`, `AuditEvent` (both EXISTING) | — | **EXISTING** |
@@ -141,7 +141,7 @@ Each entity the brief lists, and how it's covered:
 | Offer | — | **New** |
 | Media | URLs on `Place` (`coverImage`, `images`) | Keep for public images; **new** `MediaObject` only for private files |
 | AuditLog | `PlaceChange` | **Extend**: keep `PlaceChange` for field diffs, add `AuditEvent` for actions |
-| Rider, DeliveryTask, DeliveryAssignment, DeliveryStatusHistory, DeliveryProof | — | **New**, FUTURE |
+| Rider, DeliveryTask, DeliveryAssignment, DeliveryStatusHistory, DeliveryProof | — | **New**: `RiderProfile`, `DeliveryTask`, `DeliveryStatusHistory` exist (P7.0.1); the rest FUTURE |
 
 ### Constraints and indexes (PROPOSED)
 

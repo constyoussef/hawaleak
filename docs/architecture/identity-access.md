@@ -134,7 +134,7 @@ erDiagram
 | Consumer | Anyone; signed in only to order | `CustomerProfile` (addresses, phone verified) | **PROPOSED** (ADR-039) |
 | Business | Owner, Business Admin, Branch Manager, Editor, Staff, Viewer | `BusinessMembership` (+ optional branch limits) | **EXISTING** (ADR-038, P1.4) |
 | Platform | ADMIN, REVIEWER, Verification Officer; more when needed | `@Permission` map in code (ADMIN, DATA_ENTRY) | **EXISTING** in part (ADR-041, P1.5); REVIEWER and Verification Officer **PROPOSED** |
-| Rider | Approved riders | `RiderProfile` with verification status | **FUTURE** (ADR-042) |
+| Rider | Approved riders | `RiderProfile` with verification status | **EXISTING** in part: the table (P7.0.1); rider sign-in is P7.0.2 (ADR-042) |
 
 Rules:
 

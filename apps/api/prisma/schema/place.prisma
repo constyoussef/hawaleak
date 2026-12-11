@@ -176,7 +176,8 @@ model Place {
   hoursExceptions PlaceHoursException[]
 
   /// Every change to the place's fields (M1.4).
-  changes PlaceChange[]
+  changes       PlaceChange[]
+  deliveryTasks DeliveryTask[] @relation("DeliveryTaskPickupPlace")
 
   // Collection metadata — set by the server, never by the client
   source        PlaceSource @default(ADMIN)
