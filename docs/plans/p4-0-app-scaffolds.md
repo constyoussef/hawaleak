@@ -49,7 +49,7 @@ exception**, on these terms:
 | :--- | :--- | :--- |
 | D1 | When | Plan and scaffold now, inert, during the beta |
 | D2 | Scope | Both shells; Business has the fuller placeholder navigation |
-| D3 | Names and ids | The proposed ones (table below). **Bundle ids final:** the founder registered `com.hawaleak.business` and `com.hawaleak.rider` on 2026-12-11. Store names and schemes: confirm before the first store build |
+| D3 | Names and ids | The proposed ones (table below). **Bundle ids final:** the founder registered `com.hawaleak.business` and `com.hawaleak.rider` with Apple on 2026-12-11 (Google Play: not yet; the same ids are used as the Android package names). Store names and schemes: confirm before the first store build |
 | D4 | Shared packages | New `@hawaleak/api-client` and `@hawaleak/auth-core`, used by the two new apps only; the Consumer app moves onto them after the beta |
 
 | App | Path | Package | Bundle id | Scheme | Name (store / Arabic) |
@@ -202,8 +202,10 @@ docs changes. Nothing is released, so no user is affected.
 
 ## Open before the first store build (not before P4.0)
 
-- Final store names and schemes (D3; the bundle ids are registered), plus
-  icons and splash.
+- Final store names and schemes (D3; the bundle ids are registered with
+  Apple), plus icons and splash.
+- Google Play app entries for `com.hawaleak.business` and
+  `com.hawaleak.rider`.
 - EAS projects and update channels for both apps.
 - The rider employment model, zones and fees (roadmap open questions 1–2),
   before P7/P8 add real screens.
