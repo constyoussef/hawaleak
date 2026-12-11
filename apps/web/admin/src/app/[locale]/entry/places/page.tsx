@@ -1,7 +1,8 @@
 import { MapPin, Plus, Search } from "lucide-react"
 import { getTranslations } from "next-intl/server"
-import { EntryStatus } from "@hawaleak/types"
+import { EntryStatus, UserRole } from "@hawaleak/types"
 import { Button, EmptyState, PageHeader, Pagination } from "@hawaleak/ui"
+import { auth } from "@/auth"
 import { Link } from "@/i18n/navigation"
 import { PlacesTable } from "@/components/places/PlacesTable"
 import { inputClass, selectClass } from "@/components/forms/fieldStyles"
@@ -19,7 +20,8 @@ export default async function PlacesListPage({
   params: Promise<{ locale: string }>
   searchParams: Promise<Filters>
 }) {
-  const [{ locale }, filters, categories] = await Promise.all([params, searchParams, getCategories()])
+  const [{ locale }, filters, categories, session] = await Promise.all([params, searchParams, getCategories(), auth()])
+  const isAdmin = session?.user.role === UserRole.ADMIN
   const t = await getTranslations("entry.places")
   const category = findCategory(categories, filters)?.slug
   const tStatus = await getTranslations("status")
@@ -109,7 +111,7 @@ export default async function PlacesListPage({
         />
       ) : (
         <div className="space-y-4">
-          <PlacesTable places={data.items} lastColumn="actions" />
+          <PlacesTable places={data.items} lastColumn="actions" canDelete={isAdmin} />
           <Pagination
             page={data.page}
             pageCount={data.totalPages}
