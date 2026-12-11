@@ -25,7 +25,8 @@
     "changes": "Contact changes",
     "reviews": "Reviews",
     "transfers": "Transfers",
-    "plans": "Plans"
+    "plans": "Plans",
+    "usage": "Usage"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -457,6 +458,49 @@
       },
       "noPr": "None yet",
       "openPr": "Open pull request {number} on GitHub"
+    },
+    "usage": {
+      "title": "App usage",
+      "subtitle": "How people use the app: opens, views, calls and what they search for. Phones are counted, not people; staff and place owners are not counted.",
+      "rangeLabel": "Period",
+      "preset": "Last {days} days",
+      "areaLabel": "Area",
+      "allAreas": "All areas",
+      "apply": "Show",
+      "range": "From {from} to {to}",
+      "kinds": {
+        "APP_OPEN": "App opens",
+        "PLACE_VIEW": "Place views",
+        "CALL": "Calls",
+        "WHATSAPP": "WhatsApp",
+        "DIRECTIONS": "Directions"
+      },
+      "totalsTitle": "Totals",
+      "uniqueInstalls": "Different phones",
+      "installsPartial": "This number only covers the recent days that still have detailed data.",
+      "wanted": {
+        "title": "What people look for and we don't have",
+        "description": "Searches that returned no results. Only words searched at least {min} times show up. Each line is a place or service worth adding.",
+        "since": "Search words are available from {day}."
+      },
+      "topSearchesTitle": "Most searched words",
+      "topPlacesTitle": "Most contacted places",
+      "dailyTitle": "Day by day",
+      "table": {
+        "day": "Day",
+        "searches": "Searches",
+        "zeroResult": "No-result searches",
+        "place": "Place",
+        "count": "Times",
+        "term": "Words",
+        "noRows": "Nothing here yet."
+      },
+      "empty": {
+        "title": "No data yet",
+        "description": "Nothing was recorded in this period. Numbers appear once people start using the app."
+      },
+      "error": "Couldn't load the numbers. Try again in a moment.",
+      "forbidden": "You don't have permission to see these numbers."
     }
   },
   "entry": {
