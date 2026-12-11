@@ -70,7 +70,7 @@ openssl rand -hex 32     # good for DB password (URL-safe, no special chars)
 openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
 ```
 
-1. **`.env.postgres`** (used by `postgres` and `postgres-backup`):
+1. **`.env.postgres`** (used by the bundled `postgres` service):
    ```bash
    cat <<EOF > /opt/hawaleak/.env.postgres
    POSTGRES_DB=hawaleak
@@ -148,6 +148,7 @@ Lock down file permissions on all `.env` files:
 ```bash
 chmod 600 /opt/hawaleak/.env \
   /opt/hawaleak/.env.postgres \
+  /opt/hawaleak/.env.backup \
   /opt/hawaleak/apps/api/.env \
   /opt/hawaleak/apps/web/admin/.env
 ```
@@ -285,7 +286,7 @@ To deploy future releases after merging `dev` → `main`:
 ## 10. Post-Deploy Operations & Notes
 
 - **Mobile production builds:** Set `EXPO_PUBLIC_API_URL=https://api.hawaleak.com` for EAS production builds.
-- **Backups:** production data is in Neon; see section 11. The `postgres-backup` container only covers the bundled `postgres` service.
+- **Backups:** production data is in Neon; see section 11. The `postgres-backup` container dumps the database named in `.env.backup` (Neon in production) to `backups/postgres/`.
 - **Staging:** Once the VPS is live, the Render + Neon staging environment can stay running as staging.
 - **Common ops commands:**
   ```bash
@@ -376,18 +377,50 @@ at 09:18 UTC and the resolved alert at 09:23 UTC.
 
 ### Backups (Neon)
 
-Production data lives in Neon, so backups are Neon's own point-in-time
-restore, not the `postgres-backup` container. That container backs up
-the bundled `postgres` service, which production doesn't use.
+Production data lives in Neon (project `hawaleak`, branch `production`).
+There are two layers:
 
-- Check the restore window in the Neon console (*Project settings →
-  Storage / History retention*): it depends on the Neon plan.
-- To restore: in Neon, create a branch from a point in time before the
-  problem and check it. Then either restore the main branch to that point
-  or point `DATABASE_URL` at the new branch and restart the API.
-- **Restore test (monthly):** create a branch from 24 hours ago, compare
-  `SELECT count(*) FROM "Place"` with production, then delete the branch.
-  Record the date here.
+1. **Neon point-in-time restore.** On the free plan the window is only
+   **6 hours** (*Project settings → Storage / History retention*), and
+   scheduled snapshots aren't available. It covers "undo the last few
+   hours", nothing older.
+2. **Daily dumps on the VPS.** The `postgres-backup` container runs
+   `pg_dump` against the database in `/opt/hawaleak/.env.backup` every day
+   and before each deploy (CD runs `/backup.sh`). It keeps 7 daily, 4
+   weekly and 6 monthly dumps in `/opt/hawaleak/backups/postgres/`.
+
+**Set up `.env.backup`** (once, before `docker compose up`; compose
+refuses to start without it). Copy `.env.backup.example`, then fill it
+from Neon console → *Connect* → branch `production`, with *Connection
+pooling* **off** (the host has no `-pooler`):
+
+```bash
+cp /opt/hawaleak/.env.backup.example /opt/hawaleak/.env.backup
+chmod 600 /opt/hawaleak/.env.backup
+nano /opt/hawaleak/.env.backup   # POSTGRES_HOST, POSTGRES_PASSWORD
+docker compose up -d postgres-backup
+docker compose exec -T postgres-backup /backup.sh
+ls -lh backups/postgres/last/   # the newest dump should be ~1 MB+, not a few KB
+```
+
+**Restore from a dump** (into a new Neon branch, never straight over
+production):
+
+```bash
+# create an empty branch in Neon first, then with its DIRECT connection string:
+gunzip -c backups/postgres/last/hawaleak-latest.sql.gz | \
+  docker run --rm -i postgres:18-alpine psql "<branch connection string>"
+```
+
+Check it, then point `DATABASE_URL` at that branch and restart the API, or
+use Neon's restore to bring `production` back to a point in time.
+
+**Before risky work** (a migration, a bulk edit): also create a Neon branch
+from `production` named `pre-<what>-<date>`, and delete it a week later.
+
+**Restore test (monthly):** restore the latest dump into a scratch branch,
+compare `SELECT count(*) FROM "Place"` with production, then delete the
+branch. Record the date here.
 
 | Last restore test | Place count (branch / production) | By |
 | :--- | :--- | :--- |

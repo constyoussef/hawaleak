@@ -12,6 +12,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check deploy secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          TARGET_DIR: ${{ secrets.TARGET_DIR }}
+        run: |
+          missing=""
+          for v in SSH_HOST SSH_USER SSH_KEY TARGET_DIR; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets in the 'production' environment:$missing. See deploy/vps/RUNBOOK.md (CD secrets)."
+            exit 1
+          fi
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -25,6 +41,8 @@ jobs:
           script: |
             set -e
             cd ${{ secrets.TARGET_DIR }}
+            # The backup container dumps the database named here (Neon).
+            test -f .env.backup || { echo "Missing .env.backup: see deploy/vps/RUNBOOK.md § Backups"; exit 1; }
             git pull origin main
             export SENTRY_RELEASE=$(git rev-parse --short HEAD)
             docker compose build

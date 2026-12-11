@@ -23,7 +23,8 @@ change that's production-impacting more generally.
   it from the Actions tab. This is a deliberate human checkpoint before
   production changes go live.
 - A deploy pulls `main` on the server, rebuilds images, snapshots Postgres
-  (via the `postgres-backup` sidecar), applies `prisma migrate deploy`,
+  (`pg_dump` of Neon via the `postgres-backup` sidecar; see
+  `deploy/vps/RUNBOOK.md` § Backups), applies `prisma migrate deploy`,
   then restarts the stack. Required secrets: `SSH_HOST`, `SSH_USER`,
   `SSH_KEY`, `SSH_PORT`, `TARGET_DIR`, plus the GitHub `production`
   environment.

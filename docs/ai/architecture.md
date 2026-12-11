@@ -88,7 +88,9 @@ schema, navigation structure, state management, or adds a new dependency.
   permanent totals and their done-markers. `cairo-day.ts` finds Cairo day
   boundaries (23/24/25-hour days). `GET /usage/summary` (`usage.view`, ADMIN
   from the admin app) reads totals for finished days and raw rows after the
-  last rollup, and hides search terms used fewer than 3 times.
+  last rollup, and hides search terms used fewer than 3 times. It returns
+  top places for PLACE_VIEW, CALL, WHATSAPP and DIRECTIONS, and per-day
+  `uniqueInstalls` (distinct phones from raw events; null past 90 days).
 - **Plan targets** (`modules/targets/`): `GET /platform/targets?areaId=`
   (`usage.view`, ADMIN from the admin app; staff and owners get 403) returns
   the Week 13 figures for the pilot area: places per type (demo places
