@@ -2,10 +2,12 @@ import type { ExpoConfig, ConfigContext } from 'expo/config'
 
 const APP_VERSION = '0.1.0'
 
-// P4.0 inert shell: no updates.url, no EAS projectId and no permission
-// strings yet (camera / photos arrive with the feature that needs them).
+// P4.0 shell: no updates.url and no permission strings yet (camera / photos
+// arrive with the feature that needs them). The EAS project exists for
+// internal TestFlight builds only (founder, 2026-12-11).
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
+  owner: 'constyoussef_dev',
   name: 'Hawaleak Business',
   slug: 'hawaleak-business',
   version: APP_VERSION,
@@ -34,6 +36,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     supportsRTL: true,
+    eas: {
+      projectId: '84aa7059-168c-418c-b833-744c7df155bc',
+    },
   },
   plugins: [
     'expo-router',
