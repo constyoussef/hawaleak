@@ -1,11 +1,15 @@
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
+  useState,
   type ComponentRef,
 } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Camera, ShapeSource } from '@rnmapbox/maps'
 import type { PublicPlace } from '@hawaleak/types'
 import type { LatLng } from '@/hooks/useUserLocation'
@@ -13,10 +17,17 @@ import { MAP_STYLE, loadMapbox } from '@/lib/mapbox'
 import { useTheme } from '@/theme'
 import { Arc } from '@/components/ui'
 import {
+  ORNAMENT_GAP,
+  PIN_GLYPH_FILTER,
   SELECTED_ARC_SIZE,
+  SELECTED_PIN_GLYPH,
   boundsOf,
   clusterCountStyle,
   clusterLayerStyle,
+  ornamentPositions,
+  pinGlyphStyle,
+  pinImageName,
+  pinIconNames,
   pinLayerStyle,
   toPinCollection,
   userDotStyle,
@@ -40,6 +51,14 @@ interface PlacesMapProps {
 }
 
 const EDGE = 48
+const styles = StyleSheet.create({
+  glyph: {
+    width: SELECTED_PIN_GLYPH,
+    height: SELECTED_PIN_GLYPH,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})
 const FLY_MS = 500
 
 /**
@@ -56,6 +75,7 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
     const Mapbox = loadMapbox()!.default
     const theme = useTheme()
     const { colors } = theme
+    const insets = useSafeAreaInsets()
     const camera = useRef<ComponentRef<typeof Camera>>(null)
     const source = useRef<ShapeSource>(null)
 
@@ -63,6 +83,20 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
       () => places.find((p) => p.id === selectedId),
       [places, selectedId],
     )
+    // Glyph images are snapshots of an Ionicons view: capture them only once
+    // the icon font is loaded, or they'd bake in blank squares. Until then
+    // (or if loading fails) the pins are plain circles.
+    const [glyphsReady, setGlyphsReady] = useState(false)
+    useEffect(() => {
+      let live = true
+      Ionicons.loadFont()
+        .then(() => live && setGlyphsReady(true))
+        .catch(() => {})
+      return () => {
+        live = false
+      }
+    }, [])
+    const iconNames = useMemo(() => pinIconNames(places), [places])
     const shape = useMemo(
       () => toPinCollection(places, theme),
       [places, theme],
@@ -98,6 +132,14 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
       if (typeof props.id === 'string') onSelect(props.id)
     }
 
+    // Mapbox requires its logo and attribution to stay visible: sit just above
+    // the tab bar (and card). iOS measures from the safe area, Android from the edge.
+    const ornaments = ornamentPositions(
+      padding.bottom +
+        ORNAMENT_GAP -
+        (Platform.OS === 'ios' ? insets.bottom : 0),
+    )
+
     return (
       <Mapbox.MapView
         testID="places-map"
@@ -106,8 +148,8 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
         scaleBarEnabled={false}
         compassEnabled={false}
         pitchEnabled={false}
-        attributionPosition={{ bottom: 8, left: 8 }}
-        logoPosition={{ bottom: 8, left: 96 }}
+        localizeLabels={{ locale: 'ar' }}
+        {...ornaments}
         onPress={onMapPress}
       >
         <Mapbox.Camera
@@ -122,6 +164,21 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
           maxZoomLevel={16}
           animationDuration={0}
         />
+        {glyphsReady && iconNames.length > 0 ? (
+          <Mapbox.Images>
+            {iconNames.map((name) => (
+              <Mapbox.Image key={name} name={pinImageName(name)}>
+                <View style={styles.glyph} collapsable={false}>
+                  <Ionicons
+                    name={name}
+                    size={SELECTED_PIN_GLYPH}
+                    color={colors.surface}
+                  />
+                </View>
+              </Mapbox.Image>
+            ))}
+          </Mapbox.Images>
+        ) : null}
         {userLocation ? (
           <Mapbox.ShapeSource
             id="you"
@@ -162,6 +219,11 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
             id="place-pins"
             filter={['!', ['has', 'point_count']]}
             style={pinLayerStyle(colors, selectedId)}
+          />
+          <Mapbox.SymbolLayer
+            id="place-pin-glyphs"
+            filter={PIN_GLYPH_FILTER}
+            style={pinGlyphStyle(selectedId)}
           />
         </Mapbox.ShapeSource>
         {selectedPlace ? (

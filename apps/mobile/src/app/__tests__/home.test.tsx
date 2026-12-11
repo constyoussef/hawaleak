@@ -70,6 +70,21 @@ const FAQOUS = {
 const areaState = (over: object) => ({ ...pending, start: null, areas: [FAQOUS], ...over })
 
 describe('HomeScreen', () => {
+  it('keeps the body visible when the entrance animation never advances', () => {
+    const reanimated = jest.requireMock('react-native-reanimated')
+    const real = reanimated.withTiming
+    reanimated.withTiming = () => 0 // the shared value stays at its start
+    try {
+      mockArea.mockReturnValue(areaState({ isPending: false, data: FAQOUS }))
+      mockBrowse.mockReturnValue(pending)
+      renderUi(<HomeScreen />)
+      const style = StyleSheet.flatten(screen.getByTestId('home-body').props.style)
+      expect(style.opacity === undefined || style.opacity > 0).toBe(true)
+    } finally {
+      reanimated.withTiming = real
+    }
+  })
+
   it('shows skeletons, not a spinner, on first load', () => {
     mockArea.mockReturnValue(areaState({}))
     mockBrowse.mockReturnValue(pending)

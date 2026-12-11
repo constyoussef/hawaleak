@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { fireEvent, screen } from '@testing-library/react-native'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
 import PlaceDetailScreen from '../[id]'
@@ -98,6 +99,20 @@ beforeEach(() => {
 })
 
 describe('place page', () => {
+  it('keeps the body visible when the entrance animation never advances', () => {
+    const reanimated = jest.requireMock('react-native-reanimated')
+    const real = reanimated.withTiming
+    reanimated.withTiming = () => 0 // the shared value stays at its start
+    try {
+      renderUi(<PlaceDetailScreen />)
+      const style = StyleSheet.flatten(screen.getByTestId('place-body').props.style)
+      expect(style.opacity === undefined || style.opacity > 0).toBe(true)
+      expect(screen.getByText('الاتجاهات')).toBeTruthy()
+    } finally {
+      reanimated.withTiming = real
+    }
+  })
+
   it('has a collapsing top bar carrying the name', () => {
     renderUi(<PlaceDetailScreen />)
     // Hidden from assistive tech until the cover has scrolled away.

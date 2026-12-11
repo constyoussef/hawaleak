@@ -48,13 +48,13 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions()
   const margin = width >= WIDE_SCREEN ? space.xl : space.lg
   const { reduced, timing } = useMotion()
-  // Content reveal on first load: fade + small rise; instant under Reduce Motion.
+  // Content rise on first load: a small translateY only. Never opacity, so the
+  // page stays visible even if this animation never runs. Still under Reduce Motion.
   const reveal = useSharedValue(reduced ? 1 : 0)
   useEffect(() => {
     reveal.value = withTiming(1, timing('gentle'))
   }, [])
   const revealStyle = useAnimatedStyle(() => ({
-    opacity: reveal.value,
     transform: [{ translateY: (1 - reveal.value) * 8 }],
   }))
   // Which area to browse: GPS on launch, else the saved choice (M1.3).
@@ -122,7 +122,7 @@ export default function HomeScreen() {
             ) : null}
           </View>
 
-          <Animated.View style={[styles.body, revealStyle]}>
+          <Animated.View testID="home-body" style={[styles.body, revealStyle]}>
           {!area.isPending && !area.isError && !area.data ? (
             <NoAreaPanel
               start={area.start}
