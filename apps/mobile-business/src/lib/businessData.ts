@@ -3,6 +3,7 @@ import { AppState } from 'react-native'
 import type { MyBusiness, OwnerPlace } from '@hawaleak/types'
 import { api } from '@/lib/auth'
 import { useBusinessStore } from '@/store/useBusinessStore'
+import { useBranchSync } from '@/lib/ownerApi'
 
 /** GET /me/businesses into the store. Resolves true when it worked. */
 export async function loadBusinesses(): Promise<boolean> {
@@ -71,6 +72,11 @@ export function useBranches(businessId: string | null): BranchesState {
   useEffect(() => {
     if (businessId) void run('load')
   }, [businessId, run])
+
+  const tick = useBranchSync((s) => s.tick)
+  useEffect(() => {
+    if (tick > 0 && businessId) void run('refresh')
+  }, [tick, businessId, run])
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {

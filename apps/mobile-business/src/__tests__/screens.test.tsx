@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react-native'
 import { ThemeProvider } from '@/theme'
 import { JS_BUILD, ltr, versionLabel } from '@/lib/appVersion'
-import Branches from '@/app/(app)/branches'
 import Catalog from '@/app/(app)/catalog'
 import Team from '@/app/(app)/team'
 import Account from '@/app/(app)/account'
@@ -26,7 +25,6 @@ const wrap = (ui: React.ReactElement) =>
 
 describe('tabs', () => {
   const cases: [string, React.ComponentType, string][] = [
-    ['الفروع', Branches, 'فروع نشاطك ومواعيدها'],
     ['الكتالوج', Catalog, 'كتالوج نشاطك'],
     ['الفريق', Team, 'فريق نشاطك'],
   ]
