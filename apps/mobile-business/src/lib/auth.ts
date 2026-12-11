@@ -13,6 +13,7 @@ import { appVersionHeader, createApiClient } from '@hawaleak/api-client'
 import { createRefresher, createSession } from '@hawaleak/auth-core'
 import { JS_BUILD } from '@/lib/appVersion'
 import { secureTokenStore } from '@/lib/secureTokenStore'
+import { useBusinessStore } from '@/store/useBusinessStore'
 import { useSessionStore } from '@/store/useSessionStore'
 
 /** The API sees this app as `business` (ADR-047), never as the consumer app. */
@@ -56,9 +57,13 @@ const refreshSession = createRefresher({
 session.subscribe((state) => {
   if (state.status === 'signedIn')
     useSessionStore.setState({ status: 'signedIn', notice: null })
-  else if (state.status === 'expired')
-    useSessionStore.setState({ status: 'signedOut', notice: 'expired' })
-  else useSessionStore.setState({ status: 'signedOut' })
+  else {
+    // Signed out or expired: the next account must not inherit this one's business.
+    useBusinessStore.getState().clear()
+    if (state.status === 'expired')
+      useSessionStore.setState({ status: 'signedOut', notice: 'expired' })
+    else useSessionStore.setState({ status: 'signedOut' })
+  }
 })
 
 /** Launch: read the stored session, then let routing decide. Never throws. */
@@ -68,6 +73,8 @@ export async function restoreSession(): Promise<void> {
   } catch {
     // Unreadable storage is the same as no session.
   }
+  if (session.getState().status === 'signedIn')
+    await useBusinessStore.getState().hydrate()
   useSessionStore.setState({
     status: session.getState().status === 'signedIn' ? 'signedIn' : 'signedOut',
   })

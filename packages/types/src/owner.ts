@@ -75,6 +75,8 @@ export interface ClaimCodeResponse {
 
 /** A place in owner mode (GET /owner/places, /owner/places/:id). */
 export type OwnerPlace = PublicPlace & {
+  /** The business this branch belongs to (null for a place with no business). */
+  businessId: string | null
   statusOverride: StatusOverride | null
   /** ISO; the override lasts until then. */
   overrideUntil: string | null

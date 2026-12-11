@@ -1,16 +1,27 @@
-import { View } from 'react-native'
+import { useState } from 'react'
+import { Modal, Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { radius, space, useTheme } from '@/theme'
 import { AppText } from '@/components/ui'
+import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 
-/** Header placeholder for choosing among the owner's businesses. Disabled until accounts exist. */
+export const SWITCHER_TITLE = 'اختار النشاط'
+
+/** Header pill: the current business; with several, it opens a list to switch. */
 export function BusinessSwitcher() {
   const { colors } = useTheme()
-  return (
+  const [open, setOpen] = useState(false)
+  const items = useBusinessStore((s) => s.items)
+  const currentId = useBusinessStore((s) => s.currentId)
+  const select = useBusinessStore((s) => s.select)
+  const current = selectCurrent({ items, currentId })
+  if (!current) return null
+
+  const nameOf = (b: { name: string; nameAr: string | null }) => b.nameAr || b.name
+  const multiple = items.length > 1
+
+  const pill = (
     <View
-      accessibilityRole="button"
-      accessibilityState={{ disabled: true }}
-      accessibilityLabel="اختار نشاطك · قريباً"
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -19,14 +30,74 @@ export function BusinessSwitcher() {
         borderRadius: radius.pill,
         paddingHorizontal: space.lg,
         paddingVertical: space.sm,
-        opacity: 0.7,
       }}
     >
       <Ionicons name="storefront-outline" size={16} color={colors.ink2} />
       <AppText variant="label" tone="ink2">
-        اختار نشاطك · قريباً
+        {nameOf(current.business)}
       </AppText>
-      <Ionicons name="chevron-down" size={14} color={colors.ink3} />
+      {multiple ? <Ionicons name="chevron-down" size={14} color={colors.ink3} /> : null}
     </View>
+  )
+
+  if (!multiple) return pill
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${nameOf(current.business)} · ${SWITCHER_TITLE}`}
+        onPress={() => setOpen(true)}
+      >
+        {pill}
+      </Pressable>
+      <Modal transparent animationType="fade" visible={open} onRequestClose={() => setOpen(false)}>
+        <Pressable
+          accessibilityLabel="إغلاق"
+          onPress={() => setOpen(false)}
+          style={{ flex: 1, justifyContent: 'center', padding: space.xl }}
+        >
+          <View
+            pointerEvents="none"
+            style={{ ...StyleSheet.absoluteFill, backgroundColor: colors.ink, opacity: 0.4 }}
+          />
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: radius.lg,
+              padding: space.lg,
+              gap: space.sm,
+            }}
+          >
+            <AppText variant="headline">{SWITCHER_TITLE}</AppText>
+            {items.map((m) => {
+              const selected = m.business.id === current.business.id
+              return (
+                <Pressable
+                  key={m.business.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    select(m.business.id)
+                    setOpen(false)
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: space.md,
+                    borderRadius: radius.md,
+                    backgroundColor: selected ? colors.brandSoft : colors.surface2,
+                  }}
+                >
+                  <AppText variant="body">{nameOf(m.business)}</AppText>
+                  {selected ? <Ionicons name="checkmark" size={18} color={colors.brandText} /> : null}
+                </Pressable>
+              )
+            })}
+          </View>
+        </Pressable>
+      </Modal>
+    </>
   )
 }

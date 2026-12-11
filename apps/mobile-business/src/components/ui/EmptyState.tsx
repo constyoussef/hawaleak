@@ -9,9 +9,11 @@ interface Props {
   description: string
   /** Small status chip under the text, e.g. "قريباً". */
   badge?: string
+  /** An action under the text, e.g. a retry button. */
+  children?: React.ReactNode
 }
 
-export function EmptyState({ icon, title, description, badge }: Props) {
+export function EmptyState({ icon, title, description, badge, children }: Props) {
   const { colors } = useTheme()
   return (
     <View
@@ -55,6 +57,7 @@ export function EmptyState({ icon, title, description, badge }: Props) {
           </AppText>
         </View>
       ) : null}
+      {children}
     </View>
   )
 }
