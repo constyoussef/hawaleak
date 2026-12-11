@@ -110,6 +110,9 @@ These are **proposals** to approve (schema and API contract changes); see
 5. **Owner access:** owners sign in to the app. Today `POST /auth/login` is
    staff-only. Claiming works with a **claim code** printed on a card the
    founder hands over on site (simpler and safer than open self-claiming).
+   *(Since P2, an online claim reviewed by staff is also built, behind the
+   `ONLINE_CLAIMS` flag, off by default. See
+   [business lifecycle](../architecture/business-lifecycle.md).)*
 
 ## Timeline: 2-week sprints
 

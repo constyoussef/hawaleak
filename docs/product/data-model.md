@@ -36,16 +36,25 @@ work starts (see `docs/ai/context.md`).
   for a password-only session. Access tokens carry its id as `sid`.
 - **`RefreshToken`** (P1.1): belongs to a session; only the sha256 is
   stored, 30 days, `usedAt` set when rotated.
-- **`Business`** (P1.3): name/nameAr, `primaryCategoryId`, `status`
-  (DRAFT, ACTIVE, SUSPENDED, ARCHIVED; every business is ACTIVE for now),
-  `archivedAt`. `Place.businessId` links a place (a branch) to it; it is
+- **`Business`** (P1.3, P2.1): name/nameAr, `primaryCategoryId`, `status`
+  (DRAFT, ACTIVE, SUSPENDED, ARCHIVED), `archivedAt`. P2 added:
+  - `verification` (`VerificationStatus`: UNVERIFIED, PENDING, VERIFIED,
+    REJECTED) and `verifiedAt`: "a real Owner is confirmed". Not the same
+    as `Place.verifiedAt`, which means "staff checked the data".
+  - `hiddenAt` / `hiddenBy` (`owner` or `platform`): hidden from the
+    public without changing the status.
+  - `suspendedFrom`: the status to restore when a suspension is lifted.
+  - `version`: optimistic lock for review and ownership changes.
+
+  Existing businesses stay ACTIVE; those with an active Owner were
+  backfilled VERIFIED. `Place.businessId` links a place (a branch) to it; it is
   nullable until P1.7 makes it `NOT NULL`. Every place created through
   the API gets its business in the same transaction. Not in public
   responses.
 - **`BusinessMembership`** (P1.3): user + business, `role` (OWNER, ADMIN,
   BRANCH_MANAGER, EDITOR, STAFF, VIEWER), `status` (INVITED, ACTIVE,
-  SUSPENDED, REMOVED), `source` (CARD, INVITE, MIGRATION, ADMIN),
-  `version` for concurrent edits. Unique per business + user. One ACTIVE
+  SUSPENDED, REMOVED), `source` (CARD, INVITE, MIGRATION, ADMIN, OWNER_DRAFT, ONLINE_CLAIM,
+  TRANSFER; a plain string), `version` for concurrent edits. Unique per business + user. One ACTIVE
   OWNER per business (a partial unique index).
 - **`MembershipBranch`:** limits a membership to some branches (places);
   none = all branches.
@@ -53,11 +62,46 @@ work starts (see `docs/ai/context.md`).
   days) with a role and optional branch limit.
 - **`AuditEvent`** (P1.3): append-only record of who did what to which
   entity (actor, domain, action, before/after, reason). Written for
-  business edits, invites, membership changes, and two-step sign-in
-  changes (enabled, disabled, new backup codes, reset).
+  business edits, invites, membership changes, two-step sign-in changes
+  (enabled, disabled, new backup codes, reset), and, since P2, lifecycle
+  changes, claim review (including evidence views), sign-ups and
+  ownership transfers.
 - **`MfaFactor`** and **`MfaBackupCode`** (P1.6): an admin's TOTP secret
   (sealed with `MFA_KEY`, `enabledAt`, replay step, failure count and
   lock) and its one-time backup codes (hash only).
+- **`Place` branch state** (P2.1): `branchStatus` (`BranchStatus`: DRAFT,
+  ACTIVE, TEMPORARILY_CLOSED, INACTIVE; default ACTIVE) and `reopensAt`
+  (only while TEMPORARILY_CLOSED). Public visibility is computed from the
+  area, the branch status and the business (`PUBLIC_PLACE`), not stored.
+- **`ClaimRequest`** (P2.3, ADR-043): a request to own a business.
+  - `channel` (`ClaimChannel`: CARD, ONLINE), `status` (`ClaimStatus`:
+    PENDING, UNDER_REVIEW, MORE_INFO_REQUIRED, APPROVED, REJECTED,
+    WITHDRAWN), the `claimant` and the branch (`placeId`) the evidence is
+    for.
+  - CARD: `claimCodeId` (unique), written `APPROVED` when a card is
+    redeemed; `decidedById` is null because the card was the proof.
+  - ONLINE: `photoKey` (private bucket key), the client's GPS
+    (`photoLat`, `photoLng`, `photoAccuracyM`, `photoTakenAt`), the
+    server-read `exifLat` / `exifLng`, `distanceM`, `note`.
+  - Review: `phoneCheck` (`PhoneCheck`: NOT_DONE, CONFIRMED, NO_ANSWER,
+    DENIED), `infoRequest`, `decidedById`, `decidedAt`, `reason`, and
+    `evidenceDeletedAt` (the photo is deleted 90 days after the decision;
+    the key stays on the row).
+  - A claim approved on an owned business links the transfer it opened
+    (`OwnershipTransfer.claimId`).
+- **`OwnershipTransfer`** (P2.9): moves a business from its Owner to
+  another account.
+  - `status` (`TransferStatus`: REQUESTED, ACCEPTED, DISPUTED, COMPLETED,
+    CANCELLED), `fromUserId` (null if the account is gone), `toUserId`,
+    `claimId` (unique, when it comes from a claim), `previousOwnerStays`.
+  - `acceptedAt`, `completesAt` (acceptedAt plus the cooling-off, 72 h by
+    default), `decidedById`, `reason`, and `version` for guarded updates.
+  - At most one **open** transfer (REQUESTED, ACCEPTED or DISPUTED) per
+    business: a partial unique index in the migration, not expressible in
+    the Prisma schema.
+- **`JobRun`** (P2.4, ADR-028): one row per run of a scheduled job
+  (`name`, `startedAt`, `finishedAt`, `ok`, `count`, `error`).
+  `finishedAt` is null while it runs, or if the process died.
 - **`CrowdUpdate`:** place, user, status, verificationMethod. The model
   exists; there is no submission endpoint yet.
 - **`MenuItem`, `Product`, `Appointment`:** models exist, unused by the apps.

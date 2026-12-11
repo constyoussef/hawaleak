@@ -14,7 +14,8 @@ Domain terms in this codebase likely to confuse a fresh session.
   [`security-policy.md`](./security-policy.md).
 - **Loyalty points** — the reward economy for crowd reports, stored
   server-side on the user; never computed on the client.
-- **UserRole** — `USER` (mobile app), `PLACE_OWNER` (owner mode in the mobile app), `ADMIN`
+- **UserRole** — `USER` (mobile app; since P2.8 also an account signed up
+  to claim or add a business, with no ownership yet), `PLACE_OWNER` (owner mode in the mobile app), `ADMIN`
   (whole admin panel), `DATA_ENTRY` (admin panel's `/entry` section only:
   add/edit places, no delete, no users). Roles gate both web portals and
   API endpoints. "Staff" means `ADMIN` + `DATA_ENTRY`.
@@ -24,6 +25,29 @@ Domain terms in this codebase likely to confuse a fresh session.
 - **Bilingual fields** — `Place` (and similar) models carry EN + AR pairs
   (`name`/`nameAr`, `address`/`addressAr`); the active locale picks the
   field, falling back to the EN default.
+- **Business / branch** — a `Business` owns one or more branches; a
+  branch is a `Place`. The business has a lifecycle status (`DRAFT`,
+  `ACTIVE`, `SUSPENDED`, `ARCHIVED`), a verification status and an
+  optional hidden state; the branch has its own `branchStatus`. The
+  public sees a place only if its area is `LIVE`, the branch is `ACTIVE`
+  or `TEMPORARILY_CLOSED`, and the business is `ACTIVE` and not hidden
+  (`PUBLIC_PLACE`). See [`business-lifecycle.md`](../architecture/business-lifecycle.md).
+- **Verified (business) vs verified (place)** — `Business.verification =
+  VERIFIED` means a real Owner is confirmed; `Place.verifiedAt` means staff
+  checked the place's data. They are independent.
+- **Claim request** — a `ClaimRequest`: a card redeemed (approved at once)
+  or an online claim (shop photo, then an officer's phone check and
+  review). A claim never replaces an existing Owner.
+- **Draft business** — a business an owner creates in the app
+  (`DRAFT`, never public) until an officer approves it.
+- **Ownership transfer** — the only way a business changes its Owner: the
+  recipient accepts, a cooling-off of 72 h follows, and the Owner can
+  object; disputes go to ADMIN.
+- **Cooling-off** — the wait (default 72 h, `TRANSFER_COOLING_OFF_HOURS`)
+  between a transfer's acceptance and its completion.
+- **`ONLINE_CLAIMS`** — the env flag (off by default) that opens the
+  claimant, draft and owner sign-up routes; `GET /health` reports it.
+- **JobRun** — one row per run of a scheduled job (P2.4).
 - **dev vs main** — `dev` is the integration branch CI runs against;
   `main` is production and only accepts changes via a CODEOWNERS-gated PR.
   Deploys are a separate manual step after merge — see
