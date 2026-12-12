@@ -302,6 +302,9 @@ ADR-048's addendum).
   [P7.0](../plans/p7-0-rider-foundations.md) (rider foundations behind a
   `RIDERS` flag, off in production). API changes are additive only, and
   the consumer app is unaffected.
+  - **Status (Dec 12):** P4.1.1–P4.1.5 and P7.0.1–P7.0.5 are merged on
+    `dev`. Release config is ready. Pending the founder: icons, TestFlight
+    builds, and `RIDERS` in production.
 - **Exception (Dec 11, founder):** inert scaffolds of Hawaleak Business
   and Hawaleak Delivery, plus the `api-client` and `auth-core` packages,
   may be built during the beta ([P4.0](../plans/p4-0-app-scaffolds.md)).

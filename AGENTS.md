@@ -25,6 +25,10 @@ pnpm --filter @hawaleak/api dev
 # Mobile App (Expo)
 pnpm --filter @hawaleak/mobile dev
 
+# Business app (Expo, port 8083) and Delivery rider app (Expo, port 8084)
+pnpm --filter @hawaleak/mobile-business dev
+pnpm --filter @hawaleak/mobile-delivery dev
+
 # One web app — dev ports match Docker: landing 4701, admin 4702
 # (the API owns 4700)
 pnpm --filter @hawaleak/landing dev
@@ -46,6 +50,14 @@ pnpm --filter @hawaleak/api test --passWithNoTests
 
 # Mobile tests (Jest v29 + jest-expo)
 pnpm --filter @hawaleak/mobile test --passWithNoTests
+
+# Business and Delivery app tests (Jest v29 + jest-expo)
+pnpm --filter @hawaleak/mobile-business test --passWithNoTests
+pnpm --filter @hawaleak/mobile-delivery test --passWithNoTests
+
+# Rider routes (/rider/*, P7.0) sit behind the API flag RIDERS=on.
+# Default off (unset = off, answers 404). On in dev and staging only;
+# production stays off until the founder turns it on.
 ```
 
 ### Database Operations

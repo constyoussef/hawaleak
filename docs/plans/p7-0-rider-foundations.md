@@ -3,6 +3,9 @@
 Status: **approved 2026-12-12** by the founder, with the defaults as written. Each
 numbered part is its own PR into `dev`.
 
+Progress (2026-12-12): P7.0.1 to P7.0.5 are merged on `dev`. P7.0.6 has its
+repo part done; the founder steps are pending (see P7.0.6).
+
 Roadmap entries: [P7 Delivery domain](./mobile-ecosystem-roadmap.md#p7-delivery-domain-and-dispatch)
 and [P8 Rider app](./mobile-ecosystem-roadmap.md#p8-rider-app). The app
 shell is from [P4.0](./p4-0-app-scaffolds.md).
@@ -65,7 +68,7 @@ Defaults the plan takes unless the founder changes them:
 
 ## Parts
 
-### P7.0.1 API: data model (additive migration)
+### P7.0.1 API: data model (additive migration) (done, #119)
 
 Tables:
 - **`RiderProfile`:** `userId` (unique), `displayName`, `status`
@@ -89,7 +92,7 @@ Rules:
 - **One migration,** additive only. It follows release-policy, and the dev
   Neon branch is used first.
 
-### P7.0.2 API: rider auth and the `delivery` audience
+### P7.0.2 API: rider auth and the `delivery` audience (done, #121)
 
 - **Sign-in:**
   - `POST /rider/auth/login` (phone + password) works only with an
@@ -106,7 +109,7 @@ Rules:
   - Suspended mid-session gets 401 on the next call.
   - The flag off gives a 404 everywhere.
 
-### P7.0.3 API: rider routes
+### P7.0.3 API: rider routes (done, #124)
 
 Per delivery-platform §5, the subset with no orders and no dispatch:
 - **Profile:** `GET /rider/me`, and `PUT /rider/me/availability`.
@@ -122,7 +125,7 @@ Per delivery-platform §5, the subset with no orders and no dispatch:
     never applied.
 - **Shared types:** DTOs in `@hawaleak/types`, versioned.
 
-### P7.0.4 Admin: riders and test tasks (`apps/web/admin`)
+### P7.0.4 Admin: riders and test tasks (`apps/web/admin`) (done, #127)
 
 - **Riders page:**
   - Create a rider: phone, name, a one-time password shown once.
@@ -141,7 +144,7 @@ Per delivery-platform §5, the subset with no orders and no dispatch:
   `delivery.manage`). These are added to `ADMIN_AUDIENCE_ONLY`.
 - **i18n:** every string in both `en.json` and `ar.json`.
 
-### P7.0.5 Rider app (`apps/mobile-delivery`)
+### P7.0.5 Rider app (`apps/mobile-delivery`) (done, #125)
 
 - **Sign-in:** the real form, with a first-sign-in password change and
   "تواصل مع الإدارة" (contact the admin) for help. Drop the dev switch.
@@ -164,16 +167,37 @@ Per delivery-platform §5, the subset with no orders and no dispatch:
   - The availability toggle.
   - Sign-in errors.
 
-### P7.0.6 Release (internal TestFlight)
+### P7.0.6 Release (internal TestFlight) (repo part done, founder steps pending)
 
-- **API:** production keeps `RIDERS` off, while dev and staging turn it on.
-- **App build:** a Delivery app build pointed at the API, sent to internal
-  TestFlight.
-- **Real rider accounts:** created in production only when the founder
-  turns the flag on there.
-- **Docs:** security-policy (new routes, audience, flag);
-  delivery-platform's status labels move from PROPOSED to EXISTING for
-  what was built; roadmap P7/P8 notes.
+Done in the repo (2026-12-12):
+- `render.yaml`: staging has `RIDERS=on`. Dev turns it on in `.env`.
+- Production defaults to off: `ridersEnabled()` is true only for `on`, so
+  unset, `off` or a typo keep every `/rider/*` route at 404. Production
+  config (`docker-compose.yaml`, `deploy/`) is unchanged.
+- `apps/mobile-delivery/eas.json`: `preview` and `production` set
+  `EXPO_PUBLIC_API_URL` to `https://api.hawaleak.com`.
+- `eas-build-post-install` builds every workspace package the app imports
+  (`types`, `tokens`, `auth-core`, `api-client`).
+- CLAUDE.md / AGENTS.md have the Delivery app commands and the flag.
+- The roadmap has the P7/P8 status notes.
+
+Pending, founder actions:
+- Real icon and splash for the Delivery app.
+- EAS build pointed at staging (flag on), then internal TestFlight. Note
+  the `preview` and `production` profiles point at production, where the
+  flag is off, so use an env override for a staging build.
+- Run the acceptance steps below on staging.
+- Turn `RIDERS` on in production, and create real rider accounts there,
+  only when the founder decides.
+
+Open items for the founder:
+- **Support WhatsApp number:** the rider "تواصل مع الإدارة" (contact
+  admin) shows no number. Give one and it goes in the app.
+- **Rider phone and password also work on `/auth/owner/login`.** That
+  gives only a plain USER app token, with no rider or owner access. Decide
+  whether to block it or leave it.
+- **"مشكلة؟" (problem) / FAILED is offered only at AT_DROPOFF**, as
+  delivery-platform §4 allows. Decide whether riders need it earlier.
 
 ## Acceptance
 
