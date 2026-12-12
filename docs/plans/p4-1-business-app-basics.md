@@ -3,6 +3,9 @@
 Status: **approved 2026-12-12** by the founder, with the defaults as written. Each
 numbered part is its own PR into `dev`.
 
+Progress (2026-12-12): P4.1.1 to P4.1.5 are merged on `dev`. P4.1.6 has its
+repo part done; the founder steps are pending (see P4.1.6).
+
 Roadmap entry: [P4 Business app](./mobile-ecosystem-roadmap.md#p4-business-app).
 It builds on the [P4.0 scaffold](./p4-0-app-scaffolds.md), which is merged.
 
@@ -61,7 +64,7 @@ capabilities, business insights.
 
 ## Parts
 
-### P4.1.1 API: the `business` audience
+### P4.1.1 API: the `business` audience (done, #118)
 
 - **What changes:**
   - `auth/client-context.ts` accepts `X-Client-App: business` and returns
@@ -78,7 +81,7 @@ capabilities, business insights.
 - **Docs:** `security-policy.md` and `identity-access.md` move `business`
   from PROPOSED to EXISTING.
 
-### P4.1.2 App: real sign-in and session
+### P4.1.2 App: real sign-in and session (done, #120)
 
 - **Session plumbing:**
   - `@hawaleak/api-client` with `X-Client-App: business`, refresh support
@@ -94,7 +97,7 @@ capabilities, business insights.
   business.
 - **Remove** the dev-only `useDevSession` switch.
 
-### P4.1.3 App: business switcher and home
+### P4.1.3 App: business switcher and home (done, #122)
 
 - **Switcher:**
   - Lists `GET /me/businesses`.
@@ -108,7 +111,7 @@ capabilities, business insights.
 - **Verify in P4.1.3:** whether `/owner/places` returns `businessId`. If
   not, add it as an additive field in the same PR.
 
-### P4.1.4 App: branch hub
+### P4.1.4 App: branch hub (done, #123)
 
 These are ports (copies) of the consumer owner screens to the Business
 app's primitives:
@@ -122,7 +125,7 @@ app's primitives:
 Behaviour matches owner mode exactly, and so do the API calls. Tests cover
 each form's validation and payload.
 
-### P4.1.5 App: team and business profile
+### P4.1.5 App: team and business profile (done, #126)
 
 - **Members:**
   - The list masks phones the way the API does.
@@ -139,15 +142,28 @@ each form's validation and payload.
 - **Role gating:** the UI hides what the role can't do. The API still
   enforces it (404/403), and the UI never relies on hiding alone.
 
-### P4.1.6 Release (internal TestFlight)
+### P4.1.6 Release (internal TestFlight) (repo part done, founder steps pending)
 
-- Real icon and splash for the Business app (founder supplies them, or a
-  simple wordmark version).
-- Point `EXPO_PUBLIC_API_URL` at production and add the EAS
-  `eas-build-post-install` packages.
-- **TestFlight:** build and send to the internal group. Owners are added as
-  testers only with the founder's OK.
-- **Docs:** CLAUDE.md / AGENTS.md commands; the P4 roadmap status.
+Done in the repo (2026-12-12):
+- `apps/mobile-business/eas.json`: `preview` and `production` set
+  `EXPO_PUBLIC_API_URL` to `https://api.hawaleak.com`.
+- `eas-build-post-install` builds every workspace package the app imports
+  (`types`, `tokens`, `auth-core`, `api-client`).
+- CLAUDE.md / AGENTS.md have the Business app commands.
+- The roadmap has the P4 status note.
+
+Pending, founder actions:
+- Real icon and splash for the Business app (or a simple wordmark version).
+- EAS build, then send to the internal TestFlight group. Owners are added
+  as testers only with the founder's OK.
+- Run the two acceptance cases below on the TestFlight build.
+
+Open items for the founder:
+- **Support WhatsApp number:** the forgot-password screen shows no number
+  to contact. Give one and it goes in the app.
+- **VIEWER members see no branches:** `/owner/places` filters by
+  `branch.edit`, so a VIEWER gets an empty list. Decide whether VIEWER
+  should see branches read-only (an API change) or stay as is.
 
 ## Acceptance
 
