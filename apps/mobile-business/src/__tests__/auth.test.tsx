@@ -126,7 +126,8 @@ describe('sign-in', () => {
       password: 'secret',
     })
     expect(login.headers['X-Client-App']).toBe('business')
-    expect(login.headers['X-Client-Supports']).toBe('refresh')
+    expect(login.headers['X-Client-Supports']).toContain('categories')
+    expect(login.headers['X-Client-Supports']).toContain('refresh')
     expect(login.headers['X-App-Version']).toMatch(/^0\.1\.0\+\d+$/)
     const me = calls[1]
     expect(me.url).toBe('/me/businesses')

@@ -3,6 +3,7 @@ import Constants from 'expo-constants'
 import {
   CLIENT_APP_HEADER,
   CLIENT_SUPPORTS_HEADER,
+  SUPPORTS_CATEGORIES,
   SUPPORTS_REFRESH,
   type AuthResponse,
   type MyBusiness,
@@ -37,7 +38,8 @@ export const api = createApiClient({
 })
 api.defaults.headers.common[CLIENT_APP_HEADER] = CLIENT_APP
 // Short access token plus a rotating refresh token, as the consumer app asks.
-api.defaults.headers.common[CLIENT_SUPPORTS_HEADER] = SUPPORTS_REFRESH
+// Owner routes hide category-era places from clients that don't declare `categories`.
+api.defaults.headers.common[CLIENT_SUPPORTS_HEADER] = `${SUPPORTS_CATEGORIES},${SUPPORTS_REFRESH}`
 
 const refreshSession = createRefresher({
   getRefreshToken: () => {
