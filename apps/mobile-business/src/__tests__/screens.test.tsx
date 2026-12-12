@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { ThemeProvider } from '@/theme'
 import { JS_BUILD, ltr, versionLabel } from '@/lib/appVersion'
 import Catalog from '@/app/(app)/catalog'
@@ -39,10 +39,10 @@ describe('tabs', () => {
 describe('account', () => {
   it('shows the version footer with isolated numbers', () => {
     wrap(<Account />)
-    expect(JS_BUILD).toBe(2)
-    expect(screen.getByText(versionLabel('0.1.0', 2))).toBeTruthy()
-    expect(versionLabel('0.1.0', 2)).toBe(
-      `الإصدار ${ltr('0.1.0')} · بناء ${ltr('2')}`,
+    expect(JS_BUILD).toBe(3)
+    expect(screen.getByText(versionLabel('0.1.0', 3))).toBeTruthy()
+    expect(versionLabel('0.1.0', 3)).toBe(
+      `الإصدار ${ltr('0.1.0')} · بناء ${ltr('3')}`,
     )
   })
 
@@ -50,5 +50,15 @@ describe('account', () => {
     wrap(<Account />)
     expect(screen.getByRole('button', { name: 'تسجيل الخروج' })).toBeTruthy()
     expect(screen.queryByText('رجوع لتسجيل الدخول (تطوير)')).toBeNull()
+  })
+})
+
+describe('invite screen', () => {
+  it('"رجوع لتسجيل الدخول" navigates explicitly to sign-in', () => {
+    const { useRouter } = require('expo-router')
+    const Invite = require('@/app/(auth)/invite').default
+    wrap(<Invite />)
+    fireEvent.press(screen.getByRole('button', { name: 'رجوع لتسجيل الدخول' }))
+    expect(useRouter().replace).toHaveBeenCalledWith('/sign-in')
   })
 })
