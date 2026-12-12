@@ -29,17 +29,22 @@ interface AdminShellProps {
   reviewsOpen?: number
   /** Disputed ownership transfers, for the Transfers badge. */
   transfersOpen?: number
+  /** The API's RIDERS flag: shows the delivery nav entries. */
+  ridersOn?: boolean
   children: React.ReactNode
 }
 
-export function AdminShell({ email, role, reviewsOpen = 0, transfersOpen = 0, children }: AdminShellProps) {
+export function AdminShell({ email, role, reviewsOpen = 0, transfersOpen = 0, ridersOn = false, children }: AdminShellProps) {
   const t = useTranslations("nav")
   const tRoles = useTranslations("roles")
   const pathname = usePathname()
   const locale = useLocale()
   const otherLocale = locale === "ar" ? "en" : "ar"
 
-  const groups = NAV_GROUPS.filter((g) => g.roles.includes(role))
+  const groups = NAV_GROUPS.filter((g) => g.roles.includes(role)).map((g) => ({
+    ...g,
+    items: g.items.filter((item) => item.flag !== 'riders' || ridersOn),
+  }))
   // Most specific match wins (e.g. /entry/places over /entry).
   const current = groups
     .flatMap((g) => g.items)

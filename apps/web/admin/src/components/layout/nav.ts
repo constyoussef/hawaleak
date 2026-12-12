@@ -6,7 +6,9 @@ import {
   ArrowLeftRight,
   LayoutDashboard,
   ListChecks,
+  Bike,
   Map as MapIcon,
+  PackageCheck,
   MapPin,
   PhoneCall,
   ShieldCheck,
@@ -19,7 +21,8 @@ import {
 import { UserRole } from '@hawaleak/types'
 import type { StaffRole } from '@/lib/auth/roles'
 
-export type NavItem = { href: string; key: string; icon: LucideIcon }
+/** `flag`: hidden unless the API reports it on (GET /health). */
+export type NavItem = { href: string; key: string; icon: LucideIcon; flag?: 'riders' }
 export type NavGroup = { key: string; roles: StaffRole[]; items: NavItem[] }
 
 /** Sidebar groups. Hiding a group is UX only — layouts re-check the role. */
@@ -34,6 +37,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/areas', key: 'areas', icon: MapIcon },
       { href: '/reviews', key: 'reviews', icon: ClipboardCheck },
       { href: '/transfers', key: 'transfers', icon: ArrowLeftRight },
+      { href: '/riders', key: 'riders', icon: Bike, flag: 'riders' },
+      { href: '/delivery', key: 'delivery', icon: PackageCheck, flag: 'riders' },
       { href: '/changes', key: 'changes', icon: PhoneCall },
       { href: '/reports', key: 'reports', icon: BarChart3 },
       { href: '/usage', key: 'usage', icon: Activity },

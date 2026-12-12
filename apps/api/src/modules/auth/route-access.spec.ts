@@ -1,12 +1,13 @@
 import 'reflect-metadata'
 import * as fs from 'fs'
 import * as path from 'path'
-import { ExecutionContext, RequestMethod, UnauthorizedException } from '@nestjs/common'
+import { ExecutionContext, ForbiddenException, RequestMethod, UnauthorizedException } from '@nestjs/common'
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants'
 import { Reflector } from '@nestjs/core'
 import { UserRole } from '@prisma/client'
 import { PermissionGuard } from './permission.guard'
 import { PERMISSION_KEY } from './permission.decorator'
+import { RiderGuard } from '../riders/rider.guard'
 import { ADMIN_AUDIENCE_ONLY, PLATFORM_PERMISSIONS, roleHas } from './permissions'
 
 /**
@@ -146,6 +147,25 @@ GET /platform/plan | JwtAuthGuard,PermissionGuard | ADMIN
 POST /platform/plan | JwtAuthGuard,PermissionGuard | ADMIN
 PATCH /platform/plan/:id | JwtAuthGuard,PermissionGuard | ADMIN
 DELETE /platform/plan/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /rider/auth/login | RidersEnabledGuard,ThrottlerGuard | -
+POST /rider/auth/password | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
+GET /rider/me | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+PUT /rider/me/availability | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+GET /rider/tasks/active | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+GET /rider/tasks/:id | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+GET /rider/history | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+POST /rider/tasks/:id/events | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
+GET /platform/riders | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/riders | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/riders/:id/activate | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/riders/:id/suspend | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/riders/:id/reset-password | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/delivery/tasks | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/delivery/tasks/:id | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/tasks | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/tasks/:id/assign | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/tasks/:id/cancel | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/tasks/:id/returned | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }
@@ -227,11 +247,115 @@ describe('route access is unchanged by the permission guard', () => {
       expect(r.guards).not.toContain('PermissionGuard')
       return
     }
+    // A `delivery` token (P7.0.2) is refused on every existing permission route, for every role.
+    expect(ROLES.filter((role) => admits(r, role, 'delivery'))).toEqual([])
+    expect(ROLES.filter((role) => admits(r, role, ['delivery']))).toEqual([])
     const adminOnly = exp.roles.length === 1 && exp.roles[0] === UserRole.ADMIN
     expect(ROLES.filter((role) => admits(r, role, 'admin'))).toEqual(ROLES.filter((x) => exp.roles!.includes(x)))
-    expect(ROLES.filter((role) => admits(r, role, 'app'))).toEqual(
-      adminOnly ? [] : ROLES.filter((x) => exp.roles!.includes(x)),
-    )
+    // `business` (P4.1.1) holds exactly what `app` holds.
+    for (const aud of ['app', 'business'])
+      expect(ROLES.filter((role) => admits(r, role, aud))).toEqual(
+        adminOnly ? [] : ROLES.filter((x) => exp.roles!.includes(x)),
+      )
+  })
+})
+
+describe('delivery audience (P7.0.2)', () => {
+  const all = routes()
+  const riderRoutes = all.filter((r) => r.guards.split(',').includes('RiderGuard'))
+
+  it('every permission is refused to a delivery token with a 401, for every role', () => {
+    for (const perm of PLATFORM_PERMISSIONS) {
+      class C {
+        h() {}
+      }
+      Reflect.defineMetadata(PERMISSION_KEY, perm, C.prototype.h)
+      const r = { key: perm, guards: '', handler: C.prototype.h, controller: C } satisfies Route
+      for (const role of ROLES) {
+        expect(() => guard.canActivate(ctx(r, { role, aud: 'delivery' }))).toThrow(UnauthorizedException)
+      }
+    }
+  })
+
+  it('every route behind the permission guard is covered by the loop above', () => {
+    const behindPermission = all.filter((r) => r.guards.split(',').includes('PermissionGuard'))
+    expect(behindPermission.length).toBeGreaterThan(0)
+    for (const r of behindPermission) expect(Reflect.getMetadata(PERMISSION_KEY, r.handler) ?? Reflect.getMetadata(PERMISSION_KEY, r.controller)).toBeDefined()
+  })
+
+  it('rider routes that need a rider carry the flag guard first, then JwtAuthGuard, then RiderGuard', () => {
+    expect(riderRoutes.length).toBeGreaterThan(0)
+    for (const r of riderRoutes) {
+      const g = r.guards.split(',')
+      expect(g.slice(0, 3)).toEqual(['RidersEnabledGuard', 'JwtAuthGuard', 'RiderGuard'])
+    }
+  })
+
+  it.each(['app', 'business', 'admin', undefined, ['app'], ['admin', 'business']])(
+    'RiderGuard refuses a %p token on every rider route with a 401',
+    async (aud) => {
+      for (const r of riderRoutes) {
+        const prisma = { riderProfile: { findUnique: jest.fn().mockResolvedValue({ id: 'r1', userId: 'u1', displayName: 'R', status: 'ACTIVE', mustChangePassword: false }) } }
+        const rg = new RiderGuard(prisma as never, new Reflector())
+        const c = {
+          getHandler: () => r.handler,
+          getClass: () => r.controller,
+          switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'u1', role: UserRole.USER, aud, sid: 's1' } }) }),
+        } as unknown as ExecutionContext
+        await expect(rg.canActivate(c)).rejects.toThrow(UnauthorizedException)
+        // Refused on the token alone: the account is not even looked up.
+        expect(prisma.riderProfile.findUnique).not.toHaveBeenCalled()
+      }
+    },
+  )
+})
+
+describe('rider routes (P7.0.3)', () => {
+  const riderRoutes = routes().filter((r) => r.key.includes(' /rider/'))
+  const ctxFor = (r: Route, profile: object | null) => {
+    const prisma = { riderProfile: { findUnique: jest.fn().mockResolvedValue(profile) } }
+    return {
+      rg: new RiderGuard(prisma as never, new Reflector()),
+      c: {
+        getHandler: () => r.handler,
+        getClass: () => r.controller,
+        switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'u1', role: UserRole.USER, aud: ['delivery'], sid: 's1' } }) }),
+      } as unknown as ExecutionContext,
+    }
+  }
+  const profile = (mustChangePassword: boolean) => ({ id: 'r1', userId: 'u1', displayName: 'R', status: 'ACTIVE', mustChangePassword })
+
+  it('only the rider routes exist under /rider, all behind the flag guard first', () => {
+    expect(riderRoutes.length).toBe(8)
+    for (const r of riderRoutes) expect(r.guards.split(',')[0]).toBe('RidersEnabledGuard')
+  })
+
+  it('a delivery token with a changed password reaches every rider route', async () => {
+    for (const r of riderRoutes) {
+      const { rg, c } = ctxFor(r, profile(false))
+      await expect(rg.canActivate(c)).resolves.toBe(true)
+    }
+  })
+
+  it('mustChangePassword gives 403 everywhere except GET /rider/me and the password change', async () => {
+    const open: string[] = []
+    for (const r of riderRoutes) {
+      const { rg, c } = ctxFor(r, profile(true))
+      try {
+        await rg.canActivate(c)
+        open.push(r.key)
+      } catch (e) {
+        expect(e).toBeInstanceOf(ForbiddenException)
+      }
+    }
+    expect(open.sort()).toEqual(['GET /rider/me', 'POST /rider/auth/password'])
+  })
+
+  it('a suspended rider gets 401 on every rider route', async () => {
+    for (const r of riderRoutes) {
+      const { rg, c } = ctxFor(r, { ...profile(false), status: 'SUSPENDED' })
+      await expect(rg.canActivate(c)).rejects.toThrow(UnauthorizedException)
+    }
   })
 })
 
@@ -258,6 +382,22 @@ describe('PermissionGuard', () => {
     // Tokens from before P1.1 carry no audience: the admin signs in again.
     expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN }))).toThrow(UnauthorizedException)
     expect(guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: ['admin'] }))).toBe(true)
+  })
+
+  it('refuses an admin-only permission to a business token, with a 401, even for an ADMIN', () => {
+    const r = route('users.manage')
+    expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: 'business' }))).toThrow(UnauthorizedException)
+    expect(() => guard.canActivate(ctx(r, { role: UserRole.ADMIN, aud: ['business'] }))).toThrow(UnauthorizedException)
+  })
+
+  it('gives a business token the owner and business permissions an app token has, and staff nothing more', () => {
+    for (const perm of ['owner.places', 'business.access', 'claims.submit', 'business.create_draft', 'transfers.respond'])
+      for (const role of ROLES)
+        expect(guard.canActivate(ctx(route(perm), { role, aud: 'business' }))).toBe(
+          guard.canActivate(ctx(route(perm), { role, aud: 'app' })),
+        )
+    // Field-staff permissions: same as app. Admin-only ones: 401 (above).
+    expect(guard.canActivate(ctx(route('places.write'), { role: UserRole.DATA_ENTRY, aud: 'business' }))).toBe(true)
   })
 
   it('does not tell a non-admin about the audience rule', () => {
@@ -344,5 +484,26 @@ describe('permission map', () => {
         p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond',
       )
     expect(roleHas(undefined, 'places.write')).toBe(false)
+  })
+})
+
+describe('admin rider and delivery routes (P7.0.4)', () => {
+  const adminRoutes = routes().filter((r) => r.key.includes(' /platform/riders') || r.key.includes(' /platform/delivery/'))
+
+  it('has the 5 rider and 6 task routes, flag guard first, then JWT, then permission', () => {
+    expect(adminRoutes.length).toBe(11)
+    for (const r of adminRoutes) expect(r.guards.split(',').slice(0, 3)).toEqual(['RidersEnabledGuard', 'JwtAuthGuard', 'PermissionGuard'])
+  })
+
+  it.each(['riders.manage', 'delivery.manage'] as const)('%s is ADMIN only and needs an admin-app token', (perm) => {
+    expect(ADMIN_AUDIENCE_ONLY.has(perm)).toBe(true)
+    expect(ROLES.filter((role) => roleHas(role, perm))).toEqual([UserRole.ADMIN])
+  })
+
+  it('every one of them admits only an ADMIN with an admin token (never app, business, delivery)', () => {
+    for (const r of adminRoutes) {
+      expect(ROLES.filter((role) => admits(r, role, 'admin'))).toEqual([UserRole.ADMIN])
+      for (const aud of ['app', 'business', 'delivery']) expect(ROLES.filter((role) => admits(r, role, aud))).toEqual([])
+    }
   })
 })

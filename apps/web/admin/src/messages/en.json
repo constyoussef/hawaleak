@@ -27,7 +27,9 @@
     "transfers": "Transfers",
     "plans": "Plans",
     "usage": "Usage",
-    "targets": "Plan targets"
+    "targets": "Plan targets",
+    "riders": "Riders",
+    "delivery": "Delivery tasks"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -464,7 +466,11 @@
         "section": "Section",
         "metricLabel": "Live figure",
         "metricNone": "None",
-        "status": { "TODO": "To do", "IN_PROGRESS": "In progress", "DONE": "Done" },
+        "status": {
+          "TODO": "To do",
+          "IN_PROGRESS": "In progress",
+          "DONE": "Done"
+        },
         "sections": {
           "FIELD": "Field collection",
           "OWNERS": "Owners",
@@ -1462,6 +1468,210 @@
       "INVALID": "Check what you entered and try again. A reason is required.",
       "NOT_FOUND": "This transfer or business was not found.",
       "UNKNOWN": "Something went wrong. Try again."
+    }
+  },
+  "riders": {
+    "title": "Delivery riders",
+    "subtitle": "Vetted riders who sign in with a phone number and a one-time password. Rider routes are in testing.",
+    "filter": "Filter by status",
+    "filters": {
+      "all": "All"
+    },
+    "status": {
+      "PENDING": "Pending",
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "empty": "No riders yet",
+    "create": {
+      "title": "Add a rider",
+      "subtitle": "The password is generated and shown once. The rider must change it at the first sign-in.",
+      "phone": "Phone number",
+      "name": "Display name",
+      "submit": "Create rider"
+    },
+    "password": {
+      "title": "One-time password for {name}",
+      "warning": "Copy it now and pass it to the rider yourself. It is shown only once and cannot be retrieved again; if it is lost, reset the password.",
+      "copy": "Copy password",
+      "copied": "Password copied.",
+      "copyFailed": "Could not copy. Select the password and copy it by hand.",
+      "phone": "Sign-in phone:",
+      "done": "I have saved it"
+    },
+    "table": {
+      "name": "Name",
+      "phone": "Phone",
+      "status": "Status",
+      "available": "Available",
+      "created": "Added",
+      "actions": "Actions",
+      "yes": "Yes",
+      "no": "No",
+      "onTask": "on a task"
+    },
+    "activate": {
+      "button": "Activate",
+      "confirmTitle": "Activate this rider?",
+      "confirm": "{name} will be able to sign in and receive tasks."
+    },
+    "suspend": {
+      "button": "Suspend",
+      "confirmTitle": "Suspend this rider?",
+      "confirm": "{name} is signed out of every device at once and cannot sign in until activated again."
+    },
+    "reset": {
+      "button": "Reset password",
+      "confirmTitle": "Reset the password?",
+      "confirm": "{name} is signed out everywhere and gets a new one-time password that you must pass on."
+    },
+    "done": {
+      "activated": "Rider activated.",
+      "suspended": "Rider suspended."
+    },
+    "errors": {
+      "PHONE_IN_USE": "An account with this phone number already exists. Use another number.",
+      "INVALID": "Check the phone number (Egyptian mobile) and the name.",
+      "NOT_FOUND": "Rider not found.",
+      "UNKNOWN": "Something went wrong. Try again.",
+      "TASK_NOT_ASSIGNABLE": "Something went wrong. Try again.",
+      "TASK_CHANGED": "Something went wrong. Try again.",
+      "TASK_FINISHED": "Something went wrong. Try again.",
+      "TASK_NOT_FAILED": "Something went wrong. Try again.",
+      "RIDER_NOT_AVAILABLE": "Something went wrong. Try again.",
+      "RIDER_BUSY": "Something went wrong. Try again."
+    }
+  },
+  "delivery": {
+    "title": "Delivery tasks",
+    "subtitle": "Test tasks created by hand and assigned manually. No customer data is stored.",
+    "back": "Back to tasks",
+    "filter": "Filter by status",
+    "filters": {
+      "all": "All",
+      "rider": "Rider",
+      "anyRider": "Any rider",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply"
+    },
+    "status": {
+      "CREATED": "Created",
+      "SEARCHING_RIDER": "Waiting for a rider",
+      "ASSIGNED": "Assigned",
+      "UNASSIGNABLE": "Unassignable",
+      "AT_PICKUP": "At pickup",
+      "PICKED_UP": "Picked up",
+      "AT_DROPOFF": "At drop-off",
+      "DELIVERED": "Delivered",
+      "FAILED": "Failed",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled"
+    },
+    "source": {
+      "ADMIN": "Test task",
+      "ORDER": "Order"
+    },
+    "empty": "No tasks match these filters",
+    "table": {
+      "pickup": "Pickup",
+      "dropoff": "Drop-off",
+      "status": "Status",
+      "rider": "Rider",
+      "created": "Created"
+    },
+    "create": {
+      "title": "Create a test task",
+      "noRecipient": "A test task has a drop-off label and a map point only. Do not enter a recipient name, phone number or address.",
+      "pickup": "Pickup place",
+      "searchPlaceholder": "Search places by name",
+      "search": "Search",
+      "noPlaces": "No places found.",
+      "changePlace": "Change",
+      "label": "Drop-off label",
+      "labelHelp": "For example: Test: Faqous station",
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "mapNote": "The admin has no map yet, so type the point. Latitude is between -90 and 90, longitude between -180 and 180.",
+      "submit": "Create task",
+      "created": "Task created.",
+      "errors": {
+        "INVALID": "Check the place, the label and the point.",
+        "NOT_FOUND": "Place not found.",
+        "UNKNOWN": "Something went wrong. Try again.",
+        "PHONE_IN_USE": "Something went wrong. Try again.",
+        "TASK_NOT_ASSIGNABLE": "Something went wrong. Try again.",
+        "TASK_CHANGED": "Something went wrong. Try again.",
+        "TASK_FINISHED": "Something went wrong. Try again.",
+        "TASK_NOT_FAILED": "Something went wrong. Try again.",
+        "RIDER_NOT_AVAILABLE": "Something went wrong. Try again.",
+        "RIDER_BUSY": "Something went wrong. Try again."
+      }
+    },
+    "detail": {
+      "title": "Delivery task",
+      "subtitle": "Status, actions and the full history",
+      "pickup": "Pickup",
+      "dropoff": "Drop-off",
+      "point": "Drop-off point",
+      "rider": "Rider",
+      "noRider": "Not assigned",
+      "created": "Created",
+      "updated": "Updated",
+      "failReason": "Failure reason",
+      "cancelReason": "Cancellation reason"
+    },
+    "actions": "Actions",
+    "continue": "Continue",
+    "assign": {
+      "label": "Assign to a rider",
+      "help": "Only active, available riders with no current task are listed.",
+      "none": "No rider is available right now.",
+      "choose": "Choose a rider",
+      "button": "Assign",
+      "confirmTitle": "Assign this task?",
+      "confirm": "The task goes to {name}."
+    },
+    "cancel": {
+      "button": "Cancel task",
+      "reason": "Reason",
+      "reasonRequired": "Required. After pick-up the reason is what the team reviews.",
+      "confirmTitle": "Cancel this task?",
+      "confirm": "The task is closed and the rider, if any, is freed.",
+      "confirmAfterPickup": "The item was already picked up. Cancelling now closes the task with this reason on record."
+    },
+    "returned": {
+      "button": "Mark returned",
+      "confirmTitle": "Mark as returned?",
+      "confirm": "Confirm the item is back at the branch."
+    },
+    "done": {
+      "assigned": "Task assigned.",
+      "cancelled": "Task cancelled.",
+      "returned": "Task marked returned."
+    },
+    "history": {
+      "title": "Status history",
+      "flagged": "Rejected",
+      "flaggedHelp": "The rider sent this event but it did not fit the task's state, so it was stored and not applied.",
+      "deviceAt": "on the rider's phone: {time}",
+      "actor": {
+        "RIDER": "Rider",
+        "ADMIN": "Admin",
+        "SYSTEM": "System"
+      }
+    },
+    "errors": {
+      "TASK_NOT_ASSIGNABLE": "This task is not waiting for a rider.",
+      "TASK_CHANGED": "The task changed meanwhile. Reload and try again.",
+      "TASK_FINISHED": "The task is already finished.",
+      "TASK_NOT_FAILED": "Only a failed task can be marked returned.",
+      "RIDER_NOT_AVAILABLE": "The rider is not active and available.",
+      "RIDER_BUSY": "The rider already has an active task.",
+      "INVALID": "Check the details and try again.",
+      "NOT_FOUND": "Not found.",
+      "UNKNOWN": "Something went wrong. Try again.",
+      "PHONE_IN_USE": "Something went wrong. Try again."
     }
   }
 }

@@ -168,6 +168,13 @@ Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 202
 
 ## P4: Business app
 
+- **Basic operations:** [P4.1](./p4-1-business-app-basics.md): owner mode +
+  team in the Business app, plus a `business` token audience (proposed
+  2026-12-12). **Status:** P4.1.1 to P4.1.5 built and merged on `dev`;
+  release config ready. Pending the founder: icons, TestFlight build.
+- **Scaffold first:** [P4.0](./p4-0-app-scaffolds.md) builds inert shells
+  of this app and the rider app, plus `api-client` and `auth-core`
+  (proposed 2026-12-11).
 - **Objective:** Hawaleak Business as its own Expo app (ADR-036).
 - **Prerequisites:** P1–P3; the store names and bundle ids decided
   (**UNKNOWN**).
@@ -223,6 +230,12 @@ Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 202
 
 ## P7: Delivery domain and dispatch
 
+- **Foundations first:** [P7.0](./p7-0-rider-foundations.md): rider
+  accounts, availability and admin-created test tasks, built before P6 by
+  the founder's decision (proposed 2026-12-12). **Status:** P7.0.1 to
+  P7.0.5 built and merged on `dev`; `RIDERS` is on in staging config, off
+  in production. Pending the founder: icons, TestFlight build, turning
+  the flag on in production.
 - **Objective:** delivery tasks, rider profiles, dispatch and proof
   ([delivery platform](../architecture/delivery-platform.md)).
 - **Prerequisites:** P6; rider employment and pay decided (**UNKNOWN**).
@@ -241,7 +254,11 @@ Detailed plan: [P2 lifecycle and claims](./p2-lifecycle-claims.md) (approved 202
 
 ## P8: Rider app
 
+- **Scaffold:** the empty shell comes from [P4.0](./p4-0-app-scaffolds.md).
 - **Objective:** Hawaleak Delivery for riders.
+- **Status:** the foundation (sign-in, availability, active task, offline
+  queue, history, account) is built in P7.0.5. Offers, proof and store
+  listings are still to do.
 - **Prerequisites:** P7.
 - **Scope:** `apps/mobile-delivery`:
   - sign-in, availability, offers, active task, navigation hand-off to

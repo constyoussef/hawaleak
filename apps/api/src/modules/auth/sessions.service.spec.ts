@@ -14,6 +14,7 @@ function setup(env: Record<string, string> = {}) {
       update: jest.fn().mockResolvedValue({}),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    riderProfile: { findUnique: jest.fn().mockResolvedValue({ status: 'ACTIVE' }) },
     refreshToken: {
       create: jest.fn().mockResolvedValue({}),
       findUnique: jest.fn(),
@@ -70,6 +71,15 @@ describe('SessionsService.start', () => {
     );
   });
 
+  it('records the business audience on the session and in the token', async () => {
+    const { prisma, service } = setup();
+    const res = await service.start(owner, 'owner', { refresh: true, audience: 'business' }, NOW);
+    expect(prisma.session.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ audience: 'business', kind: 'owner' }) }),
+    );
+    expect(res).toMatchObject({ accessToken: 'jwt:15m:business' });
+  });
+
   it('falls back to long tokens for everyone when REFRESH_TOKENS=off', async () => {
     const { service } = setup({ REFRESH_TOKENS: 'off' });
     const res = await service.start(owner, 'owner', { refresh: true, audience: 'app' }, NOW);
@@ -98,6 +108,36 @@ describe('SessionsService.refresh', () => {
     expect(res.refreshToken).toBeDefined();
     expect(res.user).toBe(owner);
     expect(prisma.session.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps the business audience across refresh', async () => {
+    const { prisma, service } = setup();
+    prisma.refreshToken.findUnique.mockResolvedValue(row({}, { audience: 'business' }));
+    const res = await service.refresh('old-token-value-xxxxxxxx', NOW);
+    expect(res.accessToken).toBe('jwt:15m:business');
+  });
+
+  it('keeps the delivery audience across refresh of a rider session, while the rider is ACTIVE', async () => {
+    const { prisma, service } = setup();
+    const rider = { ...owner, id: 'r1', role: UserRole.USER };
+    prisma.refreshToken.findUnique.mockResolvedValue(
+      row({}, { kind: 'rider', audience: 'delivery', userId: 'r1', user: rider }),
+    );
+    const res = await service.refresh('old-token-value-xxxxxxxx', NOW);
+    expect(res.accessToken).toBe('jwt:15m:delivery');
+    expect(prisma.riderProfile.findUnique).toHaveBeenCalledWith({ where: { userId: 'r1' }, select: { status: true } });
+  });
+
+  it.each(['SUSPENDED', 'PENDING', undefined])('refuses to refresh a rider session once the rider is %p', async (status) => {
+    const { prisma, service } = setup();
+    prisma.riderProfile.findUnique.mockResolvedValue(status ? { status } : null);
+    prisma.refreshToken.findUnique.mockResolvedValue(
+      row({}, { kind: 'rider', audience: 'delivery', userId: 'r1', user: { ...owner, role: UserRole.USER } }),
+    );
+    await expect(service.refresh('old-token-value-xxxxxxxx', NOW)).rejects.toThrow(UnauthorizedException);
+    expect(prisma.session.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { revokedAt: NOW, revokeReason: 'rider_inactive' } }),
+    );
   });
 
   it('keeps amr across refresh for a session that passed the second factor', async () => {
@@ -209,6 +249,22 @@ describe('SessionsService.revokeAll', () => {
 });
 
 describe('helpers', () => {
+  it('kindAllows rider: any non-staff account', () => {
+    expect(kindAllows('rider', UserRole.USER)).toBe(true);
+    expect(kindAllows('rider', UserRole.PLACE_OWNER)).toBe(true);
+    expect(kindAllows('rider', UserRole.ADMIN)).toBe(false);
+    expect(kindAllows('rider', UserRole.DATA_ENTRY)).toBe(false);
+  });
+
+  it('revokeOthers keeps the named session', async () => {
+    const { prisma, service } = setup();
+    await service.revokeOthers('u1', 'keep', 'password_changed', NOW);
+    expect(prisma.session.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', revokedAt: null, id: { not: 'keep' } },
+      data: { revokedAt: NOW, revokeReason: 'password_changed' },
+    });
+  });
+
   it('kindAllows', () => {
     expect(kindAllows('staff', UserRole.ADMIN)).toBe(true);
     expect(kindAllows('staff', UserRole.DATA_ENTRY)).toBe(true);

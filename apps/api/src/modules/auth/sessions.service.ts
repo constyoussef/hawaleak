@@ -1,7 +1,7 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { UserRole } from '@prisma/client';
+import { RiderStatus, UserRole } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma.service';
 import type { ClientContext } from './client-context';
@@ -9,7 +9,7 @@ import type { JwtPayload } from './jwt-payload';
 import { STAFF_ROLES } from './permissions';
 
 /** How a session was opened; re-checked on every request and refresh. */
-export type SessionKind = 'staff' | 'owner';
+export type SessionKind = 'staff' | 'owner' | 'rider';
 
 export type SessionUser = { id: string; role: UserRole; email: string | null; phone: string | null };
 
@@ -35,6 +35,9 @@ export function kindAllows(kind: string, role: UserRole): boolean {
   if (kind === 'staff') return STAFF_ROLES.includes(role);
   // A USER signed up in the app (P2.8) until an approval makes them an owner.
   if (kind === 'owner') return role === UserRole.PLACE_OWNER || role === UserRole.USER;
+  // A rider is a vetted non-staff account; being ACTIVE is checked on every
+  // call and refresh (RiderGuard, refresh) because it is not a role.
+  if (kind === 'rider') return !STAFF_ROLES.includes(role);
   return false;
 }
 
@@ -164,6 +167,17 @@ export class SessionsService {
       await this.revoke(session.id, 'role_changed', now);
       throw denied();
     }
+    if (session.kind === 'rider') {
+      // A suspended rider keeps no refresh path (suspension also revokes sessions).
+      const profile = await this.prisma.riderProfile.findUnique({
+        where: { userId: session.userId },
+        select: { status: true },
+      });
+      if (profile?.status !== RiderStatus.ACTIVE) {
+        await this.revoke(session.id, 'rider_inactive', now);
+        throw denied();
+      }
+    }
     await this.prisma.session.update({ where: { id: session.id }, data: { lastUsedAt: now } });
     const ref = { id: session.id, kind: session.kind, audience: session.audience, mfa: !!session.mfaAt };
     const issued = await this.tokens(session.user, ref, true, now);
@@ -201,6 +215,15 @@ export class SessionsService {
   async revokeAll(userId: string, reason: string, now = new Date()) {
     const res = await this.prisma.session.updateMany({
       where: { userId, revokedAt: null },
+      data: { revokedAt: now, revokeReason: reason },
+    });
+    return res.count;
+  }
+
+  /** Revoke every open session of a user except one (e.g. after a password change). */
+  async revokeOthers(userId: string, keepSessionId: string, reason: string, now = new Date()) {
+    const res = await this.prisma.session.updateMany({
+      where: { userId, revokedAt: null, id: { not: keepSessionId } },
       data: { revokedAt: now, revokeReason: reason },
     });
     return res.count;

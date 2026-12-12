@@ -22,6 +22,7 @@ import { TargetsModule } from './modules/targets/targets.module';
 import { PlanModule } from './modules/plan/plan.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { TransfersModule } from './modules/transfers/transfers.module';
+import { RidersModule } from './modules/riders/riders.module';
 import { AppVersionMiddleware } from './common/app-version.middleware';
 
 @Module({
@@ -47,6 +48,7 @@ import { AppVersionMiddleware } from './common/app-version.middleware';
     CategoriesModule,
     BusinessModule,
     TransfersModule,
+    RidersModule,
     UsageModule,
     TargetsModule,
     PlanModule,
