@@ -100,7 +100,7 @@ export default function Invite() {
         </AppText>
       ) : null}
       <Button label={busy ? INVITE_TEXT.busy : INVITE_TEXT.submit} disabled={!canSubmit} onPress={submit} />
-      <Button label={INVITE_TEXT.back} variant="secondary" onPress={() => router.replace('/sign-in')} />
+      <Button label={INVITE_TEXT.back} variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
     </ScrollView>
   )
 }
