@@ -5,8 +5,8 @@ const APP_VERSION = '0.1.0'
 // P4.0 scaffold: no permissions. Location, camera and notifications arrive
 // with P8 so no store review question is triggered early. The EAS project
 // and EAS Update exist for internal TestFlight builds only
-// (founder, 2026-12-11). Icon and splash are copies of the Consumer app's,
-// to be replaced before any public release.
+// (founder, 2026-12-11). The icon is the Delivery app's own (founder,
+// 2026-12-12); the splash is still the Consumer app's.
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   owner: 'constyoussef_dev',
@@ -36,8 +36,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.hawaleak.rider',
     permissions: [],
     adaptiveIcon: {
-      foregroundImage: './assets/icon.png',
-      backgroundColor: '#171725',
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundColor: '#0D1624',
     },
   },
   extra: {

@@ -33,8 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.hawaleak.business',
     adaptiveIcon: {
-      foregroundImage: './assets/icon.png',
-      backgroundColor: '#181A2C',
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundColor: '#0B0B18',
     },
   },
   extra: {
