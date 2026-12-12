@@ -39,10 +39,10 @@ describe('tabs', () => {
 describe('account', () => {
   it('shows the version footer with isolated numbers', () => {
     wrap(<Account />)
-    expect(JS_BUILD).toBe(3)
-    expect(screen.getByText(versionLabel('0.1.0', 3))).toBeTruthy()
-    expect(versionLabel('0.1.0', 3)).toBe(
-      `الإصدار ${ltr('0.1.0')} · بناء ${ltr('3')}`,
+    expect(JS_BUILD).toBe(4)
+    expect(screen.getByText(versionLabel('0.1.0', 4))).toBeTruthy()
+    expect(versionLabel('0.1.0', 4)).toBe(
+      `الإصدار ${ltr('0.1.0')} · بناء ${ltr('4')}`,
     )
   })
 
@@ -53,12 +53,52 @@ describe('account', () => {
   })
 })
 
+describe('auth stack', () => {
+  it('opens on sign-in, with invite pushed above it', () => {
+    const layout = require('@/app/(auth)/_layout')
+    expect(layout.unstable_settings.initialRouteName).toBe('sign-in')
+  })
+
+  it('sign-in shows the version and JS build', () => {
+    const SignIn = require('@/app/(auth)/sign-in').default
+    wrap(<SignIn />)
+    expect(screen.getByText(versionLabel('0.1.0', JS_BUILD))).toBeTruthy()
+  })
+
+  it('sign-in pushes the invite screen', () => {
+    const { useRouter } = require('expo-router')
+    const SignIn = require('@/app/(auth)/sign-in').default
+    wrap(<SignIn />)
+    fireEvent.press(screen.getByRole('button', { name: 'عندي كود دعوة' }))
+    expect(useRouter().push).toHaveBeenCalledWith('/invite')
+  })
+})
+
 describe('invite screen', () => {
-  it('"رجوع لتسجيل الدخول" navigates explicitly to sign-in', () => {
+  const press = () => {
     const { useRouter } = require('expo-router')
     const Invite = require('@/app/(auth)/invite').default
+    const router = useRouter()
+    router.back.mockClear()
+    router.replace.mockClear()
     wrap(<Invite />)
     fireEvent.press(screen.getByRole('button', { name: 'رجوع لتسجيل الدخول' }))
-    expect(useRouter().replace).toHaveBeenCalledWith('/sign-in')
+    return router
+  }
+
+  it('goes back when there is history', () => {
+    const { useRouter } = require('expo-router')
+    useRouter().canGoBack.mockReturnValue(true)
+    const router = press()
+    expect(router.back).toHaveBeenCalled()
+    expect(router.replace).not.toHaveBeenCalled()
+  })
+
+  it('replaces with sign-in when there is nothing to go back to', () => {
+    const { useRouter } = require('expo-router')
+    useRouter().canGoBack.mockReturnValue(false)
+    const router = press()
+    expect(router.replace).toHaveBeenCalledWith('/sign-in')
+    expect(router.back).not.toHaveBeenCalled()
   })
 })

@@ -11,6 +11,7 @@ import {
   type SignInFailure,
 } from '@/lib/auth'
 import { useSessionStore } from '@/store/useSessionStore'
+import { currentVersionLabel } from '@/lib/appVersion'
 
 export const FORGOT_PASSWORD_MESSAGE =
   'مفيش استعادة لكلمة السر من التطبيق دلوقتي. كلّم الدعم على واتساب وهنساعدك.'
@@ -125,6 +126,9 @@ export default function SignIn() {
           {FORGOT_PASSWORD_MESSAGE}
         </AppText>
       ) : null}
+      <AppText variant="caption" tone="ink3" center>
+        {currentVersionLabel()}
+      </AppText>
     </ScrollView>
   )
 }
