@@ -34,6 +34,7 @@ export default function BranchHub() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { colors } = useTheme()
   const router = useRouter()
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'))
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
   const role = selectCurrent({ items, currentId })?.role
@@ -68,7 +69,7 @@ export default function BranchHub() {
   if (!place) {
     return (
       <View style={{ flex: 1 }}>
-        <BackBar onBack={() => router.back()} />
+        <BackBar onBack={goBack} />
         {error ? (
           <EmptyState icon="alert-circle-outline" title={error} description="">
             <Button label={HUB_TEXT.retry} onPress={() => void load()} />
@@ -109,7 +110,7 @@ export default function BranchHub() {
         />
       }
     >
-      <BackBar onBack={() => router.back()} />
+      <BackBar onBack={goBack} />
       <View style={{ gap: space.xs }}>
         <AppText variant="heading" accessibilityRole="header">
           {place.nameAr || place.name}

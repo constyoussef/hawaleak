@@ -38,7 +38,7 @@ jest.mock('expo-file-system/legacy', () => ({
 }))
 let mockParams: Record<string, string> = { id: 'p1' }
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
 }))
 
