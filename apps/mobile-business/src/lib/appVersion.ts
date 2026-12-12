@@ -4,7 +4,7 @@ import Constants from 'expo-constants'
  * JS build number. Bump by one on every OTA publish (once OTA exists for
  * this app). Never lower it.
  */
-export const JS_BUILD = 1
+export const JS_BUILD = 2
 
 const LRI = '⁦'
 const PDI = '⁩'

@@ -39,10 +39,10 @@ describe('tabs', () => {
 describe('account', () => {
   it('shows the version footer with isolated numbers', () => {
     wrap(<Account />)
-    expect(JS_BUILD).toBe(1)
-    expect(screen.getByText(versionLabel('0.1.0', 1))).toBeTruthy()
-    expect(versionLabel('0.1.0', 1)).toBe(
-      `الإصدار ${ltr('0.1.0')} · بناء ${ltr('1')}`,
+    expect(JS_BUILD).toBe(2)
+    expect(screen.getByText(versionLabel('0.1.0', 2))).toBeTruthy()
+    expect(versionLabel('0.1.0', 2)).toBe(
+      `الإصدار ${ltr('0.1.0')} · بناء ${ltr('2')}`,
     )
   })
 
