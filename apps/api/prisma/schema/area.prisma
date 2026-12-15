@@ -30,6 +30,7 @@ model Area {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   places           Place[]
+  buildings        Building[]
   usageEvents      UsageEvent[]
   usageSearches    UsageSearch[]
   usageDaily       UsageDaily[]

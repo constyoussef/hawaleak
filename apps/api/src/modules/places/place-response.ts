@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client'
 import { CATEGORY_PUBLIC_SELECT } from '../categories/categories.service'
 import type { HoursExceptionDto } from './dto/hours.dto'
+import { navigationTarget, type NavEntrance } from '../buildings/navigation'
 import { applyOverride, HoursExceptionRow, HoursRow, openStatus } from './hours'
 
 /**
@@ -23,15 +24,55 @@ export const PUBLIC_OMIT = {
   locationSource: true,
   locationVerifiedById: true,
   locationVersion: true,
+  // The nested building / floor / unit / entrance objects replace them.
+  buildingId: true,
+  floorId: true,
+  unitId: true,
+  entranceId: true,
 } as const
 
 /**
  * What every place response includes: weekly hours + exceptions that still
  * matter (ended yesterday or later), and the category (M1.2).
  */
+const NAV_ENTRANCE_SELECT = {
+  id: true,
+  lat: true,
+  lng: true,
+  description: true,
+  descriptionAr: true,
+} as const
+
 export const hoursInclude = () =>
   ({
     category: { select: CATEGORY_PUBLIC_SELECT },
+    // Building links (ADR-052, BL1.5): what `navigation`, `floor`, `unit`
+    // and the detail's `building` / `entrance` are built from. Prisma
+    // batches each relation into one query for the whole list: no N+1.
+    building: {
+      select: {
+        id: true,
+        name: true,
+        nameAr: true,
+        street: true,
+        streetAr: true,
+        buildingNumber: true,
+        landmark: true,
+        landmarkAr: true,
+        lat: true,
+        lng: true,
+        entrances: {
+          where: { isPrimary: true },
+          take: 1,
+          select: NAV_ENTRANCE_SELECT,
+        },
+      },
+    },
+    floor: { select: { level: true, label: true, labelAr: true } },
+    unit: { select: { label: true, kind: true } },
+    entrance: {
+      select: { ...NAV_ENTRANCE_SELECT, kind: true, stepFree: true },
+    },
     hours: {
       orderBy: [{ weekday: 'asc' as const }, { opensMin: 'asc' as const }],
     },
@@ -56,9 +97,17 @@ export function withOpenStatus<
     locationStatus?: string
     locationAccuracyM?: number | null
     locationVerifiedAt?: Date | null
+    lat?: number
+    lng?: number
+    building?: PlaceBuildingRow | null
+    entrance?: PlaceEntranceRow | null
+    floor?: unknown
+    unit?: unknown
   },
 >(place: T) {
   const {
+    building,
+    entrance,
     statusOverride,
     overrideUntil,
     locationStatus,
@@ -78,6 +127,18 @@ export function withOpenStatus<
         verifiedAt: locationVerifiedAt ?? null,
       },
     }),
+    // Lists carry `navigation`, `floor` and `unit` only; the detail adds the
+    // `building` and `entrance` objects (withBuilding). Absent when the row
+    // was selected without the building include (partial selects).
+    ...(building !== undefined &&
+      place.lat !== undefined &&
+      place.lng !== undefined && {
+        navigation: navigationTarget(
+          { lat: place.lat, lng: place.lng },
+          entrance,
+          building,
+        ),
+      }),
     openStatus: applyOverride(
       computed,
       statusOverride,
@@ -99,3 +160,54 @@ export const toExceptionData = (e: HoursExceptionDto) => ({
 })
 
 export const round1 = (n: number) => Math.round(n * 10) / 10
+
+type PlaceEntranceRow = NavEntrance & {
+  kind: string
+  stepFree: boolean | null
+}
+
+type PlaceBuildingRow = {
+  id: string
+  name: string | null
+  nameAr: string | null
+  street: string | null
+  streetAr: string | null
+  buildingNumber: string | null
+  landmark: string | null
+  landmarkAr: string | null
+  lat: number
+  lng: number
+  entrances?: NavEntrance[]
+}
+
+/**
+ * The place detail's extra objects (ADR-052): the building summary and the
+ * place's own entrance, without coordinates (those live in `navigation`).
+ * `null` when the place has none.
+ */
+export function buildingDetail(place: {
+  building?: PlaceBuildingRow | null
+  entrance?: PlaceEntranceRow | null
+}) {
+  if (place.building === undefined) return {}
+  const b = place.building
+  const e = place.entrance
+  return {
+    building: b && {
+      id: b.id,
+      name: b.name,
+      nameAr: b.nameAr,
+      street: b.street,
+      streetAr: b.streetAr,
+      buildingNumber: b.buildingNumber,
+      landmark: b.landmark,
+      landmarkAr: b.landmarkAr,
+    },
+    entrance: e && {
+      kind: e.kind,
+      description: e.description,
+      descriptionAr: e.descriptionAr,
+      stepFree: e.stepFree,
+    },
+  }
+}

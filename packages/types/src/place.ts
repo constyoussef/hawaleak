@@ -27,6 +27,58 @@ export interface PlaceLocation {
   verifiedAt: string | null
 }
 
+/**
+ * Where to send someone who taps "get me there" (ADR-052): the place's own
+ * entrance, else the building's primary entrance, else the building's point
+ * (the place uses it as its own and no entrance exists), else the place's
+ * own point.
+ */
+export interface PlaceNavigation {
+  lat: number
+  lng: number
+  kind: "ENTRANCE" | "PLACE" | "BUILDING"
+  entranceId?: string
+  description?: string | null
+  descriptionAr?: string | null
+}
+
+/** The building a place is in (detail only; ADR-052, BL1.5). */
+export interface PlaceBuilding {
+  id: string
+  name: string | null
+  nameAr: string | null
+  street: string | null
+  streetAr: string | null
+  buildingNumber: string | null
+  landmark: string | null
+  landmarkAr: string | null
+}
+
+export interface PlaceFloor {
+  /** 0 ground, -1 basement, 1 first … */
+  level: number
+  label: string
+  labelAr: string
+}
+
+export type UnitKind = "APARTMENT" | "SHOP" | "OFFICE" | "OTHER"
+
+export interface PlaceUnit {
+  label: string
+  kind: UnitKind
+}
+
+export type EntranceKind = "MAIN" | "SIDE" | "BACK" | "SHOP_FRONT" | "OTHER"
+
+/** The entrance the place itself points at (detail only). */
+export interface PlaceEntrance {
+  kind: EntranceKind
+  description: string | null
+  descriptionAr: string | null
+  /** null = unknown. */
+  stepFree: boolean | null
+}
+
 export enum EntryStatus {
   NOT_STARTED = "NOT_STARTED",
   IN_PROGRESS = "IN_PROGRESS",
@@ -83,6 +135,16 @@ export interface PublicPlace {
   accessNotes: string | null
   accessNotesAr: string | null
   location: PlaceLocation
+  /**
+   * Building links (ADR-052, BL1.5), additive. `navigation`, `floor` and
+   * `unit` are on every place response; `building` and `entrance` on the
+   * detail (GET /places/:id) only. null = standalone / not set.
+   */
+  navigation?: PlaceNavigation
+  floor?: PlaceFloor | null
+  unit?: PlaceUnit | null
+  building?: PlaceBuilding | null
+  entrance?: PlaceEntrance | null
   crowdStatus: "LOW" | "MODERATE" | "HIGH"
   coverImage: string | null
   images: string[]
