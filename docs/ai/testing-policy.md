@@ -42,15 +42,16 @@ Cairo-midnight day maths (also with the Postgres session `TimeZone` set to
   containing `test`, and not equal to `DATABASE_URL`. It wipes the usage
   tables and creates (then deletes) its own area, category, business and
   places. Never point it at a shared or real database.
-- **CI.** The `test-api` job starts a `postgres:16-alpine` service (same major
-  as production), runs `prisma migrate deploy` on the empty database, a
-  non-blocking `prisma migrate diff` drift check, then the spec with
+- **CI.** The `test-api` job starts a `postgis/postgis:18-3.6-alpine` service
+  (Postgres 18 like production on Neon, with PostGIS for ADR-050), runs
+  `prisma migrate deploy` on the empty database, a
+  `prisma migrate diff` drift check, then the spec with
   `REQUIRE_INTEGRATION_DB=1` (a missing URL fails instead of skipping).
 - **Locally**, against a throwaway container:
   ```bash
   docker run -d --name hawaleak-test-pg -p 5433:5432 \
     -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=hawaleak_test \
-    postgres:16-alpine
+    postgis/postgis:18-3.6-alpine
   export TEST_DATABASE_URL=postgresql://test:test@localhost:5433/hawaleak_test
   DATABASE_URL=$TEST_DATABASE_URL pnpm --filter @hawaleak/api exec prisma migrate deploy
   pnpm --filter @hawaleak/api exec jest usage.integration
