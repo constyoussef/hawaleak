@@ -13,13 +13,22 @@ export function useMyPlaces() {
   })
 }
 
+/**
+ * `fieldCollected` makes the server record a pin as FIELD_GPS, and only
+ * with `accuracyM`: a new place always carries it (collector attribution),
+ * an edit only when it brings a fresh GPS fix.
+ */
+export function withFieldFlag(input: FieldPlaceInput, creating: boolean): FieldPlaceInput {
+  return creating || input.accuracyM !== undefined ? { ...input, fieldCollected: true } : input
+}
+
 export function useSavePlaceEntry() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, input }: { id?: string; input: FieldPlaceInput }) =>
       id
-        ? (await api.patch<PublicPlace>(`/places/${encodeURIComponent(id)}`, input)).data
-        : (await api.post<PublicPlace>('/places', { ...input, fieldCollected: true })).data,
+        ? (await api.patch<PublicPlace>(`/places/${encodeURIComponent(id)}`, withFieldFlag(input, false))).data
+        : (await api.post<PublicPlace>('/places', withFieldFlag(input, true))).data,
     onSuccess: (place) => {
       qc.invalidateQueries({ queryKey: staffKeys.mine })
       qc.invalidateQueries({ queryKey: placeKeys.all })
