@@ -169,7 +169,7 @@ POST /platform/delivery/tasks/:id/cancel | RidersEnabledGuard,JwtAuthGuard,Permi
 POST /platform/delivery/tasks/:id/returned | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
 `
 
-/** Buildings (ADR-052, BL1.5): staff only; archive and restore are ADMIN. */
+/** Buildings (ADR-052, BL1.5): staff only; archive and restore are ADMIN. Location review (BL2a) is ADMIN. */
 const BUILDINGS = `
 GET /buildings | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 GET /buildings/nearby | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
@@ -187,6 +187,13 @@ PATCH /buildings/:id/floors/:floorId/units/:unitId | JwtAuthGuard,PermissionGuar
 DELETE /buildings/:id/floors/:floorId/units/:unitId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 POST /buildings/:id/archive | JwtAuthGuard,PermissionGuard | ADMIN
 POST /buildings/:id/restore | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/location/queue | JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/location/evidence/:id | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/location/evidence/:id/accept | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/location/evidence/:id/reject | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/location/:targetType/:id/dispute | JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/location/:targetType/:id/resolve | JwtAuthGuard,PermissionGuard | ADMIN
+GET /places/:id/location-history | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
 type Route = { key: string; guards: string; handler: object; controller: object }

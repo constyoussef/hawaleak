@@ -57,6 +57,7 @@ model Building {
   entrances            BuildingEntrance[]
   floors               BuildingFloor[]
   places               Place[]
+  locationEvidence     LocationEvidence[]
 
   @@index([areaId])
   @@index([geo], type: Gist)
@@ -88,6 +89,7 @@ model BuildingEntrance {
   createdAt            DateTime                               @default(now())
   updatedAt            DateTime                               @updatedAt
   places               Place[]
+  locationEvidence     LocationEvidence[]
 
   @@index([buildingId])
   @@index([geo], type: Gist)

@@ -1,0 +1,127 @@
+// Location evidence and public corrections (ADR-017, ADR-019, ADR-053, BL2a).
+// Evidence is append-only: the content columns are never updated, only the
+// status and review columns, and nothing deletes a row (a place, building or
+// entrance that goes away takes its evidence with it).
+
+enum EvidenceKind {
+  FIELD_GPS_AT_DOOR
+  STOREFRONT_PHOTO
+  OWNER_PIN
+  ADMIN_CHECK
+  PHONE_CONFIRMATION
+  CLAIM_PHOTO
+  CORRECTION_REPORT
+}
+
+enum EvidenceSource {
+  COLLECTOR
+  OWNER
+  ADMIN
+  COMMUNITY
+}
+
+enum EvidenceStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  SUPERSEDED
+}
+
+enum LocationTargetType {
+  PLACE
+  BUILDING
+  ENTRANCE
+}
+
+enum CorrectionKind {
+  WRONG_LOCATION
+  WRONG_ENTRANCE
+  WRONG_ADDRESS
+  WRONG_HOURS
+  WRONG_PHONE
+  PERMANENTLY_CLOSED
+  MOVED
+  OTHER
+}
+
+enum CorrectionStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+/// One piece of evidence about where a place, building or entrance is.
+/// Exactly one of placeId / buildingId / entranceId is set (CHECK in the
+/// migration, not expressible here). Never public.
+model LocationEvidence {
+  id             String             @id @default(cuid())
+  targetType     LocationTargetType
+  placeId        String?
+  place          Place?             @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  buildingId     String?
+  building       Building?          @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  entranceId     String?
+  entrance       BuildingEntrance?  @relation(fields: [entranceId], references: [id], onDelete: Cascade)
+  kind           EvidenceKind
+  source         EvidenceSource
+  /// Null for COMMUNITY evidence.
+  submittedById  String?
+  submittedBy    User?              @relation("EvidenceSubmittedBy", fields: [submittedById], references: [id], onDelete: SetNull)
+  lat            Float?
+  lng            Float?
+  accuracyM      Int?
+  /// Device time of the fix; informational only.
+  capturedAt     DateTime?
+  /// Server time.
+  createdAt      DateTime           @default(now())
+  /// Private evidence bucket (ADR-043); deleted 90 days after the decision.
+  photoKey       String?
+  /// A public storefront photo URL, by reference.
+  photoUrl       String?
+  photoDeletedAt DateTime?
+  /// What the evidence proposes to change (shape: `locationProposedSchema`).
+  proposed       Json?
+  /// The target's `locationVersion` when this was submitted.
+  baseVersion    Int
+  /// Automatic-check results (BL2b, ADR-019).
+  checks         Json?
+  /// Metres from the target's pin at submission (PostGIS).
+  distanceFromPinM Int?
+  status         EvidenceStatus     @default(PENDING)
+  reviewedById   String?
+  reviewedBy     User?              @relation("EvidenceReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt     DateTime?
+  decisionReason String?
+  correctionId   String?
+  correction     CorrectionReport?  @relation(fields: [correctionId], references: [id], onDelete: SetNull)
+  changes        PlaceChange[]
+
+  @@index([status, createdAt])
+  @@index([placeId, createdAt])
+  @@index([buildingId, createdAt])
+  @@index([entranceId, createdAt])
+  @@index([correctionId])
+}
+
+/// A public "this is wrong" report (ADR-017). Holds no personal data: no IP,
+/// install id, user id, device position or user agent.
+model CorrectionReport {
+  id           String             @id @default(cuid())
+  placeId      String
+  place        Place              @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  kind         CorrectionKind
+  note         String?
+  proposedLat  Float?
+  proposedLng  Float?
+  status       CorrectionStatus   @default(OPEN)
+  createdAt    DateTime           @default(now())
+  handledById  String?
+  handledBy    User?              @relation("CorrectionHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+  handledAt    DateTime?
+  resolution   String?
+  evidence     LocationEvidence[]
+
+  @@index([status, createdAt])
+  @@index([placeId])
+}

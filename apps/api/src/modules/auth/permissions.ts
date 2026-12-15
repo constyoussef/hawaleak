@@ -36,6 +36,8 @@ export const PLATFORM_PERMISSIONS = [
   'transfers.decide', // open, decide and cancel ownership transfers (P2.9)
   'riders.manage', // create, activate, suspend and reset delivery riders (P7.0.4)
   'delivery.manage', // create, assign, cancel and close delivery tasks (P7.0.4)
+  'location.review', // location evidence: accept, reject, dispute, history (BL2a, ADR-053)
+  'corrections.review', // public correction reports (BL2, ADR-017); ADMIN only for now
   // Claimants: the app's online claim flow (P2.5). Staff never claim.
   'claims.submit',
   // Owner-created drafts: any signed-in app user (P2.6). Staff never create.
@@ -95,6 +97,8 @@ export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'transfers.decide',
   'riders.manage',
   'delivery.manage',
+  'location.review',
+  'corrections.review',
 ])
 
 export function roleHas(role: UserRole | undefined, permission: PlatformPermission): boolean {
