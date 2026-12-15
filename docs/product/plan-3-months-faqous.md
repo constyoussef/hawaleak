@@ -311,12 +311,12 @@ ADR-048's addendum).
   They leave `apps/mobile` and `apps/api` untouched and release nothing.
   Their features still wait for the Week 13 review.
 - **Change (Dec 15, founder):** the **Business & Location track**
-  ([plan](../plans/bl-business-location.md), ADR-050–055, proposed)
+  ([plan](../plans/bl-business-location.md), ADR-050–055, approved Dec 15)
   replaces the remaining P4/P7 development. P4.1 and P7.0 repo work is
   merged (#128); their founder steps may continue. The beta keeps running;
-  API changes stay additive. BL0 (place hardening) starts now; the rest
-  waits for the plan's approval. The launch date question is open there
-  (Q1).
+  API changes stay additive. BL0 (place hardening) is PR #137. The public
+  launch stays before Ramadan on today's features; the track continues
+  behind it.
 - **Still to do:**
   - `.env.backup` and the CD secrets on the server (founder).
   - Android build 1.0.0 (3) → Play internal testing.

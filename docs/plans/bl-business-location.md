@@ -1,10 +1,9 @@
 # BL: Business & Location track (detailed plan)
 
-Status: **proposed 2026-12-15, waiting for the founder's approval.** The
-direction was decided by the founder on 2026-12-15 (see
-[audit §8](../architecture/business-location-audit.md#decided-founder-2026-12-15)).
-Each numbered part is its own PR into `dev`. Nothing past BL0 starts
-until this plan and ADR-050 to ADR-055 are approved.
+Status: **approved 2026-12-15** by the founder, with ADR-050 to ADR-055
+(direction: [audit §8](../architecture/business-location-audit.md#decided-founder-2026-12-15);
+open questions answered below). Each numbered part is its own PR into
+`dev`.
 
 Inputs:
 - [Phase 0 audit](../architecture/business-location-audit.md): what exists, the gaps and the defects.
@@ -21,7 +20,7 @@ Inputs:
 
 - This track **replaces current work** (founder, 2026-12-15). P4.1's repo work and P7.0 are merged (#128); their remaining founder steps (store listings, flags) may continue. Further P4/P7 development **pauses** until this track ends.
 - The Faqous closed beta keeps running. Every API change is additive (ADR-034). The consumer app changes ship by OTA where JS-only.
-- **Launch date.** At the estimates below (about 11 to 13 weeks), the track runs past the planned public launch before Ramadan (about early Feb 2027). The founder has to choose: launch on today's features with the track continuing behind it, or move the launch. See open question Q1.
+- **Launch date.** The public launch stays before Ramadan on today's features (Q1); the track (about 11 to 13 weeks) continues behind it.
 
 ## What is reused, extended, introduced, deprecated
 
@@ -52,7 +51,7 @@ geo: geography(Point,4326) generated on Place, Building, BuildingEntrance (GiST)
 
 Rough sizes assume one builder with AI help (ADR-002).
 
-### BL0: Hardening (in progress, approved 2026-12-15)
+### BL0: Hardening (PR #137, approved 2026-12-15)
 
 Range-check lat/lng on place and draft DTOs, rate-limit public like and
 save, and make admin place search Arabic-aware. No schema change.
@@ -185,7 +184,16 @@ Client-sent business or branch ids are never trusted.
 | One admin can't keep up with the review queues | Queue counts on the dashboard; permissions ready for a REVIEWER (ADR-041) |
 | Beta disruption | Additive API, OTA-only app changes where possible, flags for new consumer UI |
 
-## Open questions for the founder
+## Founder answers (2026-12-15)
+
+| # | Question | Answer |
+| :--- | :--- | :--- |
+| Q1 | Launch | **Launch on time** before Ramadan on today's features; the track continues behind it (additive API, OTA) |
+| Q2 | Neon production extensions | **Yes**, `postgis` (BL1.2) and `pg_trgm` (BL4.1), each after a Neon branch backup, applied on `dev` first; the founder is told right before each production step |
+| Q3 | Lab and supermarket fields | **Drafted by the builder, approved by the founder** before they are created; at most 3 required per category |
+| Q4 | Mobile translation | **Keep Arabic-only inline strings** in the mobile apps; web apps get keys in both languages |
+
+## Original open questions
 
 - **Q1: Launch.** Launch before Ramadan on today's features while this track continues, or move the launch after BL2 or BL4?
 - **Q2: Neon production.** OK to enable `postgis` and `pg_trgm` on production at BL1.2 and BL4.1 (after a branch backup)?
