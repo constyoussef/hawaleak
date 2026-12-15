@@ -321,6 +321,9 @@ describe('PlacesService (public discovery)', () => {
         collectedById: true,
         source: true,
         businessId: true,
+        locationSource: true,
+        locationVerifiedById: true,
+        locationVersion: true,
       });
     });
   });

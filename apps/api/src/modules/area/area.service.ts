@@ -27,6 +27,10 @@ export type PublicArea = Pick<
   | 'slugAr'
   | 'nameAr'
   | 'nameEn'
+  | 'governorateAr'
+  | 'governorateEn'
+  | 'cityAr'
+  | 'cityEn'
   | 'lat'
   | 'lng'
   | 'radiusKm'
@@ -39,6 +43,10 @@ const toPublic = ({
   slugAr,
   nameAr,
   nameEn,
+  governorateAr,
+  governorateEn,
+  cityAr,
+  cityEn,
   lat,
   lng,
   radiusKm,
@@ -49,6 +57,10 @@ const toPublic = ({
   slugAr,
   nameAr,
   nameEn,
+  governorateAr,
+  governorateEn,
+  cityAr,
+  cityEn,
   lat,
   lng,
   radiusKm,
