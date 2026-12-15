@@ -7,6 +7,10 @@ import { AppearancePicker } from '@/components/profile/AppearancePicker'
 import { UsageToggle } from '@/components/profile/UsageToggle'
 import { OwnerEntry } from '@/components/profile/OwnerEntry'
 import { StaffEntry } from '@/components/profile/StaffEntry'
+import { ProfileHeader } from '@/components/profile/ProfileHeader'
+import { AboutSection } from '@/components/profile/AboutSection'
+import { LogoutRow } from '@/components/profile/LogoutRow'
+import { VersionFooter } from '@/components/profile/VersionFooter'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 export default function ProfileScreen() {
@@ -26,12 +30,13 @@ export default function ProfileScreen() {
           <AppText variant="display" accessibilityRole="header">
             حسابي
           </AppText>
+          <ProfileHeader />
           <View style={styles.sections}>
             <AppearancePicker />
             <UsageToggle />
-            <View style={styles.hairline} />
             <OwnerEntry />
             <StaffEntry />
+            <AboutSection />
             {__DEV__ ? (
               <ListSection header="Dev">
                 <ListRow
@@ -42,7 +47,9 @@ export default function ProfileScreen() {
                 />
               </ListSection>
             ) : null}
+            <LogoutRow />
           </View>
+          <VersionFooter />
         </ScrollView>
       </ScreenSafeArea>
     </View>
@@ -54,5 +61,4 @@ const makeStyles = (t: Theme) =>
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     content: { paddingTop: space.md, gap: space.lg },
     sections: { gap: space.xl },
-    hairline: { height: 1, backgroundColor: t.colors.hairline },
   })

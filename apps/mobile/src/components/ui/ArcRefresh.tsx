@@ -1,5 +1,10 @@
 import { useEffect } from 'react'
-import { Platform, RefreshControl, StyleSheet } from 'react-native'
+import {
+  Platform,
+  RefreshControl,
+  StyleSheet,
+  type RefreshControlProps,
+} from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -32,11 +37,22 @@ export interface ArcRefreshProps {
  *   </View>
  *
  * The indicator renders nothing on Android, so it is safe to always include.
+ *
+ * Every other `RefreshControl` prop MUST be forwarded (`...rest`). On Android,
+ * ScrollView/FlatList does `cloneElement(refreshControl, { style }, <ScrollView/>)`,
+ * i.e. the whole scroll view arrives here as `children` (plus layout `style`).
+ * Dropping them renders an empty screen on Android (iOS is unaffected, it
+ * passes the control as a prop). Do not remove the spread.
  */
-export function ArcRefresh({ refreshing, onRefresh }: ArcRefreshProps) {
+export function ArcRefresh({
+  refreshing,
+  onRefresh,
+  ...rest
+}: ArcRefreshProps & Omit<RefreshControlProps, 'refreshing' | 'onRefresh'>) {
   const { colors } = useTheme()
   return (
     <RefreshControl
+      {...rest}
       refreshing={refreshing}
       onRefresh={onRefresh}
       tintColor="transparent"

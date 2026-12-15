@@ -24,6 +24,8 @@ import { AppHeader } from '@/components/navigation/AppHeader'
 import { UpdateRequiredScreen } from '@/components/layout/UpdateRequiredScreen'
 import { useUpdateGate } from '@/store/useUpdateGate'
 import { useUsageLifecycle } from '@/hooks/useUsageLifecycle'
+import { useStartupUpdate } from '@/hooks/useStartupUpdate'
+import { StartupUpdateScreen } from '@/components/layout/StartupUpdateScreen'
 
 // Native startup (AppDelegate / MainApplication) makes the first launch RTL; this is only a fallback for Expo Go or a stale native build.
 if (!I18nManager.isRTL) {
@@ -106,23 +108,33 @@ export default function RootLayout() {
     Alexandria_800ExtraBold,
   })
   const fontsReady = fontsLoaded || !!fontError
+  // Cold-start OTA check (at most ~6 s while the splash stays up). 'done' = open the app.
+  const updatePhase = useStartupUpdate()
+  const updating = updatePhase === 'downloading' || updatePhase === 'applying'
   useEffect(() => {
-    if (fontsReady) SplashScreen.hideAsync().catch(() => {})
-  }, [fontsReady])
+    if (fontsReady && updatePhase !== 'checking') SplashScreen.hideAsync().catch(() => {})
+  }, [fontsReady, updatePhase])
   // Restore a signed-in session (token from the secure store) once on launch.
   useEffect(() => {
     useAuthStore.getState().hydrate()
   }, [])
 
-  if (!fontsReady) return null
+  if (!fontsReady || updatePhase === 'checking') return null
 
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <ToastProvider>
-            <ThemedStack />
-          </ToastProvider>
+          {updating ? (
+            <>
+              <StatusBar style="light" />
+              <StartupUpdateScreen phase={updatePhase} />
+            </>
+          ) : (
+            <ToastProvider>
+              <ThemedStack />
+            </ToastProvider>
+          )}
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
