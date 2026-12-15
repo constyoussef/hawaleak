@@ -11,11 +11,13 @@ import { CategoriesService } from '../categories/categories.service'
 import { asAttributes } from '../categories/attributes'
 import {
   BrowseQueryDto,
+  InBoundsQueryDto,
+  parseBbox,
   NearbyQueryDto,
   ReelsQueryDto,
   TrendingQueryDto,
 } from './dto/public-query.dto'
-import { EARTH_RADIUS_KM, haversineKm } from './geo'
+import { haversineKm } from './geo'
 import { browsePlaces, isAlwaysOpen } from './browse'
 import {
   attributeWords,
@@ -52,26 +54,34 @@ export class PlacesDiscoveryService {
     private readonly placeCategory: PlaceCategoryService,
   ) {}
 
+  /** The category / legacy / visibility filters shared by the spatial queries. */
+  private placeFilters(
+    categoryId: string | null | undefined,
+    legacyOnly: boolean,
+    staff: boolean,
+  ) {
+    return Prisma.sql`
+      ${categoryId ? Prisma.sql`AND "categoryId" = ${categoryId}` : Prisma.empty}
+      ${legacyOnly ? Prisma.sql`AND type IS NOT NULL` : Prisma.empty}
+      ${staff ? Prisma.empty : Prisma.sql`AND "areaId" IN (SELECT id FROM "Area" WHERE status = 'LIVE') ${PUBLISHED_PLACE_SQL}`}`
+  }
+
   /** Places within `radiusKm` of a point, nearest first, with `distanceKm`. */
   async findNearby(q: NearbyQueryDto, legacyOnly = false, staff = false) {
     const categoryId = await this.placeCategory.filter(q)
     if (categoryId === null) return { items: [] }
+    // Sphere maths (use_spheroid = false) so these distances match the
+    // haversine used in code (browse, reels): a place never shows 1.2 km in
+    // one list and 1.3 km in another. ST_DWithin and `<->` use Place_geo_idx.
+    const point = Prisma.sql`ST_SetSRID(ST_MakePoint(${q.lng}, ${q.lat}), 4326)::geography`
     const rows = await this.prisma.$queryRaw<
       { id: string; distanceKm: number }[]
     >(Prisma.sql`
-      SELECT id, "distanceKm" FROM (
-        SELECT id, (${EARTH_RADIUS_KM} * acos(least(1,
-          cos(radians(${q.lat})) * cos(radians(lat)) * cos(radians(lng) - radians(${q.lng}))
-          + sin(radians(${q.lat})) * sin(radians(lat))
-        ))) AS "distanceKm"
-        FROM "Place"
-        WHERE TRUE
-        ${categoryId ? Prisma.sql`AND "categoryId" = ${categoryId}` : Prisma.empty}
-        ${legacyOnly ? Prisma.sql`AND type IS NOT NULL` : Prisma.empty}
-        ${staff ? Prisma.empty : Prisma.sql`AND "areaId" IN (SELECT id FROM "Area" WHERE status = 'LIVE') ${PUBLISHED_PLACE_SQL}`}
-      ) AS d
-      WHERE "distanceKm" <= ${q.radiusKm}
-      ORDER BY "distanceKm" ASC
+      SELECT id, ST_Distance(geo, ${point}, false) / 1000 AS "distanceKm"
+      FROM "Place"
+      WHERE ST_DWithin(geo, ${point}, ${q.radiusKm * 1000}, false)
+      ${this.placeFilters(categoryId, legacyOnly, staff)}
+      ORDER BY geo <-> ${point}, id
       LIMIT ${q.limit}
     `)
     if (rows.length === 0) return { items: [] }
@@ -89,6 +99,41 @@ export class PlacesDiscoveryService {
         : []
     })
     return { items }
+  }
+
+  /**
+   * Places inside a map rectangle (`bbox`, parsed by InBoundsQueryDto), the
+   * ones nearest the centre first. `truncated` means more matched than
+   * `limit`, so the app can ask the user to zoom in. Same visibility rules
+   * as nearby.
+   */
+  async findInBounds(q: InBoundsQueryDto, legacyOnly = false, staff = false) {
+    const categoryId = await this.placeCategory.filter(q)
+    if (categoryId === null) return { items: [], truncated: false }
+    const [minLng, minLat, maxLng, maxLat] = parseBbox(q.bbox)
+    const centre = Prisma.sql`ST_SetSRID(ST_MakePoint(${(minLng + maxLng) / 2}, ${(minLat + maxLat) / 2}), 4326)::geography`
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+      SELECT id
+      FROM "Place"
+      WHERE geo && ST_MakeEnvelope(${minLng}, ${minLat}, ${maxLng}, ${maxLat}, 4326)::geography
+      ${this.placeFilters(categoryId, legacyOnly, staff)}
+      ORDER BY geo <-> ${centre}, id
+      LIMIT ${q.limit + 1}
+    `)
+    if (rows.length === 0) return { items: [], truncated: false }
+    const truncated = rows.length > q.limit
+    const ids = rows.slice(0, q.limit).map((r) => r.id)
+    const places = await this.prisma.place.findMany({
+      where: { id: { in: ids } },
+      omit: PUBLIC_OMIT,
+      include: hoursInclude(),
+    })
+    const byId = new Map(places.map((p) => [p.id, p]))
+    const items = ids.flatMap((id) => {
+      const place = byId.get(id)
+      return place ? [withOpenStatus(place)] : []
+    })
+    return { items, truncated }
   }
 
   /** Category list for one area: filtered, open first, nearest or best rated. */

@@ -31,6 +31,7 @@ import type { JwtPayload } from '../auth/jwt-payload'
 import { SetHoursDto } from './dto/hours.dto'
 import {
   BrowseQueryDto,
+  InBoundsQueryDto,
   NearbyQueryDto,
   QaQueryDto,
   ReelsQueryDto,
@@ -134,6 +135,21 @@ export class PlacesController {
     @LegacyClient() legacyOnly?: boolean,
   ) {
     return this.discovery.findNearby(query, legacyOnly, isStaff(req.user))
+  }
+
+  /**
+   * Places inside a map rectangle (BL1.3), for the map tab. Visibility as
+   * nearby: LIVE areas only for the public, every area for staff. Declared
+   * before `:id`.
+   */
+  @Get('in-bounds')
+  @UseGuards(OptionalJwtAuthGuard)
+  findInBounds(
+    @Req() req: { user?: JwtPayload },
+    @Query() query: InBoundsQueryDto,
+    @LegacyClient() legacyOnly?: boolean,
+  ) {
+    return this.discovery.findInBounds(query, legacyOnly, isStaff(req.user))
   }
 
   @Get('trending')
