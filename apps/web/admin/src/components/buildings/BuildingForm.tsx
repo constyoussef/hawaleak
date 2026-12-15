@@ -102,7 +102,7 @@ export function BuildingForm({
   )
   const [candidates, setCandidates] = useState<BuildingCandidate[]>([])
   // Nearby buildings for the typed point (create only), before anything is sent.
-  const [nearby, setNearby] = useState<BuildingCandidate[]>([])
+  const [fetchedNearby, setNearby] = useState<BuildingCandidate[]>([])
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }))
@@ -113,10 +113,7 @@ export function BuildingForm({
   const point = parsePoint(draft.lat, draft.lng)
   const pointKey = point ? `${point.lat},${point.lng}` : ''
   useEffect(() => {
-    if (isEdit || !point) {
-      setNearby([])
-      return
-    }
+    if (isEdit || !point) return
     let stale = false
     const id = setTimeout(async () => {
       const res = await nearbyBuildings(point.lat, point.lng, 25)
@@ -127,6 +124,8 @@ export function BuildingForm({
       clearTimeout(id)
     }
   }, [pointKey, isEdit]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Nothing to show in edit mode or without a point (derived, not reset in the effect).
+  const nearby = isEdit || !point ? [] : fetchedNearby
 
   const submit = async (confirmNew = false) => {
     const floorsAbove = wholeNumber(draft.floorsAbove, 0, 200)

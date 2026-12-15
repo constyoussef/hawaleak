@@ -59,15 +59,15 @@ export function BuildingSection({
   const [picking, setPicking] = useState(!initialBuilding)
   const [loading, setLoading] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [nearby, setNearby] = useState<BuildingCandidate[]>([])
+  const [fetchedNearby, setNearby] = useState<BuildingCandidate[]>([])
   const [q, setQ] = useState("")
-  const [found, setFound] = useState<Listed[] | null>(null)
+  const [fetchedFound, setFound] = useState<Listed[] | null>(null)
   const [initiallyOpen] = useState(Boolean(initialBuilding))
 
   const pointKey = placePoint ? `${placePoint.lat},${placePoint.lng}` : ""
   // Nearby (100 m) around the place's pin, while choosing.
   useEffect(() => {
-    if (!picking || !placePoint) return setNearby([])
+    if (!picking || !placePoint) return
     let stale = false
     const id = setTimeout(async () => {
       const res = await nearbyBuildings(placePoint.lat, placePoint.lng, 100)
@@ -78,10 +78,11 @@ export function BuildingSection({
       clearTimeout(id)
     }
   }, [pointKey, picking]) // eslint-disable-line react-hooks/exhaustive-deps
+  const nearby = !picking || !placePoint ? [] : fetchedNearby
 
   // Search in the place's area; archived buildings are never returned.
   useEffect(() => {
-    if (!picking || q.trim() === "") return setFound(null)
+    if (!picking || q.trim() === "") return
     let stale = false
     const id = setTimeout(async () => {
       const res = await searchBuildings(areaSlug, q)
@@ -92,6 +93,7 @@ export function BuildingSection({
       clearTimeout(id)
     }
   }, [q, picking, areaSlug])
+  const found = !picking || q.trim() === "" ? null : fetchedFound
 
   const pick = async (id: string) => {
     setLoading(true)
