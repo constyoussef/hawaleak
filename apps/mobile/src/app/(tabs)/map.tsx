@@ -25,13 +25,14 @@ import {
   filterMapPlaces,
   type MapFilters,
 } from '@/components/map/mapFeatures'
-import { useNearbyPlaces } from '@/hooks/usePlaces'
+import { useInBoundsPlaces, useNearbyPlaces } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useUserLocation } from '@/hooks/useUserLocation'
 import { placeCategory } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
 import { openDirections } from '@/lib/directions'
 import { loadMapbox } from '@/lib/mapbox'
+import type { Bbox } from '@/lib/mapBounds'
 import { useSavedStore } from '@/store/useSavedStore'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
@@ -48,10 +49,15 @@ export default function MapScreen() {
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_MAP_FILTERS)
   const [selectedId, setSelectedId] = useState<string>()
   const { location } = useUserLocation()
-  const nearby = useNearbyPlaces({ limit: 30, radiusKm: 25 })
+  const hasMap = loadMapbox() !== null
+  // With the map: whatever is in view (`/places/in-bounds`). Without it
+  // (no token / native module): the old nearby list.
+  const [region, setRegion] = useState<Bbox | null>(null)
+  const inBounds = useInBoundsPlaces(hasMap ? region : null)
+  const near = useNearbyPlaces({ limit: 30, radiusKm: 25, enabled: !hasMap })
+  const nearby = hasMap ? inBounds : near
   const save = useSavePlace()
   const saved = useSavedStore((s) => s.saved)
-  const hasMap = loadMapbox() !== null
 
   const places = useMemo(
     () => filterMapPlaces(nearby.places, filters),
@@ -155,6 +161,7 @@ export default function MapScreen() {
         onSelect={setSelectedId}
         onMapPress={() => setSelectedId(undefined)}
         userLocation={location}
+        onRegionChange={setRegion}
         padding={{
           top: insets.top + HEADER_H,
           bottom: tabInset + (selected ? CARD_H : 0),
@@ -166,7 +173,15 @@ export default function MapScreen() {
         style={[styles.top, { paddingTop: insets.top }]}
       >
         {header}
-        {nearby.isError && nearby.places.length === 0 ? (
+        {inBounds.tooWide ? (
+          <View style={styles.pad}>
+            <Banner variant="info" message="قرّب الخريطة عشان تشوف الأماكن" />
+          </View>
+        ) : inBounds.truncated ? (
+          <View style={styles.pad}>
+            <Banner variant="info" message="في أماكن كتير هنا، قرّب أكتر عشان تشوفها كلها" />
+          </View>
+        ) : nearby.isError && nearby.places.length === 0 ? (
           <View style={styles.pad}>
             <Banner
               variant="warning"
@@ -211,7 +226,7 @@ export default function MapScreen() {
             onToggleSaved={toggleSaved}
             onClose={() => setSelectedId(undefined)}
           />
-        ) : nearby.isLoading ? (
+        ) : nearby.isLoading || (hasMap && !region) ? (
           <View style={styles.loading}>
             <AppText variant="caption" color="ink2">
               بندوّر على الأماكن اللي حواليك…

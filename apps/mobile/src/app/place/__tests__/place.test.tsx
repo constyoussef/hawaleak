@@ -103,6 +103,23 @@ beforeEach(() => {
 })
 
 describe('place page', () => {
+  it('shows the how-to-get-there block only when there is something to show', () => {
+    mockPlace.current = place()
+    const { unmount } = renderUi(<PlaceDetailScreen />)
+    expect(screen.queryByTestId('place-access')).toBeNull()
+    unmount()
+    mockPlace.current = place({
+      entrance: { kind: 'SIDE', descriptionAr: 'الباب الجانبي', description: null, stepFree: null },
+      floor: { level: -1, label: '', labelAr: '' },
+      landmarkAr: 'جنب المسجد',
+    })
+    renderUi(<PlaceDetailScreen />)
+    expect(screen.getByText('إزاي توصل')).toBeTruthy()
+    expect(screen.getByText('الباب الجانبي')).toBeTruthy()
+    expect(screen.getByText('البدروم')).toBeTruthy()
+    expect(screen.getByText('جنب المسجد')).toBeTruthy()
+  })
+
   it('keeps the body visible when the entrance animation never advances', () => {
     const reanimated = jest.requireMock('react-native-reanimated')
     const real = reanimated.withTiming
