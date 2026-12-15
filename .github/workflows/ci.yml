@@ -36,6 +36,9 @@ jobs:
         # package "main"); apps can't resolve them until they're built.
         run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/utils build
 
+      - name: Lint web applications
+        run: pnpm --filter "./apps/web/*" lint
+
       - name: Build web applications
         run: pnpm --filter "./apps/web/*" build
 

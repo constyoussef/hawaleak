@@ -1,7 +1,7 @@
 import { useLocale } from "next-intl"
 import type { PlaceCategory } from "@hawaleak/types"
 import { cn } from "@hawaleak/utils"
-import { iconFor, tintFor } from "./visuals"
+import { CATEGORY_ICONS, FALLBACK_ICON, tintFor } from "./visuals"
 
 type CategoryLook = Pick<PlaceCategory, "icon" | "colorKey">
 type CategoryNames = Pick<PlaceCategory, "nameAr" | "nameEn">
@@ -14,7 +14,7 @@ export function useCategoryName() {
 
 /** Tinted rounded square with the category's glyph (decorative). */
 export function CategoryIcon({ category, className }: { category: CategoryLook; className?: string }) {
-  const Icon = iconFor(category.icon)
+  const Icon = CATEGORY_ICONS[category.icon] ?? FALLBACK_ICON
   const tint = tintFor(category.colorKey)
   return (
     <span
@@ -30,7 +30,7 @@ export function CategoryIcon({ category, className }: { category: CategoryLook; 
 export function CategoryBadge({ category }: { category: (CategoryLook & CategoryNames) | null | undefined }) {
   const name = useCategoryName()
   if (!category) return null
-  const Icon = iconFor(category.icon)
+  const Icon = CATEGORY_ICONS[category.icon] ?? FALLBACK_ICON
   const tint = tintFor(category.colorKey)
   return (
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-semibold text-ink", tint.bg)}>

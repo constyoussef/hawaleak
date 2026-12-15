@@ -135,7 +135,9 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
 
 export const CATEGORY_ICON_NAMES = Object.keys(CATEGORY_ICONS)
 
-export const iconFor = (name: string): LucideIcon => CATEGORY_ICONS[name] ?? Tag
+export const FALLBACK_ICON: LucideIcon = Tag
+
+export const iconFor = (name: string): LucideIcon => CATEGORY_ICONS[name] ?? FALLBACK_ICON
 
 /** Static class strings per colorKey (Tailwind needs them spelled out). */
 export const CATEGORY_TINTS: Record<CategoryColorKey, { bg: string; fg: string; swatch: string }> = {
