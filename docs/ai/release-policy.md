@@ -31,6 +31,17 @@ change that's production-impacting more generally.
 
 ## Staging (free tier, Faqous pilot)
 
+> **Status (checked 2026-12-15): set up, not running.** The Neon project
+> `hawaleak-staging` exists (Postgres 18; `postgis` and `pg_trgm`
+> available) but is empty: no users, no places, and only the migrations up
+> to `20261007021402_faqous_foundation`, applied once by hand when the
+> project was created on 2026-10-07. No Render service answers at
+> `hawaleak-api-staging.onrender.com`, and GitHub shows no Render deploys.
+> The Render step was deferred (see `docs/product/plan-3-months-faqous.md`)
+> and never done. **Merging into `dev` does not deploy or migrate
+> anything** until the steps below are done. The table describes the
+> intended setup.
+
 Until there's revenue for the VPS:
 
 | Piece | Where |
@@ -46,6 +57,18 @@ Until there's revenue for the VPS:
   expected.
 - **Real data only:** never run the demo seed here. Bootstrap the first
   admin with `prisma db seed`.
+- **Bringing it up** (founder, Render dashboard; nobody else has access):
+  1. Create the service from `render.yaml` (Blueprint), or check whether
+     one exists under another name or is suspended.
+  2. Set the `sync: false` secrets: `DATABASE_URL` (the `hawaleak-staging`
+     Neon project, never the dev or production branch of the main
+     project), `MFA_KEY`, and the `R2_*` keys.
+  3. Deploy. The first start runs every pending migration, including the
+     `postgis` extension (Business & Location track); check the deploy log
+     for `All migrations have been successfully applied`.
+  4. Bootstrap the first admin with `prisma db seed` against the staging
+     `DATABASE_URL`, then check `GET /health`.
+  5. Update the status note above.
 - **Moving to the VPS later:** run the same image with docker compose,
   `pg_dump` from Neon then restore into the compose Postgres, and keep R2
   for photos.
