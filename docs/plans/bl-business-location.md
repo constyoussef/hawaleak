@@ -96,6 +96,8 @@ Three PRs: BL3a API + data migration, BL3b admin, BL3c mobile. Founder answers (
 
 ### BL4: Search and catalog discovery (about 3 weeks)
 
+Five PRs: BL4a index columns, BL4b SQL engine + ranking + golden queries, BL4c catalog, BL4d catalog discovery, BL4e UI; then a cut-over PR after the founder reviews parity on dev. Founder answers (2026-12-15): distance compared in 500 m bands (then verified, freshness, completeness); the golden list uses filtered anonymous search words from the dev branch, shown to the founder before commit; catalog on for labs and supermarkets only (restaurants keep menu photo + menu items, pharmacies off). Capabilities start minimal: `Category.capabilities` with `catalog`.
+
 1. Migration: `pg_trgm`, `Place.searchText`, `Place.aliases`, generated `searchVector`, GIN indexes. Reindex job; hooks on place, category, attribute and catalog writes.
 2. SQL candidate retrieval behind `SEARCH_ENGINE=memory|sql` (default `memory`). Ranking order per ADR-051.
 3. Golden-query suite, built from top and zero-result searches (usage analytics) plus hand-written Arabic, English, mixed and typo cases. Cut over when both engines pass.
