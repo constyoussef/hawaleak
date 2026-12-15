@@ -34,6 +34,9 @@ export class UploadsService {
     }
     this.client = new S3Client({
       region: 'auto',
+      // Presigned PUTs: the default adds the checksum of an empty body to the
+      // link, so storage can refuse the real file.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
       endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
       credentials: { accessKeyId, secretAccessKey },
     });
