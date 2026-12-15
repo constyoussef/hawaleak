@@ -5,6 +5,10 @@
 > and [ADR-048](../decisions/ADR-048.md). This page stays the reference for the
 > web (landing, admin, `@hawaleak/ui`) until its own pass.
 
+> **2026-12-16:** the three mobile apps each take their palette from their own
+> logo, see [ADR-057](../decisions/ADR-057.md). This page stays the reference for
+> the web.
+
 One visual identity for the app, the admin and the website. Calm, warm
 neutrals carry the content. The brand red is kept for the one main action
 on a screen. Colour is used for **status**, not decoration. Arabic and RTL

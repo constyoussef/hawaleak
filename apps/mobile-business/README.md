@@ -1,8 +1,13 @@
 # @hawaleak/mobile-business
 
-Hawaleak Business: the app for business owners and their teams. This is the
-**P4.0 inert scaffold** (see `docs/plans/p4-0-app-scaffolds.md`): Expo SDK 57,
-expo-router, Arabic only (RTL forced), Mada theme from `@hawaleak/tokens`.
+Hawaleak Business: the app for business owners and their teams. It began as
+the P4.0 scaffold (`docs/plans/p4-0-app-scaffolds.md`) and now has sign-in,
+the business switcher, branch editing and team management (P4.1). The full
+plan is [`docs/plans/business-plan.md`](../../docs/plans/business-plan.md);
+the Catalog tab is still a placeholder. Expo SDK 57, expo-router, Arabic only
+(RTL forced). Its palette comes from its own logo
+([ADR-057](../../docs/decisions/ADR-057.md)); the code still uses Mada until
+that work lands.
 
 ## Run
 
@@ -13,17 +18,8 @@ pnpm --filter @hawaleak/mobile-business test
 pnpm --filter @hawaleak/mobile-business typecheck
 ```
 
-In development the sign-in screen has a "معاينة التطبيق (تطوير)" link that
-opens the tab layout, and الحساب has a link back. Production builds only show
-the (disabled) sign-in screen.
-
 ## Not in it yet
 
-- No API calls, no auth, no tokens, no secure store (needs the `business`
-  audience in the API, P4 proper).
-- No real screens: every tab is an empty state saying "قريباً".
-- No EAS project, no `updates.url`, no OTA, no permission strings (camera and
-  photos arrive with the feature that needs them), nothing built or submitted.
-- `eas.json` mirrors the Consumer app's profiles but is unused.
-- `assets/icon.png` and `assets/splash.png` are copies of the Consumer app's;
-  replace them before any store build.
+- Catalog, shop front, registering a shop, rider requests, push (see the plan).
+- A native build with push notifications (needed for rider-request alerts).
+- Check that `assets/` hold the Business logo before any store build.

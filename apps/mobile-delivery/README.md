@@ -1,8 +1,13 @@
 # @hawaleak/mobile-delivery
 
-Hawaleak Delivery, the rider app. **P4.0 inert scaffold**: Arabic-only RTL
-shell in the Mada theme. Every screen is a placeholder marked "قريباً"; it
-shows no sample data and makes no network call.
+Hawaleak Delivery, the rider app. It began as the P4.0 scaffold and now has
+the P7.0 rider foundations: sign-in, a password gate, availability, one active
+task, an offline event queue and history, behind the `RIDERS` API flag.
+Arabic-only RTL. The full plan is
+[`docs/plans/delivery-plan.md`](../../docs/plans/delivery-plan.md) (requests
+from businesses, independent riders, [ADR-056](../../docs/decisions/ADR-056.md));
+its palette comes from its own logo ([ADR-057](../../docs/decisions/ADR-057.md)),
+and the code still uses Mada until that work lands.
 
 ## Run
 
@@ -13,15 +18,10 @@ pnpm --filter @hawaleak/mobile-delivery test
 pnpm --filter @hawaleak/mobile-delivery typecheck
 ```
 
-In development builds the sign-in screen has a "معاينة التطبيق (تطوير)"
-link to preview the tabs; the account tab has a link back. Production builds
-show only the disabled sign-in.
+## Not built yet
 
-## Not in this scaffold
-
-- Rider sign-in, availability, dispatch and task handling (P7).
+- Requests, offers, onboarding, documents, money, incidents and push (see the plan).
 - Location, camera, notifications and background modes (P8). The config
   declares **no permissions** on purpose.
-- API access, EAS project, OTA updates, store listing.
-- `assets/` are copies of the Consumer app's icon and splash; replace them
-  before any store build.
+- Store listing.
+- Check that `assets/` hold the Delivery logo before any store build.
