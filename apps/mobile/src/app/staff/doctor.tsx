@@ -17,6 +17,7 @@ import { SwitchField } from '@/components/staff/SwitchField'
 import { FormPage } from '@/components/staff/FormPage'
 import { HoursEditor } from '@/components/staff/HoursEditor'
 import { ScreenSkeleton } from '@/components/states/ListStates'
+import { saveErrorMessage } from '@/lib/saveError'
 import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
 import { useDoctor, useRemovePractice, useSaveDoctor } from '@/hooks/useDoctors'
 import { usePlace } from '@/hooks/usePlaces'
@@ -122,8 +123,8 @@ function DoctorForm({
       }
       toast.show(SAVED_MESSAGE)
       router.back()
-    } catch {
-      setError('الحفظ فشل. اتأكد من النت وجرّب تاني.')
+    } catch (e) {
+      setError(saveErrorMessage(e))
     } finally {
       setBusy(false)
     }
