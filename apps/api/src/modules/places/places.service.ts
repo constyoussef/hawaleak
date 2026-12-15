@@ -32,6 +32,7 @@ import {
   toExceptionData,
   withOpenStatus,
 } from './place-response'
+import { placeSearchIdsSql } from './admin-search'
 import { PlaceCategoryService, stripLegacy } from './place-category.service'
 
 /**
@@ -76,15 +77,13 @@ export class PlacesService {
       where.entryStatus = status as EntryStatus
     }
     if (search) {
-      // In `AND`: the public filter owns the top-level `OR` key.
-      where.AND = [
-        {
-          OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { nameAr: { contains: search, mode: 'insensitive' } },
-          ],
-        },
-      ]
+      // Spelling-variant match (Arabic forms folded in SQL), then paginate
+      // and count over the matching ids so totals stay right.
+      const query = placeSearchIdsSql(search)
+      if (query) {
+        const rows = await this.prisma.$queryRaw<{ id: string }[]>(query)
+        where.id = { in: rows.map((r) => r.id) }
+      }
     }
 
     const [items, total] = await Promise.all([
