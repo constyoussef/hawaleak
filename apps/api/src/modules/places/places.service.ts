@@ -3,7 +3,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { EntryStatus, PlaceSource, Prisma } from '@prisma/client'
+import {
+  EntryStatus,
+  PlaceSource,
+  Prisma,
+} from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
 import type { JwtPayload } from '../auth/jwt-payload'
 import { AreaService, PUBLIC_PLACE, PUBLISHED_PLACE } from '../area/area.service'
@@ -28,11 +32,22 @@ import { SetHoursDto } from './dto/hours.dto'
 import {
   LEGACY_ONLY,
   PUBLIC_OMIT,
+  buildingDetail,
   hoursInclude,
   toExceptionData,
   withOpenStatus,
 } from './place-response'
+import { placeSearchIdsSql } from './admin-search'
 import { PlaceCategoryService, stripLegacy } from './place-category.service'
+import { pinMoveData, pinSource, pointMoved } from './pin'
+import {
+  LINK_KEYS,
+  NO_LINKS,
+  assertBuildingArea,
+  resolvePlaceLinks,
+} from '../buildings/place-links'
+
+export { pinSource }
 
 /**
  * Places as records: the admin list, one place, create/update/delete,
@@ -76,15 +91,13 @@ export class PlacesService {
       where.entryStatus = status as EntryStatus
     }
     if (search) {
-      // In `AND`: the public filter owns the top-level `OR` key.
-      where.AND = [
-        {
-          OR: [
-            { name: { contains: search, mode: 'insensitive' } },
-            { nameAr: { contains: search, mode: 'insensitive' } },
-          ],
-        },
-      ]
+      // Spelling-variant match (Arabic forms folded in SQL), then paginate
+      // and count over the matching ids so totals stay right.
+      const query = placeSearchIdsSql(search)
+      if (query) {
+        const rows = await this.prisma.$queryRaw<{ id: string }[]>(query)
+        where.id = { in: rows.map((r) => r.id) }
+      }
     }
 
     const [items, total] = await Promise.all([
@@ -121,7 +134,7 @@ export class PlacesService {
           ...args,
         })
     if (!place) throw new NotFoundException(`Place ${id} not found`)
-    return withOpenStatus(place)
+    return { ...withOpenStatus(place), ...buildingDetail(place) }
   }
 
   /**
@@ -132,17 +145,28 @@ export class PlacesService {
     const {
       hours,
       fieldCollected,
+      accuracyM,
       categoryId: _c,
       type: _t,
       attributes: _a,
       areaId: explicitArea,
+      buildingId: _b,
+      floorId: _f,
+      unitId: _u,
+      entranceId: _e,
+      useBuildingPoint: _p,
       ...rest
     } = dto
     const fields = stripLegacy(rest)
     const category = await this.placeCategory.forWrite(dto)
     if (!category.active)
       throw new BadRequestException('This category is not active')
-    const areaId = await this.area.areaForPlace(dto, explicitArea, actor?.role)
+    // Building links (ADR-052): validated first; `useBuildingPoint` replaces
+    // the sent point with the building's (and its pin provenance).
+    const links = await resolvePlaceLinks(this.prisma, NO_LINKS, dto)
+    const point = links.point ?? dto
+    const areaId = await this.area.areaForPlace(point, explicitArea, actor?.role)
+    assertBuildingArea(links.building, areaId)
     const collection =
       fieldCollected && actor
         ? {
@@ -173,6 +197,11 @@ export class PlacesService {
           ),
           areaId,
           ...collection,
+          ...links.data,
+          ...(links.point && { lat: links.point.lat, lng: links.point.lng }),
+          locationSource:
+            links.point?.source ?? pinSource(!!actor && fieldCollected, accuracyM),
+          locationAccuracyM: links.point ? links.point.accuracyM : (accuracyM ?? null),
           ...(hours && {
             hours: { create: hours.weekly },
             hoursExceptions: {
@@ -201,11 +230,17 @@ export class PlacesService {
     if (!current) throw new NotFoundException(`Place ${id} not found`)
     const {
       hours,
-      fieldCollected: _ignored,
+      fieldCollected,
+      accuracyM,
       categoryId: _c,
       type: _t,
       attributes: _a,
       areaId: explicitArea,
+      buildingId: _b,
+      floorId: _f,
+      unitId: _u,
+      entranceId: _e,
+      useBuildingPoint: _p,
       ...rest
     } = dto
     const fields = stripLegacy(rest)
@@ -228,27 +263,58 @@ export class PlacesService {
         : asAttributes(current.attributes)
       categoryData = this.placeCategory.data(category, body, base)
     }
+    // Building links (ADR-052): only when the body says something about
+    // them. `useBuildingPoint` makes the building's point the place's point,
+    // like any other coordinate change below.
+    const touchesLinks = LINK_KEYS.some((k) => dto[k] !== undefined)
+    const links = touchesLinks
+      ? await resolvePlaceLinks(this.prisma, current, dto)
+      : null
+    const lat = links?.point?.lat ?? dto.lat
+    const lng = links?.point?.lng ?? dto.lng
     // Staff may set the area; a moved point follows its new containing area
     // (outside every area it keeps the old one rather than blocking the edit).
-    let areaData = {}
+    const pinMoved = pointMoved(current, { lat, lng })
+    let areaData: { areaId?: string } = {}
     if (explicitArea !== undefined) {
       if (!(await this.area.all()).some((a) => a.id === explicitArea))
         throw new BadRequestException('Unknown area')
       areaData = { areaId: explicitArea }
-    } else if (
-      (dto.lat !== undefined && dto.lat !== current.lat) ||
-      (dto.lng !== undefined && dto.lng !== current.lng)
-    ) {
+    } else if (pinMoved) {
       const moved = await this.area.containing({
-        lat: dto.lat ?? current.lat,
-        lng: dto.lng ?? current.lng,
+        lat: lat ?? current.lat,
+        lng: lng ?? current.lng,
       })
       if (moved) areaData = { areaId: moved }
     }
+    // A building link needs the same area as the place (checked once the
+    // final area is known).
+    // The same check runs for a place that stays linked while its point or
+    // area changes without any link field in the body.
+    const linked =
+      links?.building ??
+      (!links && current.buildingId && (pinMoved || explicitArea !== undefined)
+        ? await this.prisma.building.findUnique({
+            where: { id: current.buildingId },
+            select: { areaId: true },
+          })
+        : null)
+    assertBuildingArea(linked, areaData.areaId ?? current.areaId)
+    // A moved pin (compared with the stored point, not mere presence) gets
+    // new provenance and a version bump, and is no longer the verified pin.
+    // Without a move, `accuracyM` is ignored and the state is untouched.
+    const pinData = pinMoved
+      ? links?.point
+        ? pinMoveData(current, links.point.source, links.point.accuracyM)
+        : pinMoveData(current, pinSource(fieldCollected, accuracyM), accuracyM)
+      : {}
     const data = {
       ...(fields as Prisma.PlaceUncheckedUpdateInput),
       ...categoryData,
       ...areaData,
+      ...links?.data,
+      ...(links?.point && { lat: links.point.lat, lng: links.point.lng }),
+      ...pinData,
     }
     await this.prisma.$transaction(async (tx) => {
       await tx.place.update({ where: { id }, data })

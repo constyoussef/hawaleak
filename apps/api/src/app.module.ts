@@ -6,6 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from './prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { BuildingsModule } from './modules/buildings/buildings.module';
 import { PlacesModule } from './modules/places/places.module';
 import { CrowdModule } from './modules/crowd/crowd.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
@@ -37,6 +38,7 @@ import { AppVersionMiddleware } from './common/app-version.middleware';
     AuthModule,
     UsersModule,
     PlacesModule,
+    BuildingsModule,
     AreaModule,
     CrowdModule,
     UploadsModule,

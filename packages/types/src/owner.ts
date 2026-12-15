@@ -100,6 +100,11 @@ export interface OwnerPlaceUpdate {
   menuUrl?: string | null
   offerings?: string | null
   hasDelivery?: boolean
+  /** How to find the door (BL1.4); street, building number and the pin stay staff-only. */
+  landmark?: string | null
+  landmarkAr?: string | null
+  accessNotes?: string | null
+  accessNotesAr?: string | null
 }
 
 /** PUT /owner/places/:id/hours — same shape staff use. */

@@ -46,7 +46,8 @@ function memory() {
         db.events.filter((e) => inDay(e.createdAt, where.createdAt)).sort((a, b) => +a.createdAt - +b.createdAt).slice(0, take).map((e) => ({ id: e.id })),
       deleteMany: async ({ where }: any) => {
         const before = db.events.length
-        db.events = db.events.filter((e) => !where.id.in.includes(e.id))
+        const ids = new Set<string>(where.id.in) // a Set keeps this linear, not events x ids
+        db.events = db.events.filter((e) => !ids.has(e.id))
         return { count: before - db.events.length }
       },
     },
@@ -55,7 +56,8 @@ function memory() {
       findMany: async ({ where, take }: any) => db.searches.filter((s) => inDay(s.day, where.day)).slice(0, take).map((s) => ({ id: s.id })),
       deleteMany: async ({ where }: any) => {
         const before = db.searches.length
-        db.searches = db.searches.filter((s) => !where.id.in.includes(s.id))
+        const ids = new Set<string>(where.id.in)
+        db.searches = db.searches.filter((s) => !ids.has(s.id))
         return { count: before - db.searches.length }
       },
       groupBy: async ({ where }: any) => {

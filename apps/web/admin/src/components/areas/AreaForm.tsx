@@ -17,6 +17,10 @@ type Draft = {
   slugAr: string
   nameAr: string
   nameEn: string
+  governorateAr: string
+  governorateEn: string
+  cityAr: string
+  cityEn: string
   lat: string
   lng: string
   radiusKm: string
@@ -45,6 +49,10 @@ function draftOf(a?: StaffArea): Draft {
     slugAr: a?.slugAr ?? "",
     nameAr: a?.nameAr ?? "",
     nameEn: a?.nameEn ?? "",
+    governorateAr: a?.governorateAr ?? "",
+    governorateEn: a?.governorateEn ?? "",
+    cityAr: a?.cityAr ?? "",
+    cityEn: a?.cityEn ?? "",
     lat: a ? String(a.lat) : "",
     lng: a ? String(a.lng) : "",
     radiusKm: String(a?.radiusKm ?? 8),
@@ -102,6 +110,11 @@ export function AreaForm({ area, others }: { area?: StaffArea; others: StaffArea
       slugAr: draft.slugAr.trim().replace(/\s+/g, "-"),
       nameAr: draft.nameAr.trim(),
       nameEn: draft.nameEn.trim(),
+      // Blank clears (the API turns it into null).
+      governorateAr: draft.governorateAr.trim(),
+      governorateEn: draft.governorateEn.trim(),
+      cityAr: draft.cityAr.trim(),
+      cityEn: draft.cityEn.trim(),
       lat,
       lng,
       radiusKm,
@@ -129,6 +142,18 @@ export function AreaForm({ area, others }: { area?: StaffArea; others: StaffArea
         </Field>
         <Field label={t("nameEn")} required error={err("nameEn", t("required"))}>
           <Input value={draft.nameEn} onChange={(e) => set("nameEn", e.target.value)} required maxLength={60} ltr />
+        </Field>
+        <Field label={t("governorateAr")}>
+          <Input value={draft.governorateAr} onChange={(e) => set("governorateAr", e.target.value)} maxLength={60} dir="rtl" />
+        </Field>
+        <Field label={t("governorateEn")}>
+          <Input value={draft.governorateEn} onChange={(e) => set("governorateEn", e.target.value)} maxLength={60} ltr />
+        </Field>
+        <Field label={t("cityAr")}>
+          <Input value={draft.cityAr} onChange={(e) => set("cityAr", e.target.value)} maxLength={60} dir="rtl" />
+        </Field>
+        <Field label={t("cityEn")}>
+          <Input value={draft.cityEn} onChange={(e) => set("cityEn", e.target.value)} maxLength={60} ltr />
         </Field>
         {isEdit ? (
           <Field label={t("slug")} helper={t("slugFixed")}>

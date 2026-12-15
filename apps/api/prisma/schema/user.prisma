@@ -8,37 +8,41 @@ enum UserRole {
 }
 
 model User {
-  id                   String               @id @default(cuid())
+  id                     String               @id @default(cuid())
   /// Staff sign in with email; place owners have none (they use phone).
-  email                String?              @unique
+  email                  String?              @unique
   /// Place owners sign in with phone (digits, normalised by the API).
-  phone                String?              @unique
-  password             String
-  role                 UserRole             @default(USER)
-  loyaltyPoints        Int                  @default(0)
-  crowdUpdates         CrowdUpdate[]
-  collectedPlaces      Place[]              @relation("CollectedBy")
-  collectedDoctors     Doctor[]             @relation("DoctorCollectedBy")
-  placeOwnerships      PlaceOwner[]         @relation("PlaceOwnerUser")
-  createdClaimCodes    ClaimCode[]          @relation("ClaimCodeCreatedBy")
-  usedClaimCodes       ClaimCode[]          @relation("ClaimCodeUsedBy")
-  sessions             Session[]
-  mfaFactor            MfaFactor?
-  memberships          BusinessMembership[] @relation("BusinessMembershipUser")
-  createdInvites       BusinessInvite[]     @relation("BusinessInviteCreatedBy")
-  usedInvites          BusinessInvite[]     @relation("BusinessInviteUsedBy")
-  claimRequests        ClaimRequest[]       @relation("ClaimRequestClaimant")
-  decidedClaims        ClaimRequest[]       @relation("ClaimRequestDecidedBy")
-  transfersOut         OwnershipTransfer[]  @relation("TransferFrom")
-  transfersIn          OwnershipTransfer[]  @relation("TransferTo")
-  decidedTransfers     OwnershipTransfer[]  @relation("TransferDecidedBy")
-  placeChanges         PlaceChange[]        @relation("PlaceChangeActor")
-  updatedPlanItems     PlanItem[]           @relation("PlanItemUpdatedBy")
-  revertedChanges      PlaceChange[]        @relation("PlaceChangeRevertedBy")
-  reviewedChanges      PlaceChange[]        @relation("PlaceChangeReviewedBy")
-  riderProfile         RiderProfile?        @relation("RiderProfileUser")
-  createdRiders        RiderProfile[]       @relation("RiderProfileCreatedBy")
-  createdDeliveryTasks DeliveryTask[]       @relation("DeliveryTaskCreatedBy")
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  phone                  String?              @unique
+  password               String
+  role                   UserRole             @default(USER)
+  loyaltyPoints          Int                  @default(0)
+  crowdUpdates           CrowdUpdate[]
+  collectedPlaces        Place[]              @relation("CollectedBy")
+  verifiedPlaceLocations Place[]              @relation("PlaceLocationVerifiedBy")
+  createdBuildings       Building[]           @relation("BuildingCreatedBy")
+  verifiedBuildingLocations Building[]        @relation("BuildingLocationVerifiedBy")
+  verifiedEntranceLocations BuildingEntrance[] @relation("EntranceLocationVerifiedBy")
+  collectedDoctors       Doctor[]             @relation("DoctorCollectedBy")
+  placeOwnerships        PlaceOwner[]         @relation("PlaceOwnerUser")
+  createdClaimCodes      ClaimCode[]          @relation("ClaimCodeCreatedBy")
+  usedClaimCodes         ClaimCode[]          @relation("ClaimCodeUsedBy")
+  sessions               Session[]
+  mfaFactor              MfaFactor?
+  memberships            BusinessMembership[] @relation("BusinessMembershipUser")
+  createdInvites         BusinessInvite[]     @relation("BusinessInviteCreatedBy")
+  usedInvites            BusinessInvite[]     @relation("BusinessInviteUsedBy")
+  claimRequests          ClaimRequest[]       @relation("ClaimRequestClaimant")
+  decidedClaims          ClaimRequest[]       @relation("ClaimRequestDecidedBy")
+  transfersOut           OwnershipTransfer[]  @relation("TransferFrom")
+  transfersIn            OwnershipTransfer[]  @relation("TransferTo")
+  decidedTransfers       OwnershipTransfer[]  @relation("TransferDecidedBy")
+  placeChanges           PlaceChange[]        @relation("PlaceChangeActor")
+  updatedPlanItems       PlanItem[]           @relation("PlanItemUpdatedBy")
+  revertedChanges        PlaceChange[]        @relation("PlaceChangeRevertedBy")
+  reviewedChanges        PlaceChange[]        @relation("PlaceChangeReviewedBy")
+  riderProfile           RiderProfile?        @relation("RiderProfileUser")
+  createdRiders          RiderProfile[]       @relation("RiderProfileCreatedBy")
+  createdDeliveryTasks   DeliveryTask[]       @relation("DeliveryTaskCreatedBy")
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
 }

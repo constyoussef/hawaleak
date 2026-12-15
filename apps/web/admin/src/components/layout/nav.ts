@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   ArrowLeftRight,
+  Building2,
   LayoutDashboard,
   ListChecks,
   Bike,
@@ -53,6 +54,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/entry', key: 'entryOverview', icon: ClipboardList },
       { href: '/entry/places', key: 'places', icon: MapPin },
+      { href: '/entry/buildings', key: 'buildings', icon: Building2 },
       { href: '/entry/qa', key: 'qa', icon: ShieldCheck },
     ],
   },

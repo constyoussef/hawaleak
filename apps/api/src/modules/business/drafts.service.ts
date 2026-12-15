@@ -24,7 +24,6 @@ import { containingArea } from '../area/resolve'
 import { claimDistances, readExifGps } from '../claims/claim-evidence'
 import { CLAIMS_PER_USER_PER_DAY, assertTakenAtFresh } from '../claims/claimant-claims.service'
 import { EvidenceService, isEvidenceKeyOf } from '../claims/evidence.service'
-import { haversineKm } from '../places/geo'
 import { nameSimilarity } from '../places/search'
 import type { CreateDraftDto, DuplicatesQueryDto, SubmitDraftDto } from './dto/draft.dto'
 import { type Actor, audit, joinBusiness, lockBusiness, upgradeToPlaceOwner } from './memberships'
@@ -37,7 +36,6 @@ export const DUPLICATE_NAME_THRESHOLD = 0.4
 export const OPEN_DRAFTS_PER_USER = 2
 const MAX_MATCHES = 20
 const MAX_CANDIDATES = 300
-const M_PER_DEG = 111_320
 
 export type DuplicateMatch = {
   id: string
@@ -87,8 +85,8 @@ export async function findDuplicates(
   db: Db,
   q: { lat: number; lng: number; name: string; nameAr?: string | null; phone?: string | null },
 ): Promise<DuplicateMatch[]> {
-  const dLat = DUPLICATE_RADIUS_M / M_PER_DEG
-  const dLng = DUPLICATE_RADIUS_M / (M_PER_DEG * Math.max(0.01, Math.cos((q.lat * Math.PI) / 180)))
+  // use_spheroid = false (sphere maths) so distances match the haversine used elsewhere in code.
+  const point = Prisma.sql`ST_SetSRID(ST_MakePoint(${q.lng}, ${q.lat}), 4326)::geography`
   const key = phoneKey(q.phone)
   const digits = Prisma.sql`regexp_replace(p."phone", '[^0-9]', '', 'g')`
   const phoneMatch = key
@@ -101,23 +99,24 @@ export async function findDuplicates(
       nameAr: string | null
       lat: number
       lng: number
+      distanceM: number
       businessStatus: BusinessStatus | null
       phoneMatch: boolean
     }[]
   >(Prisma.sql`
     SELECT p."id", p."name", p."nameAr", p."lat", p."lng", b."status" AS "businessStatus",
+           ST_Distance(p."geo", ${point}, false) AS "distanceM",
            ${phoneMatch} AS "phoneMatch"
     FROM "Place" p
     LEFT JOIN "Business" b ON b."id" = p."businessId"
-    WHERE (p."lat" BETWEEN ${q.lat - dLat} AND ${q.lat + dLat}
-           AND p."lng" BETWEEN ${q.lng - dLng} AND ${q.lng + dLng})
+    WHERE ST_DWithin(p."geo", ${point}, ${DUPLICATE_RADIUS_M}, false)
        OR ${phoneMatch}
     LIMIT ${MAX_CANDIDATES}`)
 
   const mine = [q.name, q.nameAr].filter((n): n is string => !!n)
   const out: DuplicateMatch[] = []
   for (const r of rows) {
-    const distanceM = Math.round(haversineKm(q.lat, q.lng, r.lat, r.lng) * 1000)
+    const distanceM = Math.round(r.distanceM)
     let reason: DuplicateMatch['reason'] | null = r.phoneMatch ? 'phone' : null
     if (!reason && distanceM <= DUPLICATE_RADIUS_M) {
       const theirs = [r.name, r.nameAr].filter((n): n is string => !!n)

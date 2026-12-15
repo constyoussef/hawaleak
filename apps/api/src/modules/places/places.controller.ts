@@ -13,6 +13,7 @@ import {
   UseGuards,
   BadRequestException,
 } from '@nestjs/common'
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import { PlacesService } from './places.service'
 import { PlacesDiscoveryService } from './places-discovery.service'
 import { PlacesQaService } from './places-qa.service'
@@ -30,6 +31,7 @@ import type { JwtPayload } from '../auth/jwt-payload'
 import { SetHoursDto } from './dto/hours.dto'
 import {
   BrowseQueryDto,
+  InBoundsQueryDto,
   NearbyQueryDto,
   QaQueryDto,
   ReelsQueryDto,
@@ -37,6 +39,13 @@ import {
   TrendingQueryDto,
 } from './dto/public-query.dto'
 import { staffActor } from '../changes/change-diff'
+
+/**
+ * Like and save are public (no account yet), so they opt in to the throttler
+ * (registered app-wide but not applied globally): 30 a minute per IP. A tap
+ * is one request, so this only stops a script, even behind a shared carrier IP.
+ */
+export const ENGAGEMENT_LIMIT = { default: { limit: 30, ttl: 60_000 } }
 
 const isStaff = (user?: JwtPayload) => !!user && STAFF_ROLES.includes(user.role)
 
@@ -128,6 +137,21 @@ export class PlacesController {
     return this.discovery.findNearby(query, legacyOnly, isStaff(req.user))
   }
 
+  /**
+   * Places inside a map rectangle (BL1.3), for the map tab. Visibility as
+   * nearby: LIVE areas only for the public, every area for staff. Declared
+   * before `:id`.
+   */
+  @Get('in-bounds')
+  @UseGuards(OptionalJwtAuthGuard)
+  findInBounds(
+    @Req() req: { user?: JwtPayload },
+    @Query() query: InBoundsQueryDto,
+    @LegacyClient() legacyOnly?: boolean,
+  ) {
+    return this.discovery.findInBounds(query, legacyOnly, isStaff(req.user))
+  }
+
   @Get('trending')
   findTrending(
     @Query() query: TrendingQueryDto,
@@ -186,6 +210,8 @@ export class PlacesController {
   /** Like (`on: true`) or undo (`on: false`). Public until mobile auth exists. */
   @Post(':id/like')
   @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle(ENGAGEMENT_LIMIT)
   setLiked(@Param('id') id: string, @Body() body: ToggleDto) {
     return this.engagement.setLiked(id, body.on)
   }
@@ -193,6 +219,8 @@ export class PlacesController {
   /** Save (`on: true`) or undo (`on: false`). Public until mobile auth exists. */
   @Post(':id/save')
   @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle(ENGAGEMENT_LIMIT)
   setSaved(@Param('id') id: string, @Body() body: ToggleDto) {
     return this.engagement.setSaved(id, body.on)
   }

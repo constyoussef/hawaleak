@@ -5,14 +5,18 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsLatitude,
+  IsLongitude,
   IsBoolean,
   IsObject,
   MaxLength,
 } from 'class-validator'
 
 import { SetHoursDto } from './hours.dto'
+import { LocationFieldsDto } from './location-fields.dto'
+import { BuildingLinkFieldsDto } from './building-link-fields.dto'
 
-export class CreatePlaceDto {
+export class CreatePlaceDto extends BuildingLinkFieldsDto {
   /** Structured hours, saved with the place (quick add from the field). */
   @IsOptional()
   @ValidateNested()
@@ -44,9 +48,11 @@ export class CreatePlaceDto {
   @IsOptional() @IsString() areaId?: string
 
   @IsNumber()
+  @IsLatitude()
   lat!: number
 
   @IsNumber()
+  @IsLongitude()
   lng!: number
 
   @IsOptional() @IsString() nameAr?: string

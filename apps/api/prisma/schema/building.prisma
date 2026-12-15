@@ -1,0 +1,122 @@
+// Buildings, entrances, floors and units (ADR-052, BL1.5). A place may sit in
+// a building (optional: a standalone place has none of these links).
+
+enum EntranceKind {
+  MAIN
+  SIDE
+  BACK
+  SHOP_FRONT
+  OTHER
+}
+
+enum UnitKind {
+  APARTMENT
+  SHOP
+  OFFICE
+  OTHER
+}
+
+/// A physical building with its own pin. Several businesses can share one.
+/// Location state columns mirror Place (ADR-053); BL1.5 only stores the
+/// defaults, the transitions come with BL2.
+model Building {
+  id                   String                                 @id @default(cuid())
+  areaId               String
+  area                 Area                                   @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  name                 String?
+  nameAr               String?
+  lat                  Float
+  lng                  Float
+  /// PostGIS point generated from lat/lng (ADR-050). Never written by the
+  /// app; spatial queries use raw SQL. Not selectable through the client.
+  geo                  Unsupported("geography(Point, 4326)")? @default(dbgenerated("(st_setsrid(st_makepoint(lng, lat), 4326))::geography"))
+  street               String?
+  streetAr             String?
+  /// Text: "12 أ", "ع 5".
+  buildingNumber       String?
+  district             String?
+  landmark             String?
+  landmarkAr           String?
+  floorsAbove          Int?
+  floorsBelow          Int?
+  /// Pin provenance and trust (ADR-053). Server-set; never in a DTO.
+  locationSource       LocationSource                         @default(ADMIN_PIN)
+  locationAccuracyM    Int?
+  locationStatus       LocationStatus                         @default(UNVERIFIED)
+  locationVerifiedAt   DateTime?
+  /// Never public.
+  locationVerifiedById String?
+  locationVerifiedBy   User?                                  @relation("BuildingLocationVerifiedBy", fields: [locationVerifiedById], references: [id], onDelete: SetNull)
+  /// Never public.
+  locationVersion      Int                                    @default(0)
+  createdById          String?
+  createdBy            User?                                  @relation("BuildingCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt            DateTime                               @default(now())
+  updatedAt            DateTime                               @updatedAt
+  archivedAt           DateTime?
+  entrances            BuildingEntrance[]
+  floors               BuildingFloor[]
+  places               Place[]
+
+  @@index([areaId])
+  @@index([geo], type: Gist)
+}
+
+/// A door into a building. At most one `isPrimary` per building: a partial
+/// unique index in the migration, not expressible here.
+model BuildingEntrance {
+  id                   String                                 @id @default(cuid())
+  buildingId           String
+  building             Building                               @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  kind                 EntranceKind                           @default(MAIN)
+  lat                  Float
+  lng                  Float
+  /// PostGIS point generated from lat/lng (ADR-050); see Building.geo.
+  geo                  Unsupported("geography(Point, 4326)")? @default(dbgenerated("(st_setsrid(st_makepoint(lng, lat), 4326))::geography"))
+  description          String?
+  descriptionAr        String?
+  isPrimary            Boolean                                @default(false)
+  /// null = unknown.
+  stepFree             Boolean?
+  locationSource       LocationSource                         @default(ADMIN_PIN)
+  locationAccuracyM    Int?
+  locationStatus       LocationStatus                         @default(UNVERIFIED)
+  locationVerifiedAt   DateTime?
+  locationVerifiedById String?
+  locationVerifiedBy   User?                                  @relation("EntranceLocationVerifiedBy", fields: [locationVerifiedById], references: [id], onDelete: SetNull)
+  locationVersion      Int                                    @default(0)
+  createdAt            DateTime                               @default(now())
+  updatedAt            DateTime                               @updatedAt
+  places               Place[]
+
+  @@index([buildingId])
+  @@index([geo], type: Gist)
+}
+
+model BuildingFloor {
+  id         String         @id @default(cuid())
+  buildingId String
+  building   Building       @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  /// 0 ground, -1 basement, 1 first … (-5..60, checked in the DTO).
+  level      Int
+  /// Empty string, not NULL, so the unique below works.
+  label      String         @default("")
+  labelAr    String         @default("")
+  sort       Int            @default(0)
+  units      BuildingUnit[]
+  places     Place[]
+
+  @@unique([buildingId, level, labelAr])
+}
+
+model BuildingUnit {
+  id      String        @id @default(cuid())
+  floorId String
+  floor   BuildingFloor @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  /// "شقة 5", "محل 3".
+  label   String
+  kind    UnitKind      @default(OTHER)
+  places  Place[]
+
+  @@unique([floorId, label])
+}

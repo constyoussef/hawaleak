@@ -88,13 +88,13 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 export function StatusDonut({ counts }: { counts: StatusCounts }) {
   const t = useTranslations("admin.plans")
   const gap = 2
-  let offset = 0
-  const arcs = PLAN_STATUSES.filter((s) => counts[s] > 0).map((s) => {
-    const length = (counts[s] / counts.total) * CIRCUMFERENCE
-    const arc = { status: s, length: Math.max(length - gap, 0.5), offset }
-    offset += length
-    return arc
-  })
+  const shown = PLAN_STATUSES.filter((s) => counts[s] > 0)
+  const lengths = shown.map((s) => (counts[s] / counts.total) * CIRCUMFERENCE)
+  const arcs = shown.map((s, i) => ({
+    status: s,
+    length: Math.max(lengths[i] - gap, 0.5),
+    offset: lengths.slice(0, i).reduce((sum, l) => sum + l, 0),
+  }))
   const pct = percentDone(counts)
   return (
     <Card>

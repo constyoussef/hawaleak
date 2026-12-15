@@ -50,6 +50,7 @@ const cand = (over: Record<string, unknown> = {}) => ({
   lat: NEAR.lat,
   lng: NEAR.lng,
   businessStatus: 'ACTIVE',
+  distanceM: 111,
   phoneMatch: false,
   ...over,
 })
@@ -101,12 +102,12 @@ describe('findDuplicates', () => {
   })
 
   it('ignores a same-named place outside 150 m', async () => {
-    db.$queryRaw.mockResolvedValue([cand({ lat: FAR.lat, lng: FAR.lng })])
+    db.$queryRaw.mockResolvedValue([cand({ lat: FAR.lat, lng: FAR.lng, distanceM: 334 })])
     await expect(findDuplicates(db, { ...AT, name: 'Pizza King' })).resolves.toEqual([])
   })
 
   it('matches on the phone anywhere, whatever the name or distance, as reason phone', async () => {
-    db.$queryRaw.mockResolvedValue([cand({ name: 'Other', lat: 31, lng: 32, phoneMatch: true, businessStatus: null })])
+    db.$queryRaw.mockResolvedValue([cand({ name: 'Other', lat: 31, lng: 32, distanceM: 150000, phoneMatch: true, businessStatus: null })])
     const res = await findDuplicates(db, { ...AT, name: 'Pizza King', phone: '0101 234 5678' })
     expect(res).toHaveLength(1)
     expect(res[0]).toMatchObject({ reason: 'phone', businessStatus: null })
@@ -114,7 +115,7 @@ describe('findDuplicates', () => {
   })
 
   it('sorts nearest first', async () => {
-    db.$queryRaw.mockResolvedValue([cand({ id: 'far', lat: 30.0013 }), cand({ id: 'near', lat: 30.0005 })])
+    db.$queryRaw.mockResolvedValue([cand({ id: 'far', lat: 30.0013, distanceM: 145 }), cand({ id: 'near', lat: 30.0005, distanceM: 55 })])
     const res = await findDuplicates(db, { ...AT, name: 'Pizza King' })
     expect(res.map((m) => m.id)).toEqual(['near', 'far'])
   })

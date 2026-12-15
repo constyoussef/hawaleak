@@ -42,6 +42,7 @@ GET /places/:id | OptionalJwtAuthGuard | -
 GET /places/:id/changes | JwtAuthGuard,PermissionGuard | ADMIN
 GET /places/:id/owners | JwtAuthGuard,PermissionGuard | ADMIN
 GET /places/browse | OptionalJwtAuthGuard | -
+GET /places/in-bounds | OptionalJwtAuthGuard | -
 GET /places/mine | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 GET /places/nearby | OptionalJwtAuthGuard | -
 GET /places/qa | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
@@ -77,8 +78,8 @@ POST /doctors/:id/verify | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 POST /health/sentry-test | JwtAuthGuard,PermissionGuard | ADMIN
 POST /places | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 POST /places/:id/claim-code | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
-POST /places/:id/like |  | -
-POST /places/:id/save |  | -
+POST /places/:id/like | ThrottlerGuard | -
+POST /places/:id/save | ThrottlerGuard | -
 POST /places/:id/verify | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 POST /uploads/presign | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY,PLACE_OWNER
 POST /users/staff | JwtAuthGuard,PermissionGuard | ADMIN
@@ -168,6 +169,26 @@ POST /platform/delivery/tasks/:id/cancel | RidersEnabledGuard,JwtAuthGuard,Permi
 POST /platform/delivery/tasks/:id/returned | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
 `
 
+/** Buildings (ADR-052, BL1.5): staff only; archive and restore are ADMIN. */
+const BUILDINGS = `
+GET /buildings | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+GET /buildings/nearby | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+GET /buildings/:id | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /buildings | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+PATCH /buildings/:id | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /buildings/:id/entrances | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+PATCH /buildings/:id/entrances/:entranceId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+DELETE /buildings/:id/entrances/:entranceId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /buildings/:id/floors | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+PATCH /buildings/:id/floors/:floorId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+DELETE /buildings/:id/floors/:floorId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /buildings/:id/floors/:floorId/units | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+PATCH /buildings/:id/floors/:floorId/units/:unitId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+DELETE /buildings/:id/floors/:floorId/units/:unitId | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
+POST /buildings/:id/archive | JwtAuthGuard,PermissionGuard | ADMIN
+POST /buildings/:id/restore | JwtAuthGuard,PermissionGuard | ADMIN
+`
+
 type Route = { key: string; guards: string; handler: object; controller: object }
 
 function routes(): Route[] {
@@ -222,7 +243,7 @@ function admits(r: Route, role: UserRole, aud?: string | string[]): boolean {
 
 const ROLES = Object.values(UserRole)
 const expected = new Map(
-  [BEFORE, ADDED]
+  [BEFORE, ADDED, BUILDINGS]
     .join('\n')
     .trim()
     .split('\n')

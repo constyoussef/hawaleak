@@ -94,6 +94,10 @@ export class OwnerService {
     if (dto.menuUrl !== undefined) data.menuUrl = dto.menuUrl;
     if (dto.offerings !== undefined) data.offerings = dto.offerings;
     if (dto.hasDelivery !== undefined) data.hasDelivery = dto.hasDelivery;
+    if (dto.landmark !== undefined) data.landmark = dto.landmark;
+    if (dto.landmarkAr !== undefined) data.landmarkAr = dto.landmarkAr;
+    if (dto.accessNotes !== undefined) data.accessNotes = dto.accessNotes;
+    if (dto.accessNotesAr !== undefined) data.accessNotesAr = dto.accessNotesAr;
     await this.write(placeId, userId, data);
     return this.load(placeId);
   }

@@ -7,11 +7,15 @@ import { useTranslations } from "next-intl"
 import type { Category, PlaceAttributes } from "@hawaleak/types"
 import { Button, Label } from "@hawaleak/ui"
 import { placeSchema, type PlaceFormData } from "@/lib/validations/shared.schema"
+import { NO_LINK, linkPayload, type LinkChoice, type LinkState } from "@/lib/buildings/links"
+import type { PickerBuilding } from "@/lib/types/buildings"
 import { CategoryBadge, CategoryIcon, useCategoryName } from "../categories/CategoryBadge"
 import { FormSection } from "../ui/FormSection"
 import { useConfirm } from "../ui/useConfirm"
 import { AttributeFields, attributesPayload, attributesToForm } from "./AttributeFields"
 import { selectClass } from "./fieldStyles"
+import { BuildingSection } from "./shared/BuildingSection"
+import { LocationState } from "./shared/LocationState"
 import { SharedPlaceFields } from "./shared/SharedPlaceFields"
 
 export interface PlaceFormProps {
@@ -22,8 +26,13 @@ export interface PlaceFormProps {
   place?: Record<string, unknown>
   /** Edit only: the place has doctors (moving to a category without doctors hides them). */
   hasDoctors?: boolean
-  onSubmit: (payload: Record<string, unknown>) => Promise<void>
+  /** Resolves with the API's 400 `code` when the save failed (building-link codes show beside their field). */
+  onSubmit: (payload: Record<string, unknown>) => Promise<{ code?: string } | void>
   isLoading?: boolean
+  /** Edit: the building the place is in (with entrances, floors and units), else null. */
+  initialBuilding?: PickerBuilding | null
+  /** The place's area slug, to search buildings in (unknown for a new place). */
+  areaSlug?: string | null
 }
 
 /**
@@ -31,7 +40,7 @@ export interface PlaceFormProps {
  * fields built from its definitions. On edit the category can change, after
  * a confirmation that lists the values the new category doesn't have.
  */
-export function PlaceForm({ categories, categoryId: initialCategoryId, place, hasDoctors, onSubmit, isLoading = false }: PlaceFormProps) {
+export function PlaceForm({ categories, categoryId: initialCategoryId, place, hasDoctors, onSubmit, isLoading = false, initialBuilding = null, areaSlug = null }: PlaceFormProps) {
   const t = useTranslations("forms")
   const name = useCategoryName()
   const { confirm, dialog } = useConfirm()
@@ -53,6 +62,17 @@ export function PlaceForm({ categories, categoryId: initialCategoryId, place, ha
     },
   })
   const hasErrors = Object.keys(form.formState.errors).length > 0
+
+  // Building links (BL1.5b): kept here, not in the zod schema, and merged into the payload on save.
+  const initialLinks: LinkState = {
+    buildingId: (place?.buildingId as string | undefined) ?? null,
+    floorId: (place?.floorId as string | undefined) ?? null,
+    unitId: (place?.unitId as string | undefined) ?? null,
+    entranceId: (place?.entranceId as string | undefined) ?? null,
+  }
+  const [link, setLink] = useState<LinkChoice>({ ...NO_LINK, ...initialLinks })
+  const [linkError, setLinkError] = useState<string | null>(null)
+  const pinStatus = ((place?.location as { status?: string } | undefined)?.status ?? null) as never
 
   const changeCategory = async (nextId: string) => {
     const next = categories.find((c) => c.id === nextId)
@@ -94,11 +114,14 @@ export function PlaceForm({ categories, categoryId: initialCategoryId, place, ha
   const submit = async (data: PlaceFormData) => {
     const { attributes, ...rest } = data
     const categoryChanged = categoryId !== initialCategoryId
-    await onSubmit({
+    setLinkError(null)
+    const failed = await onSubmit({
       ...rest,
       ...((!isEdit || categoryChanged) && { categoryId }),
       attributes: attributesPayload(definitions, stored, attributes as never, !isEdit || categoryChanged),
+      ...linkPayload(initialLinks, link),
     })
+    if (failed?.code) setLinkError(failed.code)
   }
 
   const categoryField = (
@@ -136,7 +159,9 @@ export function PlaceForm({ categories, categoryId: initialCategoryId, place, ha
   return (
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(submit)} className="space-y-4" noValidate>
-        <SharedPlaceFields categoryField={categoryField} />
+        <SharedPlaceFields categoryField={categoryField} locationState={place ? <LocationState place={place} /> : undefined} />
+
+        <BuildingSection link={link} onChange={setLink} initialBuilding={initialBuilding} areaSlug={areaSlug} pinStatus={pinStatus} errorCode={linkError} />
 
         {category && (
           <FormSection

@@ -12,6 +12,73 @@ export enum PlaceType {
   GYM = "GYM",
 }
 
+/** How far the pin can be trusted (ADR-053). */
+export type LocationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED" | "DISPUTED"
+
+/** Where the pin came from (ADR-053); staff responses only. */
+export type LocationSource = "FIELD_GPS" | "OWNER_PIN" | "ADMIN_PIN" | "CORRECTION" | "LEGACY"
+
+/** The trust summary of a place's pin, on every place response (BL1.4). */
+export interface PlaceLocation {
+  status: LocationStatus
+  /** Metres of the GPS fix behind the pin, when known. */
+  accuracyM: number | null
+  /** ISO; null until a verification happens (BL2). */
+  verifiedAt: string | null
+}
+
+/**
+ * Where to send someone who taps "get me there" (ADR-052): the place's own
+ * entrance, else the building's primary entrance, else the building's point
+ * (the place uses it as its own and no entrance exists), else the place's
+ * own point.
+ */
+export interface PlaceNavigation {
+  lat: number
+  lng: number
+  kind: "ENTRANCE" | "PLACE" | "BUILDING"
+  entranceId?: string
+  description?: string | null
+  descriptionAr?: string | null
+}
+
+/** The building a place is in (detail only; ADR-052, BL1.5). */
+export interface PlaceBuilding {
+  id: string
+  name: string | null
+  nameAr: string | null
+  street: string | null
+  streetAr: string | null
+  buildingNumber: string | null
+  landmark: string | null
+  landmarkAr: string | null
+}
+
+export interface PlaceFloor {
+  /** 0 ground, -1 basement, 1 first … */
+  level: number
+  label: string
+  labelAr: string
+}
+
+export type UnitKind = "APARTMENT" | "SHOP" | "OFFICE" | "OTHER"
+
+export interface PlaceUnit {
+  label: string
+  kind: UnitKind
+}
+
+export type EntranceKind = "MAIN" | "SIDE" | "BACK" | "SHOP_FRONT" | "OTHER"
+
+/** The entrance the place itself points at (detail only). */
+export interface PlaceEntrance {
+  kind: EntranceKind
+  description: string | null
+  descriptionAr: string | null
+  /** null = unknown. */
+  stepFree: boolean | null
+}
+
 export enum EntryStatus {
   NOT_STARTED = "NOT_STARTED",
   IN_PROGRESS = "IN_PROGRESS",
@@ -58,6 +125,26 @@ export interface PublicPlace {
   address: string | null
   addressAr: string | null
   district: string | null
+  /** Structured address and how to find the door (ADR-052, BL1.4). */
+  street: string | null
+  streetAr: string | null
+  /** Text: "12 أ", "ع 5". */
+  buildingNumber: string | null
+  landmark: string | null
+  landmarkAr: string | null
+  accessNotes: string | null
+  accessNotesAr: string | null
+  location: PlaceLocation
+  /**
+   * Building links (ADR-052, BL1.5), additive. `navigation`, `floor` and
+   * `unit` are on every place response; `building` and `entrance` on the
+   * detail (GET /places/:id) only. null = standalone / not set.
+   */
+  navigation?: PlaceNavigation
+  floor?: PlaceFloor | null
+  unit?: PlaceUnit | null
+  building?: PlaceBuilding | null
+  entrance?: PlaceEntrance | null
   crowdStatus: "LOW" | "MODERATE" | "HIGH"
   coverImage: string | null
   images: string[]
@@ -131,6 +218,15 @@ export interface FieldPlaceInput {
   nameAr?: string
   lat: number
   lng: number
+  /** Metres of the GPS fix behind lat/lng (0-5000); stored server-side. */
+  accuracyM?: number
+  street?: string
+  streetAr?: string
+  buildingNumber?: string
+  landmark?: string
+  landmarkAr?: string
+  accessNotes?: string
+  accessNotesAr?: string
   phone?: string
   whatsapp?: string
   coverImage?: string
@@ -157,6 +253,12 @@ export interface PresignResponse {
 /** GET /places/nearby and /places/trending. */
 export interface PlaceListResponse {
   items: PublicPlace[]
+}
+
+/** GET /places/in-bounds: `truncated` = more matched than `limit` (zoom in). */
+export interface PlacesInBoundsResponse {
+  items: PublicPlace[]
+  truncated: boolean
 }
 
 /** GET /places/reels. */

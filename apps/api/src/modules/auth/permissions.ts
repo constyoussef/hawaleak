@@ -10,11 +10,13 @@ export const PLATFORM_PERMISSIONS = [
   // Staff (ADMIN, DATA_ENTRY): the admin panel and field collection.
   'places.view_internal', // own list, QA lists, stats
   'places.write', // create, edit, verify, hours
+  'buildings.write', // buildings, entrances, floors, units (ADR-052)
   'doctors.write', // create, edit, verify, practices
   'claims.issue', // claim-card codes
   'uploads.presign', // photo uploads (owners too)
   // ADMIN only, and only from the admin app.
   'places.delete',
+  'buildings.archive', // archive and restore a building
   'doctors.delete',
   'owners.manage', // a place's owners panel
   'areas.manage',
@@ -53,6 +55,7 @@ export const STAFF_ROLES: UserRole[] = [UserRole.ADMIN, UserRole.DATA_ENTRY]
 const STAFF: PlatformPermission[] = [
   'places.view_internal',
   'places.write',
+  'buildings.write',
   'doctors.write',
   'claims.issue',
   'uploads.presign',
@@ -74,6 +77,7 @@ const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<PlatformPermission>> = {
  */
 export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'places.delete',
+  'buildings.archive',
   'doctors.delete',
   'owners.manage',
   'areas.manage',

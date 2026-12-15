@@ -29,7 +29,8 @@
     "usage": "Usage",
     "targets": "Plan targets",
     "riders": "Riders",
-    "delivery": "Delivery tasks"
+    "delivery": "Delivery tasks",
+    "buildings": "Buildings"
   },
   "roles": {
     "ADMIN": "Super admin",
@@ -297,6 +298,10 @@
       "form": {
         "nameAr": "Arabic name",
         "nameEn": "English name",
+        "governorateAr": "Governorate (Arabic)",
+        "governorateEn": "Governorate (English)",
+        "cityAr": "City (Arabic)",
+        "cityEn": "City (English)",
         "slug": "Slug",
         "slugHint": "Lowercase latin letters, digits and dashes, e.g. abu-hammad. Can't change after creation.",
         "slugFixed": "Fixed: links and the app use it.",
@@ -395,6 +400,13 @@
         "hasDelivery": "Delivery",
         "address": "Address",
         "addressAr": "Arabic address",
+        "street": "Street",
+        "streetAr": "Arabic street",
+        "buildingNumber": "Building number",
+        "landmark": "Landmark",
+        "landmarkAr": "Arabic landmark",
+        "accessNotes": "Access notes",
+        "accessNotesAr": "Arabic access notes",
         "district": "District",
         "lat": "Latitude",
         "lng": "Longitude",
@@ -406,7 +418,11 @@
         "overrideUntil": "Override until",
         "notes": "Team notes",
         "entryStatus": "Entry status",
-        "practice": "Doctor's practice"
+        "practice": "Doctor's practice",
+        "buildingId": "Building",
+        "floorId": "Floor",
+        "unitId": "Unit",
+        "entranceId": "Entrance"
       },
       "value": {
         "yes": "Yes",
@@ -777,6 +793,13 @@
       "entryStatus": "Entry status",
       "address": "Address (English)",
       "addressAr": "Address (Arabic)",
+      "street": "Street (English)",
+      "streetAr": "Street (Arabic)",
+      "buildingNumber": "Building number",
+      "landmark": "Landmark (English)",
+      "landmarkAr": "Landmark (Arabic)",
+      "accessNotes": "How to reach the door (English)",
+      "accessNotesAr": "How to reach the door (Arabic)",
       "district": "District / area",
       "lat": "Latitude",
       "lng": "Longitude",
@@ -839,6 +862,13 @@
       "nameAr": "e.g. كافيه سكون",
       "address": "e.g. 15 Road 9, Maadi",
       "addressAr": "e.g. ١٥ شارع ٩، المعادي",
+      "street": "e.g. Road 9",
+      "streetAr": "مثال: شارع ٩",
+      "buildingNumber": "e.g. 12 أ",
+      "landmark": "e.g. next to Banque Misr",
+      "landmarkAr": "مثال: جنب بنك مصر",
+      "accessNotes": "e.g. second floor, the door on the left",
+      "accessNotesAr": "مثال: الدور التاني، الباب اللي على الشمال",
       "district": "e.g. Maadi",
       "phone": "01012345678",
       "whatsapp": "01012345678",
@@ -854,6 +884,29 @@
       "insuranceTypes": "e.g. Al Ahly, MetLife, Bupa",
       "clinicInsuranceTypes": "e.g. AXA, MetLife...",
       "chairCount": "e.g. 5 chairs"
+    },
+    "locationState": {
+      "title": "Pin status",
+      "source": "Pin source",
+      "accuracy": "GPS accuracy",
+      "accuracyValue": "{metres} m",
+      "accuracyUnknown": "Not recorded",
+      "status": "Pin trust",
+      "verifiedAt": "Verified on",
+      "readOnly": "Set by the server. It changes when the point is moved.",
+      "sources": {
+        "FIELD_GPS": "Field GPS at the door",
+        "OWNER_PIN": "Placed by the owner",
+        "ADMIN_PIN": "Placed in the admin panel",
+        "CORRECTION": "Accepted correction",
+        "LEGACY": "Before tracking (unknown)"
+      },
+      "statuses": {
+        "UNVERIFIED": "Not verified",
+        "PENDING": "Waiting for review",
+        "VERIFIED": "Verified",
+        "DISPUTED": "Disputed"
+      }
     },
     "hints": {
       "offerings": "Searched by the app: dishes, services or products, comma-separated.",
@@ -1002,6 +1055,52 @@
       "nothingDropped": "No data will be lost.",
       "doctorsHidden": "The new category doesn't have doctors, so this place's doctors will be hidden in the app.",
       "confirm": "Move"
+    },
+    "building": {
+      "title": "In a building",
+      "intro": "If the place is inside a building with other businesses, link it and pick the floor, unit and entrance. A standalone place needs nothing here.",
+      "openBuilding": "Open the building",
+      "change": "Change building",
+      "remove": "Remove from building",
+      "keepCurrent": "Keep the current building",
+      "floor": "Floor",
+      "unit": "Unit",
+      "entrance": "Entrance",
+      "noFloor": "No floor",
+      "noUnit": "No unit",
+      "mainEntrance": "Main entrance",
+      "noFloorsYet": "This building has no floors yet. Add them on the building page.",
+      "useBuildingPoint": "Use the building's location",
+      "distance": "Distance between the place pin and the building pin: {value} {unit}",
+      "units": {
+        "m": "m",
+        "km": "km"
+      },
+      "farHint": "The pins are more than {metres} m apart. Check the place's pin, or use the building's location.",
+      "useBuildingPointWarning": "Saving moves the place's pin to the building's location.",
+      "useBuildingPointVerifiedWarning": "This place's pin is verified. Using the building's location makes it unverified until it is checked again.",
+      "search": "Search for a building in the area",
+      "searchPlaceholder": "Name, street or landmark",
+      "noResults": "No matching building.",
+      "loadFailed": "Couldn't load the building. Try again.",
+      "newBuilding": "New building (opens in a new tab)",
+      "navigation": {
+        "label": "Customers will be sent to…",
+        "ENTRANCE": "{entrance}",
+        "BUILDING": "The building's location (no entrance recorded)",
+        "PLACE": "The place's own pin",
+        "note": "A preview only. The server decides the real target after saving."
+      },
+      "errors": {
+        "BUILDING_NOT_FOUND": "That building doesn't exist.",
+        "BUILDING_ARCHIVED": "This building is archived. Pick another or restore it first.",
+        "BUILDING_AREA_MISMATCH": "The building is in a different area from the place.",
+        "LINK_REQUIRES_BUILDING": "Floor, unit and entrance need a building.",
+        "FLOOR_NOT_IN_BUILDING": "This floor isn't in the chosen building.",
+        "UNIT_NOT_IN_BUILDING": "This unit isn't in the chosen building.",
+        "UNIT_FLOOR_MISMATCH": "This unit is on another floor than the one chosen.",
+        "ENTRANCE_NOT_IN_BUILDING": "This entrance isn't in the chosen building."
+      }
     }
   },
   "doctors": {
@@ -1672,6 +1771,205 @@
       "NOT_FOUND": "Not found.",
       "UNKNOWN": "Something went wrong. Try again.",
       "PHONE_IN_USE": "Something went wrong. Try again."
+    }
+  },
+  "buildings": {
+    "back": "All buildings",
+    "unnamed": "Unnamed building",
+    "sections": {
+      "details": "Building details",
+      "entrances": "Entrances",
+      "floors": "Floors and units",
+      "places": "Places in this building ({count})",
+      "archive": "Archive building"
+    },
+    "list": {
+      "title": "Buildings",
+      "total": "{total} buildings",
+      "add": "New building",
+      "areaFilter": "Area",
+      "allAreas": "All areas",
+      "searchPlaceholder": "Search by name, street or landmark",
+      "showArchived": "Show archived",
+      "filter": "Apply",
+      "noMatches": "No matching buildings",
+      "noMatchesHint": "Try another word or clear the filter.",
+      "empty": "No buildings yet",
+      "emptyHint": "Add the first one with the New building button.",
+      "name": "Name",
+      "address": "Street and number",
+      "landmark": "Landmark",
+      "entrances": "Entrances",
+      "places": "Places",
+      "updated": "Last updated",
+      "archivedBadge": "Archived"
+    },
+    "new": {
+      "title": "New building",
+      "subtitle": "Record the building once; every place inside it shares it."
+    },
+    "form": {
+      "nameAr": "Building name (Arabic)",
+      "name": "Building name (English)",
+      "streetAr": "Street (Arabic)",
+      "street": "Street (English)",
+      "buildingNumber": "Building number",
+      "district": "District",
+      "landmarkAr": "Landmark (Arabic)",
+      "landmark": "Landmark (English)",
+      "floorsAbove": "Floors above ground",
+      "floorsBelow": "Basement floors",
+      "floorsAboveInvalid": "A whole number from 0 to 200.",
+      "floorsBelowInvalid": "A whole number from 0 to 10.",
+      "identityHint": "Better add a name, a street with its number, or a landmark, so someone can find it.",
+      "duplicateTitle": "A building already exists within 25 m",
+      "duplicateBody": "It may be the same building. Open the existing one, or continue if you are sure it is a different building.",
+      "openExisting": "Open the existing building",
+      "differentBuilding": "This is a different building",
+      "create": "Add building",
+      "save": "Save details",
+      "saving": "Saving…",
+      "created": "Building added",
+      "saved": "Details saved",
+      "error": "Couldn't save. Try again."
+    },
+    "point": {
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "hint": "Paste \"lat, lng\" from a map app and it splits itself. Arabic digits work.",
+      "latInvalid": "Invalid latitude (-90 to 90).",
+      "lngInvalid": "Invalid longitude (-180 to 180)."
+    },
+    "map": {
+      "needPoint": "Enter the latitude and longitude to see the map.",
+      "alt": "Map of the building and its entrances",
+      "noToken": "Map preview needs NEXT_PUBLIC_MAPBOX_TOKEN. The link opens the point on OpenStreetMap.",
+      "unavailable": "Couldn't load the map (the Mapbox token may not allow static images). The link opens the point on OpenStreetMap.",
+      "legend": "Large teal pin: the building.",
+      "legendEntrances": "Large teal: the building. Amber: an entrance. Red star: the primary entrance.",
+      "openOsm": "Open on OpenStreetMap"
+    },
+    "nearby": {
+      "title": "Nearby buildings",
+      "hint": "If your building is one of these, open it instead of adding a duplicate.",
+      "metres": "{value} m",
+      "km": "{value} km"
+    },
+    "errors": {
+      "BUILDING_AREA_HAS_PLACES": "The new point is in another area, but places are linked to this building. Move the places first, or keep the point in the same area."
+    },
+    "entrances": {
+      "empty": "No entrances recorded. Without one, customers are sent to the place's own point.",
+      "add": "Add entrance",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save entrance",
+      "kind": "Entrance type",
+      "kinds": {
+        "MAIN": "Main entrance",
+        "SIDE": "Side entrance",
+        "BACK": "Back entrance",
+        "SHOP_FRONT": "Shop front",
+        "OTHER": "Other"
+      },
+      "stepFree": "Step-free",
+      "stepFreeStates": {
+        "unknown": "Unknown",
+        "yes": "Yes, no steps",
+        "no": "No, there are steps"
+      },
+      "stepFreeLabel": "Step-free: {state}",
+      "descriptionAr": "Description (Arabic)",
+      "description": "Description (English)",
+      "isPrimary": "This is the primary entrance (customers are sent here)",
+      "primary": "Primary",
+      "makePrimary": "Make primary",
+      "primaryChanged": "Primary entrance changed",
+      "added": "Entrance added",
+      "saved": "Entrance saved",
+      "deleted": "Entrance deleted",
+      "confirmDeleteTitle": "Delete this entrance?",
+      "confirmDelete": "The entrance will be removed from the building.",
+      "inUse": "Can't delete this entrance, places use it:",
+      "error": "Couldn't save. Try again."
+    },
+    "floors": {
+      "quickAdd": "Quick add",
+      "empty": "No floors yet. Use the chips above or add a custom level.",
+      "addOther": "Add another level",
+      "add": "Add floor",
+      "save": "Save floor",
+      "edit": "Edit",
+      "delete": "Delete",
+      "level": "Level",
+      "levelHint": "0 ground, -1 basement, 1 first…",
+      "levelInvalid": "A whole number from -5 to 60.",
+      "labelAr": "Label (Arabic)",
+      "label": "Label (English)",
+      "levelName": "Level {level}",
+      "levelBadge": "Level {level}",
+      "exists": "A floor with this level and Arabic label already exists.",
+      "added": "Floor added",
+      "saved": "Floor saved",
+      "deleted": "Floor deleted",
+      "confirmDeleteTitle": "Delete {name}?",
+      "confirmDelete": "The floor and its units will be removed from the building.",
+      "inUse": "Can't delete this floor, places are on it or on one of its units:",
+      "error": "Couldn't save. Try again."
+    },
+    "units": {
+      "title": "Units",
+      "empty": "No units on this floor.",
+      "add": "Add unit",
+      "save": "Save unit",
+      "edit": "Edit unit",
+      "delete": "Delete unit",
+      "label": "Unit name",
+      "labelHint": "For example: شقة 5, محل 3",
+      "labelRequired": "Enter the unit name.",
+      "kind": "Type",
+      "kinds": {
+        "APARTMENT": "Apartment",
+        "SHOP": "Shop",
+        "OFFICE": "Office",
+        "OTHER": "Other"
+      },
+      "exists": "This floor already has a unit with this name.",
+      "added": "Unit added",
+      "saved": "Unit saved",
+      "deleted": "Unit deleted",
+      "confirmDeleteTitle": "Delete {label}?",
+      "confirmDelete": "The unit will be removed from the floor.",
+      "inUse": "Can't delete this unit, places use it:",
+      "error": "Couldn't save. Try again."
+    },
+    "places": {
+      "empty": "No places are linked to this building. Link one from its edit page, in the \"In a building\" section.",
+      "name": "Place",
+      "floor": "Floor",
+      "unit": "Unit",
+      "entrance": "Entrance",
+      "status": "Status",
+      "edit": "Edit place",
+      "mainEntrance": "Main entrance",
+      "statuses": {
+        "DRAFT": "Draft",
+        "ACTIVE": "Active",
+        "TEMPORARILY_CLOSED": "Temporarily closed",
+        "INACTIVE": "Inactive"
+      }
+    },
+    "archive": {
+      "archiveHint": "An archived building disappears from pickers and \"nearby\" but stays in the history of places linked to it. A building with active places can't be archived.",
+      "restoreHint": "This building is archived. Restoring brings it back into pickers.",
+      "archive": "Archive building",
+      "restore": "Restore building",
+      "archived": "Building archived",
+      "restored": "Building restored",
+      "confirmTitle": "Archive this building?",
+      "confirmBody": "It will disappear from building pickers. You can restore it later.",
+      "hasPlaces": "Can't archive, places that are not inactive are still linked:",
+      "error": "That didn't work. Try again."
     }
   }
 }

@@ -36,6 +36,9 @@ jobs:
         # package "main"); apps can't resolve them until they're built.
         run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/utils build
 
+      - name: Lint web applications
+        run: pnpm --filter "./apps/web/*" lint
+
       - name: Build web applications
         run: pnpm --filter "./apps/web/*" build
 
@@ -44,10 +47,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
-      # Same major version as production (docker-compose.yaml: postgres:16-alpine).
+      # Production is Neon Postgres 18, so CI runs major 18 too. The PostGIS
+      # image is for ADR-050 (spatial columns). docker-compose.yaml's own
+      # `postgres` service stays on major 16: it is the VPS's existing data volume.
       # Throwaway credentials, reachable only from this job.
       postgres:
-        image: postgres:16-alpine
+        image: postgis/postgis:18-3.6-alpine
         env:
           POSTGRES_USER: hawaleak_ci
           POSTGRES_PASSWORD: hawaleak_ci
@@ -111,7 +116,7 @@ jobs:
           TEST_DATABASE_URL: postgresql://hawaleak_ci:hawaleak_ci@localhost:5432/hawaleak_test
           # A missing TEST_DATABASE_URL must fail here, not skip.
           REQUIRE_INTEGRATION_DB: '1'
-        run: pnpm --filter @hawaleak/api exec jest usage.integration
+        run: pnpm --filter @hawaleak/api exec jest integration
 
       - name: Build API
         run: pnpm --filter @hawaleak/api build

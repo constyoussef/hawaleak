@@ -11,6 +11,8 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { StatusOverride } from '@prisma/client';
+import { Transform } from 'class-transformer';
+import { blankToNull } from '../../places/dto/location-fields.dto';
 
 const URL_OPTS = {
   protocols: ['http', 'https'],
@@ -54,6 +56,34 @@ export class OwnerUpdatePlaceDto {
   @MaxLength(300)
   offerings?: string | null;
   @IsOptional() @IsBoolean() hasDelivery?: boolean;
+
+  // How to find the door (BL1.4, founder decision 2026-12-15): owners edit
+  // these directly. Street, building number and the pin stay staff-only, so
+  // the whitelist strips them. Blank clears (null).
+  @IsOptional()
+  @Transform(blankToNull)
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @MaxLength(120)
+  landmark?: string | null;
+  @IsOptional()
+  @Transform(blankToNull)
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @MaxLength(120)
+  landmarkAr?: string | null;
+  @IsOptional()
+  @Transform(blankToNull)
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @MaxLength(300)
+  accessNotes?: string | null;
+  @IsOptional()
+  @Transform(blankToNull)
+  @ValidateIf((_o, v) => v !== null)
+  @IsString()
+  @MaxLength(300)
+  accessNotesAr?: string | null;
 }
 
 /** `status: null` clears the override; otherwise `until` is required. */

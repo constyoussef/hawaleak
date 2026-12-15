@@ -14,7 +14,14 @@ import {
 } from "../fields"
 
 /** Fields every place shares. Must render inside a <FormProvider>. */
-export function SharedPlaceFields({ categoryField }: { categoryField: React.ReactNode }) {
+export function SharedPlaceFields({
+  categoryField,
+  locationState,
+}: {
+  categoryField: React.ReactNode
+  /** Edit only: read-only pin source and trust (set by the server). */
+  locationState?: React.ReactNode
+}) {
   const t = useTranslations("forms")
   const tStatus = useTranslations("status")
   const { watch } = useFormContext()
@@ -42,12 +49,21 @@ export function SharedPlaceFields({ categoryField }: { categoryField: React.Reac
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <TextField name="address" placeholder dir="ltr" />
           <TextField name="addressAr" placeholder dir="rtl" />
+          <TextField name="streetAr" placeholder dir="rtl" />
+          <TextField name="street" placeholder dir="ltr" />
+          <TextField name="buildingNumber" placeholder />
+          <TextField name="landmarkAr" placeholder dir="rtl" />
+          <TextField name="landmark" placeholder dir="ltr" />
+          <TextareaField name="accessNotesAr" rows={2} placeholder />
+          <TextareaField name="accessNotes" rows={2} placeholder />
           <TextField name="district" placeholder />
           <div className="grid grid-cols-2 gap-3">
             <TextField name="lat" type="number" required />
             <TextField name="lng" type="number" required />
           </div>
         </div>
+
+        {locationState}
 
         {Number.isFinite(lat) && Number.isFinite(lng) && mapboxToken && (
           <div className="mt-4 h-48 overflow-hidden rounded-md border border-separator bg-surface-2">

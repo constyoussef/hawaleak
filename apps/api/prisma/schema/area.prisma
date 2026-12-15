@@ -15,6 +15,11 @@ model Area {
   slugAr           String             @unique
   nameAr           String
   nameEn           String
+  /// Optional administrative names (BL1.4).
+  governorateAr    String?
+  governorateEn    String?
+  cityAr           String?
+  cityEn           String?
   lat              Float
   lng              Float
   radiusKm         Float
@@ -25,6 +30,7 @@ model Area {
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   places           Place[]
+  buildings        Building[]
   usageEvents      UsageEvent[]
   usageSearches    UsageSearch[]
   usageDaily       UsageDaily[]

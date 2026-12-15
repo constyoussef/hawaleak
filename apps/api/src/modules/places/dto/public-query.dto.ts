@@ -9,6 +9,9 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Validate,
+  ValidatorConstraint,
+  type ValidatorConstraintInterface,
   Matches,
   MaxLength,
   Max,
@@ -52,6 +55,61 @@ export class NearbyQueryDto extends PlaceTypeFilter {
   @Min(1)
   @Max(50)
   limit: number = 20;
+}
+
+/** Widest map rectangle `/places/in-bounds` accepts, per axis, in degrees. */
+export const MAX_BBOX_SPAN_DEG = 0.5
+
+/**
+ * `minLng,minLat,maxLng,maxLat` as four numbers, or null when it is not a
+ * valid rectangle: four finite numbers, lng -180..180, lat -90..90, min < max
+ * on both axes, span at most MAX_BBOX_SPAN_DEG on each. No antimeridian
+ * handling (Egypt).
+ */
+export function tryParseBbox(
+  raw: unknown,
+): [number, number, number, number] | null {
+  if (typeof raw !== 'string') return null;
+  const parts = raw.split(',');
+  if (parts.length !== 4 || parts.some((p) => p.trim() === '')) return null;
+  const n = parts.map(Number);
+  if (!n.every(Number.isFinite)) return null;
+  const [minLng, minLat, maxLng, maxLat] = n;
+  if (minLng < -180 || maxLng > 180 || minLat < -90 || maxLat > 90) return null;
+  if (minLng >= maxLng || minLat >= maxLat) return null;
+  if (maxLng - minLng > MAX_BBOX_SPAN_DEG || maxLat - minLat > MAX_BBOX_SPAN_DEG)
+    return null;
+  return [minLng, minLat, maxLng, maxLat];
+}
+
+/** Parses an already validated bbox (see InBoundsQueryDto). */
+export function parseBbox(raw: string): [number, number, number, number] {
+  const box = tryParseBbox(raw);
+  if (!box) throw new Error('Invalid bbox');
+  return box;
+}
+
+@ValidatorConstraint({ name: 'isBbox', async: false })
+class IsBboxConstraint implements ValidatorConstraintInterface {
+  validate(value: unknown) {
+    return tryParseBbox(value) !== null;
+  }
+  defaultMessage() {
+    return `bbox must be minLng,minLat,maxLng,maxLat (lng -180..180, lat -90..90, min < max, at most ${MAX_BBOX_SPAN_DEG} degrees wide and tall)`;
+  }
+}
+
+export class InBoundsQueryDto extends PlaceTypeFilter {
+  @IsString()
+  @Validate(IsBboxConstraint)
+  bbox!: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limit: number = 200;
 }
 
 export class TrendingQueryDto extends PlaceTypeFilter {
