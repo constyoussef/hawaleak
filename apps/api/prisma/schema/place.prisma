@@ -38,6 +38,24 @@ enum BranchStatus {
   INACTIVE
 }
 
+/// How trustworthy a place's pin is (ADR-053). BL1.4 only stores it; the
+/// transitions come with BL2.
+enum LocationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  DISPUTED
+}
+
+/// Where the current pin came from (ADR-053). Server-set only.
+enum LocationSource {
+  FIELD_GPS // taken at the door with the staff app
+  OWNER_PIN // placed by the owner
+  ADMIN_PIN // placed in the admin panel
+  CORRECTION // moved through an accepted correction
+  LEGACY // existed before BL1.4: provenance unknown
+}
+
 enum EntryStatus {
   NOT_STARTED
   IN_PROGRESS
@@ -46,37 +64,57 @@ enum EntryStatus {
 }
 
 model Place {
-  id           String        @id @default(cuid())
-  name         String
-  nameAr       String?
+  id                   String                                 @id @default(cuid())
+  name                 String
+  nameAr               String?
   /// Legacy (compat): kept in sync for the six built-in categories, null for
   /// new ones. Use `categoryId`.
-  type         PlaceType?
-  categoryId   String
-  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  type                 PlaceType?
+  categoryId           String
+  category             Category                               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   /// The area the place is in (M1.3): set from its point on create.
-  areaId       String
-  area         Area          @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  areaId               String
+  area                 Area                                   @relation(fields: [areaId], references: [id], onDelete: Restrict)
   /// Category attribute values by key, validated against its definitions.
-  attributes   Json          @default("{}")
-  lat          Float
-  lng          Float
+  attributes           Json                                   @default("{}")
+  lat                  Float
+  lng                  Float
   /// PostGIS point generated from lat/lng (ADR-050, BL1.2). Never written by
   /// the app; spatial queries use raw SQL (ST_DWithin, <->). Prisma cannot
   /// read this type, so it is not selectable through the client.
-  geo          Unsupported("geography(Point, 4326)")? @default(dbgenerated("(st_setsrid(st_makepoint(lng, lat), 4326))::geography"))
-  address      String?
-  addressAr    String?
-  district     String?
-  crowdStatus  CrowdStatus   @default(LOW)
-  crowdUpdates CrowdUpdate[]
-  usageEvents  UsageEvent[]
-  usageDaily   UsageDaily[]
-  menuItems    MenuItem[]
-  appointments Appointment[]
-  products     Product[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  geo                  Unsupported("geography(Point, 4326)")? @default(dbgenerated("(st_setsrid(st_makepoint(lng, lat), 4326))::geography"))
+  address              String?
+  addressAr            String?
+  district             String?
+  /// Structured address and how to find the door (ADR-052, BL1.4).
+  street               String?
+  streetAr             String?
+  /// Text: "12 أ", "ع 5".
+  buildingNumber       String?
+  landmark             String?
+  landmarkAr           String?
+  accessNotes          String?
+  accessNotesAr        String?
+  /// Pin provenance and trust (ADR-053). All server-set; never in a DTO.
+  locationSource       LocationSource                         @default(LEGACY)
+  /// Metres, from the GPS fix that produced the pin.
+  locationAccuracyM    Int?
+  locationStatus       LocationStatus                         @default(UNVERIFIED)
+  locationVerifiedAt   DateTime?
+  /// Never public.
+  locationVerifiedById String?
+  locationVerifiedBy   User?                                  @relation("PlaceLocationVerifiedBy", fields: [locationVerifiedById], references: [id], onDelete: SetNull)
+  /// Optimistic lock for pin changes (used from BL2). Never public.
+  locationVersion      Int                                    @default(0)
+  crowdStatus          CrowdStatus                            @default(LOW)
+  crowdUpdates         CrowdUpdate[]
+  usageEvents          UsageEvent[]
+  usageDaily           UsageDaily[]
+  menuItems            MenuItem[]
+  appointments         Appointment[]
+  products             Product[]
+  createdAt            DateTime                               @default(now())
+  updatedAt            DateTime                               @updatedAt
 
   // Shared entry fields
   phone        String?
@@ -194,6 +232,7 @@ model Place {
   @@index([areaId])
   @@index([businessId])
   @@index([branchStatus])
+  @@index([locationStatus])
   @@index([attributes(ops: JsonbPathOps)], type: Gin)
   @@index([geo], type: Gist)
 }

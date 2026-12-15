@@ -19,6 +19,10 @@ export const PUBLIC_OMIT = {
   collectedById: true,
   source: true,
   businessId: true,
+  // Pin provenance internals (ADR-053): the public sees only `location`.
+  locationSource: true,
+  locationVerifiedById: true,
+  locationVersion: true,
 } as const
 
 /**
@@ -40,7 +44,8 @@ export const hoursInclude = () =>
 /**
  * Attach the computed open status (null when no structured hours), with the
  * owner's temporary override applied. The override fields themselves are
- * stripped: public clients only see their effect in `openStatus`.
+ * stripped: public clients only see their effect in `openStatus`. The pin's
+ * trust columns are folded into one `location` object the same way.
  */
 export function withOpenStatus<
   T extends {
@@ -48,12 +53,31 @@ export function withOpenStatus<
     hoursExceptions: HoursExceptionRow[]
     statusOverride?: 'OPEN' | 'CLOSED' | null
     overrideUntil?: Date | null
+    locationStatus?: string
+    locationAccuracyM?: number | null
+    locationVerifiedAt?: Date | null
   },
 >(place: T) {
-  const { statusOverride, overrideUntil, ...rest } = place
+  const {
+    statusOverride,
+    overrideUntil,
+    locationStatus,
+    locationAccuracyM,
+    locationVerifiedAt,
+    ...rest
+  } = place
   const computed = openStatus(place.hours, place.hoursExceptions)
   return {
     ...rest,
+    // How far to trust the pin (BL1.4); undefined only for rows that were
+    // selected without the column (partial selects in unit specs).
+    ...(locationStatus !== undefined && {
+      location: {
+        status: locationStatus,
+        accuracyM: locationAccuracyM ?? null,
+        verifiedAt: locationVerifiedAt ?? null,
+      },
+    }),
     openStatus: applyOverride(
       computed,
       statusOverride,

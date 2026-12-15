@@ -12,6 +12,11 @@ export interface Area {
   slugAr: string
   nameAr: string
   nameEn: string
+  /** Optional administrative names (BL1.4): null when unset, absent from older API versions. */
+  governorateAr?: string | null
+  governorateEn?: string | null
+  cityAr?: string | null
+  cityEn?: string | null
   lat: number
   lng: number
   radiusKm: number

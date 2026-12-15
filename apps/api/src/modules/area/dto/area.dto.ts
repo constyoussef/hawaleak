@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   IsEnum,
   IsInt,
@@ -13,12 +13,21 @@ import {
 } from 'class-validator'
 import { AreaStatus } from '@prisma/client'
 
+/** Trimmed; blank clears (null). */
+const blankToNull = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || null : value
+
 const SLUG = /^[a-z][a-z0-9-]{1,39}$/
 
 class AreaFields {
   @IsOptional() @IsString() @MinLength(1) @MaxLength(40) slugAr?: string
   @IsOptional() @IsString() @MinLength(1) @MaxLength(60) nameAr?: string
   @IsOptional() @IsString() @MinLength(1) @MaxLength(60) nameEn?: string
+  /** Optional administrative names (BL1.4); blank clears. */
+  @IsOptional() @Transform(blankToNull) @IsString() @MaxLength(60) governorateAr?: string | null
+  @IsOptional() @Transform(blankToNull) @IsString() @MaxLength(60) governorateEn?: string | null
+  @IsOptional() @Transform(blankToNull) @IsString() @MaxLength(60) cityAr?: string | null
+  @IsOptional() @Transform(blankToNull) @IsString() @MaxLength(60) cityEn?: string | null
   @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90) lat?: number
   @IsOptional()
   @Type(() => Number)

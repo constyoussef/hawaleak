@@ -11,8 +11,9 @@ import {
 } from 'class-validator'
 
 import { SetHoursDto } from './hours.dto'
+import { LocationFieldsDto } from './location-fields.dto'
 
-export class CreatePlaceDto {
+export class CreatePlaceDto extends LocationFieldsDto {
   /** Structured hours, saved with the place (quick add from the field). */
   @IsOptional()
   @ValidateNested()

@@ -267,6 +267,95 @@ describe('OwnerService', () => {
       expect(prisma.place.update).not.toHaveBeenCalled()
     })
 
+    it('owners set landmark and access notes directly, logged as OWNER (BL1.4)', async () => {
+      owns()
+      prisma.place.findUniqueOrThrow.mockResolvedValue({
+        ...row,
+        landmark: null,
+        accessNotes: null,
+      })
+      await service.update('p1', 'me', {
+        landmark: 'جنب بنك مصر',
+        landmarkAr: 'جنب بنك مصر',
+        accessNotes: 'second floor',
+        accessNotesAr: 'الدور التاني',
+      })
+      expect(prisma.place.update).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: {
+          landmark: 'جنب بنك مصر',
+          landmarkAr: 'جنب بنك مصر',
+          accessNotes: 'second floor',
+          accessNotesAr: 'الدور التاني',
+        },
+      })
+      const changed = changes.record.mock.calls[0][3] as { field: string }[]
+      expect(changed.map((c) => c.field).sort()).toEqual([
+        'accessNotes',
+        'accessNotesAr',
+        'landmark',
+        'landmarkAr',
+      ])
+      expect(changes.record.mock.calls[0][2]).toEqual(ownerActor('me'))
+    })
+
+    it('a user who is not a member of the place gets 404 and nothing is written', async () => {
+      prisma.place.findUnique.mockResolvedValue({ businessId: 'b1' })
+      prisma.businessMembership.findUnique.mockResolvedValue(null)
+      await expect(
+        service.update('p1', 'stranger', { landmark: 'x' }),
+      ).rejects.toBeInstanceOf(NotFoundException)
+      expect(prisma.place.update).not.toHaveBeenCalled()
+    })
+
+    it('street, building number and the pin stay staff-only: the whitelist strips them', async () => {
+      const { ValidationPipe } = await import('@nestjs/common')
+      const pipe = new ValidationPipe({ whitelist: true, transform: true })
+      const out = await pipe.transform(
+        {
+          landmark: '  جنب البنك ',
+          street: 's',
+          streetAr: 's',
+          buildingNumber: '12',
+          lat: 1,
+          lng: 2,
+          accuracyM: 5,
+          locationStatus: 'VERIFIED',
+        },
+        { type: 'body', metatype: OwnerUpdatePlaceDto },
+      )
+      expect({ ...out }).toEqual({ landmark: 'جنب البنك' })
+      // the service copies fields one by one, so even a smuggled object writes none of them
+      owns()
+      await service.update('p1', 'me', {
+        street: 's',
+        buildingNumber: '12',
+        lat: 1,
+        lng: 2,
+      } as unknown as OwnerUpdatePlaceDto)
+      expect(prisma.place.update).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: {},
+      })
+    })
+
+    it('landmark and access notes: blank clears, lengths are capped', async () => {
+      const blank = plainToInstance(OwnerUpdatePlaceDto, { landmark: '   ' })
+      expect(blank.landmark).toBeNull()
+      expect(await validate(blank)).toHaveLength(0)
+      for (const [field, max] of [
+        ['landmark', 120],
+        ['landmarkAr', 120],
+        ['accessNotes', 300],
+        ['accessNotesAr', 300],
+      ] as const) {
+        const ok = plainToInstance(OwnerUpdatePlaceDto, { [field]: 'x'.repeat(max) })
+        expect(await validate(ok)).toHaveLength(0)
+        const long = plainToInstance(OwnerUpdatePlaceDto, { [field]: 'x'.repeat(max + 1) })
+        expect((await validate(long)).length).toBeGreaterThan(0)
+      }
+    })
+
     it('the DTO strips unknown fields under the global whitelist pipe and caps images', async () => {
       const { ValidationPipe } = await import('@nestjs/common')
       const pipe = new ValidationPipe({ whitelist: true, transform: true })

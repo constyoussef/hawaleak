@@ -58,6 +58,12 @@ const NOT_REVERTIBLE = new Set([
   'verifiedAt',
   'statusOverride',
   'overrideUntil',
+  // Pin provenance and trust follow the point, never on their own (ADR-053).
+  'locationSource',
+  'locationAccuracyM',
+  'locationStatus',
+  'locationVerifiedAt',
+  'locationVerifiedById',
 ])
 
 export const isRevertible = (field: string) =>
@@ -74,7 +80,13 @@ const same = (a: unknown, b: unknown) =>
   JSON.stringify(toJson(a)) === JSON.stringify(toJson(b))
 
 /** Columns never logged: bookkeeping, or derived from other fields. */
-const NEVER_LOGGED = new Set(['updatedAt', 'createdAt', 'id'])
+const NEVER_LOGGED = new Set([
+  'updatedAt',
+  'createdAt',
+  'id',
+  // Optimistic-lock counter, bumped with every pin move (an `{ increment }`).
+  'locationVersion',
+])
 
 /**
  * The changed fields of a place write: `data` (what is written) against

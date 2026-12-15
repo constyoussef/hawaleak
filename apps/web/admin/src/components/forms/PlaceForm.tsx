@@ -12,6 +12,7 @@ import { FormSection } from "../ui/FormSection"
 import { useConfirm } from "../ui/useConfirm"
 import { AttributeFields, attributesPayload, attributesToForm } from "./AttributeFields"
 import { selectClass } from "./fieldStyles"
+import { LocationState } from "./shared/LocationState"
 import { SharedPlaceFields } from "./shared/SharedPlaceFields"
 
 export interface PlaceFormProps {
@@ -136,7 +137,7 @@ export function PlaceForm({ categories, categoryId: initialCategoryId, place, ha
   return (
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(submit)} className="space-y-4" noValidate>
-        <SharedPlaceFields categoryField={categoryField} />
+        <SharedPlaceFields categoryField={categoryField} locationState={place ? <LocationState place={place} /> : undefined} />
 
         {category && (
           <FormSection

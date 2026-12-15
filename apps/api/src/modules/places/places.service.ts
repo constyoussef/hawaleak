@@ -3,7 +3,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { EntryStatus, PlaceSource, Prisma } from '@prisma/client'
+import {
+  EntryStatus,
+  LocationSource,
+  LocationStatus,
+  PlaceSource,
+  Prisma,
+} from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
 import type { JwtPayload } from '../auth/jwt-payload'
 import { AreaService, PUBLIC_PLACE, PUBLISHED_PLACE } from '../area/area.service'
@@ -33,6 +39,17 @@ import {
   withOpenStatus,
 } from './place-response'
 import { PlaceCategoryService, stripLegacy } from './place-category.service'
+
+/**
+ * Where a staff-written pin came from (ADR-053): the field tool's GPS fix
+ * (it sends the fix's accuracy) or a point typed/picked in the admin. Never
+ * taken from the body.
+ */
+export function pinSource(fieldCollected: boolean | undefined, accuracyM: number | undefined) {
+  return fieldCollected && accuracyM !== undefined
+    ? LocationSource.FIELD_GPS
+    : LocationSource.ADMIN_PIN
+}
 
 /**
  * Places as records: the admin list, one place, create/update/delete,
@@ -132,6 +149,7 @@ export class PlacesService {
     const {
       hours,
       fieldCollected,
+      accuracyM,
       categoryId: _c,
       type: _t,
       attributes: _a,
@@ -173,6 +191,8 @@ export class PlacesService {
           ),
           areaId,
           ...collection,
+          locationSource: pinSource(!!actor && fieldCollected, accuracyM),
+          locationAccuracyM: accuracyM ?? null,
           ...(hours && {
             hours: { create: hours.weekly },
             hoursExceptions: {
@@ -201,7 +221,8 @@ export class PlacesService {
     if (!current) throw new NotFoundException(`Place ${id} not found`)
     const {
       hours,
-      fieldCollected: _ignored,
+      fieldCollected,
+      accuracyM,
       categoryId: _c,
       type: _t,
       attributes: _a,
@@ -245,10 +266,29 @@ export class PlacesService {
       })
       if (moved) areaData = { areaId: moved }
     }
+    // A moved pin (compared with the stored point, not mere presence) gets
+    // new provenance and a version bump, and is no longer the verified pin.
+    // Without a move, `accuracyM` is ignored and the state is untouched.
+    const pinMoved =
+      (dto.lat !== undefined && dto.lat !== current.lat) ||
+      (dto.lng !== undefined && dto.lng !== current.lng)
+    const pinData = pinMoved
+      ? {
+          locationSource: pinSource(fieldCollected, accuracyM),
+          locationAccuracyM: accuracyM ?? null,
+          locationVersion: { increment: 1 },
+          ...(current.locationStatus === LocationStatus.VERIFIED && {
+            locationStatus: LocationStatus.UNVERIFIED,
+            locationVerifiedAt: null,
+            locationVerifiedById: null,
+          }),
+        }
+      : {}
     const data = {
       ...(fields as Prisma.PlaceUncheckedUpdateInput),
       ...categoryData,
       ...areaData,
+      ...pinData,
     }
     await this.prisma.$transaction(async (tx) => {
       await tx.place.update({ where: { id }, data })

@@ -1,5 +1,9 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ValidationPipe } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { CreateAreaDto, UpdateAreaDto } from './dto/area.dto';
 import { ConfigService } from '@nestjs/config';
 import { AreaStatus, PlaceType, UserRole, type Area } from '@prisma/client';
 import { PrismaService } from '../../prisma.service';
@@ -235,6 +239,43 @@ describe('AreaService', () => {
       await service.update(FAQOUS.id, { sort: 2 });
       await service.all();
       expect(prisma.area.findMany).toHaveBeenCalledTimes(2);
+    });
+
+    it('stores the optional governorate and city names (BL1.4), and clears one with null', async () => {
+      prisma.area.create.mockImplementation(async ({ data }) => ({ id: 'n', ...data }));
+      await service.create({ ...dto, governorateAr: 'الشرقية', governorateEn: 'Sharqia', cityAr: 'فاقوس', cityEn: 'Faqous' });
+      expect(prisma.area.create.mock.calls[0][0].data).toMatchObject({
+        governorateAr: 'الشرقية',
+        governorateEn: 'Sharqia',
+        cityAr: 'فاقوس',
+        cityEn: 'Faqous',
+      });
+      prisma.area.findUnique.mockResolvedValue(FAQOUS);
+      prisma.area.update.mockResolvedValue({});
+      await service.update(FAQOUS.id, { cityEn: null });
+      expect(prisma.area.update.mock.calls[0][0].data).toEqual({ cityEn: null });
+    });
+
+    it('the DTOs trim, turn blank into null, cap at 60 and are all optional', async () => {
+      const pipe = new ValidationPipe({ whitelist: true, transform: true });
+      const out = (await pipe.transform(
+        { governorateAr: ' الشرقية ', cityEn: '   ', bogus: 1 },
+        { type: 'body', metatype: UpdateAreaDto },
+      )) as Record<string, unknown>;
+      expect({ ...out }).toEqual({ governorateAr: 'الشرقية', cityEn: null });
+      expect(await validate(plainToInstance(UpdateAreaDto, {}))).toHaveLength(0);
+      expect((await validate(plainToInstance(UpdateAreaDto, { cityAr: 'x'.repeat(61) }))).length).toBeGreaterThan(0);
+      expect(await validate(plainToInstance(CreateAreaDto, { ...dto, governorateEn: 'x'.repeat(60) }))).toHaveLength(0);
+    });
+
+    it('the public shape (resolve and list) carries the new names', async () => {
+      const named = area({ governorateAr: 'الشرقية', governorateEn: 'Sharqia', cityAr: 'فاقوس', cityEn: 'Faqous' });
+      prisma.area.findMany.mockResolvedValue([named]);
+      const res = await service.resolve(named.lat, named.lng);
+      expect(res.area).toMatchObject({ governorateAr: 'الشرقية', governorateEn: 'Sharqia', cityAr: 'فاقوس', cityEn: 'Faqous' });
+      expect(res.area).not.toHaveProperty('status');
+      const [item] = (await service.list(false)) as unknown as Record<string, unknown>[];
+      expect(item).toMatchObject({ governorateAr: 'الشرقية', cityEn: 'Faqous' });
     });
 
     it('404 for an unknown area', async () => {
