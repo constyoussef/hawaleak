@@ -5,6 +5,7 @@ import { ToastProvider } from '@/components/ui'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
 import OwnerPlaceScreen from '../owner/[id]/index'
 import OwnerContactScreen from '../owner/[id]/contact'
+import OwnerDetailsScreen from '../owner/[id]/details'
 import { haptics } from '@/lib/haptics'
 
 const mockPush = jest.fn()
@@ -130,5 +131,43 @@ describe('owner contact', () => {
     expect(mockUpdate).toHaveBeenCalled()
     expect(screen.getByText('اتحفظ')).toBeTruthy()
     expect(mockBack).toHaveBeenCalled()
+  })
+})
+
+describe('owner details: how to find the door', () => {
+  const withAddress = place({
+    street: 'Nasr St',
+    streetAr: 'شارع النصر',
+    buildingNumber: '12 أ',
+    landmarkAr: 'جنب البنك',
+  } as Partial<OwnerPlace>)
+
+  it('edits landmark and access notes, and shows street, number and pin read-only', () => {
+    mockPlace.mockReturnValue(loaded(withAddress))
+    render(<OwnerDetailsScreen />)
+    expect(screen.getByDisplayValue('جنب البنك')).toBeTruthy()
+    expect(screen.getByText('شارع النصر')).toBeTruthy()
+    expect(screen.getByText('12 أ')).toBeTruthy()
+    // No input holds the address: only the two Arabic access fields are there (English stays folded).
+    expect(screen.queryByDisplayValue('شارع النصر')).toBeNull()
+    expect(screen.getByText('لتعديل العنوان أو الموقع كلّمنا')).toBeTruthy()
+  })
+
+  it('saves the access fields with the details, never street, number or pin', () => {
+    mockPlace.mockReturnValue(loaded(withAddress))
+    render(<OwnerDetailsScreen />)
+    fireEvent.changeText(screen.getByDisplayValue('جنب البنك'), 'قدام الجامع')
+    fireEvent.press(screen.getByText('حفظ'))
+    const body = mockUpdate.mock.calls[0][0]
+    expect(body).toMatchObject({ landmarkAr: 'قدام الجامع', accessNotesAr: null, landmark: null, accessNotes: null })
+    for (const k of ['street', 'streetAr', 'buildingNumber', 'lat', 'lng']) expect(body).not.toHaveProperty(k)
+  })
+
+  it('English fields are behind the "English" toggle', () => {
+    mockPlace.mockReturnValue(loaded(withAddress))
+    render(<OwnerDetailsScreen />)
+    expect(screen.queryByText('Landmark')).toBeNull()
+    fireEvent.press(screen.getByText('English'))
+    expect(screen.getByText('Landmark')).toBeTruthy()
   })
 })

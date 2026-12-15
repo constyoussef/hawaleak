@@ -5,7 +5,7 @@ import { Pencil } from "lucide-react"
 import { Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@hawaleak/ui"
 import { Link } from "@/i18n/navigation"
 import { CategoryBadge } from "../categories/CategoryBadge"
-import { floorName } from "@/lib/buildings/floors"
+import { floorName } from "@hawaleak/utils"
 import type { Entrance, Floor, LinkedPlace } from "@/lib/types/buildings"
 
 const STATUS_TONE: Record<string, "success" | "neutral" | "warning"> = { ACTIVE: "success", DRAFT: "neutral", TEMPORARILY_CLOSED: "warning", INACTIVE: "neutral" }

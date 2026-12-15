@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/usage-range.test.mjs src/lib/buildings/floors.test.mjs src/lib/buildings/navigation.test.mjs src/lib/buildings/geo.test.mjs src/lib/buildings/point.test.mjs src/lib/buildings/errors.test.mjs src/lib/buildings/display.test.mjs src/lib/buildings/links.test.mjs src/lib/map/pin.test.mjs",
+    "test": "node --test src/lib/usage-range.test.mjs src/lib/buildings/navigation.test.mjs src/lib/buildings/geo.test.mjs src/lib/buildings/point.test.mjs src/lib/buildings/errors.test.mjs src/lib/buildings/display.test.mjs src/lib/buildings/links.test.mjs src/lib/map/pin.test.mjs",
     "i18n:check": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
