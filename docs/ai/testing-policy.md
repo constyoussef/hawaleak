@@ -54,7 +54,7 @@ Cairo-midnight day maths (also with the Postgres session `TimeZone` set to
     postgis/postgis:18-3.6-alpine
   export TEST_DATABASE_URL=postgresql://test:test@localhost:5433/hawaleak_test
   DATABASE_URL=$TEST_DATABASE_URL pnpm --filter @hawaleak/api exec prisma migrate deploy
-  pnpm --filter @hawaleak/api exec jest usage.integration
+  pnpm --filter @hawaleak/api exec jest integration
   docker rm -f hawaleak-test-pg
   ```
   Set `DATABASE_URL` inline for the `migrate deploy` line only, never in
