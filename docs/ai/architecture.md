@@ -169,6 +169,12 @@ schema, navigation structure, state management, or adds a new dependency.
   `GET /places/qa/summary`, `GET /places/qa?issue=missingHours|missingPhone|unverified|stale&page&pageSize`
   (DEMO places excluded) and `POST /places/:id/verify` (sets `verifiedAt`).
 
+  **`Place.geo`** (BL1.2, ADR-050): a PostGIS `geography(Point, 4326)`
+  column, `GENERATED ALWAYS` from `lat`/`lng` and GiST-indexed. The app never
+  writes it and Prisma cannot select it (`Unsupported`); spatial queries will
+  use raw SQL. Until BL1.3 ports them, nearby/browse still use the old
+  in-code haversine path (`modules/places/geo.ts`).
+
   **Search v1** (`modules/places/search.ts`, pure): matching runs in code
   over the area's candidates, like the rest of browse (no `pg_trgm` at
   pilot scale). Text is normalised (أ/إ/آ→ا, ة→ه, ى→ي, ؤ→و, ئ→ي,

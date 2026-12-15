@@ -113,7 +113,7 @@ jobs:
           TEST_DATABASE_URL: postgresql://hawaleak_ci:hawaleak_ci@localhost:5432/hawaleak_test
           # A missing TEST_DATABASE_URL must fail here, not skip.
           REQUIRE_INTEGRATION_DB: '1'
-        run: pnpm --filter @hawaleak/api exec jest usage.integration
+        run: pnpm --filter @hawaleak/api exec jest integration
 
       - name: Build API
         run: pnpm --filter @hawaleak/api build

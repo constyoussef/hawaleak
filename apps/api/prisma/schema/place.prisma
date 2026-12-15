@@ -61,6 +61,10 @@ model Place {
   attributes   Json          @default("{}")
   lat          Float
   lng          Float
+  /// PostGIS point generated from lat/lng (ADR-050, BL1.2). Never written by
+  /// the app; spatial queries use raw SQL (ST_DWithin, <->). Prisma cannot
+  /// read this type, so it is not selectable through the client.
+  geo          Unsupported("geography(Point, 4326)")? @default(dbgenerated("(st_setsrid(st_makepoint(lng, lat), 4326))::geography"))
   address      String?
   addressAr    String?
   district     String?
@@ -191,6 +195,7 @@ model Place {
   @@index([businessId])
   @@index([branchStatus])
   @@index([attributes(ops: JsonbPathOps)], type: Gin)
+  @@index([geo], type: Gist)
 }
 
 /// One opening interval on a weekday, in minutes from local midnight
