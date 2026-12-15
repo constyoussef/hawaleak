@@ -596,6 +596,21 @@ describe('Buildings (BL1.5a)', () => {
       expect(prisma.place.update).not.toHaveBeenCalled()
     })
 
+    it('a place already linked to a building cannot be moved into another area (no link field in the body)', async () => {
+      prisma.place.findUnique.mockResolvedValue(stored({ buildingId: 'b1' }))
+      prisma.building.findUnique.mockResolvedValue({ areaId: 'area_faqous' })
+      const areas = (service as unknown as { area: { containing: jest.Mock } }).area
+      areas.containing.mockResolvedValueOnce('elsewhere')
+      await expect(service.update('p', { lat: 31.2, lng: 32 })).rejects.toMatchObject({ response: { code: 'BUILDING_AREA_MISMATCH' } })
+      expect(prisma.place.update).not.toHaveBeenCalled()
+      // Moving within the same area, or unlinking in the same write, is fine.
+      await service.update('p', { lat: 30.72, lng: 31.8 })
+      expect(prisma.place.update).toHaveBeenCalledTimes(1)
+      areas.containing.mockResolvedValueOnce('elsewhere')
+      await service.update('p', { buildingId: null, lat: 31.2, lng: 32 })
+      expect(prisma.place.update).toHaveBeenCalledTimes(2)
+    })
+
     it('a floor of another building is a 400 and nothing is written', async () => {
       prisma.buildingFloor.findUnique.mockResolvedValue({ buildingId: 'other' })
       await expect(service.update('p', { buildingId: 'b1', floorId: 'f9' })).rejects.toMatchObject({ response: { code: 'FLOOR_NOT_IN_BUILDING' } })

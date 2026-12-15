@@ -290,7 +290,17 @@ export class PlacesService {
     }
     // A building link needs the same area as the place (checked once the
     // final area is known).
-    if (links) assertBuildingArea(links.building, areaData.areaId ?? current.areaId)
+    // The same check runs for a place that stays linked while its point or
+    // area changes without any link field in the body.
+    const linked =
+      links?.building ??
+      (!links && current.buildingId && (pinMoved || explicitArea !== undefined)
+        ? await this.prisma.building.findUnique({
+            where: { id: current.buildingId },
+            select: { areaId: true },
+          })
+        : null)
+    assertBuildingArea(linked, areaData.areaId ?? current.areaId)
     // A moved pin (compared with the stored point, not mere presence) gets
     // new provenance and a version bump, and is no longer the verified pin.
     // Without a move, `accuracyM` is ignored and the state is untouched.
