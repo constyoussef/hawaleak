@@ -42,6 +42,7 @@ GET /places/:id | OptionalJwtAuthGuard | -
 GET /places/:id/changes | JwtAuthGuard,PermissionGuard | ADMIN
 GET /places/:id/owners | JwtAuthGuard,PermissionGuard | ADMIN
 GET /places/browse | OptionalJwtAuthGuard | -
+GET /places/in-bounds | OptionalJwtAuthGuard | -
 GET /places/mine | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 GET /places/nearby | OptionalJwtAuthGuard | -
 GET /places/qa | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY

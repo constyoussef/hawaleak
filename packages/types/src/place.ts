@@ -159,6 +159,12 @@ export interface PlaceListResponse {
   items: PublicPlace[]
 }
 
+/** GET /places/in-bounds: `truncated` = more matched than `limit` (zoom in). */
+export interface PlacesInBoundsResponse {
+  items: PublicPlace[]
+  truncated: boolean
+}
+
 /** GET /places/reels. */
 export interface ReelsPageResponse {
   items: PublicPlace[]

@@ -140,10 +140,73 @@ describe('PlacesService (public discovery)', () => {
       );
     });
 
+    it('binds the point and radius as parameters (lng first), never as text', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+      await discovery.findNearby({ lat: 30.73, lng: 31.8, radiusKm: 2, limit: 7 });
+      const q = prisma.$queryRaw.mock.calls[0][0];
+      expect(q.sql).toContain('ST_DWithin(geo,');
+      expect(q.sql).toContain('ORDER BY geo <->');
+      expect(q.sql).not.toMatch(/30\.73|31\.8/);
+      // point (lng, lat) is bound twice-per-use; radius in metres; then the limit last.
+      expect(q.values).toEqual(expect.arrayContaining([31.8, 30.73, 2000, 7]));
+      expect(q.values.indexOf(31.8)).toBeLessThan(q.values.indexOf(30.73));
+    });
+
+    it('adds the category and legacy filters only when asked', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+      await discovery.findNearby({ lat: 30, lng: 31, radiusKm: 1, limit: 5 }, true, true);
+      const sql = prisma.$queryRaw.mock.calls[0][0].sql as string;
+      expect(sql).toContain('type IS NOT NULL');
+      expect(sql).not.toContain('"areaId" IN');
+    });
+
     it('returns an empty list without a second query when nothing is in range', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
       expect(await discovery.findNearby({ lat: 30, lng: 31, radiusKm: 1, limit: 5 })).toEqual({ items: [] });
       expect(prisma.place.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findInBounds', () => {
+    const q = { bbox: '31.7,30.7,31.9,30.8', limit: 2 };
+
+    it('reports truncated when more than limit matched, and returns only limit places', async () => {
+      prisma.$queryRaw.mockResolvedValue([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+      prisma.place.findMany.mockResolvedValue([withHours({ id: 'b' }), withHours({ id: 'a' })]);
+      const res = await discovery.findInBounds(q);
+      expect(res.truncated).toBe(true);
+      expect(res.items.map((p) => p.id)).toEqual(['a', 'b']);
+      expect(prisma.place.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: { in: ['a', 'b'] } }, omit: PUBLIC_OMIT }),
+      );
+      expect(res.items[0]).not.toHaveProperty('distanceKm');
+    });
+
+    it('is not truncated at exactly limit rows', async () => {
+      prisma.$queryRaw.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
+      prisma.place.findMany.mockResolvedValue([withHours({ id: 'a' }), withHours({ id: 'b' })]);
+      expect((await discovery.findInBounds(q)).truncated).toBe(false);
+    });
+
+    it('binds the box as parameters and asks for limit + 1', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+      expect(await discovery.findInBounds(q)).toEqual({ items: [], truncated: false });
+      const sql = prisma.$queryRaw.mock.calls[0][0];
+      expect(sql.sql).toContain('ST_MakeEnvelope(');
+      expect(sql.sql).not.toMatch(/31\.7|30\.7/);
+      expect(sql.values).toEqual(expect.arrayContaining([31.7, 30.7, 31.9, 30.8, 3]));
+    });
+
+    it('public sees LIVE + published only; staff sees everything; legacy filter on request', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+      await discovery.findInBounds(q);
+      await discovery.findInBounds(q, true, true);
+      const [pub, staff] = prisma.$queryRaw.mock.calls.map((c) => c[0].sql as string);
+      expect(pub).toContain(`"branchStatus" IN ('ACTIVE', 'TEMPORARILY_CLOSED')`);
+      expect(pub).toContain(`status = 'LIVE'`);
+      expect(pub).not.toContain('type IS NOT NULL');
+      expect(staff).not.toContain('branchStatus');
+      expect(staff).toContain('type IS NOT NULL');
     });
   });
 
