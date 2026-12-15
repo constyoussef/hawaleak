@@ -1,6 +1,6 @@
-import type { EntranceKind, LocationSource, LocationStatus, UnitKind } from "@hawaleak/types"
+import type { PlaceCategory, EntranceKind, LocationSource, LocationStatus, UnitKind } from "@hawaleak/types"
 
-/** What the staff buildings API returns (BL1.5a). Never carries `locationVersion` or user ids. */
+/** What the staff buildings API returns (BL1.5a). Never carries user ids; `locationVersion` is on the detail only. */
 export interface BuildingRow {
   id: string
   areaId: string
@@ -27,7 +27,7 @@ export interface BuildingRow {
 
 /** GET /buildings item. */
 export interface BuildingListItem extends BuildingRow {
-  _count: { places: number; entrances: number }
+  _count: { places: number; entrances: number; floors: number }
 }
 
 export interface BuildingList {
@@ -76,11 +76,19 @@ export interface Floor {
   units: Unit[]
 }
 
+/** A place named in a 409 (ENTRANCE_IN_USE, FLOOR_IN_USE, UNIT_IN_USE, BUILDING_HAS_PLACES): at most 20. */
+export interface BlockingPlace {
+  id: string
+  name: string
+  nameAr: string | null
+}
+
 /** A place linked to the building (GET /buildings/:id). */
 export interface LinkedPlace {
   id: string
   name: string
   nameAr: string | null
+  category: Pick<PlaceCategory, "id" | "nameAr" | "nameEn" | "icon" | "colorKey"> | null
   branchStatus: string
   floorId: string | null
   unitId: string | null
@@ -88,6 +96,8 @@ export interface LinkedPlace {
 }
 
 export interface BuildingDetail extends BuildingRow {
+  /** The lock counter: goes up with every pin move. Shown read-only. */
+  locationVersion: number
   entrances: Entrance[]
   floors: Floor[]
   places: LinkedPlace[]

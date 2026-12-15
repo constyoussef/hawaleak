@@ -72,6 +72,9 @@ export function PlaceForm({ categories, categoryId: initialCategoryId, place, ha
   }
   const [link, setLink] = useState<LinkChoice>({ ...NO_LINK, ...initialLinks })
   const [linkError, setLinkError] = useState<string | null>(null)
+  const [pinBlocked, setPinBlocked] = useState(false)
+  const savedPoint =
+    isEdit && Number.isFinite(place?.lat) && Number.isFinite(place?.lng) ? { lat: place?.lat as number, lng: place?.lng as number } : null
   const pinStatus = ((place?.location as { status?: string } | undefined)?.status ?? null) as never
 
   const changeCategory = async (nextId: string) => {
@@ -159,7 +162,12 @@ export function PlaceForm({ categories, categoryId: initialCategoryId, place, ha
   return (
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(submit)} className="space-y-4" noValidate>
-        <SharedPlaceFields categoryField={categoryField} locationState={place ? <LocationState place={place} /> : undefined} />
+        <SharedPlaceFields
+          categoryField={categoryField}
+          locationState={place ? <LocationState place={place} /> : undefined}
+          savedPoint={savedPoint}
+          onPinBlockedChange={setPinBlocked}
+        />
 
         <BuildingSection link={link} onChange={setLink} initialBuilding={initialBuilding} areaSlug={areaSlug} pinStatus={pinStatus} errorCode={linkError} />
 
@@ -178,7 +186,8 @@ export function PlaceForm({ categories, categoryId: initialCategoryId, place, ha
               {t("errors.fixBelow")}
             </p>
           )}
-          <Button type="submit" loading={isLoading} className="min-w-32">
+          {pinBlocked && <p className="me-auto text-sm font-medium text-ink-2">{t("pinNeedsConfirm")}</p>}
+          <Button type="submit" loading={isLoading} disabled={pinBlocked} className="min-w-32">
             {isLoading ? t("saving") : t("save")}
           </Button>
         </div>

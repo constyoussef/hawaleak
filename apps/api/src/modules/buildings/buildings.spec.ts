@@ -326,11 +326,11 @@ describe('Buildings (BL1.5a)', () => {
     const prisma = {
       $transaction: jest.fn(),
       $queryRaw: jest.fn(),
-      building: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn() },
+      building: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn(), create: jest.fn(), update: jest.fn() },
       buildingEntrance: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), delete: jest.fn() },
       buildingFloor: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
       buildingUnit: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
-      place: { count: jest.fn() },
+      place: { count: jest.fn(), findMany: jest.fn() },
       auditEvent: { create: jest.fn() },
     }
     let service: BuildingsService
@@ -342,6 +342,7 @@ describe('Buildings (BL1.5a)', () => {
       prisma.$queryRaw.mockResolvedValue([])
       prisma.building.findMany.mockResolvedValue([])
       prisma.place.count.mockResolvedValue(0)
+      prisma.place.findMany.mockResolvedValue([])
       const moduleRef = await Test.createTestingModule({
         providers: [BuildingsService, { provide: PrismaService, useValue: prisma }, { provide: AreaService, useValue: fakeAreaService() }],
       }).compile()
@@ -412,10 +413,31 @@ describe('Buildings (BL1.5a)', () => {
 
     it('archive: 409 BUILDING_HAS_PLACES while a non-INACTIVE place links; counts only non-INACTIVE places', async () => {
       prisma.building.findUnique.mockResolvedValue({ id: 'b1', archivedAt: null })
-      prisma.place.count.mockResolvedValue(2)
-      await expect(service.archive('b1', admin)).rejects.toMatchObject({ status: 409, response: { code: 'BUILDING_HAS_PLACES', places: 2 } })
-      expect(prisma.place.count).toHaveBeenCalledWith({ where: { buildingId: 'b1', branchStatus: { not: 'INACTIVE' } } })
+      const two = [{ id: 'p1', name: 'A', nameAr: 'أ' }, { id: 'p2', name: 'B', nameAr: null }]
+      prisma.place.findMany.mockResolvedValue(two)
+      await expect(service.archive('b1', admin)).rejects.toMatchObject({ status: 409, response: { code: 'BUILDING_HAS_PLACES', places: two } })
+      expect(prisma.place.findMany).toHaveBeenCalledWith({
+        where: { buildingId: 'b1', branchStatus: { not: 'INACTIVE' } },
+        select: { id: true, name: true, nameAr: true },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: 20,
+      })
       expect(prisma.building.update).not.toHaveBeenCalled()
+    })
+
+    it('list asks for place, entrance and floor counts', async () => {
+      prisma.building.findMany.mockResolvedValue([])
+      prisma.building.count.mockResolvedValue(0)
+      await service.list({ page: 1, pageSize: 20, includeArchived: false })
+      expect(prisma.building.findMany.mock.calls.at(-1)?.[0].include).toEqual({ _count: { select: { places: true, entrances: true, floors: true } } })
+    })
+
+    it('detail keeps locationVersion (not user ids) and gives each linked place its category', async () => {
+      prisma.building.findUnique.mockResolvedValue({ id: 'b1', locationVersion: 4, places: [] })
+      await service.findOne('b1')
+      const args = prisma.building.findUnique.mock.calls.at(-1)?.[0]
+      expect(args.omit).toEqual({ createdById: true, locationVerifiedById: true })
+      expect(args.include.places.select.category).toEqual({ select: { id: true, nameAr: true, nameEn: true, icon: true, colorKey: true } })
     })
 
     it('archive: sets archivedAt and audits; restore clears it', async () => {
@@ -447,14 +469,15 @@ describe('Buildings (BL1.5a)', () => {
     })
 
     it('entrance, floor and unit deletes are 409 while a place references them, and nothing is deleted', async () => {
-      prisma.place.count.mockResolvedValue(1)
+      const one = [{ id: 'p1', name: 'A', nameAr: 'أ' }]
+      prisma.place.findMany.mockResolvedValue(one)
       prisma.buildingEntrance.findFirst.mockResolvedValue({ id: 'e1' })
-      await expect(service.deleteEntrance('b1', 'e1', admin)).rejects.toMatchObject({ status: 409, response: { code: 'ENTRANCE_IN_USE' } })
+      await expect(service.deleteEntrance('b1', 'e1', admin)).rejects.toMatchObject({ status: 409, response: { code: 'ENTRANCE_IN_USE', places: one } })
       prisma.buildingFloor.findFirst.mockResolvedValue({ id: 'f1' })
-      await expect(service.deleteFloor('b1', 'f1', admin)).rejects.toMatchObject({ status: 409, response: { code: 'FLOOR_IN_USE' } })
-      expect(prisma.place.count).toHaveBeenLastCalledWith({ where: { OR: [{ floorId: 'f1' }, { unit: { floorId: 'f1' } }] } })
+      await expect(service.deleteFloor('b1', 'f1', admin)).rejects.toMatchObject({ status: 409, response: { code: 'FLOOR_IN_USE', places: one } })
+      expect(prisma.place.findMany.mock.calls.at(-1)?.[0].where).toEqual({ OR: [{ floorId: 'f1' }, { unit: { floorId: 'f1' } }] })
       prisma.buildingUnit.findFirst.mockResolvedValue({ id: 'u1' })
-      await expect(service.deleteUnit('b1', 'f1', 'u1', admin)).rejects.toMatchObject({ status: 409, response: { code: 'UNIT_IN_USE' } })
+      await expect(service.deleteUnit('b1', 'f1', 'u1', admin)).rejects.toMatchObject({ status: 409, response: { code: 'UNIT_IN_USE', places: one } })
       for (const t of [prisma.buildingEntrance, prisma.buildingFloor, prisma.buildingUnit]) expect(t.delete).not.toHaveBeenCalled()
       expect(prisma.auditEvent.create).not.toHaveBeenCalled()
     })

@@ -43,6 +43,7 @@ export default async function BuildingPage({ params }: { params: Promise<{ local
         <LocationState
           place={{
             locationSource: building.locationSource,
+            locationVersion: building.locationVersion,
             location: { status: building.locationStatus, accuracyM: building.locationAccuracyM, verifiedAt: building.locationVerifiedAt },
           }}
         />

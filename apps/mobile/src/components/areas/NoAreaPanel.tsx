@@ -35,7 +35,7 @@ export function NoAreaPanel({ start, areas, location, onSelect }: NoAreaPanelPro
   let helper = 'اختار المنطقة اللي عايز تشوف أماكنها.'
   if (start?.kind === 'outside') {
     const { nearest, distanceKm } = start
-    const away = distanceKm === null ? '' : `، على بعد ${formatDistance(distanceKm)}`
+    const away = distanceKm === null ? '' : `، على بعد حوالي ${formatDistance(distanceKm)}`
     helper = nearest
       ? `أقرب منطقة ليك ${nearest.nameAr}${away}. تقدر تتفرّج على أماكنها.`
       : 'تقدر تتفرّج على المناطق المتاحة دلوقتي.'

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
+import { BuildingStep } from '@/components/staff/BuildingStep'
 import { QuickAddForm } from '@/components/staff/QuickAddForm'
 import { ErrorState, useToast } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
@@ -9,6 +10,7 @@ import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
 import { space } from '@/theme'
 import { usePlace } from '@/hooks/usePlaces'
 import { useSavePlaceEntry } from '@/hooks/useStaffPlaces'
+import { currentLinkSummary } from '@/lib/buildingLink'
 import { attributesToDraft } from '@/lib/attributeForm'
 import { placeCategory } from '@/lib/categories'
 import { fromWeekly } from '@/lib/hoursForm'
@@ -32,6 +34,11 @@ export default function EditPlaceScreen() {
       name: place.name === place.nameAr ? '' : place.name,
       lat: place.lat,
       lng: place.lng,
+      // The saved point is the baseline for "moved by hand".
+      fixLat: place.lat,
+      fixLng: place.lng,
+      landmarkAr: place.landmarkAr ?? '',
+      accessNotesAr: place.accessNotesAr ?? '',
       photoUrl: place.coverImage ?? undefined,
       phone: place.phone ?? '',
       whatsappSameAsPhone: !place.whatsapp || place.whatsapp === place.phone,
@@ -59,8 +66,11 @@ export default function EditPlaceScreen() {
       editingId={id}
       saved={place ? { categoryId: place.categoryId, attributes: place.attributes ?? {} } : undefined}
       extra={
-        place && placeCategory(place).supportsDoctors ? (
-          <PlaceDoctors placeId={id} staff />
+        place ? (
+          <>
+            <BuildingStep placeId={id} lat={place.lat} lng={place.lng} current={currentLinkSummary(place)} />
+            {placeCategory(place).supportsDoctors ? <PlaceDoctors placeId={id} staff /> : null}
+          </>
         ) : null
       }
       update={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))}
