@@ -537,6 +537,50 @@ suite('BL2a location evidence on a real Postgres with PostGIS', () => {
       expect(detail).not.toHaveProperty('photoKey')
     })
 
+    it('verify-only on stale evidence is 409 STALE_EVIDENCE with nothing written; a no-op accept or a reject still works', async () => {
+      const p = await makePlace()
+      const e = await gps(p, 30)
+      await places.update(p.id, { lat: p.lat + dLat(100) }, { id: userIds.admin, role: 'ADMIN', source: 'STAFF' })
+      const before = await place(p.id)
+      const changesBefore = await prisma.placeChange.count({ where: { placeId: p.id } })
+      await expect(service.accept(e.id, { apply: false, verify: true }, admin())).rejects.toMatchObject({ response: { code: 'STALE_EVIDENCE' } })
+      expect((await ev(e.id)).status).toBe('PENDING')
+      expect(await place(p.id)).toEqual(before)
+      expect(await prisma.placeChange.count({ where: { placeId: p.id } })).toBe(changesBefore)
+      // Neither apply nor verify: allowed, and the lone PENDING place goes back to UNVERIFIED.
+      await service.accept(e.id, { apply: false, verify: false }, admin())
+      expect((await ev(e.id)).status).toBe('ACCEPTED')
+      expect((await place(p.id)).locationStatus).toBe('UNVERIFIED')
+      const r = await makePlace()
+      const e2 = await gps(r, 30)
+      await places.update(r.id, { lat: r.lat + dLat(100) }, { id: userIds.admin, role: 'ADMIN', source: 'STAFF' })
+      await service.reject(e2.id, 'stale', admin())
+      expect((await ev(e2.id)).status).toBe('REJECTED')
+    })
+
+    it('never leaves a place stuck PENDING: the last pending evidence decided (accept without move, reject, supersede) returns it to UNVERIFIED, logged; with another pending it stays', async () => {
+      const a = await makePlace()
+      const a1 = await gps(a, 30)
+      await service.accept(a1.id, { apply: false, verify: false, reason: 'seen, no change' }, admin())
+      expect((await place(a.id)).locationStatus).toBe('UNVERIFIED')
+      expect(await prisma.placeChange.findFirst({ where: { placeId: a.id, evidenceId: a1.id, field: 'locationStatus', newValue: { equals: 'UNVERIFIED' } } })).toMatchObject({ reason: 'seen, no change', approvedById: userIds.admin })
+
+      const b = await makePlace()
+      const b1 = await gps(b, 30)
+      const b2 = await gps(b, 40)
+      await service.reject(b1.id, 'no', admin())
+      expect((await place(b.id)).locationStatus).toBe('PENDING')
+      await service.reject(b2.id, 'no', admin())
+      expect((await place(b.id)).locationStatus).toBe('UNVERIFIED')
+
+      const c = await makePlace()
+      const c1 = await gps(c, 30)
+      await gps(c, 40) // superseded by the accept below
+      await service.accept(c1.id, { apply: true, verify: false }, admin())
+      expect((await place(c.id)).locationStatus).toBe('UNVERIFIED')
+      expect(await prisma.locationEvidence.count({ where: { placeId: c.id, status: 'PENDING' } })).toBe(0)
+    })
+
     it('two reviewers accepting the same evidence at once: one wins, the other is 409 EVIDENCE_ALREADY_DECIDED', async () => {
       const p = await makePlace()
       const e = await gps(p, 30)

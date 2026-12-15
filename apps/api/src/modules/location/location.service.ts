@@ -287,15 +287,21 @@ export class LocationService {
       if (Object.keys(proposal).length > 0) {
         const plan = await this.plan(tx, target, current, proposal, ev)
         if (plan.changed) {
-          if (locked.locationVersion !== ev.baseVersion)
-            throw conflict(
-              'STALE_EVIDENCE',
-              'The location changed since this evidence was sent',
-            )
           applied = plan.data
           movedPin = plan.movedPin
         }
       }
+
+      // Evidence about an old pin cannot change or vouch for a newer one:
+      // a write or a verification needs the version it was sent against.
+      if (
+        (Object.keys(applied).length > 0 || opts.verify) &&
+        locked.locationVersion !== ev.baseVersion
+      )
+        throw conflict(
+          'STALE_EVIDENCE',
+          'The location changed since this evidence was sent',
+        )
 
       // Step 5 first (it decides step 4): a moved pin supersedes the other
       // pending point proposals for this target.
@@ -326,9 +332,8 @@ export class LocationService {
           locationVerifiedById: reviewer.sub,
         }
       } else if (
-        movedPin &&
-        (locked.locationStatus === LocationStatus.PENDING ||
-          locked.locationStatus === LocationStatus.DISPUTED)
+        locked.locationStatus === LocationStatus.PENDING ||
+        (movedPin && locked.locationStatus === LocationStatus.DISPUTED)
       ) {
         const stillPending = await tx.locationEvidence.count({
           where: { ...targetColumns(target), status: EvidenceStatus.PENDING },
