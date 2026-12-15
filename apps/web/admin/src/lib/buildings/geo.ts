@@ -22,3 +22,8 @@ export function formatDistance(metres: number): { unit: "m" | "km"; value: numbe
     ? { unit: "m", value: Math.round(metres) }
     : { unit: "km", value: Math.round(metres / 100) / 10 }
 }
+
+/** Metres moved from the saved point; null when there is no saved point or no pin. */
+export function movedMetres(saved: Point | null | undefined, now: Point | null | undefined): number | null {
+  return saved && now ? distanceM(saved, now) : null
+}

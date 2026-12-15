@@ -4,6 +4,7 @@ import { useFormContext } from "react-hook-form"
 import { useTranslations } from "next-intl"
 import { Camera, MapPin, Phone, Settings2, Tag } from "lucide-react"
 import { CrowdStatus, EntryStatus } from "@hawaleak/types"
+import { PinPicker } from "../../map/PinPicker"
 import { OPTIONS } from "@/lib/validations/options"
 import { FormSection } from "../../ui/FormSection"
 import {
@@ -17,19 +18,24 @@ import {
 export function SharedPlaceFields({
   categoryField,
   locationState,
+  savedPoint,
+  onPinBlockedChange,
 }: {
   categoryField: React.ReactNode
   /** Edit only: read-only pin source and trust (set by the server). */
   locationState?: React.ReactNode
+  /** Edit only: the saved point; a pin moved more than 200 m from it needs a confirm. */
+  savedPoint?: { lat: number; lng: number } | null
+  /** True while a big move is waiting for its confirm (the form disables save). */
+  onPinBlockedChange?: (blocked: boolean) => void
 }) {
   const t = useTranslations("forms")
   const tStatus = useTranslations("status")
-  const { watch } = useFormContext()
+  const { watch, setValue } = useFormContext()
 
   const lat = watch("lat")
   const lng = watch("lng")
   const coverImage = watch("coverImage")
-  const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ""
 
   return (
     <div className="space-y-4">
@@ -65,16 +71,20 @@ export function SharedPlaceFields({
 
         {locationState}
 
-        {Number.isFinite(lat) && Number.isFinite(lng) && mapboxToken && (
-          <div className="mt-4 h-48 overflow-hidden rounded-md border border-separator bg-surface-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- static Mapbox preview */}
-            <img
-              src={`https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-s-location+ff0000(${lng},${lat})/${lng},${lat},14,0/600x250?access_token=${mapboxToken}`}
-              alt={t("alt.map")}
-              className="w-full h-full object-cover"
-            />
-          </div>
-        )}
+        <div className="mt-4">
+          <PinPicker
+            hideFields
+            lat={Number.isFinite(lat) ? String(lat) : ""}
+            lng={Number.isFinite(lng) ? String(lng) : ""}
+            onChange={(p) => {
+              // The number fields above are the form's own; the map writes to them.
+              setValue("lat", Number(p.lat), { shouldDirty: true, shouldValidate: true })
+              setValue("lng", Number(p.lng), { shouldDirty: true, shouldValidate: true })
+            }}
+            savedPoint={savedPoint}
+            onBlockedChange={onPinBlockedChange}
+          />
+        </div>
       </FormSection>
 
       <FormSection title={t("sections.contact")} icon={<Phone />}>

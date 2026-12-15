@@ -9,7 +9,7 @@ import { useRouter } from "@/i18n/navigation"
 import { createFloor, createUnit, deleteFloor, deleteUnit, updateFloor, updateUnit } from "@/lib/actions/buildings"
 import { floorFromChip, floorName, missingChips, sortFloors } from "@hawaleak/utils"
 import { parseNumber } from "@/lib/buildings/point"
-import type { Floor, LinkedPlace, Unit } from "@/lib/types/buildings"
+import type { BlockingPlace, Floor, LinkedPlace, Unit } from "@/lib/types/buildings"
 import { selectClass } from "../forms/fieldStyles"
 import { InlineAlert } from "../ui/InlineAlert"
 import { useConfirm } from "../ui/useConfirm"
@@ -17,7 +17,7 @@ import { BlockingPlaces } from "./BlockingPlaces"
 
 const UNIT_KINDS: UnitKind[] = ["APARTMENT", "SHOP", "OFFICE", "OTHER"]
 
-type Problem = { message: string | null; blocking: LinkedPlace[] }
+type Problem = { message: string | null; blocking: BlockingPlace[] }
 
 function FloorForm({ buildingId, floor, onDone }: { buildingId: string; floor?: Floor; onDone: () => void }) {
   const t = useTranslations("buildings.floors")
@@ -181,7 +181,7 @@ export function FloorsSection({ buildingId, floors, places }: { buildingId: stri
       const unitIds = new Set(f.units.map((u) => u.id))
       setProblem({
         message: result.code === "FLOOR_IN_USE" ? t("inUse") : result.message,
-        blocking: result.conflict ? places.filter((p) => p.floorId === f.id || (p.unitId && unitIds.has(p.unitId))) : [],
+        blocking: result.conflict ? (result.places ?? places.filter((p) => p.floorId === f.id || (p.unitId && unitIds.has(p.unitId)))) : [],
       })
       return
     }
@@ -197,7 +197,7 @@ export function FloorsSection({ buildingId, floors, places }: { buildingId: stri
     const result = await deleteUnit(buildingId, f.id, u.id)
     setBusy(null)
     if (!result.ok) {
-      setProblem({ message: result.code === "UNIT_IN_USE" ? tu("inUse") : result.message, blocking: result.conflict ? places.filter((p) => p.unitId === u.id) : [] })
+      setProblem({ message: result.code === "UNIT_IN_USE" ? tu("inUse") : result.message, blocking: result.conflict ? (result.places ?? places.filter((p) => p.unitId === u.id)) : [] })
       return
     }
     toast({ title: tu("deleted"), tone: "success" })

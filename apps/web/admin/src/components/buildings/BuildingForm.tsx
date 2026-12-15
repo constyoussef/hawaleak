@@ -17,9 +17,8 @@ import type {
   Entrance,
 } from '@/lib/types/buildings'
 import { InlineAlert } from '../ui/InlineAlert'
-import { BuildingMap } from './BuildingMap'
 import { NearbyList } from './NearbyList'
-import { PointInput } from './PointInput'
+import { PinPicker } from '../map/PinPicker'
 import { addressLine, buildingTitle } from './format'
 
 type Draft = {
@@ -74,7 +73,7 @@ function wholeNumber(
 
 /**
  * Create a building, or edit the details of one (the "Details" section of
- * its page). Points are typed (PointInput); accuracy is never sent: a point
+ * its page). The point is set on a map or typed (PinPicker); accuracy is never sent: a point
  * typed here is an ADMIN_PIN. Creating within 25 m of another building asks
  * first (409 NEARBY_BUILDINGS): open the existing one, or send `confirmNew`.
  */
@@ -96,6 +95,7 @@ export function BuildingForm({
   const isEdit = Boolean(building)
   const [draft, setDraft] = useState<Draft>(() => draftOf(building, start))
   const [pending, setPending] = useState(false)
+  const [pinBlocked, setPinBlocked] = useState(false)
   const [error, setError] = useState<string | null | false>(false)
   const [invalid, setInvalid] = useState<Partial<Record<keyof Draft, boolean>>>(
     {},
@@ -280,11 +280,14 @@ export function BuildingForm({
         <p className="text-[13px] leading-5 text-ink-2">{t('identityHint')}</p>
       )}
 
-      <PointInput
+      <PinPicker
         lat={draft.lat}
         lng={draft.lng}
         onChange={(p) => setDraft((d) => ({ ...d, ...p }))}
         invalid={{ lat: invalid.lat, lng: invalid.lng }}
+        savedPoint={building ? { lat: building.lat, lng: building.lng } : null}
+        reference={entrances.map((e) => ({ id: e.id, lat: e.lat, lng: e.lng }))}
+        onBlockedChange={setPinBlocked}
       />
 
       {!isEdit && nearby.length > 0 && candidates.length === 0 && (
@@ -296,8 +299,6 @@ export function BuildingForm({
           <NearbyList items={nearby} />
         </section>
       )}
-
-      <BuildingMap building={point} entrances={entrances} />
 
       {candidates.length > 0 && (
         <section
@@ -347,7 +348,7 @@ export function BuildingForm({
       )}
 
       {error !== false && <InlineAlert>{error ?? t('error')}</InlineAlert>}
-      <Button type="submit" loading={pending}>
+      <Button type="submit" loading={pending} disabled={pinBlocked}>
         {pending ? t('saving') : t(isEdit ? 'save' : 'create')}
       </Button>
     </form>

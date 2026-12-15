@@ -659,17 +659,27 @@ suite('BL1.5a buildings on a real Postgres with PostGIS', () => {
       unitId: u.id,
       entranceId: e.id,
     })
+    const blocking = await prisma.place.findUniqueOrThrow({
+      where: { id },
+      select: { id: true, name: true, nameAr: true },
+    })
     await expect(
       buildings.deleteFloor(b.id, f.id, admin),
-    ).rejects.toMatchObject({ status: 409, response: { code: 'FLOOR_IN_USE' } })
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'FLOOR_IN_USE', places: [blocking] },
+    })
     await expect(
       buildings.deleteUnit(b.id, f.id, u.id, admin),
-    ).rejects.toMatchObject({ status: 409, response: { code: 'UNIT_IN_USE' } })
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'UNIT_IN_USE', places: [blocking] },
+    })
     await expect(
       buildings.deleteEntrance(b.id, e.id, admin),
     ).rejects.toMatchObject({
       status: 409,
-      response: { code: 'ENTRANCE_IN_USE' },
+      response: { code: 'ENTRANCE_IN_USE', places: [blocking] },
     })
     await buildings.deleteFloor(b.id, spare.id, admin)
     expect(await prisma.buildingFloor.count({ where: { id: spare.id } })).toBe(
@@ -705,6 +715,49 @@ suite('BL1.5a buildings on a real Postgres with PostGIS', () => {
     expect(fields).toEqual(['buildingId', 'entranceId', 'floorId', 'unitId'])
   })
 
+  it('a 409 names at most 20 blocking places, by name', async () => {
+    const b = await makeBuilding()
+    const e = await buildings.createEntrance(b.id, { lat: LAT, lng: LNG }, admin)
+    for (let i = 0; i < 22; i++) {
+      const id = await makePlace({
+        name: `Crowd ${String(i).padStart(2, '0')} ${suffix}`,
+        entranceId: e.id,
+        buildingId: b.id,
+      })
+      expect(id).toBeTruthy()
+    }
+    let body: { places: { name: string }[] } | undefined
+    try {
+      await buildings.deleteEntrance(b.id, e.id, admin)
+    } catch (err) {
+      body = (err as { response: typeof body }).response
+    }
+    expect(body?.places).toHaveLength(20)
+    expect(body?.places.map((p) => p.name)).toEqual(
+      [...(body?.places ?? [])].map((p) => p.name).sort(),
+    )
+  })
+
+  it('staff list counts floors; detail shows locationVersion and each linked place with its category', async () => {
+    const b = await makeBuilding()
+    await buildings.createFloor(b.id, { level: 0 }, admin)
+    await buildings.createFloor(b.id, { level: 1 }, admin)
+    const id = await makePlace({ buildingId: b.id })
+    const listed = (
+      await buildings.list({ page: 1, pageSize: 100, includeArchived: false })
+    ).items.find((x) => x.id === b.id)
+    expect(listed?._count).toEqual({ places: 1, entrances: 0, floors: 2 })
+    const page = await buildings.findOne(b.id)
+    expect(page.locationVersion).toBe(0)
+    expect(page).not.toHaveProperty('createdById')
+    expect(page).not.toHaveProperty('locationVerifiedById')
+    const cat = await prisma.category.findUniqueOrThrow({
+      where: { id: categoryId },
+      select: { id: true, nameAr: true, nameEn: true, icon: true, colorKey: true },
+    })
+    expect(page.places.find((p) => p.id === id)?.category).toEqual(cat)
+  })
+
   it('floor uniqueness is (building, level, Arabic label): the same level with another label is allowed, a repeat is a 409', async () => {
     const b = await makeBuilding()
     await buildings.createFloor(b.id, { level: 1 }, admin)
@@ -725,7 +778,10 @@ suite('BL1.5a buildings on a real Postgres with PostGIS', () => {
     await places.update(id, { buildingId: b.id })
     await expect(buildings.archive(b.id, admin)).rejects.toMatchObject({
       status: 409,
-      response: { code: 'BUILDING_HAS_PLACES' },
+      response: {
+        code: 'BUILDING_HAS_PLACES',
+        places: [{ id, name: `Bld ${suffix}`, nameAr: null }],
+      },
     })
     await prisma.place.update({
       where: { id },

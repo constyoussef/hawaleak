@@ -3,7 +3,7 @@
 import { unstable_rethrow } from "next/navigation"
 import { revalidatePath } from "next/cache"
 import { ApiError, apiFetch, apiReason } from "@/lib/api"
-import type { BuildingCandidate, BuildingDetail, BuildingList, BuildingListItem } from "@/lib/types/buildings"
+import type { BlockingPlace, BuildingCandidate, BuildingDetail, BuildingList, BuildingListItem } from "@/lib/types/buildings"
 
 /**
  * Building writes and the reads the place form's picker needs (BL1.5b).
@@ -22,14 +22,18 @@ export type BuildingResult<T = { id: string }> =
       conflict?: boolean
       /** NEARBY_BUILDINGS: the buildings within 25 m. */
       candidates?: BuildingCandidate[]
+      /** The delete/archive 409s: the places in the way (at most 20). */
+      places?: BlockingPlace[]
     }
 
-function errorBody(err: ApiError): { code?: string; candidates?: BuildingCandidate[] } {
+function errorBody(err: ApiError): { code?: string; candidates?: BuildingCandidate[]; places?: BlockingPlace[] } {
   try {
-    const parsed = JSON.parse(err.message) as { code?: unknown; candidates?: unknown }
+    const parsed = JSON.parse(err.message) as { code?: unknown; candidates?: unknown; places?: unknown }
     return {
       ...(typeof parsed.code === "string" && { code: parsed.code }),
       ...(Array.isArray(parsed.candidates) && { candidates: parsed.candidates as BuildingCandidate[] }),
+      // An older API sent a count here for BUILDING_HAS_PLACES: only a list is used.
+      ...(Array.isArray(parsed.places) && { places: parsed.places as BlockingPlace[] }),
     }
   } catch {
     return {}

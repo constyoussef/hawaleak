@@ -906,7 +906,8 @@
         "PENDING": "Waiting for review",
         "VERIFIED": "Verified",
         "DISPUTED": "Disputed"
-      }
+      },
+      "version": "Pin version"
     },
     "hints": {
       "offerings": "Searched by the app: dishes, services or products, comma-separated.",
@@ -1040,7 +1041,6 @@
       "fixBelow": "Some fields need fixing before saving."
     },
     "alt": {
-      "map": "Map location preview",
       "cover": "Cover image preview"
     },
     "save": "Save place",
@@ -1101,7 +1101,8 @@
         "UNIT_FLOOR_MISMATCH": "This unit is on another floor than the one chosen.",
         "ENTRANCE_NOT_IN_BUILDING": "This entrance isn't in the chosen building."
       }
-    }
+    },
+    "pinNeedsConfirm": "Confirm the big pin move above to save."
   },
   "doctors": {
     "title": "Doctors",
@@ -1802,7 +1803,8 @@
       "entrances": "Entrances",
       "places": "Places",
       "updated": "Last updated",
-      "archivedBadge": "Archived"
+      "archivedBadge": "Archived",
+      "floors": "Floors"
     },
     "new": {
       "title": "New building",
@@ -1838,16 +1840,25 @@
       "lng": "Longitude",
       "hint": "Paste \"lat, lng\" from a map app and it splits itself. Arabic digits work.",
       "latInvalid": "Invalid latitude (-90 to 90).",
-      "lngInvalid": "Invalid longitude (-180 to 180)."
-    },
-    "map": {
-      "needPoint": "Enter the latitude and longitude to see the map.",
-      "alt": "Map of the building and its entrances",
-      "noToken": "Map preview needs NEXT_PUBLIC_MAPBOX_TOKEN. The link opens the point on OpenStreetMap.",
-      "unavailable": "Couldn't load the map (the Mapbox token may not allow static images). The link opens the point on OpenStreetMap.",
-      "legend": "Large teal pin: the building.",
-      "legendEntrances": "Large teal: the building. Amber: an entrance. Red star: the primary entrance.",
-      "openOsm": "Open on OpenStreetMap"
+      "lngInvalid": "Invalid longitude (-180 to 180).",
+      "mapLabel": "Map: click or drag the pin to place it",
+      "mapHint": "Click the map or drag the pin. The fields below stay in sync, and work from the keyboard.",
+      "styleLabel": "Map style",
+      "streets": "Streets",
+      "satellite": "Satellite",
+      "moved": "Moved {distance} from the saved point.",
+      "confirmTitle": "This is a big move",
+      "confirmBody": "The pin is more than 200 m from the saved point. Confirm it is right before saving.",
+      "confirm": "Yes, the new point is right",
+      "confirmed": "Move confirmed.",
+      "needConfirm": "Confirm the move to save.",
+      "noToken": "The map needs NEXT_PUBLIC_MAPBOX_TOKEN. Use the fields; the link opens the point on OpenStreetMap.",
+      "unavailable": "Couldn't load the map. Use the fields; the link opens the point on OpenStreetMap.",
+      "openOsm": "Open on OpenStreetMap",
+      "loading": "Loading the map...",
+      "legendReference": "Grey pins: reference points. Teal pin: this point.",
+      "metres": "{value} m",
+      "km": "{value} km"
     },
     "nearby": {
       "title": "Nearby buildings",
@@ -1891,7 +1902,8 @@
       "confirmDeleteTitle": "Delete this entrance?",
       "confirmDelete": "The entrance will be removed from the building.",
       "inUse": "Can't delete this entrance, places use it:",
-      "error": "Couldn't save. Try again."
+      "error": "Couldn't save. Try again.",
+      "buildingPoint": "The building's point"
     },
     "floors": {
       "quickAdd": "Quick add",
@@ -1957,7 +1969,8 @@
         "ACTIVE": "Active",
         "TEMPORARILY_CLOSED": "Temporarily closed",
         "INACTIVE": "Inactive"
-      }
+      },
+      "category": "Category"
     },
     "archive": {
       "archiveHint": "An archived building disappears from pickers and \"nearby\" but stays in the history of places linked to it. A building with active places can't be archived.",
