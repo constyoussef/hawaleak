@@ -72,6 +72,8 @@ Branch `fix/api-place-hardening`.
 
 ### BL2: Verification and corrections (about 3 weeks)
 
+Five PRs: BL2a schema + location service, BL2b collector checks + server duplicate check, BL2c public reports + owner proposals, BL2d admin queues, BL2e mobile. Founder answers (2026-12-15): collector places stay published while pending; badge "verified" for VERIFIED and "approximate" only for DISPUTED or accuracy over 50 m; reports use the install ID only when analytics is on; evidence photos 90 days, correction reports 180 days after closing (ADR-053 amendment).
+
 1. **Schema.** `LocationEvidence` and `CorrectionReport`, plus the new `PlaceChange` columns. (Location-state columns on `Building` and `BuildingEntrance` already exist from BL1.5.)
 2. **Location service.** One service applies an accepted proposal in a single transaction, guarded by `locationVersion` (409 if it changed). It writes `PlaceChange` with the reason, approver and evidence.
 3. **Collector checks (ADR-019).** On `fieldCollected` create: GPS within 50 m, photo, phone, hours, and a **server-side duplicate check** (fixes audit D4). The place gets `PENDING` and goes to the review queue.
