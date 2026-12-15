@@ -69,10 +69,11 @@ export default function PinMap({ token, style, point, onMove, readOnly = false, 
       if (src) m.removeSource(CIRCLE_SOURCE)
       return
     }
-    const data: GeoJSON.Feature<GeoJSON.Polygon> = {
-      type: "Feature",
+    // No `GeoJSON.*` annotation: that global comes from a transitive @types package the Docker install doesn't hoist.
+    const data = {
+      type: "Feature" as const,
       properties: {},
-      geometry: { type: "Polygon", coordinates: [circleRing(circle.center, circle.radiusM)] },
+      geometry: { type: "Polygon" as const, coordinates: [circleRing(circle.center, circle.radiusM)] },
     }
     if (src) return void src.setData(data)
     m.addSource(CIRCLE_SOURCE, { type: "geojson", data })
