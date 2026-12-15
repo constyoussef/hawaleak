@@ -96,7 +96,7 @@ describe('owner place hub', () => {
     render(<OwnerPlaceScreen />)
     fireEvent.press(screen.getByRole('switch'))
     fireEvent.press(screen.getByText('ساعة'))
-    expect(screen.getByText('الحفظ فشل. اتأكد من النت وجرّب تاني.')).toBeTruthy()
+    expect(screen.getByText('الحفظ فشل. البيانات محفوظة على الموبايل، جرّب تاني لما النت يرجع.')).toBeTruthy()
     expect(haptics.error).toHaveBeenCalled()
     expect(haptics.success).not.toHaveBeenCalled()
   })

@@ -193,6 +193,23 @@ describe('QuickAddForm', () => {
     ).toBeTruthy()
   })
 
+  it('shows the outside-area reason for a 400 Outside every area', async () => {
+    const onSubmit = jest.fn().mockRejectedValue({
+      response: { status: 400, data: { message: 'Outside every area' } },
+    })
+    renderUi(
+      <Harness
+        initial={{ ...EMPTY_DRAFT, categoryId: 'cat_pharmacy', nameAr: 'صيدلية', lat: 30.7, lng: 31.8 }}
+        onSubmit={onSubmit}
+      />,
+    )
+    await act(async () => {
+      fireEvent.press(screen.getByText('حفظ المكان'))
+    })
+    expect(screen.getByText(/المكان ده برّه مناطق حواليك/)).toBeTruthy()
+    expect(screen.queryByText(/جرّب تاني لما النت يرجع/)).toBeNull()
+  })
+
   describe('location payload (BL1.6b)', () => {
     const ready = {
       ...EMPTY_DRAFT,

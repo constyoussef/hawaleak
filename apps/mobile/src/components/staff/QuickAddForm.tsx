@@ -13,6 +13,7 @@ import {
   TextField,
 } from '@/components/ui'
 import { ChoiceGrid, type ChoiceOption } from './ChoiceGrid'
+import { saveErrorMessage } from '@/lib/saveError'
 import { PhotoCard } from './PhotoCard'
 import { SwitchField } from './SwitchField'
 import { FormPage } from './FormPage'
@@ -179,11 +180,7 @@ export function QuickAddForm({
         hours: { weekly },
       })
     } catch (e) {
-      setError(
-        (e as Error).message?.startsWith('Photo upload')
-          ? 'الصورة مترفعتش. البيانات محفوظة، جرّب تاني.'
-          : 'الحفظ فشل. البيانات محفوظة على الموبايل، جرّب تاني لما النت يرجع.',
-      )
+      setError(saveErrorMessage(e))
     } finally {
       setSaving(false)
     }
