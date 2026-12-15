@@ -48,5 +48,7 @@ through a new ADR that supersedes it — never by silent edits.
 >
 > **2026-12-11:** [ADR-049](./ADR-049.md) — what usage analytics records (searches never linked to a phone), 90-day retention, opt-out switch (approved).
 
+> **2026-12-15:** ADR-050–055 record the Business & Location track ([plan](../plans/bl-business-location.md), [audit](../architecture/business-location-audit.md)). **Proposed**: the founder chose the direction on 2026-12-15; the texts await approval. On approval, ADR-050 supersedes ADR-032 (PostGIS) and ADR-051 supersedes ADR-027 (search); ADR-052 adds buildings and indoor locations; ADR-053 implements and extends ADR-017/019; ADR-054 amends ADR-026; ADR-055 rules out external map-provider data.
+
 Summary, open questions, recommendations and deferred features:
 [`docs/product/strategy-next-stage.md`](../product/strategy-next-stage.md).
