@@ -1,6 +1,8 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common'
 import {
@@ -42,6 +44,9 @@ import {
 import { placeSearchIdsSql } from './admin-search'
 import { PlaceCategoryService, stripLegacy } from './place-category.service'
 import { recordDirectMove } from '../location/direct-move'
+import { LocationService } from '../location/location.service'
+import { findDuplicates } from '../business/drafts.service'
+import { collectorChecks } from './collector-checks'
 import { pinMoveData, pinSource, pointMoved } from './pin'
 import {
   LINK_KEYS,
@@ -65,7 +70,10 @@ export class PlacesService {
     private readonly area: AreaService,
     private readonly placeCategory: PlaceCategoryService,
     private readonly changes: ChangesService,
+    private readonly location: LocationService,
   ) {}
+
+  private readonly logger = new Logger(PlacesService.name)
 
   async findAll(
     page = 1,
@@ -144,11 +152,17 @@ export class PlacesService {
    * Create a place. With `fieldCollected` from a staff caller, the
    * collection metadata comes from the token — the body can't set it.
    */
-  async create(dto: CreatePlaceDto, actor?: JwtPayload) {
+  async create(
+    dto: CreatePlaceDto,
+    actor?: JwtPayload,
+    opts: { duplicateAware?: boolean } = {},
+  ) {
     const {
       hours,
       fieldCollected,
       accuracyM,
+      gpsFix,
+      confirmNotDuplicate,
       categoryId: _c,
       type: _t,
       attributes: _a,
@@ -179,6 +193,30 @@ export class PlacesService {
           }
         : {}
     const by = actor ? staffActor(actor, fieldCollected) : SYSTEM_ACTOR
+    // Possible duplicates of the saved pin (BL2b, audit D4). Clients that
+    // declared `place-duplicates` get a 409 unless they confirm; older ones
+    // save as before and the candidates are only recorded in the evidence
+    // checks. Looked up only when someone will use them.
+    const collecting = !!actor && !!fieldCollected
+    const candidates =
+      opts.duplicateAware || collecting
+        ? await findDuplicates(this.prisma, {
+            lat: point.lat,
+            lng: point.lng,
+            name: dto.name,
+            nameAr: dto.nameAr,
+            phone: dto.phone,
+          })
+        : []
+    if (opts.duplicateAware && candidates.length > 0 && !confirmNotDuplicate) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'POSSIBLE_DUPLICATE',
+        message: 'A similar place already exists nearby',
+        error: 'Conflict',
+        candidates,
+      })
+    }
     // The place, its business (P1.3: every new place is the first branch of
     // a new business) and its "created" change in one transaction (M1.4).
     const place = await this.prisma.$transaction(async (tx) => {
@@ -224,7 +262,91 @@ export class PlacesService {
       ])
       return created
     })
+    if (actor && fieldCollected) {
+      await this.recordCollectorEvidence(place, actor, {
+        fix: opts.duplicateAware ? gpsFix : undefined,
+        pinAccuracyM: links.point ? undefined : accuracyM,
+        candidates,
+        confirmedNotDuplicate: !!confirmNotDuplicate,
+        weeklyHoursRows: hours?.weekly?.length ?? 0,
+      })
+    }
     return withOpenStatus(place)
+  }
+
+  /**
+   * A collector's new place leaves evidence for the location queue (BL2b,
+   * ADR-019): the GPS fix with its automatic checks, and the storefront
+   * photo. The fix is evidence only; it never sets the stored point. The
+   * checks never block saving, so a failure here is logged, not thrown.
+   * Without a raw fix, the evidence is the saved pin with the accuracy older
+   * apps send; with neither (a hand-placed pin) there is no GPS claim to
+   * record.
+   */
+  private async recordCollectorEvidence(
+    place: {
+      id: string
+      lat: number
+      lng: number
+      phone: string | null
+      coverImage: string | null
+      openHours: string | null
+    },
+    actor: JwtPayload,
+    ctx: {
+      fix: CreatePlaceDto['gpsFix']
+      pinAccuracyM: number | undefined
+      candidates: Awaited<ReturnType<typeof findDuplicates>>
+      confirmedNotDuplicate: boolean
+      weeklyHoursRows: number
+    },
+  ) {
+    const who = { sub: actor.sub, role: actor.role }
+    const target = { type: 'PLACE' as const, id: place.id }
+    try {
+      if (ctx.fix || ctx.pinAccuracyM !== undefined) {
+        const fix = ctx.fix
+        const checks = collectorChecks({
+          pin: place,
+          fix: fix ?? null,
+          pinAccuracyM: ctx.pinAccuracyM,
+          coverImage: place.coverImage,
+          phone: place.phone,
+          openHours: place.openHours,
+          weeklyHoursRows: ctx.weeklyHoursRows,
+          candidates: ctx.candidates,
+          confirmedNotDuplicate: ctx.confirmedNotDuplicate,
+        })
+        await this.location.submitEvidence(
+          {
+            target,
+            kind: 'FIELD_GPS_AT_DOOR',
+            source: 'COLLECTOR',
+            lat: fix?.lat ?? place.lat,
+            lng: fix?.lng ?? place.lng,
+            accuracyM: Math.round(fix?.accuracyM ?? ctx.pinAccuracyM ?? 0),
+            capturedAt: fix?.at ?? null,
+            checks: checks as unknown as Prisma.InputJsonValue,
+          },
+          who,
+        )
+      }
+      if (place.coverImage?.trim()) {
+        await this.location.submitEvidence(
+          {
+            target,
+            kind: 'STOREFRONT_PHOTO',
+            source: 'COLLECTOR',
+            photoUrl: place.coverImage,
+          },
+          who,
+        )
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Collector evidence for place ${place.id} not recorded: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    }
   }
 
   /** Staff edit; every changed field is logged with `actor` (M1.4). */

@@ -24,3 +24,14 @@ export const LegacyClient = createParamDecorator((_data: unknown, ctx: Execution
   const req = ctx.switchToHttp().getRequest<{ headers: Record<string, string | string[] | undefined> }>();
   return !clientSupports(req.headers[CLIENT_SUPPORTS_HEADER], 'categories');
 });
+
+/**
+ * True when the request's `X-Client-Supports` header lists `feature`.
+ * Used for behaviour that needs app support (e.g. `place-duplicates`: the
+ * staff app handles the 409 `POSSIBLE_DUPLICATE` and sends `gpsFix`); every
+ * other client keeps the behaviour it had.
+ */
+export const ClientSupports = createParamDecorator((feature: string, ctx: ExecutionContext): boolean => {
+  const req = ctx.switchToHttp().getRequest<{ headers: Record<string, string | string[] | undefined> }>();
+  return clientSupports(req.headers[CLIENT_SUPPORTS_HEADER], feature);
+});
