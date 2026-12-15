@@ -1,7 +1,8 @@
 # BL3.5: Lab and supermarket fields (draft for the founder)
 
-Status: **draft, 2026-12-15, waiting for the founder's approval** (plan
-[Q3](./bl-business-location.md#founder-answers-2026-12-15)). The rows are
+Status: **approved 2026-12-15** by the founder (plan
+[Q3](./bl-business-location.md#founder-answers-2026-12-15)); answers to the
+draft's questions are at the end. The rows are
 created as data in the admin once BL3 (ADR-054) ships. No release is
 needed.
 
@@ -81,7 +82,27 @@ when it is on.
 
 ---
 
-## Questions for the founder
+## 3. Mobile payments on every category
+
+`mobilePayments` (MULTI_CHOICE: `wallet` محفظة (فودافون كاش وغيرها) /
+Mobile wallet · `instapay` إنستاباي / InstaPay; optional, BRANCH, not
+filterable, not searchable) is added to **every** category:
+
+- the two new ones above
+- the six existing ones: pharmacy, clinic, restaurant, cafe, barbershop, gym
+- every category created later (the admin's new-category template includes it)
+
+On existing categories it is a new optional field, a non-breaking edit
+(ADR-054), so there is no schema-version bump and existing places are
+unaffected.
+
+## Founder answers (2026-12-15)
+
+1. **One category** for بقالة, supermarket and hypermarket, distinguished by `storeType`.
+2. **Keep** `femaleStaffCollection` as drafted.
+3. **Mobile payments everywhere** (§3).
+
+## Original questions
 
 1. One category for بقالة + supermarket + hypermarket (with `storeType`), or a separate بقالة category? This draft uses **one**: people search "ماركت" and "بقالة" for the same need.
 2. Keep `femaleStaffCollection` for labs? It's useful locally but sensitive to phrase. Keep, rename or drop?
