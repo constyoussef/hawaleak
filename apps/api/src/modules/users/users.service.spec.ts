@@ -5,6 +5,9 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma.service';
 import { UsersService } from './users.service';
 
+// bcryptjs's ESM namespace can't be spied on directly, so swap `hash` for a mock (the rest stays real).
+jest.mock('bcryptjs', () => ({ ...jest.requireActual('bcryptjs'), hash: jest.fn() }));
+
 describe('UsersService', () => {
   let service: UsersService;
   const prisma = {
@@ -45,6 +48,10 @@ describe('UsersService', () => {
   });
 
   it('createStaff stores a bcrypt hash, lowercases email, hides password', async () => {
+    // Real cost-12 bcryptjs is pure JS and takes seconds under load; stub it and assert the cost instead.
+    const fakeHash = '$2a$12$fakefakefakefakefakefuFAKEHASHFORTESTINGONLYxxxxxxxxxxxxx';
+    const hashSpy = bcrypt.hash as unknown as jest.Mock;
+    hashSpy.mockResolvedValueOnce(fakeHash);
     prisma.user.findUnique.mockResolvedValue(null);
     prisma.user.create.mockResolvedValue({ id: 'u2' });
 
@@ -58,7 +65,9 @@ describe('UsersService', () => {
     expect(args.data.email).toBe('friend@hawaleak.com');
     expect(args.data.role).toBe(UserRole.DATA_ENTRY);
     expect(args.data.password).not.toBe('password123');
-    expect(await bcrypt.compare('password123', args.data.password)).toBe(true);
+    expect(hashSpy).toHaveBeenCalledWith('password123', 12);
+    expect(args.data.password).toBe(fakeHash);
     expect(args.select.password).toBeUndefined();
+    hashSpy.mockReset();
   });
 });
