@@ -63,7 +63,7 @@ Branch `fix/api-place-hardening`.
 2. **Migration: extensions + `Place.geo`.** `CREATE EXTENSION postgis`, the `geo` column and its GiST index. Apply to the Neon `dev` branch first. Production needs the founder's go-ahead plus a Neon branch backup.
 3. **Spatial queries.** Port `findNearby` (KNN + `ST_DWithin`) and the spatial half of `findDuplicates` to SQL, with sphere maths (`use_spheroid = false`) so distances match the in-code haversine. Add `GET /places/in-bounds?bbox=` for the map viewport (max 0.5° span, `truncated` flag). Same response shapes; old-vs-new parity tests on fixed fixtures; index use checked at ~5,000 rows. **Stays in code (founder, 2026-12-15):** area containment and `/areas/resolve` (a few cached rows, no index benefit), and per-row distances on already-loaded lists (browse, reels, doctors, claim evidence) until BL4 moves browse candidates to SQL.
 4. **Location fields on `Place`.** Owners may edit `landmark` and `accessNotes` directly (founder, 2026-12-15); street, building number and the pin stay staff-only. Structured address (`street`, `buildingNumber`, `landmark`), `accessNotes`, `locationSource`, `locationAccuracyM` (the staff form already captures it), `locationStatus`, `locationVerifiedAt/ById` and `locationVersion`. Existing rows are backfilled as `LEGACY` and `UNVERIFIED`. Add governorate and city names to `Area`.
-5. **Buildings (ADR-052).** The four tables, `buildings.write` (staff), CRUD under `/buildings`, a nearby-building check (25 m), and the `navigation` field on place responses.
+5. **Buildings (ADR-052).** The four tables, `buildings.write` (staff), CRUD under `/buildings`, a nearby-building check (25 m), and the `navigation` field on place responses. Building and BuildingEntrance get their location-state columns (status, source, accuracy, verified at/by, version) here with defaults only, no transitions (founder, 2026-12-15); BL2.1 no longer adds them. Two PRs: BL1.5a schema + API, BL1.5b admin.
 6. **UI.**
    - Admin: an interactive map pin picker for place, building and entrance, replacing the typed lat/lng; building pages.
    - Staff app: drag-to-adjust pin after the GPS fix; optional "in a building" step (pick or create building, floor, unit, entrance).
@@ -72,7 +72,7 @@ Branch `fix/api-place-hardening`.
 
 ### BL2: Verification and corrections (about 3 weeks)
 
-1. **Schema.** `LocationEvidence` and `CorrectionReport`, plus the new `PlaceChange` columns. Location fields on `Building` and `BuildingEntrance`.
+1. **Schema.** `LocationEvidence` and `CorrectionReport`, plus the new `PlaceChange` columns. (Location-state columns on `Building` and `BuildingEntrance` already exist from BL1.5.)
 2. **Location service.** One service applies an accepted proposal in a single transaction, guarded by `locationVersion` (409 if it changed). It writes `PlaceChange` with the reason, approver and evidence.
 3. **Collector checks (ADR-019).** On `fieldCollected` create: GPS within 50 m, photo, phone, hours, and a **server-side duplicate check** (fixes audit D4). The place gets `PENDING` and goes to the review queue.
 4. **Corrections (ADR-017).** Public `POST /places/:id/reports`: no login, throttled per IP and install ID, no personal data. Location kinds create evidence.
