@@ -10,6 +10,8 @@ import { PlaceForm } from "@/components/forms/PlaceForm"
 import { InlineAlert } from "@/components/ui/InlineAlert"
 import { useConfirm } from "@/components/ui/useConfirm"
 import { deletePlace, updatePlace } from "@/lib/actions/places"
+import { linkErrorField } from "@/lib/buildings/errors"
+import type { PickerBuilding } from "@/lib/types/buildings"
 
 interface EditPlaceFormProps {
   id: string
@@ -20,9 +22,13 @@ interface EditPlaceFormProps {
   place: Record<string, unknown>
   /** UX only — the API rejects DELETE from non-admins regardless. */
   canDelete: boolean
+  /** The building the place is in, with its entrances, floors and units. */
+  initialBuilding: PickerBuilding | null
+  /** The place's area slug, for the building search. */
+  areaSlug: string | null
 }
 
-export function EditPlaceForm({ id, categories, categoryId, hasDoctors, name, place, canDelete }: EditPlaceFormProps) {
+export function EditPlaceForm({ id, categories, categoryId, hasDoctors, name, place, canDelete, initialBuilding, areaSlug }: EditPlaceFormProps) {
   const t = useTranslations("entry.edit")
   const router = useRouter()
   const toast = useToast()
@@ -35,15 +41,18 @@ export function EditPlaceForm({ id, categories, categoryId, hasDoctors, name, pl
   const handleSubmit = async (payload: Record<string, unknown>) => {
     setIsSaving(true)
     setError(null)
-    const result = await updatePlace(id, payload).catch(() => ({ ok: false as const, message: null }))
+    const result = await updatePlace(id, payload).catch(() => ({ ok: false as const, message: null, code: undefined as string | undefined }))
     if (result.ok) {
       toast({ title: t("saved"), tone: "success" })
       router.push("/entry/places")
       return
     }
+    setIsSaving(false)
+    // A building-link error shows beside its field in the form, not up here.
+    if (linkErrorField(result.code)) return { code: result.code }
     setReason(result.message)
     setError("save")
-    setIsSaving(false)
+    return { code: result.code }
   }
 
   const handleDelete = async () => {
@@ -78,6 +87,8 @@ export function EditPlaceForm({ id, categories, categoryId, hasDoctors, name, pl
         hasDoctors={hasDoctors}
         onSubmit={handleSubmit}
         isLoading={isSaving}
+        initialBuilding={initialBuilding}
+        areaSlug={areaSlug}
       />
 
       {canDelete && (
