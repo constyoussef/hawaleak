@@ -14,6 +14,8 @@ import { CategoryBadge } from '@/components/categories/CategoryBadge'
 import { PlaceStatusBadge } from '@/components/places/PlaceStatusBadge'
 import { ApiError, apiFetch } from '@/lib/api'
 import { getCategories } from '@/lib/categories'
+import { getAreas } from '@/lib/areas'
+import { getBuilding } from '@/lib/buildings'
 import { ClaimCardSection } from '@/components/claims/ClaimCardSection'
 import { BusinessPanel } from '@/components/reviews/BusinessPanel'
 import { getPlatformBusiness } from '@/lib/reviews'
@@ -75,6 +77,14 @@ export default async function EditPlacePage({
       : null
   const placeName = String(place.nameAr || place.name)
   const doctors = category.supportsDoctors ? await getDoctors(id) : null
+
+  // The building the place is in (BL1.5b) and its area's slug for the picker's search.
+  const [building, areaSlug] = await Promise.all([
+    typeof place.buildingId === 'string' ? getBuilding(place.buildingId) : null,
+    getAreas()
+      .then((areas) => areas.find((a) => a.id === place.areaId)?.slug ?? null)
+      .catch(() => null),
+  ])
 
   // The API returns null for unset columns; the forms treat "unset" as absent.
   for (const [key, value] of Object.entries(place)) {
@@ -144,6 +154,8 @@ export default async function EditPlacePage({
         name={String(place.name)}
         place={place}
         canDelete={isAdmin}
+        initialBuilding={building}
+        areaSlug={areaSlug}
       />
     </div>
   )

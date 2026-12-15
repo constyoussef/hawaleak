@@ -8,6 +8,7 @@ import { useRouter } from "@/i18n/navigation"
 import { PlaceForm } from "@/components/forms/PlaceForm"
 import { InlineAlert } from "@/components/ui/InlineAlert"
 import { createPlace } from "@/lib/actions/places"
+import { linkErrorField } from "@/lib/buildings/errors"
 
 export function NewPlaceForm({ categories, categoryId }: { categories: Category[]; categoryId: string }) {
   const t = useTranslations("entry.new")
@@ -20,14 +21,17 @@ export function NewPlaceForm({ categories, categoryId }: { categories: Category[
   const handleSubmit = async (payload: Record<string, unknown>) => {
     setIsLoading(true)
     setError(false)
-    const result = await createPlace(payload).catch(() => ({ ok: false as const, message: null }))
+    const result = await createPlace(payload).catch(() => ({ ok: false as const, message: null, code: undefined as string | undefined }))
     if (result.ok) {
       toast({ title: t("created"), tone: "success" })
       router.push("/entry/places")
       return
     }
-    setError(result.message)
     setIsLoading(false)
+    // A building-link error shows beside its field in the form, not up here.
+    if (linkErrorField(result.code)) return { code: result.code }
+    setError(result.message)
+    return { code: result.code }
   }
 
   return (
