@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common'
 import type { AreaService } from '../area/area.service'
 import { fakeAreaService } from '../area/testing'
 import { fakeChangesService } from '../changes/testing'
@@ -15,7 +16,7 @@ import { PlacesService } from './places.service'
  */
 const staff = { sub: 'staff-1', role: 'DATA_ENTRY' as const, email: 's@x.com' }
 const body = { name: 'Pharmacy', lat: 30.7, lng: 31.8, phone: '01012345678', coverImage: 'https://img/c.jpg' }
-const fix = { lat: 30.7001, lng: 31.8, accuracyM: 9.6, at: new Date('2026-12-15T10:00:00Z') }
+const fix = { lat: 30.7001, lng: 31.8, accuracyM: 9.6, at: new Date() }
 const dup = {
   id: 'other',
   name: 'Pharmacy',
@@ -30,6 +31,7 @@ const dup = {
 describe('PlacesService.create collector evidence and duplicates (BL2b)', () => {
   const prisma = {
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
     $transaction: jest.fn(),
     business: { create: jest.fn() },
     place: { create: jest.fn() },
@@ -154,5 +156,66 @@ describe('PlacesService.create collector evidence and duplicates (BL2b)', () => 
     await expect(
       service.create({ ...body, fieldCollected: true, gpsFix: fix }, staff, { duplicateAware: true }),
     ).resolves.toMatchObject({ id: 'new' })
+  })
+
+  it('S18: for an older client a failing duplicate lookup is logged and never blocks saving', async () => {
+    prisma.$queryRaw.mockRejectedValue(new Error('relation does not exist 01012345678'))
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation()
+    await expect(service.create({ ...body, fieldCollected: true, accuracyM: 8 }, staff)).resolves.toMatchObject({
+      id: 'new',
+    })
+    expect(location.submitEvidence.mock.calls[0][0].checks.duplicateCandidates).toEqual([])
+    expect(warn.mock.calls.join(' ')).not.toMatch(/01012345678|Pharmacy/)
+    warn.mockRestore()
+  })
+
+  it('S19: a capable client takes the advisory locks, then checks, then inserts, all in one transaction', async () => {
+    const order: string[] = []
+    const tx = {
+      $executeRaw: jest.fn(async () => void order.push('lock')),
+      $queryRaw: jest.fn(async () => (order.push('check'), [])),
+      business: { create: jest.fn(async () => (order.push('insert'), { id: 'biz' })) },
+      place: {
+        create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: 'new', ...data, hours: [], hoursExceptions: [] })),
+      },
+    }
+    prisma.$transaction.mockImplementation((cb: (t: unknown) => unknown) => cb(tx))
+    await service.create({ ...body, fieldCollected: true }, staff, { duplicateAware: true })
+    expect(prisma.$queryRaw).not.toHaveBeenCalled() // the check ran on tx, not outside it
+    expect(order[0]).toBe('lock')
+    expect(order.indexOf('check')).toBeGreaterThan(order.lastIndexOf('lock'))
+    expect(order.indexOf('insert')).toBeGreaterThan(order.indexOf('check'))
+  })
+
+  it('S19: different staff adding the same place use the same lock keys; unrelated places share none', async () => {
+    const keysOf = async (b: typeof body, sub: string) => {
+      const tx = {
+        $executeRaw: jest.fn(async () => undefined),
+        $queryRaw: jest.fn(async () => []),
+        business: { create: jest.fn(async () => ({ id: 'biz' })) },
+        place: { create: jest.fn(async ({ data }: { data: object }) => ({ id: 'new', ...data, hours: [], hoursExceptions: [] })) },
+      }
+      prisma.$transaction.mockImplementation((cb: (t: unknown) => unknown) => cb(tx))
+      await service.create({ ...b, fieldCollected: true }, { ...staff, sub }, { duplicateAware: true })
+      return tx.$executeRaw.mock.calls.map((c) => (c as unknown[]).slice(1).join(','))
+    }
+    const a = await keysOf(body, 'staff-1')
+    const b = await keysOf({ ...body, lat: body.lat + 0.0002 }, 'staff-2')
+    const far = await keysOf({ ...body, lat: 31.5, lng: 29.9, phone: '01199998888' }, 'staff-3')
+    expect(a.length).toBeGreaterThan(0)
+    expect(a.some((k) => b.includes(k))).toBe(true)
+    expect(a.some((k) => far.includes(k))).toBe(false)
+  })
+
+  it('S20: a failed GPS record does not drop the photo record', async () => {
+    location.submitEvidence.mockRejectedValueOnce(new Error('boom'))
+    await service.create({ ...body, fieldCollected: true, gpsFix: fix }, staff, { duplicateAware: true })
+    expect(location.submitEvidence.mock.calls.map((c) => c[0].kind)).toEqual(['FIELD_GPS_AT_DOOR', 'STOREFRONT_PHOTO'])
+  })
+
+  it('S20: an old fix is saved and recorded as not fresh', async () => {
+    const old = { ...fix, at: new Date('2020-01-01T00:00:00Z') }
+    await service.create({ ...body, fieldCollected: true, gpsFix: old }, staff, { duplicateAware: true })
+    expect(location.submitEvidence.mock.calls[0][0].checks).toMatchObject({ hasGpsFix: true, fixFresh: false })
   })
 })

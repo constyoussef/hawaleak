@@ -4,7 +4,7 @@ import { AreaStatus, BranchStatus, BusinessStatus, PlaceType, Prisma, PrismaClie
 import { Pool } from 'pg'
 import { EARTH_RADIUS_KM, haversineKm } from './geo'
 import { PUBLISHED_PLACE_SQL } from '../area/area.service'
-import { findDuplicates, DUPLICATE_RADIUS_M, DUPLICATE_NAME_THRESHOLD } from '../business/drafts.service'
+import { findDuplicates, DUPLICATE_RADIUS_M, DUPLICATE_NAME_THRESHOLD } from './duplicates'
 import { nameSimilarity } from './search'
 import { PlacesDiscoveryService } from './places-discovery.service'
 import type { PrismaService } from '../../prisma.service'

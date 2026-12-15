@@ -57,6 +57,7 @@ suite('BL2b collector checks and duplicates on a real Postgres with PostGIS', ()
   let areaId: string
   let categoryId: string
   let userId: string
+  let otherUserId: string
   let spot = 0
   let phoneSeq = 0
   const businessNames: string[] = []
@@ -102,6 +103,9 @@ suite('BL2b collector checks and duplicates on a real Postgres with PostGIS', ()
     userId = (
       await prisma.user.create({ data: { email: `bl2b-${suffix}@example.test`, password: 'x', role: 'DATA_ENTRY' }, select: { id: true } })
     ).id
+    otherUserId = (
+      await prisma.user.create({ data: { email: `bl2b-b-${suffix}@example.test`, password: 'x', role: 'DATA_ENTRY' }, select: { id: true } })
+    ).id
     const areas = fakeAreaService()
     areas.areaForPlace.mockResolvedValue(areaId)
     areas.containing.mockResolvedValue(areaId)
@@ -124,7 +128,7 @@ suite('BL2b collector checks and duplicates on a real Postgres with PostGIS', ()
       const made = await prisma.place.findMany({ where: { name: { in: businessNames } }, select: { id: true, businessId: true } })
       await prisma.place.deleteMany({ where: { id: { in: made.map((p) => p.id) } } })
       await prisma.business.deleteMany({ where: { id: { in: made.map((p) => p.businessId).filter((b): b is string => !!b) } } })
-      if (userId) await prisma.user.deleteMany({ where: { id: userId } })
+      await prisma.user.deleteMany({ where: { id: { in: [userId, otherUserId].filter(Boolean) } } })
       if (categoryId) await prisma.category.deleteMany({ where: { id: categoryId } })
       if (areaId) await prisma.area.deleteMany({ where: { id: areaId } })
     } finally {
@@ -310,6 +314,20 @@ suite('BL2b collector checks and duplicates on a real Postgres with PostGIS', ()
       const json = JSON.stringify(publicView)
       for (const word of ['gpsFix', 'checks', 'evidence', 'locationVersion', 'locationSource', 'verifiedById'])
         expect(json).not.toContain(word)
+    }
+  })
+
+  it('S19: simultaneous creates of the same place save once, for one staff member double-tapping and for two staff members', async () => {
+    const otherStaff = { sub: otherUserId, role: 'DATA_ENTRY' as const, email: `bl2b-b-${suffix}@example.test` }
+    const settle = (ps: Promise<unknown>[]) => Promise.allSettled(ps)
+    for (const second of [staff(), otherStaff]) {
+      const dto = entry()
+      const run = (who: typeof otherStaff) => places.create({ ...dto } as never, who, { duplicateAware: true })
+      const results = await settle([run(staff()), run(second)])
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+      const failed = results.find((r) => r.status === 'rejected') as PromiseRejectedResult
+      expect(codeOf(failed.reason)).toBe('POSSIBLE_DUPLICATE')
+      expect(await count(dto.name)).toBe(1)
     }
   })
 })

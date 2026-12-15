@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   BadRequestException,
   ConflictException,
@@ -45,7 +46,12 @@ import { placeSearchIdsSql } from './admin-search'
 import { PlaceCategoryService, stripLegacy } from './place-category.service'
 import { recordDirectMove } from '../location/direct-move'
 import { LocationService } from '../location/location.service'
-import { findDuplicates } from '../business/drafts.service'
+import {
+  DUPLICATE_RADIUS_M,
+  type DuplicateMatch,
+  findDuplicates,
+  phoneKey,
+} from './duplicates'
 import { collectorChecks } from './collector-checks'
 import { pinMoveData, pinSource, pointMoved } from './pin'
 import {
@@ -56,6 +62,51 @@ import {
 } from '../buildings/place-links'
 
 export { pinSource }
+
+/** Advisory-lock namespace (first int of the two-int form) for place creates. */
+const PLACE_CREATE_LOCK_NS = 4_210_001
+/** Lock cell size in degrees (about 550 m): wider than twice the duplicate radius. */
+const LOCK_CELL_DEG = 0.005
+
+const lockInt = (key: string): number => createHash('sha1').update(key).digest().readInt32BE(0)
+
+/**
+ * Serialises place creates that could be duplicates of each other, for the
+ * rest of the transaction (pg_advisory_xact_lock, like DraftsService.create).
+ *
+ * Why not one lock per staff member: that stops a double tap but not two
+ * staff adding the same shop at the same moment, and the second case is the
+ * same bug. A duplicate is decided by place, not by person: the same phone
+ * anywhere (one lock per phone key), or a similar name within 150 m (one lock
+ * per ~550 m grid cell the 150 m circle touches, at most 4, so two pins that
+ * straddle a cell edge still meet in a common cell). A double tap is the same
+ * point and phone, so it is covered too. Unrelated creates share no key and
+ * run in parallel. Locks are taken in ascending lock-int order, so two
+ * creates with overlapping sets cannot deadlock, and they are released with
+ * the transaction, which holds no network call (only these queries and the
+ * inserts) and so stays short.
+ */
+async function lockPlaceCreate(
+  tx: Pick<Prisma.TransactionClient, '$executeRaw'>,
+  q: { lat: number; lng: number; phone?: string | null },
+): Promise<void> {
+  const keys: string[] = []
+  const phone = phoneKey(q.phone)
+  if (phone) keys.push(`phone:${phone}`)
+  const dLat = DUPLICATE_RADIUS_M / 111_000
+  const dLng = dLat / Math.max(Math.cos((q.lat * Math.PI) / 180), 0.1)
+  const cells = (lo: number, hi: number) => {
+    const out: number[] = []
+    for (let c = Math.floor(lo / LOCK_CELL_DEG); c <= Math.floor(hi / LOCK_CELL_DEG); c++)
+      out.push(c)
+    return out
+  }
+  for (const la of cells(q.lat - dLat, q.lat + dLat))
+    for (const lo of cells(q.lng - dLng, q.lng + dLng)) keys.push(`cell:${la}:${lo}`)
+  const ints = [...new Set(keys.map(lockInt))].sort((a, b) => a - b)
+  for (const n of ints)
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PLACE_CREATE_LOCK_NS}::int, ${n}::int)`
+}
 
 /**
  * Places as records: the admin list, one place, create/update/delete,
@@ -194,32 +245,45 @@ export class PlacesService {
         : {}
     const by = actor ? staffActor(actor, fieldCollected) : SYSTEM_ACTOR
     // Possible duplicates of the saved pin (BL2b, audit D4). Clients that
-    // declared `place-duplicates` get a 409 unless they confirm; older ones
-    // save as before and the candidates are only recorded in the evidence
-    // checks. Looked up only when someone will use them.
+    // declared `place-duplicates` get a 409 unless they confirm; the check and
+    // the insert then run together under a lock, below. Older clients save as
+    // before and the candidates are only recorded in the evidence checks: that
+    // lookup is best effort, so a failure never blocks saving (S18).
     const collecting = !!actor && !!fieldCollected
-    const candidates =
-      opts.duplicateAware || collecting
-        ? await findDuplicates(this.prisma, {
-            lat: point.lat,
-            lng: point.lng,
-            name: dto.name,
-            nameAr: dto.nameAr,
-            phone: dto.phone,
-          })
-        : []
-    if (opts.duplicateAware && candidates.length > 0 && !confirmNotDuplicate) {
-      throw new ConflictException({
-        statusCode: 409,
-        code: 'POSSIBLE_DUPLICATE',
-        message: 'A similar place already exists nearby',
-        error: 'Conflict',
-        candidates,
-      })
+    const lookup = {
+      lat: point.lat,
+      lng: point.lng,
+      name: dto.name,
+      nameAr: dto.nameAr,
+      phone: dto.phone,
+    }
+    let candidates: DuplicateMatch[] = []
+    if (!opts.duplicateAware && collecting) {
+      try {
+        candidates = await findDuplicates(this.prisma, lookup)
+      } catch (error) {
+        // No place data in the log: only the kind of error.
+        this.logger.warn(
+          `Duplicate lookup failed for a client without place-duplicates: ${error instanceof Error ? error.name : 'unknown error'}`,
+        )
+      }
     }
     // The place, its business (P1.3: every new place is the first branch of
     // a new business) and its "created" change in one transaction (M1.4).
     const place = await this.prisma.$transaction(async (tx) => {
+      if (opts.duplicateAware) {
+        await lockPlaceCreate(tx, lookup)
+        candidates = await findDuplicates(tx, lookup)
+        if (candidates.length > 0 && !confirmNotDuplicate) {
+          throw new ConflictException({
+            statusCode: 409,
+            code: 'POSSIBLE_DUPLICATE',
+            message: 'A similar place already exists nearby',
+            error: 'Conflict',
+            candidates,
+          })
+        }
+      }
       const business = await tx.business.create({
         data: {
           name: dto.name,
@@ -296,17 +360,37 @@ export class PlacesService {
     ctx: {
       fix: CreatePlaceDto['gpsFix']
       pinAccuracyM: number | undefined
-      candidates: Awaited<ReturnType<typeof findDuplicates>>
+      candidates: DuplicateMatch[]
       confirmedNotDuplicate: boolean
       weeklyHoursRows: number
     },
   ) {
     const who = { sub: actor.sub, role: actor.role }
     const target = { type: 'PLACE' as const, id: place.id }
-    try {
-      if (ctx.fix || ctx.pinAccuracyM !== undefined) {
-        const fix = ctx.fix
-        const checks = collectorChecks({
+    // One try per submission: a failed GPS record must not drop the photo.
+    const submit = async (
+      what: string,
+      build: () => Parameters<LocationService['submitEvidence']>[0],
+    ) => {
+      try {
+        await this.location.submitEvidence(build(), who)
+      } catch (error) {
+        this.logger.warn(
+          `Collector ${what} evidence for place ${place.id} not recorded: ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    }
+    if (ctx.fix || ctx.pinAccuracyM !== undefined) {
+      const fix = ctx.fix
+      await submit('GPS', () => ({
+        target,
+        kind: 'FIELD_GPS_AT_DOOR',
+        source: 'COLLECTOR',
+        lat: fix?.lat ?? place.lat,
+        lng: fix?.lng ?? place.lng,
+        accuracyM: Math.round(fix?.accuracyM ?? ctx.pinAccuracyM ?? 0),
+        capturedAt: fix?.at ?? null,
+        checks: collectorChecks({
           pin: place,
           fix: fix ?? null,
           pinAccuracyM: ctx.pinAccuracyM,
@@ -316,36 +400,16 @@ export class PlacesService {
           weeklyHoursRows: ctx.weeklyHoursRows,
           candidates: ctx.candidates,
           confirmedNotDuplicate: ctx.confirmedNotDuplicate,
-        })
-        await this.location.submitEvidence(
-          {
-            target,
-            kind: 'FIELD_GPS_AT_DOOR',
-            source: 'COLLECTOR',
-            lat: fix?.lat ?? place.lat,
-            lng: fix?.lng ?? place.lng,
-            accuracyM: Math.round(fix?.accuracyM ?? ctx.pinAccuracyM ?? 0),
-            capturedAt: fix?.at ?? null,
-            checks: checks as unknown as Prisma.InputJsonValue,
-          },
-          who,
-        )
-      }
-      if (place.coverImage?.trim()) {
-        await this.location.submitEvidence(
-          {
-            target,
-            kind: 'STOREFRONT_PHOTO',
-            source: 'COLLECTOR',
-            photoUrl: place.coverImage,
-          },
-          who,
-        )
-      }
-    } catch (error) {
-      this.logger.warn(
-        `Collector evidence for place ${place.id} not recorded: ${error instanceof Error ? error.message : String(error)}`,
-      )
+        }) as unknown as Prisma.InputJsonValue,
+      }))
+    }
+    if (place.coverImage?.trim()) {
+      await submit('photo', () => ({
+        target,
+        kind: 'STOREFRONT_PHOTO',
+        source: 'COLLECTOR',
+        photoUrl: place.coverImage as string,
+      }))
     }
   }
 
