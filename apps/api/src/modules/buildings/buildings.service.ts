@@ -3,11 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { BranchStatus, Prisma } from '@prisma/client'
+import { BranchStatus, LocationSource, Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
 import { AreaService } from '../area/area.service'
 import { audit, type Actor } from '../business/memberships'
 import type { JwtPayload } from '../auth/jwt-payload'
+import { recordDirectMove } from '../location/direct-move'
 import { pinMoveData, pinSource, pointMoved } from '../places/pin'
 import { bad } from './place-links'
 import type {
@@ -247,6 +248,14 @@ export class BuildingsService {
         omit: INTERNAL,
       })
       await audit(tx, actorOf(user), 'building.updated', { type: 'building', id }, { before: snapshot(current), after: snapshot(updated) })
+      if (moved)
+        await recordDirectMove(tx, { type: 'BUILDING', id }, {
+          from: current,
+          to: dto,
+          fieldGps: pinSource(fieldCollected, accuracyM) === LocationSource.FIELD_GPS,
+          accuracyM,
+          actorId: user.sub,
+        })
       return updated
     })
   }
@@ -348,6 +357,14 @@ export class BuildingsService {
         omit: { locationVerifiedById: true, locationVersion: true },
       })
       await audit(tx, actorOf(user), 'building_entrance.updated', { type: 'building_entrance', id: entranceId }, { before: snapshot(current), after: snapshot(updated) })
+      if (moved)
+        await recordDirectMove(tx, { type: 'ENTRANCE', id: entranceId }, {
+          from: current,
+          to: dto,
+          fieldGps: pinSource(fieldCollected, accuracyM) === LocationSource.FIELD_GPS,
+          accuracyM,
+          actorId: user.sub,
+        })
       return updated
     })
   }

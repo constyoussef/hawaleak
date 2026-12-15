@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useRouter } from 'expo-router'
 import { useToast } from '@/components/ui'
+import { saveErrorMessage } from '@/lib/saveError'
 
 export const SAVED_MESSAGE = 'اتحفظ'
-export const SAVE_FAILED_MESSAGE = 'الحفظ فشل. اتأكد من النت وجرّب تاني.'
 
 /**
  * Save feedback for edit screens: a toast and (by default) back on success;
@@ -23,7 +23,7 @@ export function useSaveFeedback({ goBack = true }: { goBack?: boolean } = {}) {
         toast.show(SAVED_MESSAGE)
         if (goBack) router.back()
       },
-      onError: () => setError(SAVE_FAILED_MESSAGE),
+      onError: (e: unknown) => setError(saveErrorMessage(e, { draftKept: false })),
     },
   }
 }

@@ -116,6 +116,8 @@ model Place {
   unit                 BuildingUnit?                          @relation(fields: [unitId], references: [id], onDelete: SetNull)
   entranceId           String?
   entrance             BuildingEntrance?                      @relation(fields: [entranceId], references: [id], onDelete: SetNull)
+  locationEvidence     LocationEvidence[]
+  corrections          CorrectionReport[]
   crowdStatus          CrowdStatus                            @default(LOW)
   crowdUpdates         CrowdUpdate[]
   usageEvents          UsageEvent[]

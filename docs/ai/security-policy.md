@@ -557,3 +557,21 @@ mapped onto attributes, never written straight to the columns.
   is actually correct.
 - Secrets (`JWT_SECRET`, DB passwords, Mapbox token) stay server-side or in
   env files that are gitignored. Never commit them.
+
+## Location evidence and review (BL2a, ADR-053)
+
+- `location.review` and `corrections.review` are ADMIN only and in
+  `ADMIN_AUDIENCE_ONLY` (an `app` token, or DATA_ENTRY / PLACE_OWNER / USER,
+  is refused 401/403). `LocationService` also checks `location.review` on
+  every decision, so no caller can reach accept, reject, dispute or resolve
+  without it. Owners and collectors only submit evidence.
+- Who may submit which kind of evidence is one table
+  (`location/location-rules.ts`); a forbidden combination is 403.
+- Evidence is append-only: only status and review columns change, there is no
+  delete route, and a decision is one transaction that locks the target row.
+  A stale evidence row (the pin moved after it was sent) is 409
+  `STALE_EVIDENCE`; a second decision on a decided row is 409
+  `EVIDENCE_ALREADY_DECIDED`.
+- Evidence, its photo key, reviewer ids and `locationVersion` are never in a
+  public response. Photos sit in the private evidence bucket and are only read
+  through a short signed URL (each view is audited).

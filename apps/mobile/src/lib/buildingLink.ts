@@ -51,7 +51,7 @@ export function buildingTitle(b: Pick<BuildingCandidate, 'nameAr' | 'name' | 'bu
 export const GENERIC_SAVE_ERROR = 'الحفظ فشل. اتأكد من النت وجرّب تاني.'
 
 /** The API's error codes for buildings and place links, in Arabic. */
-const CODE_MESSAGES: Record<string, string> = {
+export const CODE_MESSAGES: Record<string, string> = {
   NEARBY_BUILDINGS: 'فيه مبنى قريب منك. اختاره، أو أكّد إنه مبنى تاني.',
   BUILDING_NOT_FOUND: 'المبنى ده مش موجود.',
   BUILDING_ARCHIVED: 'المبنى ده متأرشف. اختار مبنى تاني.',

@@ -8,7 +8,8 @@ import { Banner, Button, ErrorState, Sheet, Text, useToast } from '@/components/
 import { NavRow } from '@/components/owner/NavRow'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useSetStatus } from '@/hooks/useOwner'
-import { SAVED_MESSAGE, SAVE_FAILED_MESSAGE } from '@/hooks/useSaveFeedback'
+import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
+import { saveErrorMessage } from '@/lib/saveError'
 import { displayName, relativeUpdateLabel } from '@/lib/format'
 import { haptics } from '@/lib/haptics'
 import {
@@ -61,9 +62,9 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
         setSheet(false)
         toast.show(SAVED_MESSAGE)
       },
-      onError: () => {
+      onError: (e) => {
         haptics.error()
-        setError(SAVE_FAILED_MESSAGE)
+        setError(saveErrorMessage(e, { draftKept: false }))
       },
     })
   }
