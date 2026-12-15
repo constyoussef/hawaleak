@@ -77,8 +77,8 @@ POST /doctors/:id/verify | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 POST /health/sentry-test | JwtAuthGuard,PermissionGuard | ADMIN
 POST /places | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 POST /places/:id/claim-code | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
-POST /places/:id/like |  | -
-POST /places/:id/save |  | -
+POST /places/:id/like | ThrottlerGuard | -
+POST /places/:id/save | ThrottlerGuard | -
 POST /places/:id/verify | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 POST /uploads/presign | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY,PLACE_OWNER
 POST /users/staff | JwtAuthGuard,PermissionGuard | ADMIN

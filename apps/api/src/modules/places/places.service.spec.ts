@@ -71,25 +71,41 @@ describe('PlacesService (public discovery)', () => {
   });
 
   describe('published filter (P2.1)', () => {
-    it('findAll with a search keeps both the search OR and the published filter', async () => {
+    it('findAll with a search keeps the published filter and narrows to the spelling-folded ids', async () => {
+      prisma.$queryRaw.mockResolvedValue([{ id: 'p1' }, { id: 'p2' }]);
       prisma.place.findMany.mockResolvedValue([]);
-      prisma.place.count.mockResolvedValue(0);
-      await service.findAll(1, 20, undefined, undefined, 'cafe', false);
+      prisma.place.count.mockResolvedValue(2);
+      await service.findAll(1, 20, undefined, undefined, 'صيدلية', false);
+      const sql = prisma.$queryRaw.mock.calls[0][0];
+      expect(sql.values).toContain('صيدليه');
       const { where } = prisma.place.findMany.mock.calls[0][0];
       expect(where.OR).toEqual(PUBLISHED_PLACE.OR);
       expect(where.branchStatus).toEqual(PUBLISHED_PLACE.branchStatus);
       expect(where.area).toEqual({ status: 'LIVE' });
-      expect(where.AND).toEqual([
-        {
-          OR: [
-            { name: { contains: 'cafe', mode: 'insensitive' } },
-            { nameAr: { contains: 'cafe', mode: 'insensitive' } },
-          ],
-        },
-      ]);
+      expect(where.id).toEqual({ in: ['p1', 'p2'] });
+      // The count uses the same where, so totals match the page.
+      expect(prisma.place.count).toHaveBeenCalledWith({ where });
+    });
+
+    it('findAll with a search that matches nothing returns an empty page, not everything', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
+      prisma.place.findMany.mockResolvedValue([]);
+      prisma.place.count.mockResolvedValue(0);
+      const res = await service.findAll(1, 20, undefined, undefined, 'zzz', true);
+      expect(prisma.place.findMany.mock.calls[0][0].where.id).toEqual({ in: [] });
+      expect(res.total).toBe(0);
+    });
+
+    it('findAll without a search does not run the search query', async () => {
+      prisma.place.findMany.mockResolvedValue([]);
+      prisma.place.count.mockResolvedValue(0);
+      await service.findAll(1, 20, undefined, undefined, undefined, true);
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      expect(prisma.place.findMany.mock.calls[0][0].where.id).toBeUndefined();
     });
 
     it('findAll for staff has no published filter', async () => {
+      prisma.$queryRaw.mockResolvedValue([]);
       prisma.place.findMany.mockResolvedValue([]);
       prisma.place.count.mockResolvedValue(0);
       await service.findAll(1, 20, undefined, undefined, 'cafe', true);

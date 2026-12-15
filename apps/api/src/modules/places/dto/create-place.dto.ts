@@ -5,6 +5,8 @@ import {
   IsString,
   IsOptional,
   IsNumber,
+  IsLatitude,
+  IsLongitude,
   IsBoolean,
   IsObject,
   MaxLength,
@@ -44,9 +46,11 @@ export class CreatePlaceDto {
   @IsOptional() @IsString() areaId?: string
 
   @IsNumber()
+  @IsLatitude()
   lat!: number
 
   @IsNumber()
+  @IsLongitude()
   lng!: number
 
   @IsOptional() @IsString() nameAr?: string
