@@ -95,6 +95,7 @@ export default async function BuildingsListPage({
                 <TableHead>{t("list.address")}</TableHead>
                 <TableHead>{t("list.landmark")}</TableHead>
                 <TableHead>{t("list.entrances")}</TableHead>
+                <TableHead>{t("list.floors")}</TableHead>
                 <TableHead>{t("list.places")}</TableHead>
                 <TableHead>{t("list.updated")}</TableHead>
               </TableRow>
@@ -116,6 +117,7 @@ export default async function BuildingsListPage({
                   <TableCell className="text-ink-2">{addressLine({ ...b, landmark: null, landmarkAr: null }, locale) || "—"}</TableCell>
                   <TableCell className="text-ink-2">{(locale === "ar" ? b.landmarkAr || b.landmark : b.landmark || b.landmarkAr) || "—"}</TableCell>
                   <TableCell className="tabular-nums text-ink-2">{b._count.entrances}</TableCell>
+                  <TableCell className="tabular-nums text-ink-2">{b._count.floors}</TableCell>
                   <TableCell className="tabular-nums text-ink-2">{b._count.places}</TableCell>
                   <TableCell className="whitespace-nowrap text-ink-2">{date.format(new Date(b.updatedAt))}</TableCell>
                 </TableRow>

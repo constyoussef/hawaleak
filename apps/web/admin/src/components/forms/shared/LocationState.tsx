@@ -9,6 +9,7 @@ export function LocationState({ place }: { place: Record<string, unknown> }) {
   const t = useTranslations("forms.locationState")
   const location = place.location as PlaceLocation | undefined
   const source = typeof place.locationSource === "string" ? place.locationSource : null
+  const version = typeof place.locationVersion === "number" ? place.locationVersion : null
   if (!location && !source) return null
 
   const rows: [string, string][] = []
@@ -18,6 +19,7 @@ export function LocationState({ place }: { place: Record<string, unknown> }) {
     typeof location?.accuracyM === "number" ? t("accuracyValue", { metres: location.accuracyM }) : t("accuracyUnknown"),
   ])
   if (location) rows.push([t("status"), t(`statuses.${location.status}`)])
+  if (version !== null) rows.push([t("version"), String(version)])
 
   return (
     <div className="mt-4 rounded-md border border-separator bg-surface-2 p-3">

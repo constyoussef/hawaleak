@@ -26,6 +26,8 @@ import type {
 /** A new building within this many metres of another needs `confirmNew`. */
 export const DUPLICATE_RADIUS_M = 25
 const NEARBY_LIMIT = 20
+/** A delete/archive 409 names at most this many blocking places. */
+const BLOCKING_PLACES_LIMIT = 20
 
 /** Columns never sent to a client: who created or verified, the lock counter. */
 const INTERNAL = {
@@ -48,6 +50,15 @@ const snapshot = (row: object) => {
   void locationVersion
   return JSON.parse(JSON.stringify(rest)) as object
 }
+
+/** The places that block a delete or archive: id and names, at most 20, by name. */
+const blockingPlaces = (tx: Prisma.TransactionClient, where: Prisma.PlaceWhereInput) =>
+  tx.place.findMany({
+    where,
+    select: { id: true, name: true, nameAr: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    take: BLOCKING_PLACES_LIMIT,
+  })
 
 const isUnique = (e: unknown) =>
   e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002'
@@ -91,7 +102,7 @@ export class BuildingsService {
         take: q.pageSize,
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         omit: INTERNAL,
-        include: { _count: { select: { places: true, entrances: true } } },
+        include: { _count: { select: { places: true, entrances: true, floors: true } } },
       }),
       this.prisma.building.count({ where }),
     ])
@@ -138,7 +149,8 @@ export class BuildingsService {
   async findOne(id: string) {
     const b = await this.prisma.building.findUnique({
       where: { id },
-      omit: INTERNAL,
+      // `locationVersion` (the lock counter) is shown to staff in the location-state block.
+      omit: { createdById: true, locationVerifiedById: true },
       include: {
         entrances: {
           omit: { locationVerifiedById: true, locationVersion: true },
@@ -157,6 +169,7 @@ export class BuildingsService {
             floorId: true,
             unitId: true,
             entranceId: true,
+            category: { select: { id: true, nameAr: true, nameEn: true, icon: true, colorKey: true } },
           },
           orderBy: { name: 'asc' },
         },
@@ -244,10 +257,11 @@ export class BuildingsService {
       const current = await tx.building.findUnique({ where: { id }, omit: INTERNAL })
       if (!current) throw new NotFoundException(`Building ${id} not found`)
       if (current.archivedAt) return current
-      const live = await tx.place.count({
-        where: { buildingId: id, branchStatus: { not: BranchStatus.INACTIVE } },
+      const live = await blockingPlaces(tx, {
+        buildingId: id,
+        branchStatus: { not: BranchStatus.INACTIVE },
       })
-      if (live > 0)
+      if (live.length > 0)
         throw new ConflictException({
           statusCode: 409,
           code: 'BUILDING_HAS_PLACES',
@@ -341,8 +355,9 @@ export class BuildingsService {
   async deleteEntrance(buildingId: string, entranceId: string, user: JwtPayload) {
     return this.prisma.$transaction(async (tx) => {
       const current = await this.requireEntrance(tx, buildingId, entranceId)
-      if ((await tx.place.count({ where: { entranceId } })) > 0)
-        throw new ConflictException({ statusCode: 409, code: 'ENTRANCE_IN_USE', message: 'A place uses this entrance' })
+      const using = await blockingPlaces(tx, { entranceId })
+      if (using.length > 0)
+        throw new ConflictException({ statusCode: 409, code: 'ENTRANCE_IN_USE', message: 'A place uses this entrance', places: using })
       await tx.buildingEntrance.delete({ where: { id: entranceId } })
       await audit(tx, actorOf(user), 'building_entrance.deleted', { type: 'building_entrance', id: entranceId }, { before: snapshot(current) })
       return { id: entranceId }
@@ -397,11 +412,9 @@ export class BuildingsService {
   async deleteFloor(buildingId: string, floorId: string, user: JwtPayload) {
     return this.prisma.$transaction(async (tx) => {
       const current = await this.requireFloor(tx, buildingId, floorId)
-      const used = await tx.place.count({
-        where: { OR: [{ floorId }, { unit: { floorId } }] },
-      })
-      if (used > 0)
-        throw new ConflictException({ statusCode: 409, code: 'FLOOR_IN_USE', message: 'A place uses this floor or one of its units' })
+      const used = await blockingPlaces(tx, { OR: [{ floorId }, { unit: { floorId } }] })
+      if (used.length > 0)
+        throw new ConflictException({ statusCode: 409, code: 'FLOOR_IN_USE', message: 'A place uses this floor or one of its units', places: used })
       await tx.buildingFloor.delete({ where: { id: floorId } })
       await audit(tx, actorOf(user), 'building_floor.deleted', { type: 'building_floor', id: floorId }, { before: snapshot(current) })
       return { id: floorId }
@@ -455,8 +468,9 @@ export class BuildingsService {
   async deleteUnit(buildingId: string, floorId: string, unitId: string, user: JwtPayload) {
     return this.prisma.$transaction(async (tx) => {
       const current = await this.requireUnit(tx, buildingId, floorId, unitId)
-      if ((await tx.place.count({ where: { unitId } })) > 0)
-        throw new ConflictException({ statusCode: 409, code: 'UNIT_IN_USE', message: 'A place uses this unit' })
+      const using = await blockingPlaces(tx, { unitId })
+      if (using.length > 0)
+        throw new ConflictException({ statusCode: 409, code: 'UNIT_IN_USE', message: 'A place uses this unit', places: using })
       await tx.buildingUnit.delete({ where: { id: unitId } })
       await audit(tx, actorOf(user), 'building_unit.deleted', { type: 'building_unit', id: unitId }, { before: snapshot(current) })
       return { id: unitId }
