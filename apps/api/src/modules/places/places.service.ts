@@ -4,7 +4,9 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import {
+  ChangeSource,
   EntryStatus,
+  LocationSource,
   PlaceSource,
   Prisma,
 } from '@prisma/client'
@@ -39,6 +41,7 @@ import {
 } from './place-response'
 import { placeSearchIdsSql } from './admin-search'
 import { PlaceCategoryService, stripLegacy } from './place-category.service'
+import { recordDirectMove } from '../location/direct-move'
 import { pinMoveData, pinSource, pointMoved } from './pin'
 import {
   LINK_KEYS,
@@ -319,6 +322,15 @@ export class PlacesService {
     await this.prisma.$transaction(async (tx) => {
       await tx.place.update({ where: { id }, data })
       await this.changes.record(tx, id, actor, diffFields(current, data))
+      // The location history stays complete: a direct staff move is ACCEPTED evidence (BL2a).
+      if (pinMoved && actor.source !== ChangeSource.OWNER)
+        await recordDirectMove(tx, { type: 'PLACE', id }, {
+          from: current,
+          to: { lat, lng },
+          fieldGps: !links?.point && data.locationSource === LocationSource.FIELD_GPS,
+          accuracyM,
+          actorId: actor.id,
+        })
     })
     return hours ? this.setHours(id, hours, actor) : this.findOne(id)
   }

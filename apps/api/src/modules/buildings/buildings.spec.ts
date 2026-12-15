@@ -324,6 +324,7 @@ describe('Buildings (BL1.5a)', () => {
   describe('BuildingsService', () => {
     const admin = { sub: 'admin-1', role: 'ADMIN' as const }
     const prisma = {
+      locationEvidence: { create: jest.fn() },
       $transaction: jest.fn(),
       $queryRaw: jest.fn(),
       building: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn(), create: jest.fn(), update: jest.fn() },
@@ -397,12 +398,23 @@ describe('Buildings (BL1.5a)', () => {
         locationVerifiedById: null,
       })
       expect(audited()[0]).toMatchObject({ action: 'building.updated', before: expect.objectContaining({ lat: 30 }), after: expect.objectContaining({ lat: 30.001 }) })
+      // BL2a: the direct move leaves ACCEPTED ADMIN_CHECK evidence for the building.
+      expect(prisma.locationEvidence.create.mock.calls[0][0].data).toMatchObject({
+        targetType: 'BUILDING',
+        buildingId: 'b1',
+        kind: 'ADMIN_CHECK',
+        source: 'ADMIN',
+        status: 'ACCEPTED',
+        baseVersion: 1,
+        reviewedById: 'admin-1',
+      })
       jest.clearAllMocks()
       prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) => cb(prisma))
       prisma.building.findUnique.mockResolvedValue(stored)
       prisma.building.update.mockResolvedValue(stored)
       await service.update('b1', { lat: 30, name: 'n' }, admin)
       expect(prisma.building.update.mock.calls[0][0].data).toEqual({ lat: 30, name: 'n' })
+      expect(prisma.locationEvidence.create).not.toHaveBeenCalled()
     })
 
     it('audit snapshots never carry createdById, locationVerifiedById or locationVersion', async () => {
@@ -518,6 +530,7 @@ describe('Buildings (BL1.5a)', () => {
       buildingFloor: { findUnique: jest.fn() },
       buildingUnit: { findUnique: jest.fn() },
       buildingEntrance: { findUnique: jest.fn() },
+      locationEvidence: { create: jest.fn() },
       $transaction: jest.fn(),
     }
     let service: PlacesService

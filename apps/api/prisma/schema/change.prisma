@@ -30,6 +30,12 @@ model PlaceChange {
   reviewedAt   DateTime?
   reviewedById String?
   reviewedBy   User?        @relation("PlaceChangeReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  /// Location decisions (BL2a): why, who approved, and on what evidence.
+  reason       String?
+  approvedById String?
+  approvedBy   User?        @relation("PlaceChangeApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  evidenceId   String?
+  evidence     LocationEvidence? @relation(fields: [evidenceId], references: [id], onDelete: SetNull)
 
   @@index([placeId, createdAt])
   @@index([needsReview, createdAt])

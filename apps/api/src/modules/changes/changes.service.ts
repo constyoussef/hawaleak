@@ -18,6 +18,13 @@ import {
 
 type Db = Prisma.TransactionClient | PrismaService
 
+/** Why a location change happened and on what evidence (BL2a). */
+export interface ChangeMeta {
+  reason?: string | null
+  approvedById?: string | null
+  evidenceId?: string | null
+}
+
 const json = (v: unknown) =>
   v === null || v === undefined ? Prisma.DbNull : (v as Prisma.InputJsonValue)
 
@@ -39,6 +46,7 @@ export class ChangesService {
     placeId: string,
     actor: ChangeActor,
     changes: FieldChange[],
+    meta?: ChangeMeta,
   ) {
     if (changes.length === 0) return
     await db.placeChange.createMany({
@@ -51,6 +59,11 @@ export class ChangesService {
         oldValue: json(c.oldValue),
         newValue: json(c.newValue),
         needsReview: needsReview(actor, c.field),
+        ...(meta && {
+          reason: meta.reason ?? null,
+          approvedById: meta.approvedById ?? null,
+          evidenceId: meta.evidenceId ?? null,
+        }),
       })),
     })
   }

@@ -90,6 +90,7 @@ describe('Place location fields (BL1.4)', () => {
     const prisma = {
       business: { create: jest.fn() },
       place: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn() },
+      locationEvidence: { create: jest.fn() },
     }
     let service: PlacesService
     let changes = fakeChangesService()
@@ -177,6 +178,18 @@ describe('Place location fields (BL1.4)', () => {
         locationVerifiedById: null,
       })
       expect(updated()).not.toHaveProperty('accuracyM')
+      // BL2a: the direct move is also ACCEPTED evidence from the field tool.
+      expect(prisma.locationEvidence.create.mock.calls[0][0].data).toMatchObject({
+        targetType: 'PLACE',
+        placeId: 'p',
+        kind: 'FIELD_GPS_AT_DOOR',
+        source: 'COLLECTOR',
+        accuracyM: 6,
+        lat: 30.71,
+        lng: 31.8,
+        baseVersion: 2,
+        status: 'ACCEPTED',
+      })
     })
 
     it('update with a moved pin leaves a non-VERIFIED status alone and uses ADMIN_PIN without a field fix', async () => {
@@ -188,12 +201,19 @@ describe('Place location fields (BL1.4)', () => {
         locationVersion: { increment: 1 },
       })
       expect(updated()).not.toHaveProperty('locationStatus')
+      expect(prisma.locationEvidence.create.mock.calls[0][0].data).toMatchObject({
+        kind: 'ADMIN_CHECK',
+        source: 'ADMIN',
+        accuracyM: null,
+        status: 'ACCEPTED',
+      })
     })
 
     it('update that sends the same coordinates (or none) changes no location state, even with accuracyM', async () => {
       prisma.place.findUnique.mockResolvedValue(stored({ locationStatus: LocationStatus.VERIFIED }))
       await service.update('p', { lat: 30.7, lng: 31.8, accuracyM: 4, street: 'x' })
       expect(updated()).toEqual({ lat: 30.7, lng: 31.8, street: 'x' })
+      expect(prisma.locationEvidence.create).not.toHaveBeenCalled()
       jest.clearAllMocks()
       await service.update('p', { name: 'Y', accuracyM: 4 })
       expect(updated()).toEqual({ name: 'Y' })
