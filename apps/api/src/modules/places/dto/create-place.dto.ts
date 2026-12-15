@@ -12,8 +12,9 @@ import {
 
 import { SetHoursDto } from './hours.dto'
 import { LocationFieldsDto } from './location-fields.dto'
+import { BuildingLinkFieldsDto } from './building-link-fields.dto'
 
-export class CreatePlaceDto extends LocationFieldsDto {
+export class CreatePlaceDto extends BuildingLinkFieldsDto {
   /** Structured hours, saved with the place (quick add from the field). */
   @IsOptional()
   @ValidateNested()

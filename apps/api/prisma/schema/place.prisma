@@ -106,6 +106,16 @@ model Place {
   locationVerifiedBy   User?                                  @relation("PlaceLocationVerifiedBy", fields: [locationVerifiedById], references: [id], onDelete: SetNull)
   /// Optimistic lock for pin changes (used from BL2). Never public.
   locationVersion      Int                                    @default(0)
+  /// Optional building link (ADR-052, BL1.5). Floor and unit only with a
+  /// building; the service keeps them consistent.
+  buildingId           String?
+  building             Building?                              @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  floorId              String?
+  floor                BuildingFloor?                         @relation(fields: [floorId], references: [id], onDelete: SetNull)
+  unitId               String?
+  unit                 BuildingUnit?                          @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  entranceId           String?
+  entrance             BuildingEntrance?                      @relation(fields: [entranceId], references: [id], onDelete: SetNull)
   crowdStatus          CrowdStatus                            @default(LOW)
   crowdUpdates         CrowdUpdate[]
   usageEvents          UsageEvent[]
@@ -233,6 +243,7 @@ model Place {
   @@index([businessId])
   @@index([branchStatus])
   @@index([locationStatus])
+  @@index([buildingId])
   @@index([attributes(ops: JsonbPathOps)], type: Gin)
   @@index([geo], type: Gist)
 }

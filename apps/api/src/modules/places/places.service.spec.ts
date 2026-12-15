@@ -308,6 +308,11 @@ describe('PlacesService (public discovery)', () => {
         locationSource: true,
         locationVerifiedById: true,
         locationVersion: true,
+        // BL1.5: the nested building / floor / unit / entrance objects replace them.
+        buildingId: true,
+        floorId: true,
+        unitId: true,
+        entranceId: true,
       });
     });
   });
