@@ -119,6 +119,8 @@ migration verification on a fresh database and on a copy of the dev
 branch. Then a field check in Faqous: 20 places re-visited, entrance and
 floor confirmed.
 
+Seven parts (BL5a gap tests and a public-leak test, BL5b migrations from zero and rollback rehearsal, BL5c real-data check on a temporary Neon dev branch, BL5d security review, BL5e staging rehearsal and production runbook, BL5f field check, BL5g docs). Founder answers (2026-12-15): the field check passes with at least 18 of 20 navigation targets within 15 m of the real door, the right entrance in every multi-business building, no wrong floors and a quick-add median under 60 s; the founder does it. The rehearsal runs on staging, which first has to be brought back in step with `dev` (its last migration is from 7 Oct).
+
 ## API contracts (all additive, ADR-034)
 
 | Route | Access | Part |
