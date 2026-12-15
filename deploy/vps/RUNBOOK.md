@@ -287,7 +287,7 @@ To deploy future releases after merging `dev` → `main`:
 
 - **Mobile production builds:** Set `EXPO_PUBLIC_API_URL=https://api.hawaleak.com` for EAS production builds.
 - **Backups:** production data is in Neon; see section 11. The `postgres-backup` container dumps the database named in `.env.backup` (Neon in production) to `backups/postgres/`.
-- **Staging:** Once the VPS is live, the Render + Neon staging environment can stay running as staging.
+- **Staging:** Once the VPS is live, the Render + Neon staging environment can stay running as staging. As of 2026-12-15 it was never brought up (empty database, no Render service); see `docs/ai/release-policy.md` § Staging.
 - **Common ops commands:**
   ```bash
   # Tail API logs
