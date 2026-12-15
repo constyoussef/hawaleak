@@ -53,6 +53,12 @@ jest.mock('@/hooks/useDoctors', () => ({
   useSaveDoctor: () => ({ mutateAsync: jest.fn() }),
   useRemovePractice: () => ({ mutateAsync: mockRemove }),
 }))
+jest.mock('@/components/staff/BuildingStep', () => ({
+  BuildingStep: ({ placeId }: { placeId: string }) => {
+    const { Text } = require('react-native')
+    return <Text>{`building-step:${placeId}`}</Text>
+  },
+}))
 jest.mock('@/hooks/usePlaces', () => ({ usePlace: () => ({ data: undefined }) }))
 
 const render = (ui: ReactElement) => renderUi(<ToastProvider>{ui}</ToastProvider>)
@@ -70,6 +76,22 @@ describe('staff add', () => {
     render(<AddPlaceScreen />)
     await act(async () => fireEvent.press(screen.getByText('submit')))
     expect(screen.getByText('اتحفظ: صيدلية النور')).toBeTruthy()
+  })
+
+  it('after a save the success screen offers the building step, then the next place', async () => {
+    mockSaveEntry.mockResolvedValue({
+      id: 'p1',
+      lat: 30.5,
+      lng: 31.8,
+      category: { slug: 'pharmacy', supportsDoctors: false },
+      nameAr: 'صيدلية النور',
+    })
+    render(<AddPlaceScreen />)
+    await act(async () => fireEvent.press(screen.getByText('submit')))
+    expect(screen.getByText('building-step:p1')).toBeTruthy()
+    expect(screen.queryByText('ضيف دكاترة')).toBeNull()
+    fireEvent.press(screen.getByText('مكان تاني'))
+    expect(screen.getByText('submit')).toBeTruthy()
   })
 
   it('a saved clinic offers to add its doctors', async () => {

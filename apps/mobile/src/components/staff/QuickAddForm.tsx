@@ -20,6 +20,7 @@ import { attributesPayload, attributesToDraft as attributesFromSaved } from '@/l
 import { useCategories } from '@/hooks/useCategories'
 import { displayName, formatDistance } from '@/lib/format'
 import { fieldExtras } from '@/lib/fieldExtras'
+import { accessFields, pinFields } from '@/lib/pinAdjust'
 import { toWeekly } from '@/lib/hoursForm'
 import { captureStorefront, uploadPlacePhoto } from '@/lib/photos'
 import { useNearbyDuplicates } from '@/hooks/useStaffPlaces'
@@ -27,6 +28,7 @@ import type { QuickAddDraft } from '@/store/useQuickAddDraft'
 import { space, useTheme } from '@/theme'
 import { AttributeInputs } from './AttributeInputs'
 import { HoursEditor } from './HoursEditor'
+import { PinAdjuster } from './PinAdjuster'
 
 /** GPS accuracy worse than this gets a warning (pins should land on the door). */
 const ACCURACY_WARN_M = 30
@@ -86,6 +88,9 @@ export function QuickAddForm({
   const hasMenu = category?.slug === 'restaurant'
   const [locating, setLocating] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [showAccess, setShowAccess] = useState(
+    () => !!(draft.landmarkAr?.trim() || draft.accessNotesAr?.trim()),
+  )
   const [error, setError] = useState<string | null>(null)
   const dupes = useNearbyDuplicates(draft.lat, draft.lng, category?.slug)
   const duplicates = (dupes.data ?? []).filter((p) => p.id !== editingId)
@@ -102,6 +107,8 @@ export function QuickAddForm({
       update({
         lat: pos.coords.latitude,
         lng: pos.coords.longitude,
+        fixLat: pos.coords.latitude,
+        fixLng: pos.coords.longitude,
         accuracyM: pos.coords.accuracy ?? undefined,
       })
     } catch {
@@ -130,13 +137,8 @@ export function QuickAddForm({
     draft.lng !== undefined
 
   const submit = async () => {
-    if (
-      !ready ||
-      !category ||
-      draft.lat === undefined ||
-      draft.lng === undefined
-    )
-      return
+    const pin = pinFields(draft)
+    if (!ready || !category || !pin) return
     setSaving(true)
     setError(null)
     try {
@@ -158,8 +160,8 @@ export function QuickAddForm({
         categoryId: category.id,
         name: draft.name.trim() || draft.nameAr.trim(),
         nameAr: draft.nameAr.trim(),
-        lat: draft.lat,
-        lng: draft.lng,
+        ...pin,
+        ...accessFields(draft, !!editingId),
         phone: draft.phone.trim() || undefined,
         whatsapp:
           (draft.whatsappSameAsPhone ? draft.phone : draft.whatsapp).trim() ||
@@ -261,6 +263,16 @@ export function QuickAddForm({
             onPress={locate}
           />
         </Surface>
+        {draft.lat !== undefined && draft.lng !== undefined ? (
+          <PinAdjuster
+            lat={draft.lat}
+            lng={draft.lng}
+            fixLat={draft.fixLat}
+            fixLng={draft.fixLng}
+            accuracyM={draft.accuracyM}
+            onMove={(to) => update({ lat: to.lat, lng: to.lng })}
+          />
+        ) : null}
         {inaccurate ? <Banner variant="warning" message="الإشارة ضعيفة. قرّب من الباب وحدّث الموقع." /> : null}
         {duplicates.length > 0 ? (
           <Banner
@@ -269,6 +281,35 @@ export function QuickAddForm({
               .map((p) => `${displayName(p)} (${formatDistance(p.distanceKm ?? 0)})`)
               .join('، ')}. متأكد إنه مكان تاني؟`}
           />
+        ) : null}
+      </View>
+
+      <View style={styles.section}>
+        <Button
+          label={showAccess ? 'إخفاء تفاصيل الوصول' : 'تفاصيل الوصول'}
+          variant="plain"
+          icon={showAccess ? 'chevron-up' : 'chevron-down'}
+          accessibilityLabel="تفاصيل الوصول"
+          onPress={() => setShowAccess((v) => !v)}
+        />
+        {showAccess ? (
+          <>
+            <TextField
+              label="علامة مميزة جنبه"
+              helper="مثلاً: جنب بنك مصر، قدام الجامع"
+              maxLength={120}
+              value={draft.landmarkAr ?? ''}
+              onChangeText={(landmarkAr) => update({ landmarkAr })}
+            />
+            <TextField
+              label="ملاحظات للوصول"
+              helper="مثلاً: الباب من الشارع الجانبي، الدور التاني بالأسانسير"
+              multiline
+              maxLength={300}
+              value={draft.accessNotesAr ?? ''}
+              onChangeText={(accessNotesAr) => update({ accessNotesAr })}
+            />
+          </>
         ) : null}
       </View>
 

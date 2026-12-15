@@ -44,6 +44,7 @@ jest.mock('@expo/vector-icons', () => ({
   Ionicons: Object.assign(() => null, { glyphMap: {} }),
 }))
 jest.mock('expo-location', () => ({}))
+jest.mock('../PinAdjuster', () => ({ PinAdjuster: () => null }))
 jest.mock('@/lib/photos', () => ({
   captureStorefront: jest.fn(),
   uploadPlacePhoto: jest.fn(),
@@ -190,5 +191,53 @@ describe('QuickAddForm', () => {
         'الحفظ فشل. البيانات محفوظة على الموبايل، جرّب تاني لما النت يرجع.',
       ),
     ).toBeTruthy()
+  })
+
+  describe('location payload (BL1.6b)', () => {
+    const ready = {
+      ...EMPTY_DRAFT,
+      categoryId: 'cat_pharmacy',
+      nameAr: 'صيدلية',
+      lat: 30.5,
+      lng: 31.8,
+    }
+    const submit = async (initial: QuickAddDraft, saved?: { categoryId: string; attributes: Record<string, never> }) => {
+      const onSubmit = jest.fn().mockResolvedValue(undefined)
+      renderUi(<Harness initial={initial} onSubmit={onSubmit} saved={saved} />)
+      await act(async () => {
+        fireEvent.press(screen.getByText('حفظ المكان'))
+      })
+      return onSubmit.mock.calls[0][0]
+    }
+
+    it('sends the whole-metre accuracy of an untouched fix', async () => {
+      const input = await submit({ ...ready, accuracyM: 7.6, fixLat: 30.5, fixLng: 31.8 })
+      expect(input.accuracyM).toBe(8)
+    })
+
+    it('omits it when the pin was panned more than 5 m from the fix', async () => {
+      const input = await submit({ ...ready, lat: 30.5003, accuracyM: 7.6, fixLat: 30.5, fixLng: 31.8 })
+      expect(input).not.toHaveProperty('accuracyM')
+      expect(input.lat).toBe(30.5003)
+    })
+
+    it('keeps access details collapsed, and sends them trimmed when filled', async () => {
+      const filled = { ...ready, landmarkAr: ' جنب البنك ', accessNotesAr: 'الدور التاني' }
+      renderUi(<Harness initial={filled} onSubmit={jest.fn()} />)
+      // Filled details open on their own.
+      expect(screen.getByDisplayValue(' جنب البنك ')).toBeTruthy()
+      const input = await submit(filled)
+      expect(input).toMatchObject({ landmarkAr: 'جنب البنك', accessNotesAr: 'الدور التاني' })
+    })
+
+    it('the section is collapsed by default and nothing is sent when it stays empty', async () => {
+      renderUi(<Harness initial={ready} onSubmit={jest.fn()} />)
+      expect(screen.queryByText('علامة مميزة جنبه')).toBeNull()
+      fireEvent.press(screen.getByLabelText('تفاصيل الوصول'))
+      expect(screen.getByText('علامة مميزة جنبه')).toBeTruthy()
+      const input = await submit(ready)
+      expect(input).not.toHaveProperty('landmarkAr')
+      expect(input).not.toHaveProperty('accessNotesAr')
+    })
   })
 })

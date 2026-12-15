@@ -13,7 +13,14 @@ export interface QuickAddDraft {
   name: string
   lat?: number
   lng?: number
+  /** Accuracy of the GPS fix, metres (the pin may have been panned since). */
   accuracyM?: number
+  /** Where the GPS fix was, to tell whether the pin was panned away from it (BL1.6b). */
+  fixLat?: number
+  fixLng?: number
+  /** How to find the door (optional; Arabic only in this app). */
+  landmarkAr?: string
+  accessNotesAr?: string
   /** Local photo not yet uploaded, or the uploaded public URL. */
   photoUri?: string
   photoUrl?: string

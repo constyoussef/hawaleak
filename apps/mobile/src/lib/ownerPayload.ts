@@ -30,12 +30,39 @@ export function buildContactUpdate(
   }
 }
 
-/** Details screen → PATCH body; empty offerings clears them. */
+export const LANDMARK_MAX = 120
+export const ACCESS_NOTES_MAX = 300
+
+/** How to find the door, as typed (English is optional). */
+export interface AccessText {
+  landmarkAr: string
+  accessNotesAr: string
+  landmark: string
+  accessNotes: string
+}
+
+/** The four access fields as PATCH values: trimmed, cut to the API's limits, blank clears (null). */
+export function buildAccessUpdate(a: AccessText): OwnerPlaceUpdate {
+  const field = (text: string, max: number) => text.trim().slice(0, max) || null
+  return {
+    landmarkAr: field(a.landmarkAr, LANDMARK_MAX),
+    accessNotesAr: field(a.accessNotesAr, ACCESS_NOTES_MAX),
+    landmark: field(a.landmark, LANDMARK_MAX),
+    accessNotes: field(a.accessNotes, ACCESS_NOTES_MAX),
+  }
+}
+
+/** Details screen → PATCH body; empty offerings clears them. Street, building number and the pin are never sent (staff only). */
 export function buildDetailsUpdate(
   offerings: string,
   hasDelivery: boolean,
+  access?: AccessText,
 ): OwnerPlaceUpdate {
-  return { offerings: offerings.trim().slice(0, OFFERINGS_MAX), hasDelivery }
+  return {
+    offerings: offerings.trim().slice(0, OFFERINGS_MAX),
+    hasDelivery,
+    ...(access && buildAccessUpdate(access)),
+  }
 }
 
 /** Photos screen → PATCH body with only what was changed (URLs from presign). */
