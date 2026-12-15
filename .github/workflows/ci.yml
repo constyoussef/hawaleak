@@ -44,10 +44,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
-      # Same major version as production (docker-compose.yaml: postgres:16-alpine).
+      # Production is Neon Postgres 18, so CI runs major 18 too. The PostGIS
+      # image is for ADR-050 (spatial columns). docker-compose.yaml's own
+      # `postgres` service stays on major 16: it is the VPS's existing data volume.
       # Throwaway credentials, reachable only from this job.
       postgres:
-        image: postgres:16-alpine
+        image: postgis/postgis:18-3.6-alpine
         env:
           POSTGRES_USER: hawaleak_ci
           POSTGRES_PASSWORD: hawaleak_ci
