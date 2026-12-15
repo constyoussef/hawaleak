@@ -86,6 +86,8 @@ Five PRs: BL2a schema + location service, BL2b collector checks + server duplica
 
 ### BL3: Attributes v2 (about 2 weeks)
 
+Three PRs: BL3a API + data migration, BL3b admin, BL3c mobile. Founder answers (2026-12-15): `lab` and `supermarket` are created inactive and switched on in the admin when collection starts; required fields are enforced only for app versions that declare support (`X-Client-Supports: attribute-rules`), older apps save and the place is flagged in data quality. Breaking definition edits go through a preview + publish step; values are never rewritten.
+
 1. Schema: the `AttributeDefinition` fields, `DATE`, `Category.schemaVersion`, `Business.attributes`, and `attributesVersion` on places and businesses.
 2. Zod rule schemas in `@hawaleak/types`, used by the API, the admin and the apps.
 3. Validation for required fields, rules and scope on staff, owner and business saves. Owners can edit attribute values.
