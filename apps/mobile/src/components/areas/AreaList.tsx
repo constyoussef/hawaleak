@@ -25,7 +25,7 @@ export function AreaList({ areas, selected, location, onSelect }: AreaListProps)
         const distanceParts = distance?.match(/^(\S+)\s+(.+)$/)
         const parts = [
           placesLabel(placeCount(a)),
-          away === null ? null : away === 0 ? 'إنت فيها' : `على بعد ${distance}`,
+          away === null ? null : away === 0 ? 'إنت فيها' : `على بعد حوالي ${distance}`,
           isLive(a) ? null : 'لسه بنجمّع أماكنها (فريق العمل بس)',
         ].filter(Boolean)
         // Visible: the distance as a Numeral at the end of the title line (the

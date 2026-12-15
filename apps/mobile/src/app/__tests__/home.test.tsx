@@ -120,7 +120,7 @@ describe('HomeScreen', () => {
     mockBrowse.mockReturnValue(pending)
     renderUi(<HomeScreen />)
     expect(screen.getByText('حواليك لسه مش في منطقتك')).toBeTruthy()
-    expect(screen.getByText(/أقرب منطقة ليك فاقوس، على بعد 40 كم/)).toBeTruthy()
+    expect(screen.getByText(/أقرب منطقة ليك فاقوس، على بعد حوالي 40 كم/)).toBeTruthy()
     expect(screen.queryByText('محتاج إيه؟')).toBeNull()
     fireEvent.press(screen.getByText('فاقوس'))
     expect(mockChoose).toHaveBeenCalledWith('faqous')

@@ -49,6 +49,7 @@ import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
 import { callPlace, whatsappPlace } from '@/lib/contact'
 import { trackEvent } from '@/lib/usage'
+import { accessRows } from '@/lib/accessInfo'
 import { openDirections } from '@/lib/directions'
 import { attributeChips, definitionsFor, placeCategory } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
@@ -160,6 +161,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
     trackEvent('PLACE_VIEW', { placeId: place.id })
   }, [place.id])
   const address = place.addressAr || place.address || place.district
+  const access = useMemo(() => accessRows(place), [place])
   const offerings = place.offerings?.trim()
   const name = displayName(place)
   const hasPhoto = !!place.coverImage
@@ -336,6 +338,23 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
             <PlaceDoctors placeId={place.id} />
           ) : null}
 
+          {access.length > 0 ? (
+            <View style={styles.section} testID="place-access">
+              <SectionHeader title="إزاي توصل" />
+              <View style={styles.bleed}>
+                {access.map((r) => (
+                  <ListRow
+                    key={r.key}
+                    icon={r.icon}
+                    colorKey={colorKey}
+                    title={r.text}
+                    subtitle={r.label}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
+
           {address ? (
             <View style={styles.section}>
               <SectionHeader title="العنوان" />
@@ -445,7 +464,7 @@ function StatusBlock({ place }: { place: PublicPlace }) {
   return (
     <View
       accessible
-      accessibilityLabel={[headline, caption, distance]
+      accessibilityLabel={[headline, caption, distance ? `حوالي ${distance}` : null]
         .filter(Boolean)
         .join('، ')}
       style={styles.status}

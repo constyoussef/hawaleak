@@ -14,7 +14,15 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: Object.assign(() => null, { glyphMap: {} }),
 }))
-jest.mock('@/hooks/usePlaces', () => ({ useNearbyPlaces: () => mockNearby() }))
+const mockInBounds = jest.fn()
+const mockNearbyArgs = jest.fn()
+jest.mock('@/hooks/usePlaces', () => ({
+  useNearbyPlaces: (args: unknown) => {
+    mockNearbyArgs(args)
+    return mockNearby()
+  },
+  useInBoundsPlaces: (region: unknown) => mockInBounds(region),
+}))
 jest.mock('@/hooks/useUserLocation', () => ({
   useUserLocation: () => ({ location: { lat: 30.73, lng: 31.8 }, resolved: true }),
 }))
@@ -84,6 +92,8 @@ const loaded = (places: PublicPlace[]) => ({
   isError: false,
   refetch: jest.fn(),
   hasLocation: true,
+  truncated: false,
+  tooWide: false,
 })
 
 describe('MapScreen with the map', () => {
@@ -91,6 +101,7 @@ describe('MapScreen with the map', () => {
     jest.clearAllMocks()
     mockHasMap.mockReturnValue(true)
     mockNearby.mockReturnValue(loaded([pharmacy, clinic]))
+    mockInBounds.mockReturnValue(loaded([pharmacy, clinic]))
   })
 
   it('has no dead header buttons; search opens the search screen', () => {
@@ -133,7 +144,7 @@ describe('MapScreen with the map', () => {
   })
 
   it('open now with nothing open offers to clear the filters', () => {
-    mockNearby.mockReturnValue(loaded([clinic]))
+    mockInBounds.mockReturnValue(loaded([clinic]))
     renderUi(<MapScreen />)
     fireEvent.press(screen.getByText('فاتح دلوقتي'))
     expect(screen.queryByTestId('pin-b')).toBeNull()
@@ -142,10 +153,39 @@ describe('MapScreen with the map', () => {
   })
 })
 
+describe('MapScreen map hints', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockHasMap.mockReturnValue(true)
+    mockNearby.mockReturnValue(loaded([]))
+  })
+
+  it('asks to zoom in when the view is too wide', () => {
+    mockInBounds.mockReturnValue({ ...loaded([pharmacy]), tooWide: true })
+    renderUi(<MapScreen />)
+    expect(screen.getByText('قرّب الخريطة عشان تشوف الأماكن')).toBeTruthy()
+    expect(screen.getByTestId('pin-a')).toBeTruthy()
+  })
+
+  it('hints at zooming closer when the results are truncated', () => {
+    mockInBounds.mockReturnValue({ ...loaded([pharmacy]), truncated: true })
+    renderUi(<MapScreen />)
+    expect(screen.getByText(/قرّب أكتر/)).toBeTruthy()
+  })
+
+  it('shows no hint normally, and skips the nearby query while the map is on', () => {
+    mockInBounds.mockReturnValue(loaded([pharmacy]))
+    renderUi(<MapScreen />)
+    expect(screen.queryByText(/قرّب/)).toBeNull()
+    expect(mockNearbyArgs).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }))
+  })
+})
+
 describe('MapScreen without the map (no token or native module)', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockHasMap.mockReturnValue(false)
+    mockInBounds.mockReturnValue(loaded([]))
   })
 
   it('lists the same places instead', () => {

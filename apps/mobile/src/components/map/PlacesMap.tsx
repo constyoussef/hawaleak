@@ -14,6 +14,7 @@ import type { Camera, ShapeSource } from '@rnmapbox/maps'
 import type { PublicPlace } from '@hawaleak/types'
 import type { LatLng } from '@/hooks/useUserLocation'
 import { MAP_STYLE, loadMapbox } from '@/lib/mapbox'
+import { bboxFromCorners, type Bbox } from '@/lib/mapBounds'
 import { useTheme } from '@/theme'
 import { Arc } from '@/components/ui'
 import {
@@ -21,7 +22,6 @@ import {
   PIN_GLYPH_FILTER,
   SELECTED_ARC_SIZE,
   SELECTED_PIN_GLYPH,
-  boundsOf,
   clusterCountStyle,
   clusterLayerStyle,
   ornamentPositions,
@@ -48,7 +48,13 @@ interface PlacesMapProps {
   userLocation?: LatLng | null
   /** Space the floating header and place card cover, so fitted pins stay visible. */
   padding: { top: number; bottom: number }
+  /** Called when the camera settles, with the visible rectangle (feeds `/places/in-bounds`). */
+  onRegionChange?: (region: Bbox) => void
 }
+
+/** Where the map opens without a GPS fix: Faqous, the pilot area. */
+const DEFAULT_CENTER: LatLng = { lat: 30.7283, lng: 31.797 }
+const START_ZOOM = 14
 
 const EDGE = 48
 const styles = StyleSheet.create({
@@ -69,7 +75,7 @@ const FLY_MS = 500
  */
 export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
   function PlacesMap(
-    { places, selectedId, onSelect, onMapPress, userLocation, padding },
+    { places, selectedId, onSelect, onMapPress, userLocation, padding, onRegionChange },
     ref,
   ) {
     const Mapbox = loadMapbox()!.default
@@ -101,11 +107,19 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
       () => toPinCollection(places, theme),
       [places, theme],
     )
-    // Fit the places once per result set, not on every selection.
-    const bounds = useMemo(() => {
-      const b = boundsOf(userLocation ? [...places, userLocation] : places)
-      return b ? { ne: b[0], sw: b[1] } : undefined
-    }, [places, userLocation])
+    // The camera opens on the user (or the pilot area) and then belongs to
+    // the user: results follow the view, so the view must not follow results.
+    const start = userLocation ?? DEFAULT_CENTER
+    const centered = useRef(!!userLocation)
+    useEffect(() => {
+      if (!userLocation || centered.current) return
+      centered.current = true
+      camera.current?.setCamera({
+        centerCoordinate: [userLocation.lng, userLocation.lat],
+        zoomLevel: START_ZOOM,
+        animationDuration: 0,
+      })
+    }, [userLocation])
 
     useImperativeHandle(ref, () => ({
       recenter: (to) =>
@@ -151,18 +165,19 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
         localizeLabels={{ locale: 'ar' }}
         {...ornaments}
         onPress={onMapPress}
+        onMapIdle={(state) =>
+          onRegionChange?.(
+            bboxFromCorners(state.properties.bounds.ne, state.properties.bounds.sw),
+          )
+        }
       >
         <Mapbox.Camera
           ref={camera}
-          bounds={bounds}
-          padding={{
-            paddingTop: padding.top + EDGE,
-            paddingBottom: padding.bottom + EDGE,
-            paddingLeft: EDGE,
-            paddingRight: EDGE,
+          defaultSettings={{
+            centerCoordinate: [start.lng, start.lat],
+            zoomLevel: START_ZOOM,
           }}
-          maxZoomLevel={16}
-          animationDuration={0}
+          maxZoomLevel={19}
         />
         {glyphsReady && iconNames.length > 0 ? (
           <Mapbox.Images>
