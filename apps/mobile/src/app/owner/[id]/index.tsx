@@ -64,7 +64,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
       },
       onError: (e) => {
         haptics.error()
-        setError(saveErrorMessage(e))
+        setError(saveErrorMessage(e, { draftKept: false }))
       },
     })
   }

@@ -24,6 +24,17 @@ describe('saveErrorMessage', () => {
     ['500', http(500), 'في مشكلة في السيرفر. البيانات محفوظة، جرّب كمان شوية.'],
     ['503', http(503), /في مشكلة في السيرفر/],
   ]
+  const noDraft: [string, unknown, string][] = [
+    ['network', new Error('Network Error'), 'الحفظ فشل. اتأكد من النت وجرّب تاني.'],
+    ['401', http(401), 'انتهت الجلسة. سجّل دخول تاني.'],
+    ['500', http(500), 'في مشكلة في السيرفر. جرّب كمان شوية.'],
+    ['403 unchanged', http(403), 'حسابك مش مسموح له يعمل كده.'],
+    ['400 unchanged', http(400, { message: 'bad' }), 'في بيانات مش مظبوطة: bad'],
+  ]
+  it.each(noDraft)('draftKept=false: %s', (_n, error, expected) => {
+    expect(saveErrorMessage(error, { draftKept: false })).toBe(expected)
+  })
+
   it.each(cases)('%s', (_n, error, expected) => {
     const out = saveErrorMessage(error)
     if (typeof expected === 'string') expect(out).toBe(expected)

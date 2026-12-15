@@ -23,7 +23,7 @@ export function useSaveFeedback({ goBack = true }: { goBack?: boolean } = {}) {
         toast.show(SAVED_MESSAGE)
         if (goBack) router.back()
       },
-      onError: (e: unknown) => setError(saveErrorMessage(e)),
+      onError: (e: unknown) => setError(saveErrorMessage(e, { draftKept: false })),
     },
   }
 }

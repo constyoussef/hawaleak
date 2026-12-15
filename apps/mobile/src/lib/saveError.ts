@@ -1,4 +1,4 @@
-import { CODE_MESSAGES, errorCode } from '@/lib/buildingLink'
+import { CODE_MESSAGES, GENERIC_SAVE_ERROR, errorCode } from '@/lib/buildingLink'
 
 export const NETWORK_SAVE_MESSAGE =
   'الحفظ فشل. البيانات محفوظة على الموبايل، جرّب تاني لما النت يرجع.'
@@ -27,13 +27,17 @@ function trimmed(text: string): string {
  * network; otherwise the API's status and message. Pure; the draft is kept by
  * the caller.
  */
-export function saveErrorMessage(error: unknown): string {
+export function saveErrorMessage(
+  error: unknown,
+  { draftKept = true }: { draftKept?: boolean } = {},
+): string {
+  const network = draftKept ? NETWORK_SAVE_MESSAGE : GENERIC_SAVE_ERROR
   const e = (error ?? {}) as ApiErrorShape
   const status = e.response?.status
   if (status === undefined) {
     return typeof e.message === 'string' && e.message.startsWith('Photo upload')
       ? PHOTO_UPLOAD_MESSAGE
-      : NETWORK_SAVE_MESSAGE
+      : network
   }
   const msg = serverMessage(e)
   if (status === 400) {
@@ -45,12 +49,20 @@ export function saveErrorMessage(error: unknown): string {
       ? `في بيانات مش مظبوطة: ${trimmed(msg)}`
       : 'في بيانات مش مظبوطة. راجعها وجرّب تاني.'
   }
-  if (status === 401) return 'انتهت الجلسة. سجّل دخول تاني والبيانات هتفضل محفوظة.'
+  if (status === 401) {
+    return draftKept
+      ? 'انتهت الجلسة. سجّل دخول تاني والبيانات هتفضل محفوظة.'
+      : 'انتهت الجلسة. سجّل دخول تاني.'
+  }
   if (status === 403) return 'حسابك مش مسموح له يعمل كده.'
   if (status === 409) {
     const code = errorCode(error)
     return (code && CODE_MESSAGES[code]) || 'في مكان شبهه متسجّل قبل كده.'
   }
-  if (status >= 500) return 'في مشكلة في السيرفر. البيانات محفوظة، جرّب كمان شوية.'
-  return NETWORK_SAVE_MESSAGE
+  if (status >= 500) {
+    return draftKept
+      ? 'في مشكلة في السيرفر. البيانات محفوظة، جرّب كمان شوية.'
+      : 'في مشكلة في السيرفر. جرّب كمان شوية.'
+  }
+  return network
 }
