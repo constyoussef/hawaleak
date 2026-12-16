@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { TextInput, View, type TextInputProps } from 'react-native'
 import { radius, space, typeStyle, useTheme } from '@/theme'
 import { AppText } from './AppText'
@@ -5,32 +6,47 @@ import { AppText } from './AppText'
 interface TextFieldProps extends Omit<TextInputProps, 'editable'> {
   label: string
   disabled?: boolean
+  /** Phone numbers and codes read left to right even inside Arabic. */
+  ltr?: boolean
 }
 
-export function TextField({ label, disabled, style, ...rest }: TextFieldProps) {
+export function TextField({ label, disabled, ltr, style, onFocus, onBlur, multiline, ...rest }: TextFieldProps) {
   const { colors } = useTheme()
+  const [focused, setFocused] = useState(false)
   return (
-    <View style={{ gap: space.xs }}>
+    <View style={{ gap: space.sm }}>
       <AppText variant="label" tone="ink2">
         {label}
       </AppText>
       <TextInput
         {...rest}
+        multiline={multiline}
         accessibilityLabel={label}
         accessibilityState={{ disabled: !!disabled }}
         editable={!disabled}
         placeholderTextColor={colors.ink3}
+        onFocus={(e) => {
+          setFocused(true)
+          onFocus?.(e)
+        }}
+        onBlur={(e) => {
+          setFocused(false)
+          onBlur?.(e)
+        }}
         style={[
-          typeStyle('body'),
+          typeStyle('bodyLarge'),
           {
-            minHeight: 48,
+            minHeight: multiline ? 112 : 64,
             paddingHorizontal: space.lg,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: colors.separator,
+            paddingVertical: multiline ? space.md : 0,
+            textAlignVertical: multiline ? 'top' : 'center',
+            borderRadius: radius.lg,
+            borderWidth: 2,
+            borderColor: focused ? colors.brandEdge : colors.separator,
             backgroundColor: disabled ? colors.surface2 : colors.surface,
             color: disabled ? colors.ink3 : colors.ink,
-            textAlign: 'right',
+            textAlign: ltr ? 'left' : 'right',
+            writingDirection: ltr ? 'ltr' : 'rtl',
           },
           style,
         ]}

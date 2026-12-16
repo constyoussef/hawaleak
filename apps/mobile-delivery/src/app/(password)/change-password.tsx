@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { AppText, Button, Screen, TextField } from '@/components/ui'
+import { AppText, Banner, Button, Screen, TextField } from '@/components/ui'
 import { changePassword, logout, PASSWORD_ERRORS, type PasswordFailure } from '@/lib/auth'
 import { STR } from '@/lib/strings'
 import { space } from '@/theme'
@@ -31,14 +31,21 @@ export default function ChangePasswordScreen() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={{ gap: space.xl, paddingTop: space.giant }}>
-        <AppText variant="largeHeading" center>
-          {STR.changePasswordTitle}
-        </AppText>
-        <AppText variant="bodySmall" tone="ink2" center>
-          {STR.changePasswordHint}
-        </AppText>
+    <Screen
+      footer={
+        <>
+          <Button label={busy ? STR.saving : STR.save} disabled={!canSubmit} onPress={submit} />
+          <Button label={STR.signOut} variant="text" onPress={() => void logout()} />
+        </>
+      }
+    >
+      <View style={{ gap: space.xl, paddingTop: space.xl }}>
+        <View style={{ gap: space.sm }}>
+          <AppText variant="largeHeading">{STR.changePasswordTitle}</AppText>
+          <AppText variant="bodyLarge" tone="ink2">
+            {STR.changePasswordHint}
+          </AppText>
+        </View>
         <View style={{ gap: space.lg }}>
           <TextField label={STR.currentPassword} secureTextEntry value={current} onChangeText={setCurrent} disabled={busy} />
           <TextField label={STR.newPassword} secureTextEntry value={next} onChangeText={setNext} disabled={busy} />
@@ -51,14 +58,8 @@ export default function ChangePasswordScreen() {
             onSubmitEditing={submit}
           />
         </View>
-        {error ? (
-          <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">
-            {error}
-          </AppText>
-        ) : null}
-        <Button label={busy ? STR.saving : STR.save} disabled={!canSubmit} onPress={submit} />
-        <Button label={STR.signOut} variant="secondary" onPress={() => void logout()} />
-        <AppText variant="bodySmall" tone="ink2" center>
+        {error ? <Banner kind="danger" text={error} /> : null}
+        <AppText variant="body" tone="ink2" center>
           {STR.contactAdmin}
         </AppText>
       </View>

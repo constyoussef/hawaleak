@@ -14,6 +14,36 @@ function walk(dir: string): string[] {
   })
 }
 
+const RAW_TYPE = /\b(fontSize|fontFamily|lineHeight|fontWeight)\s*:/
+
+describe('raw typography', () => {
+  it('none under src/components or src/app (use typeStyle variants)', () => {
+    const offenders: string[] = []
+    for (const file of ROOTS.flatMap(walk)) {
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          if (RAW_TYPE.test(line)) offenders.push(`${relative(SRC, file)}:${i + 1}: ${line.trim()}`)
+        })
+    }
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('no any', () => {
+  it('none under src/components or src/app', () => {
+    const offenders: string[] = []
+    for (const file of ROOTS.flatMap(walk)) {
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          if (/(:|\bas|<)\s*any\b/.test(line)) offenders.push(`${relative(SRC, file)}:${i + 1}: ${line.trim()}`)
+        })
+    }
+    expect(offenders).toEqual([])
+  })
+})
+
 describe('colour literals', () => {
   it('none under src/components or src/app (use tokens)', () => {
     const offenders: string[] = []

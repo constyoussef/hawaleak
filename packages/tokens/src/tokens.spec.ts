@@ -1,4 +1,5 @@
 import {
+  deliveryPalettes,
   contrastRatio,
   emberGlass,
   consumerEmber,
@@ -189,5 +190,56 @@ describe('gym palette contrast (WCAG AA)', () => {
   })
   it('closed equals ink3', () => {
     expect(p.closed).toBe(p.ink3)
+  })
+})
+
+describe.each(SCHEMES)('Delivery %s palette contrast (7:1, outdoor use)', (scheme) => {
+  const p = deliveryPalettes[scheme]
+  const OUTDOOR = 7
+  const grounds: (keyof DeliveryPaletteTokens)[] = ['canvas', 'surface', 'surface2']
+
+  describe.each(grounds)('on %s', (ground) => {
+    it.each(TEXT_KEYS)('%s >= 7:1', (key) => {
+      expect(contrastRatio(p[key], p[ground])).toBeGreaterThanOrEqual(OUTDOOR)
+    })
+  })
+
+  it('onBrand on brand >= 7:1', () => {
+    expect(contrastRatio(p.onBrand, p.brand)).toBeGreaterThanOrEqual(OUTDOOR)
+  })
+
+  it('ink and brandText on brandSoft >= 7:1', () => {
+    expect(contrastRatio(p.ink, p.brandSoft)).toBeGreaterThanOrEqual(OUTDOOR)
+    expect(contrastRatio(p.brandText, p.brandSoft)).toBeGreaterThanOrEqual(OUTDOOR)
+  })
+
+  it.each([
+    ['open', 'openSoft'],
+    ['closingSoon', 'closingSoonSoft'],
+    ['danger', 'dangerSoft'],
+    ['info', 'infoSoft'],
+  ] as const)('%s on %s >= 7:1', (fg, bg) => {
+    expect(contrastRatio(p[fg], p[bg])).toBeGreaterThanOrEqual(OUTDOOR)
+  })
+
+  it('closed equals ink3 (grey, never red)', () => {
+    expect(p.closed).toBe(p.ink3)
+  })
+
+  it('the lime action edge is >= 3:1 on canvas and surface', () => {
+    expect(contrastRatio(p.brandEdge, p.canvas)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(p.brandEdge, p.surface)).toBeGreaterThanOrEqual(3)
+  })
+
+  it.each(['routeStart', 'routeEnd', 'accent2', 'accent3'] as const)(
+    '%s graphic >= 3:1 on canvas and surface',
+    (key) => {
+      expect(contrastRatio(p[key], p.canvas)).toBeGreaterThanOrEqual(3)
+      expect(contrastRatio(p[key], p.surface)).toBeGreaterThanOrEqual(3)
+    },
+  )
+
+  it('separator is visible (>= 1.5:1 on canvas)', () => {
+    expect(contrastRatio(p.separator, p.canvas)).toBeGreaterThanOrEqual(1.5)
   })
 })
