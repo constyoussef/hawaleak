@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { IconButton, Text } from '@/components/ui'
+import { useReelsStrings } from '@/i18n/reels'
 import { space } from '@/theme'
 
 export interface ReelHeaderProps {
@@ -12,23 +13,24 @@ export interface ReelHeaderProps {
 /** Top bar over a reel: account, wordmark, sound. Media chips in any theme. */
 export function ReelHeader({ hasVideo, isMuted = true, onSoundToggle }: ReelHeaderProps) {
   const router = useRouter()
+  const t = useReelsStrings()
   const sound = hasVideo && onSoundToggle
   return (
     <View style={styles.container}>
       <IconButton
         variant="media"
         icon="person-outline"
-        accessibilityLabel="حسابي"
+        accessibilityLabel={t.profile}
         onPress={() => router.push('/profile')}
       />
       <Text variant="title1" color="brand" accessibilityRole="header">
-        حواليك
+        {t.wordmark}
       </Text>
       {sound ? (
         <IconButton
           variant="media"
           icon={isMuted ? 'volume-mute-outline' : 'volume-high-outline'}
-          accessibilityLabel={isMuted ? 'تشغيل الصوت' : 'كتم الصوت'}
+          accessibilityLabel={isMuted ? t.unmuteA11y : t.muteA11y}
           onPress={onSoundToggle}
         />
       ) : (

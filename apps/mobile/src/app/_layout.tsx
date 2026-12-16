@@ -19,6 +19,7 @@ import {
 import { StyleSheet, View } from 'react-native'
 import { I18nProvider } from '@hawaleak/i18n'
 import { ThemeProvider, useMotion, useTheme } from '@/theme'
+import { useAuthStrings } from '@/i18n/auth'
 import { reconcileStartupDirection } from '@/i18n/direction'
 import { useLanguageStore } from '@/store/useLanguageStore'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -35,6 +36,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {})
 function ThemedStack() {
   const { scheme, colors } = useTheme()
   const { reduced } = useMotion()
+  const auth = useAuthStrings()
   // The API answered 426: the update screen covers the app (M1.1). The
   // navigator stays mounted (expo-router needs it) but hidden from screen readers.
   const updateRequired = useUpdateGate((s) => s.required)
@@ -72,7 +74,7 @@ function ThemedStack() {
           <Stack.Screen
             name="login"
             options={{
-              title: 'دخول فريق العمل',
+              title: auth.title,
               presentation: 'modal',
             }}
           />

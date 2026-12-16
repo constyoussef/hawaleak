@@ -12,6 +12,7 @@ import {
   type Evidence,
 } from '@/lib/evidence'
 import { claimError, type EvidencePayload } from '@/lib/ownerClaims'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space } from '@/theme'
 
 export interface EvidenceStepProps {
@@ -45,10 +46,11 @@ export function EvidenceStep({
   onSubmit,
   photoOptional = false,
   noteRequired = false,
-  noteLabel = 'ملاحظة (اختياري)',
+  noteLabel,
   noteHelper,
   intro,
 }: EvidenceStepProps) {
+  const t = useOwnerStrings()
   const [evidence, setEvidence] = useState<Evidence | null>(null)
   const [uploaded, setUploaded] = useState<EvidencePayload | null>(null)
   const [note, setNote] = useState('')
@@ -106,7 +108,7 @@ export function EvidenceStep({
           <Button label={submitLabel} size="lg" fullWidth loading={busy} disabled={!ready} onPress={submit} />
           {!ready ? (
             <AppText variant="caption" color="ink2" style={styles.center}>
-              {!evidence && !photoOptional ? 'لازم تصوّر صورة للمكان الأول' : 'اكتب الملاحظة الأول'}
+              {!evidence && !photoOptional ? t.evidenceStep.needPhotoFirst : t.evidenceStep.needNoteFirst}
             </AppText>
           ) : null}
         </>
@@ -116,27 +118,27 @@ export function EvidenceStep({
       <View style={styles.block}>
         <PhotoCard
           uri={evidence?.uri}
-          emptyLabel={photoOptional ? 'صوّر صورة جديدة (اختياري)' : 'صوّر واجهة المكان'}
+          emptyLabel={photoOptional ? t.evidenceStep.emptyPhotoOptional : t.evidenceStep.emptyPhotoRequired}
           onPress={take}
         />
         {evidence ? (
           <AppText variant="caption" color="ink2">
-            {`اتصوّرت دلوقتي. دقة الموقع: حوالي ${evidence.accuracyM} متر.`}
+            {t.evidenceStep.capturedInfo({ accuracy: evidence.accuracyM })}
           </AppText>
         ) : (
           <AppText variant="caption" color="ink2">
-            الصورة بتتصوّر من الكاميرا بس، ومفيش اختيار من المعرض. وبنسجّل موقعك وقت التصوير.
+            {t.evidenceStep.cameraOnlyHint}
           </AppText>
         )}
         {weak ? (
           <Banner
             variant="warning"
-            message="إشارة الـ GPS ضعيفة. اطلع في مكان مفتوح وصوّر تاني عشان المراجعة تبقى أسرع."
+            message={t.evidenceStep.gpsWeakWarning}
           />
         ) : null}
       </View>
       <TextField
-        label={noteLabel}
+        label={noteLabel ?? t.evidenceStep.defaultNoteLabel}
         helper={noteHelper}
         multiline
         maxLength={500}

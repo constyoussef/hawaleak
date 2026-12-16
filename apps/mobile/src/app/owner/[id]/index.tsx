@@ -8,21 +8,22 @@ import { Banner, Button, ErrorState, Sheet, Text, useToast } from '@/components/
 import { NavRow } from '@/components/owner/NavRow'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useSetStatus } from '@/hooks/useOwner'
-import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
 import { saveErrorMessage } from '@/lib/saveError'
 import { displayName, relativeUpdateLabel } from '@/lib/format'
 import { haptics } from '@/lib/haptics'
 import {
-  UNTIL_PRESETS,
+  untilPresets,
   activeOverride,
   overrideLabel,
   overrideUntil,
   type UntilPreset,
 } from '@/lib/ownerStatus'
 import { useAuthStore } from '@/store/useAuthStore'
+import { useOwnerStrings } from '@/i18n/owner'
+import { useUiStrings } from '@/i18n/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-/** "مكاني": the big open/closed toggle first, then what the owner can change. */
+/** "My place": the big open/closed toggle first, then what the owner can change. */
 export default function OwnerPlaceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const styles = useThemedStyles(makeStyles)
@@ -43,6 +44,8 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
   const { colors } = useTheme()
   const router = useRouter()
   const toast = useToast()
+  const t = useOwnerStrings()
+  const ui = useUiStrings()
   const phone = useAuthStore((s) => s.user?.phone)
   const setStatus = useSetStatus(place.id)
   const [sheet, setSheet] = useState(false)
@@ -60,7 +63,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
       onSuccess: () => {
         haptics.success()
         setSheet(false)
-        toast.show(SAVED_MESSAGE)
+        toast.show(ui.savedToast)
       },
       onError: (e) => {
         haptics.error()
@@ -69,14 +72,14 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
     })
   }
 
-  const statusWord = isOpen ? 'فاتح دلوقتي' : 'مقفول دلوقتي'
-  const hint = isOpen ? 'دوس لو هتقفل' : 'دوس لو هتفتح'
+  const statusWord = isOpen ? t.placeHome.openNow : t.placeHome.closedNow
+  const hint = isOpen ? t.placeHome.tapToClose : t.placeHome.tapToOpen
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.titleBlock}>
         <Text variant="label" color="ink2">
-          مكاني
+          {t.common.myPlace}
         </Text>
         <Text variant="largeHeading" accessibilityRole="header">
           {displayName(place)}
@@ -85,7 +88,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
 
       <Pressable
         accessibilityRole="switch"
-        accessibilityLabel={`${statusWord}، ${hint}`}
+        accessibilityLabel={t.placeHome.switchA11y({ status: statusWord, hint })}
         accessibilityState={{ checked: isOpen }}
         onPress={() => {
           haptics.light()
@@ -121,42 +124,42 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
         <Banner
           variant="info"
           message={overrideLabel(override)}
-          action={{ label: 'رجّع للمواعيد العادية', onPress: () => send({ status: null }) }}
+          action={{ label: t.placeHome.restoreRegularHours, onPress: () => send({ status: null }) }}
         />
       ) : null}
       {error && !sheet ? <Banner variant="warning" message={error} /> : null}
 
       <View>
-        <NavRow icon="time-outline" title="المواعيد" onPress={() => go('hours')} />
+        <NavRow icon="time-outline" title={t.placeHome.hoursRow} onPress={() => go('hours')} />
         <View style={styles.hairline} />
         <NavRow
           icon="call-outline"
-          title="الأرقام"
+          title={t.placeHome.contactRow}
           subtitle={place.phone ?? undefined}
           onPress={() => go('contact')}
         />
         <View style={styles.hairline} />
-        <NavRow icon="images-outline" title="الصور" onPress={() => go('photos')} />
+        <NavRow icon="images-outline" title={t.placeHome.photosRow} onPress={() => go('photos')} />
         <View style={styles.hairline} />
         <NavRow
           icon="restaurant-outline"
-          title="بيقدّم إيه / التوصيل"
+          title={t.placeHome.detailsRow}
           subtitle={place.offerings ?? undefined}
           onPress={() => go('details')}
         />
         {placeCategory(place).supportsDoctors ? (
           <>
             <View style={styles.hairline} />
-            <NavRow icon="medkit-outline" title="الدكاترة" onPress={() => go('doctors')} />
+            <NavRow icon="medkit-outline" title={t.placeHome.doctorsRow} onPress={() => go('doctors')} />
           </>
         ) : null}
       </View>
 
       <Text variant="caption" color="ink2" style={styles.updated}>
-        آخر تحديث: {relativeUpdateLabel(place.updatedAt)}
+        {t.common.lastUpdated({ label: relativeUpdateLabel(place.updatedAt) })}
       </Text>
       <Button
-        label="ضيف مكان تاني بكارت"
+        label={t.index.addAnotherWithCard}
         variant="plain"
         icon="card-outline"
         onPress={() =>
@@ -167,10 +170,10 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
       <Sheet
         visible={sheet}
         onClose={() => setSheet(false)}
-        title={isOpen ? 'مقفول لحد إمتى؟' : 'فاتح لحد إمتى؟'}
+        title={isOpen ? t.placeHome.closeUntilSheetTitle : t.placeHome.openUntilSheetTitle}
       >
         <View style={styles.presets}>
-          {UNTIL_PRESETS.map((p) => (
+          {untilPresets().map((p) => (
             <Pressable
               key={p.key}
               accessibilityRole="button"

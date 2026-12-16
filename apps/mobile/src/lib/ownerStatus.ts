@@ -1,4 +1,7 @@
 import type { OwnerPlace } from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { formatText } from '@/i18n/formatText'
+import { currentLocale } from '@/i18n/current'
 import { cairoDay, cairoTimeLabel } from './format'
 
 const HOUR = 3_600_000
@@ -9,11 +12,20 @@ const MIN_END_OF_DAY_MS = 30 * 60_000
 
 export type UntilPreset = 'hour' | 'threeHours' | 'endOfDay'
 
-export const UNTIL_PRESETS: { key: UntilPreset; label: string }[] = [
-  { key: 'hour', label: 'ساعة' },
-  { key: 'threeHours', label: '3 ساعات' },
-  { key: 'endOfDay', label: 'لحد آخر النهارده' },
-]
+/** The "until" choices, labelled in `locale`. */
+export function untilPresets(
+  locale: LocaleCode = currentLocale(),
+): { key: UntilPreset; label: string }[] {
+  const t = formatText(locale).owner
+  return [
+    { key: 'hour', label: t.untilHour },
+    { key: 'threeHours', label: t.untilThreeHours },
+    { key: 'endOfDay', label: t.untilEndOfDay },
+  ]
+}
+
+/** Arabic presets, kept for existing callers and tests (prefer `untilPresets(locale)`). */
+export const UNTIL_PRESETS = untilPresets('ar')
 
 const cairoFmt = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Africa/Cairo',
@@ -92,8 +104,14 @@ export function activeOverride(
 export function overrideLabel(
   override: { status: 'OPEN' | 'CLOSED'; until: Date },
   now = new Date(),
+  locale: LocaleCode = currentLocale(),
 ): string {
-  const word = override.status === 'CLOSED' ? 'مقفول' : 'فاتح'
+  const t = formatText(locale)
+  const word =
+    override.status === 'CLOSED' ? t.open.closedWord : t.open.openWord
   const tomorrow = cairoDay(override.until).key !== cairoDay(now).key
-  return `متسجل: ${word} لحد ${tomorrow ? 'بكرة ' : ''}${cairoTimeLabel(override.until)}`
+  const time = cairoTimeLabel(override.until, locale)
+  return tomorrow
+    ? t.owner.overrideTomorrow({ word, time })
+    : t.owner.overrideToday({ word, time })
 }

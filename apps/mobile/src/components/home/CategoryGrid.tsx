@@ -1,5 +1,6 @@
-import { I18nManager, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import type { LocaleCode } from '@hawaleak/i18n'
 import type { Category } from '@hawaleak/types'
 import { isIconName, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
@@ -7,6 +8,7 @@ import { PulseMotif } from '@/components/worlds/motifs'
 import { worldFor } from '@/components/worlds/registry'
 import { useWorldTint } from '@/components/worlds/useWorldTint'
 import type { TileMotifProps } from '@/components/worlds/world'
+import { homeCatalogue, homeStrings, useHomeStrings } from '@/i18n/home'
 import { doctorsCount, placesCount } from '@/lib/plurals'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { layoutRows, type GridRow } from './layout'
@@ -15,7 +17,7 @@ import type { ComponentType } from 'react'
 export const DOCTORS = 'doctors'
 
 /** What an empty category says under its name (never an area name: that read as "nearby"). */
-export const SOON = 'جاي قريب'
+export const SOON = homeStrings.grid.soon
 
 /** One tile of the grid: a category's world, or the doctors tile. */
 export interface GridItem {
@@ -25,7 +27,7 @@ export interface GridItem {
   colorKey: string
   /** Real places here (doctors for the doctors tile). */
   count: number
-  /** What sits under the name: the count, or "جاي قريب" when there are none yet. */
+  /** What sits under the name: the count, or SOON when there are none yet. */
   caption: string
   /** Count not known yet (loading or failed): the tile shows no caption and is not "coming". */
   unknown?: boolean
@@ -43,15 +45,19 @@ export function buildGridItems({
   categories,
   counts,
   doctorsTotal,
+  locale = 'ar',
   onCategory,
   onDoctors,
 }: {
   categories: Category[]
   counts: Record<string, number>
   doctorsTotal: number | undefined
+  locale?: LocaleCode
   onCategory: (c: Category) => void
   onDoctors: (() => void) | undefined
 }): GridItem[] {
+  const strings = homeCatalogue.bind(locale)
+  const soon = strings.grid.soon
   const firstDoctors = onDoctors ? categories.find((c) => c.supportsDoctors)?.id : undefined
   return [...categories]
     .sort((a, b) => a.sort - b.sort)
@@ -59,11 +65,11 @@ export function buildGridItems({
       const n = counts[c.slug] ?? 0
       const main: GridItem = {
         key: c.slug,
-        label: c.pluralAr,
+        label: locale === 'en' ? c.pluralEn || c.pluralAr : c.pluralAr,
         icon: c.icon,
         colorKey: c.colorKey,
         count: n,
-        caption: n > 0 ? placesCount(n) : SOON,
+        caption: n > 0 ? placesCount(n) : soon,
         Motif: worldFor(c).tile,
         onPress: () => onCategory(c),
       }
@@ -72,12 +78,12 @@ export function buildGridItems({
         main,
         {
           key: DOCTORS,
-          label: 'دكاترة',
+          label: strings.grid.doctors,
           icon: 'people',
           colorKey: c.colorKey,
           count: doctorsTotal ?? 0,
           unknown: doctorsTotal === undefined,
-          caption: doctorsTotal === undefined ? '' : doctorsTotal > 0 ? doctorsCount(doctorsTotal) : SOON,
+          caption: doctorsTotal === undefined ? '' : doctorsTotal > 0 ? doctorsCount(doctorsTotal) : soon,
           Motif: PulseMotif,
           onPress: onDoctors,
         },
@@ -105,6 +111,7 @@ export function CategoryGrid({
   leadIcon: 'sunny' | 'moon' | 'flash'
 }) {
   const styles = useThemedStyles(makeStyles)
+  const s = useHomeStrings()
   const leadItem = items.find((i) => i.key === lead)
   const active = items.filter((i) => i !== leadItem && (i.count > 0 || i.unknown))
   const coming = items.filter((i) => i.count === 0 && !i.unknown)
@@ -118,7 +125,7 @@ export function CategoryGrid({
       {coming.length > 0 ? (
         <View style={styles.coming}>
           <Text variant="label" color="ink2" accessibilityRole="header">
-            جاي قريب في منطقتك
+            {s.grid.comingSoonHeader}
           </Text>
           <View style={styles.comingGrid}>
             {coming.map((item) => (
@@ -160,12 +167,13 @@ function Corner({ item, tint, strength }: { item: GridItem; tint: string; streng
 function LeadTile({ item, kicker, icon }: { item: GridItem; kicker: string; icon: 'sunny' | 'moon' | 'flash' }) {
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
+  const s = useHomeStrings()
   const tint = useWorldTint({ slug: item.key, colorKey: item.colorKey })
   const { handlers, animatedStyle } = useAnimatedPress()
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={[item.label, item.caption].filter(Boolean).join('، ')}
+      accessibilityLabel={[item.label, item.caption].filter(Boolean).join(s.grid.commaSeparator)}
       onPress={item.onPress}
       {...handlers}
       style={[styles.lead, { backgroundColor: tint.soft, borderColor: tint.fg }, animatedStyle]}
@@ -194,12 +202,13 @@ function LeadTile({ item, kicker, icon }: { item: GridItem; kicker: string; icon
 
 function Tile({ item, weight, tall, wide }: { item: GridItem; weight: number; tall: boolean; wide: boolean }) {
   const styles = useThemedStyles(makeStyles)
+  const s = useHomeStrings()
   const tint = useWorldTint({ slug: item.key, colorKey: item.colorKey })
   const { handlers, animatedStyle } = useAnimatedPress()
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={[item.label, item.caption].filter(Boolean).join('، ')}
+      accessibilityLabel={[item.label, item.caption].filter(Boolean).join(s.grid.commaSeparator)}
       onPress={item.onPress}
       {...handlers}
       style={[
@@ -226,12 +235,13 @@ function Tile({ item, weight, tall, wide }: { item: GridItem; weight: number; ta
 /** An empty category: same tint and motif as its world, at lower strength, in a compact row. */
 function ComingTile({ item }: { item: GridItem }) {
   const styles = useThemedStyles(makeStyles)
+  const s = useHomeStrings()
   const tint = useWorldTint({ slug: item.key, colorKey: item.colorKey })
   const { handlers, animatedStyle } = useAnimatedPress()
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={[item.label, item.caption].filter(Boolean).join('، ')}
+      accessibilityLabel={[item.label, item.caption].filter(Boolean).join(s.grid.commaSeparator)}
       onPress={item.onPress}
       {...handlers}
       style={[styles.comingTile, { backgroundColor: tint.soft }, animatedStyle]}

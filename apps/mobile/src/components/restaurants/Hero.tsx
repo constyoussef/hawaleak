@@ -1,12 +1,13 @@
 import { Image, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { I18nManager } from 'react-native'
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { SaveButton } from '@/components/ui'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import { Glass } from '@/components/worlds/shared/Glass'
 import { glow, linear } from '@/theme/gradients'
 import { GLASS, radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
@@ -47,6 +48,8 @@ export function Hero({
   const styles = useThemedStyles(makeStyles)
   const insets = useSafeAreaInsets()
   const { colors } = useTheme()
+  const { isRTL } = useLocale()
+  const t = useRestaurantsStrings()
   return (
         <View testID="restaurant-hero" onLayout={onLayout} style={{ height }}>
           <Animated.View style={[StyleSheet.absoluteFill, heroStyle]} {...HIDDEN}>
@@ -83,11 +86,11 @@ export function Hero({
             <Glass
               bar
               radius={radius.pill}
-              accessibilityLabel="رجوع"
+              accessibilityLabel={t.back}
               onPress={() => router.back()}
               style={styles.circle}
             >
-              <Ionicons name={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'} size={24} color={colors.ink} />
+              <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={24} color={colors.ink} />
             </Glass>
             <Glass bar radius={radius.pill} style={styles.circle}>
               <SaveButton saved={saved} accessibilityLabel={saveLabel} onToggle={onToggleSave} />

@@ -14,6 +14,7 @@ jest.mock('@expo/vector-icons', () => ({
 jest.mock('@/lib/gpsFix', () => ({
   currentFix: () => mockFix(),
   GPS_FAILED_MESSAGE: 'gps failed',
+  gpsFailedMessage: () => 'gps failed',
 }))
 const BUILDING = {
   id: 'b1',

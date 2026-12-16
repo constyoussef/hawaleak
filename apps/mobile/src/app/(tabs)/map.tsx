@@ -30,6 +30,7 @@ import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useUserLocation } from '@/hooks/useUserLocation'
 import { placeCategory } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
+import { useMapStrings } from '@/i18n/map'
 import { openDirections } from '@/lib/directions'
 import { loadMapbox } from '@/lib/mapbox'
 import type { Bbox } from '@/lib/mapBounds'
@@ -42,6 +43,7 @@ const CARD_H = 188
 
 export default function MapScreen() {
   const router = useRouter()
+  const s = useMapStrings()
   const insets = useSafeAreaInsets()
   const tabInset = useTabBarInset()
   const styles = useThemedStyles(makeStyles)
@@ -130,17 +132,17 @@ export default function MapScreen() {
               ListEmptyComponent={
                 <View style={styles.pad}>
                   <EmptyState
-                    title="مفيش أماكن مطابقة"
+                    title={s.emptyTitle}
                     icon="funnel-outline"
                     helper={
                       filtered
-                        ? 'جرّب تشيل فلتر علشان تشوف أماكن أكتر.'
-                        : 'جرّب تدوّر باسم المكان.'
+                        ? s.emptyFilteredHelper
+                        : s.emptyDefaultHelper
                     }
                     action={
                       filtered
-                        ? { label: 'شيل الفلاتر', onPress: clearFilters }
-                        : { label: 'ابحث', onPress: goSearch }
+                        ? { label: s.clearFilters, onPress: clearFilters }
+                        : { label: s.searchAction, onPress: goSearch }
                     }
                   />
                 </View>
@@ -175,19 +177,19 @@ export default function MapScreen() {
         {header}
         {inBounds.tooWide ? (
           <View style={styles.pad}>
-            <Banner variant="info" message="قرّب الخريطة عشان تشوف الأماكن" />
+            <Banner variant="info" message={s.tooWideBanner} />
           </View>
         ) : inBounds.truncated ? (
           <View style={styles.pad}>
-            <Banner variant="info" message="في أماكن كتير هنا، قرّب أكتر عشان تشوفها كلها" />
+            <Banner variant="info" message={s.truncatedBanner} />
           </View>
         ) : nearby.isError && nearby.places.length === 0 ? (
           <View style={styles.pad}>
             <Banner
               variant="warning"
-              message="مقدرناش نجيب الأماكن."
+              message={s.loadErrorBanner}
               action={{
-                label: 'إعادة المحاولة',
+                label: s.retryAction,
                 onPress: () => nearby.refetch(),
               }}
             />
@@ -196,8 +198,8 @@ export default function MapScreen() {
           <View style={styles.pad}>
             <Banner
               variant="info"
-              message="مفيش أماكن مطابقة على الخريطة."
-              action={{ label: 'شيل الفلاتر', onPress: clearFilters }}
+              message={s.noFilteredMapBanner}
+              action={{ label: s.clearFilters, onPress: clearFilters }}
             />
           </View>
         ) : null}
@@ -211,7 +213,7 @@ export default function MapScreen() {
           <View style={styles.recenter}>
             <IconButton
               icon="locate"
-              accessibilityLabel="مكاني"
+              accessibilityLabel={s.recenterLabel}
               onPress={() => map.current?.recenter(location)}
               size={48}
               style={styles.recenterBtn}
@@ -229,7 +231,7 @@ export default function MapScreen() {
         ) : nearby.isLoading || (hasMap && !region) ? (
           <View style={styles.loading}>
             <AppText variant="caption" color="ink2">
-              بندوّر على الأماكن اللي حواليك…
+              {s.searchingNearby}
             </AppText>
           </View>
         ) : null}

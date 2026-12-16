@@ -12,14 +12,15 @@ import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { AppText, Banner, Button, IconButton, TextField, useToast } from '@/components/ui'
-import { accountSecurity } from '@/i18n/accountSecurity'
+import { useAccountSecurityStrings } from '@/i18n/accountSecurity'
 import { changePassword, extractAccountError } from '@/lib/account'
 import { canClaim, useAuthStore } from '@/store/useAuthStore'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
-const s = accountSecurity.changePassword
 
 export default function ChangePasswordScreen() {
+  const sec = useAccountSecurityStrings()
+  const s = sec.changePassword
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -116,7 +117,7 @@ export default function ChangePasswordScreen() {
           <IconButton
             icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
             iconSize={24}
-            accessibilityLabel={accountSecurity.back}
+            accessibilityLabel={sec.back}
             onPress={() => router.back()}
           />
           <AppText variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.title}>

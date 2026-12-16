@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { useMyClaims, useOnlineClaims } from '@/hooks/useClaims'
 import { useMyPlaces } from '@/hooks/useStaffPlaces'
 import { ltr } from '@/lib/buildInfo'
@@ -8,10 +8,10 @@ import { canClaim, isOwner, isStaff, useAuthStore } from '@/store/useAuthStore'
 import { NavRow } from './NavRow'
 import { ProfileGroup } from './ProfileGroup'
 
-const s = account.work
 
 /** Staff: the field tool ("مساحة العمل"): quick add and what I added this week. */
 function StaffWork() {
+  const s = useAccountStrings().work
   const router = useRouter()
   const mine = useMyPlaces()
   const count = mine.data?.length
@@ -30,6 +30,7 @@ function StaffWork() {
 
 /** Owners and people who signed up to claim: my place, my requests, add a business. */
 function OwnerWork() {
+  const s = useAccountStrings().work
   const router = useRouter()
   const user = useAuthStore((st) => st.user)
   const onlineClaims = useOnlineClaims()

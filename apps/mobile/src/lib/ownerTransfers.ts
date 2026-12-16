@@ -1,5 +1,9 @@
 import type { MyTransfer } from '@hawaleak/types'
-import { GENERIC_ERROR, dateLabel } from './ownerClaims'
+import { dateLabel } from './ownerClaims'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { claimText } from '@/i18n/claimText'
+import { errorText } from '@/i18n/errorText'
 
 /**
  * Ownership transfers (P2.9) as the owner app shows them: the wording and
@@ -20,45 +24,46 @@ export interface TransferView {
 /** The cooling-off the API applies after an acceptance, in hours (shown in the accept prompt). */
 export const COOLING_OFF_HOURS = 72
 
-export function transferView(t: MyTransfer): TransferView {
+export function transferView(t: MyTransfer, locale: LocaleCode = currentLocale()): TransferView {
+  const c = claimText(locale).transfer
   const incoming = t.direction === 'incoming'
   switch (t.status) {
     case 'REQUESTED':
       return incoming
         ? {
-            label: 'عايزين ينقلولك ملكية المكان',
+            label: c.incoming,
             helper: t.previousOwnerStays
-              ? 'المالك الحالي هيفضل مشرف على المكان بعد النقل.'
-              : 'المالك الحالي هيخرج من المكان بعد النقل.',
+              ? c.incomingStays
+              : c.incomingLeaves,
             tone: 'action',
             actions: ['accept', 'object'],
           }
         : {
-            label: 'مستنيين رد اللي هتنقله له',
-            helper: 'الملكية مش هتتغير غير لما يوافق وتعدي مهلة الانتظار.',
+            label: c.outgoing,
+            helper: c.outgoingHelper,
             tone: 'wait',
             actions: ['cancel'],
           }
     case 'ACCEPTED': {
-      const when = t.completesAt ? dateLabel(new Date(t.completesAt)) : null
+      const when = t.completesAt ? dateLabel(new Date(t.completesAt), locale) : null
       return {
-        label: when ? `هيتم النقل يوم ${when}` : 'اتقبل وفي مهلة انتظار',
-        helper: 'لحد ما يتم النقل، أي طرف يقدر يعترض ويوقفه.',
+        label: when ? c.acceptedOn({ when }) : c.accepted,
+        helper: c.acceptedHelper,
         tone: 'wait',
         actions: ['object'],
       }
     }
     case 'DISPUTED':
       return {
-        label: 'تحت مراجعة حواليك',
-        helper: 'فريق حواليك هيراجع الطلب ويقرر. مفيش حاجة مطلوبة منك.',
+        label: c.disputed,
+        helper: c.disputedHelper,
         tone: 'wait',
         actions: [],
       }
     case 'COMPLETED':
-      return { label: 'اتم النقل', helper: '', tone: 'good', actions: [] }
+      return { label: c.completed, helper: '', tone: 'good', actions: [] }
     default:
-      return { label: 'اتلغى النقل', helper: '', tone: 'muted', actions: [] }
+      return { label: c.cancelled, helper: '', tone: 'muted', actions: [] }
   }
 }
 
@@ -69,25 +74,26 @@ export const isOpenTransfer = (t: Pick<MyTransfer, 'status'>) =>
 type HttpError = { response?: { status?: number; data?: { code?: unknown } } } | null
 
 /** A transfer action the API refused → the Arabic sentence to show. */
-export function transferError(err: unknown): string {
+export function transferError(err: unknown, locale: LocaleCode = currentLocale()): string {
+  const t = errorText(locale)
   const res = (err as HttpError)?.response
-  if (!res) return GENERIC_ERROR
+  if (!res) return t.generic
   const code = typeof res.data?.code === 'string' ? res.data.code : ''
   switch (res.status) {
     case 400:
-      return 'اكتب السبب الأول.'
+      return t.transfer.reasonFirst
     case 401:
-      return 'الجلسة انتهت. ادخل بحسابك تاني.'
+      return t.sessionEnded
     case 404:
-      return 'النقل ده مش موجود أو اتقفل.'
+      return t.transfer.notFound
     case 409:
-      if (code === 'TRANSFER_CLOSED') return 'النقل ده خلص أو اتقفل. حدّث الصفحة.'
-      if (code === 'TRANSFER_CHANGED') return 'حالة النقل اتغيرت. حدّث الصفحة وجرّب تاني.'
-      if (code === 'OWNER_CHANGED') return 'مالك المكان اتغيّر. النقل ده مبقاش صالح.'
-      return 'حالة النقل اتغيرت. حدّث الصفحة وجرّب تاني.'
+      if (code === 'TRANSFER_CLOSED') return t.transfer.closed
+      if (code === 'TRANSFER_CHANGED') return t.transfer.changed
+      if (code === 'OWNER_CHANGED') return t.transfer.ownerChanged
+      return t.transfer.changed
     case 429:
-      return 'محاولات كتير. استنى شوية وجرّب تاني.'
+      return t.tooMany
     default:
-      return GENERIC_ERROR
+      return t.generic
   }
 }

@@ -1,5 +1,5 @@
 import { Linking } from 'react-native'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { setUsageEnabled } from '@/lib/usage'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useUsageStore } from '@/store/useUsageStore'
@@ -9,7 +9,6 @@ import { ToggleRow } from './ToggleRow'
 
 export const PRIVACY_USAGE_URL = 'https://hawaleak.com/ar/privacy#usage'
 
-const s = account.privacy
 
 /**
  * "مشاركة بيانات الاستخدام" (ADR-049): the switch keeps its existing behaviour
@@ -17,6 +16,7 @@ const s = account.privacy
  * account of what is collected and a link to the full privacy page.
  */
 export function UsageToggle() {
+  const s = useAccountStrings().privacy
   const enabled = useUsageStore((st) => st.enabled)
   const signedIn = useAuthStore((st) => !!st.token)
   const details = signedIn ? `${s.usageDetails}\n${s.usageSignedIn}` : s.usageDetails

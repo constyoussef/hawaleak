@@ -14,6 +14,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useUiStrings } from '@/i18n/ui'
 import { MEDIA, radius, space, useThemedStyles, type Theme } from '@/theme'
 import { IconButton } from './IconButton'
 import { Text } from './Text'
@@ -38,9 +39,11 @@ export function Sheet({
   onClose,
   title,
   children,
-  closeLabel = 'إغلاق',
+  closeLabel,
 }: SheetProps) {
   const styles = useThemedStyles(makeStyles)
+  const ui = useUiStrings()
+  const resolvedClose = closeLabel ?? ui.close
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
   const reduceMotion = useReducedMotion()
@@ -80,7 +83,7 @@ export function Sheet({
           <Pressable
             testID="sheet-backdrop"
             accessibilityRole="button"
-            accessibilityLabel={closeLabel}
+            accessibilityLabel={resolvedClose}
             onPress={onClose}
             style={StyleSheet.absoluteFill}
           />
@@ -97,7 +100,7 @@ export function Sheet({
               </Text>
               <IconButton
                 icon="close"
-                accessibilityLabel={closeLabel}
+                accessibilityLabel={resolvedClose}
                 onPress={onClose}
                 size={36}
                 iconSize={18}
@@ -117,8 +120,8 @@ const makeStyles = (t: Theme) =>
     backdrop: { backgroundColor: MEDIA.dim },
     sheet: {
       backgroundColor: t.colors.surface,
-      borderTopLeftRadius: radius.xl,
-      borderTopRightRadius: radius.xl,
+      borderTopStartRadius: radius.xl,
+      borderTopEndRadius: radius.xl,
       // Shadows barely read on dark ink: a hairline carries the edge (spec section 4).
       borderTopWidth: t.scheme === 'dark' ? 1 : 0,
       borderColor: t.colors.separator,

@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useRouter } from 'expo-router'
 import { useToast } from '@/components/ui'
+import { useUiStrings } from '@/i18n/ui'
 import { saveErrorMessage } from '@/lib/saveError'
-
-export const SAVED_MESSAGE = 'اتحفظ'
 
 /**
  * Save feedback for edit screens: a toast and (by default) back on success;
@@ -12,6 +11,7 @@ export const SAVED_MESSAGE = 'اتحفظ'
  */
 export function useSaveFeedback({ goBack = true }: { goBack?: boolean } = {}) {
   const toast = useToast()
+  const ui = useUiStrings()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   return {
@@ -20,7 +20,7 @@ export function useSaveFeedback({ goBack = true }: { goBack?: boolean } = {}) {
     handlers: {
       onSuccess: () => {
         setError(null)
-        toast.show(SAVED_MESSAGE)
+        toast.show(ui.savedToast)
         if (goBack) router.back()
       },
       onError: (e: unknown) => setError(saveErrorMessage(e, { draftKept: false })),

@@ -1,4 +1,6 @@
 import type { PublicPlace } from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { worldsCatalogue } from '@/i18n/worlds'
 
 /** What we know about the answer: some pharmacy is open, every loaded one is known closed, or we cannot tell. */
 export type AnswerState = 'open' | 'closed' | 'unknown'
@@ -34,13 +36,15 @@ export function pickAnswer(
 export function answerKicker(
   a: { state: AnswerState; is24h: boolean },
   o: { night: boolean; usedLocation: boolean; filtered: boolean },
+  locale: LocaleCode = 'ar',
 ): string {
+  const t = worldsCatalogue.bind(locale).pharmacy
   if (a.state === 'open') {
-    if (!o.usedLocation) return 'صيدلية فاتحة دلوقتي'
-    return o.night && a.is24h ? 'أقرب صيدلية فاتحة 24 ساعة' : 'أقرب صيدلية فاتحة'
+    if (!o.usedLocation) return t.kickerOpenNow
+    return o.night && a.is24h ? t.kickerNearest24h : t.kickerNearestOpen
   }
   if (a.state === 'closed' && !o.filtered) {
-    return o.usedLocation ? 'مفيش صيدلية فاتحة دلوقتي، أقرب واحدة' : 'مفيش صيدلية فاتحة دلوقتي'
+    return o.usedLocation ? t.kickerNoneOpenNearest : t.kickerNoneOpen
   }
-  return 'اتصل واتأكد من المواعيد'
+  return t.kickerCallToCheck
 }

@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { Glass } from '@/components/worlds/shared/Glass'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import { linear } from '@/theme/gradients'
 import { GLASS, radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
@@ -10,12 +11,13 @@ import { GLASS, radius, space, useTheme, useThemedStyles, type Theme } from '@/t
 export function MenuCard({ uri, onPress }: { uri: string; onPress: () => void }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const t = useRestaurantsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   return (
     <AnimatedPressable
       testID="menu-card"
       accessibilityRole="button"
-      accessibilityLabel="افتح المنيو"
+      accessibilityLabel={t.openMenu}
       onPress={onPress}
       {...handlers}
       style={[styles.menuCard, animatedStyle]}
@@ -26,7 +28,7 @@ export function MenuCard({ uri, onPress }: { uri: string; onPress: () => void })
       <Glass strong radius={radius.pill} style={styles.menuPill}>
         <Ionicons name="expand-outline" size={20} color={colors.ink} />
         <Text variant="label" dense>
-          افتح المنيو
+          {t.openMenu}
         </Text>
       </Glass>
     </AnimatedPressable>

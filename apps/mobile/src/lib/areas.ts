@@ -1,4 +1,11 @@
-import type { AreaResolution, AreaStatus, AreaWithCounts } from '@hawaleak/types'
+import type {
+  AreaResolution,
+  AreaStatus,
+  AreaWithCounts,
+} from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { formatText } from '@/i18n/formatText'
 import { placesCount } from './plurals'
 
 /**
@@ -71,12 +78,17 @@ export function distanceToAreaKm(
   const dLng = toRad(point.lng - area.lng)
   const h =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(area.lat)) * Math.cos(toRad(point.lat)) * Math.sin(dLng / 2) ** 2
+    Math.cos(toRad(area.lat)) *
+      Math.cos(toRad(point.lat)) *
+      Math.sin(dLng / 2) ** 2
   const centreKm = 2 * 6371 * Math.asin(Math.sqrt(h))
   return Math.max(0, centreKm - area.radiusKm)
 }
 
 /** "مكان واحد", "مكانين", "5 أماكن", "40 مكان"; nothing yet says so. */
-export function placesLabel(n: number): string {
-  return n === 0 ? 'لسه مفيش أماكن' : placesCount(n)
+export function placesLabel(
+  n: number,
+  locale: LocaleCode = currentLocale(),
+): string {
+  return n === 0 ? formatText(locale).counts.noPlaces : placesCount(n, locale)
 }

@@ -1,4 +1,4 @@
-import { createCatalogue, defineLocale, defineSource } from '@hawaleak/i18n'
+import { createCatalogue, defineLocale, defineSource, useLocale, type LocaleCode } from '@hawaleak/i18n'
 
 /**
  * Strings of the account tab (حسابي), on `@hawaleak/i18n` (ADR-061). `ar` is
@@ -169,3 +169,12 @@ export const accountCatalogue = createCatalogue(ar, { en })
 
 /** Today's strings: Arabic. `account.work.myAdditionsRecent({ n })` fills placeholders. */
 export const account = accountCatalogue.bind('ar')
+
+/** The account strings in `locale` (for helpers outside components). */
+export const accountIn = (locale: LocaleCode) => accountCatalogue.bind(locale)
+
+/** The account strings in the active language. */
+export function useAccountStrings() {
+  const { locale } = useLocale()
+  return accountCatalogue.bind(locale)
+}

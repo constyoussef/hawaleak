@@ -3,6 +3,7 @@ import { Image, StyleSheet, View } from 'react-native'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Numeral, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useCategories } from '@/hooks/useCategories'
@@ -22,6 +23,7 @@ import { cuisineGlyph, cuisineValue, mealPriceLabel } from './cuisines'
 import { Glass } from '@/components/worlds/shared/Glass'
 import { glow, linear } from '@/theme/gradients'
 import { StatusText, statusSpeech } from '@/components/worlds/shared/StatusText'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import { placeHref } from './href'
 
 export interface RestaurantCardProps {
@@ -44,13 +46,15 @@ export const RestaurantCard = memo(function RestaurantCard({ place, single = fal
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const { locale } = useLocale()
+  const t = useRestaurantsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   const defs = definitionsFor(useCategories(), placeCategory(place).id)
   const [failed, setFailed] = useState(false)
   const name = displayName(place)
   const photo = !!place.coverImage && !failed
   const closed = place.openStatus?.openNow === false
-  const price = mealPriceLabel(place, defs)
+  const price = mealPriceLabel(place, defs, locale)
   const distance =
     place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
   const parts = place.distanceKm !== undefined ? distanceParts(place.distanceKm) : null
@@ -61,7 +65,7 @@ export const RestaurantCard = memo(function RestaurantCard({ place, single = fal
     <Glass testID={`restaurant-card-${place.id}`} style={styles.card}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, statusSpeech(place.openStatus)].join('، ')}
+        accessibilityLabel={[name, statusSpeech(place.openStatus, locale)].join(t.commaSeparator)}
         onPress={() => router.push(placeHref(place.id))}
         {...handlers}
         style={[styles.body, animatedStyle]}
@@ -113,7 +117,7 @@ export const RestaurantCard = memo(function RestaurantCard({ place, single = fal
       {phone ? (
         <BrandIconButton
           icon="call"
-          accessibilityLabel={`اتصال بـ ${name}`}
+          accessibilityLabel={t.callPlaceA11y({ name })}
           onPress={() => callPlace(phone, place.id)}
           style={styles.call}
         />

@@ -1,8 +1,10 @@
 import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import type { Category } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Arc, Button, Text } from '@/components/ui'
 import { useArea } from '@/hooks/useArea'
+import { useWorldsSharedStrings } from '@/i18n/worldsShared'
 import { definite } from '@/lib/plurals'
 import { space } from '@/theme'
 import type { Tint } from './tint'
@@ -39,19 +41,25 @@ export function isCollecting({
 export function CollectingEmpty({ category, tint }: { category: Category; tint: Tint }) {
   const router = useRouter()
   const area = useArea()
-  const place = area.data?.nameAr
+  const { locale } = useLocale()
+  const t = useWorldsSharedStrings()
+  const place = locale === 'en' ? area.data?.nameEn || area.data?.nameAr : area.data?.nameAr
+  const categoryWord =
+    locale === 'en' ? category.pluralEn || category.pluralAr : definite(category.pluralAr)
   return (
     <View style={styles.box}>
       <Arc size={72} thickness={4} tint={tint.fg} dot={14} />
       <Text variant="heading" style={styles.center}>
-        {`لسه بنجمع ${definite(category.pluralAr)}${place ? ` في ${place}` : ''}`}
+        {place
+          ? t.collectingTitleInPlace({ category: categoryWord, place })
+          : t.collectingTitle({ category: categoryWord })}
       </Text>
       <Text variant="body" color="ink2" style={styles.center}>
-        قريب هتلاقيها هنا. لحد ما ده يحصل، دوّر باسم المكان أو شوف إيه المفتوح دلوقتي.
+        {t.collectingBody}
       </Text>
       <View style={styles.actions}>
-        <Button label="ابحث" icon="search" onPress={() => router.push('/search')} />
-        <Button label="فاتح دلوقتي" variant="secondary" icon="time-outline" onPress={() => router.push('/')} />
+        <Button label={t.search} icon="search" onPress={() => router.push('/search')} />
+        <Button label={t.openNow} variant="secondary" icon="time-outline" onPress={() => router.push('/')} />
       </View>
     </View>
   )

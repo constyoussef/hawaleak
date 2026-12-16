@@ -21,14 +21,13 @@ import {
   TextField,
   useToast,
 } from '@/components/ui'
-import { accountSecurity } from '@/i18n/accountSecurity'
+import { useAccountSecurityStrings } from '@/i18n/accountSecurity'
 import { deleteAccount, extractAccountError } from '@/lib/account'
 import { whatsappUrl } from '@/lib/contact'
 import { SUPPORT_WHATSAPP } from '@/lib/support'
 import { canClaim, useAuthStore } from '@/store/useAuthStore'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
-const s = accountSecurity.deleteAccount
 
 interface BannerState {
   message: string
@@ -36,6 +35,8 @@ interface BannerState {
 }
 
 export default function DeleteAccountScreen() {
+  const sec = useAccountSecurityStrings()
+  const s = sec.deleteAccount
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -120,7 +121,7 @@ export default function DeleteAccountScreen() {
           <IconButton
             icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
             iconSize={24}
-            accessibilityLabel={accountSecurity.back}
+            accessibilityLabel={sec.back}
             onPress={() => router.back()}
           />
           <AppText variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.title}>

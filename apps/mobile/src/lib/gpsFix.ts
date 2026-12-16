@@ -1,3 +1,6 @@
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { errorText } from '@/i18n/errorText'
 import * as Location from 'expo-location'
 
 export interface GpsFix {
@@ -15,4 +18,8 @@ export async function currentFix(): Promise<GpsFix> {
   return { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: pos.coords.accuracy ?? 0 }
 }
 
-export const GPS_FAILED_MESSAGE = 'مقدرناش ناخد موقعك. اتأكد إن الـ GPS شغال واسمح للأبلكيشن بالموقع.'
+/** The GPS failure sentence in `locale`. */
+export const gpsFailedMessage = (locale: LocaleCode = currentLocale()) => errorText(locale).device.gps
+
+/** Arabic facade, kept for tests (prefer `gpsFailedMessage`). */
+export const GPS_FAILED_MESSAGE = errorText('ar').device.gps

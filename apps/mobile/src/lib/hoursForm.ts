@@ -1,15 +1,19 @@
 import type { PlaceHoursRow } from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { formatText, weekdayName } from '@/i18n/formatText'
+import { currentLocale } from '@/i18n/current'
 
-/** Egyptian week order for display: Saturday first. Values are JS weekdays. */
-export const WEEK = [
-  { day: 6, label: 'السبت' },
-  { day: 0, label: 'الأحد' },
-  { day: 1, label: 'الاثنين' },
-  { day: 2, label: 'الثلاثاء' },
-  { day: 3, label: 'الأربعاء' },
-  { day: 4, label: 'الخميس' },
-  { day: 5, label: 'الجمعة' },
-] as const
+/**
+ * Egyptian week order for display: Saturday first. Values are JS weekdays;
+ * `label` is the day's name in the saved language.
+ */
+export const WEEK: readonly { readonly day: number; readonly label: string }[] =
+  [6, 0, 1, 2, 3, 4, 5].map((day) => ({
+    day,
+    get label() {
+      return weekdayName(day)
+    },
+  }))
 
 export type Interval = { opens: number; closes: number } // minutes from midnight
 
@@ -19,7 +23,11 @@ export type HoursForm =
   | { mode: 'same'; interval: Interval; closedDays: number[] } // same hours, some days off
   | { mode: 'perDay'; days: Record<number, Interval | null> } // null = closed that day
 
-export const DEFAULT_HOURS: HoursForm = { mode: 'same', interval: { opens: 9 * 60, closes: 23 * 60 }, closedDays: [] }
+export const DEFAULT_HOURS: HoursForm = {
+  mode: 'same',
+  interval: { opens: 9 * 60, closes: 23 * 60 },
+  closedDays: [],
+}
 
 /** Editor state → the API's weekly rows. */
 export function toWeekly(form: HoursForm): PlaceHoursRow[] {
@@ -30,7 +38,11 @@ export function toWeekly(form: HoursForm): PlaceHoursRow[] {
     case 'same':
       return all
         .filter((d) => !form.closedDays.includes(d))
-        .map((weekday) => ({ weekday, opensMin: form.interval.opens, closesMin: form.interval.closes }))
+        .map((weekday) => ({
+          weekday,
+          opensMin: form.interval.opens,
+          closesMin: form.interval.closes,
+        }))
     case 'perDay':
       return all.flatMap((weekday) => {
         const i = form.days[weekday]
@@ -43,7 +55,8 @@ export function toWeekly(form: HoursForm): PlaceHoursRow[] {
 export function fromWeekly(rows: PlaceHoursRow[]): HoursForm {
   if (rows.length === 0) return DEFAULT_HOURS
   const byDay = new Map<number, PlaceHoursRow[]>()
-  for (const r of rows) byDay.set(r.weekday, [...(byDay.get(r.weekday) ?? []), r])
+  for (const r of rows)
+    byDay.set(r.weekday, [...(byDay.get(r.weekday) ?? []), r])
   // The editor holds one interval per day; several (e.g. a midday break) → keep the first.
   const firstOf = (d: number) => byDay.get(d)?.[0]
   const days = Object.fromEntries(
@@ -54,9 +67,16 @@ export function fromWeekly(rows: PlaceHoursRow[]): HoursForm {
   ) as Record<number, Interval | null>
 
   const open = Object.values(days).filter((i): i is Interval => !!i)
-  if (open.length === 7 && open.every((i) => i.opens === 0 && i.closes === 1440)) return { mode: 'always' }
+  if (
+    open.length === 7 &&
+    open.every((i) => i.opens === 0 && i.closes === 1440)
+  )
+    return { mode: 'always' }
   const [first] = open
-  if (first && open.every((i) => i.opens === first.opens && i.closes === first.closes)) {
+  if (
+    first &&
+    open.every((i) => i.opens === first.opens && i.closes === first.closes)
+  ) {
     const closedDays = WEEK.map((w) => w.day).filter((d) => !days[d])
     return { mode: 'same', interval: first, closedDays }
   }
@@ -64,28 +84,44 @@ export function fromWeekly(rows: PlaceHoursRow[]): HoursForm {
 }
 
 /** 540 → "9:00 ص", 1290 → "9:30 م", 0/1440 → "12:00 ص". */
-export function timeLabel(min: number): string {
+export function timeLabel(
+  min: number,
+  locale: LocaleCode = currentLocale(),
+): string {
+  const t = formatText(locale)
   const m = ((min % 1440) + 1440) % 1440
   const h24 = Math.floor(m / 60)
   const mm = String(m % 60).padStart(2, '0')
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12
-  return `${h12}:${mm} ${h24 < 12 ? 'ص' : 'م'}`
+  return `${h12}:${mm} ${h24 < 12 ? t.am : t.pm}`
 }
 
 /** Closing at or before opening means it runs past midnight. */
-export const pastMidnight = (i: Interval) => i.closes <= i.opens && !(i.opens === 0 && i.closes === 1440)
+export const pastMidnight = (i: Interval) =>
+  i.closes <= i.opens && !(i.opens === 0 && i.closes === 1440)
 
 /** Half-hour slots for the time picker. */
 export const TIME_SLOTS = Array.from({ length: 48 }, (_, k) => k * 30)
 
 /** One weekday of a weekly schedule: "إجازة", "24 ساعة" or "9:00 ص - 2:00 م ، 5:00 م - 9:00 م". */
-export function dayHoursLabel(rows: PlaceHoursRow[], weekday: number): string {
+export function dayHoursLabel(
+  rows: PlaceHoursRow[],
+  weekday: number,
+  locale: LocaleCode = currentLocale(),
+): string {
+  const t = formatText(locale)
   const day = rows
     .filter((r) => r.weekday === weekday)
     .sort((a, b) => a.opensMin - b.opensMin)
-  if (day.length === 0) return 'إجازة'
-  if (day.some((r) => r.opensMin === 0 && r.closesMin === 1440)) return '24 ساعة'
+  if (day.length === 0) return t.hours.dayOff
+  if (day.some((r) => r.opensMin === 0 && r.closesMin === 1440))
+    return t.hours24
   return day
-    .map((r) => `${timeLabel(r.opensMin)} - ${timeLabel(r.closesMin)}`)
-    .join(' ، ')
+    .map((r) =>
+      t.hours.range({
+        from: timeLabel(r.opensMin, locale),
+        to: timeLabel(r.closesMin, locale),
+      }),
+    )
+    .join(t.hours.rangeJoin)
 }
