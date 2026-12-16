@@ -232,8 +232,10 @@ schema, navigation structure, state management, or adds a new dependency.
   (`src/common/app-version.middleware.ts`, applied to every route in
   `AppModule`) reads `X-App-Version: <native>+<JS_BUILD>` and answers
   **426** `{ code: 'UPDATE_REQUIRED' }` when the JS build is below
-  `MIN_APP_JS_BUILD` (env, read per request; unset or invalid = no
-  minimum). Requests without the header (web, admin, old installs) and
+  the app's minimum (env, read per request; unset or invalid = no
+  minimum): `MIN_APP_JS_BUILD_BUSINESS` / `_DELIVERY` for `X-Client-App:
+  business` / `delivery`, otherwise `MIN_APP_JS_BUILD_CONSUMER`, falling
+  back to the old `MIN_APP_JS_BUILD`. Requests without the header (web, admin, old installs) and
   `/health*` always pass. `X-Client-Supports: categories`
   (`src/common/client-supports.ts`) lets clients opt in to places of
   data-only categories; others never receive `type: null`.

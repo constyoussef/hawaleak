@@ -117,6 +117,14 @@ openssl rand -base64 32  # good for JWT_SECRET and AUTH_SECRET
    # PILOT_AREA_* variables are no longer read.
    # PILOT_AREA_ID=
 
+   # Minimum app JS build per app (ADR-034): 426 UPDATE_REQUIRED below it.
+   # The app is read from X-Client-App (business, delivery, else consumer).
+   # The old MIN_APP_JS_BUILD is the consumer minimum while _CONSUMER is
+   # unset; it never applies to Business or Delivery. Unset/0 = off.
+   # MIN_APP_JS_BUILD_CONSUMER=
+   # MIN_APP_JS_BUILD_BUSINESS=
+   # MIN_APP_JS_BUILD_DELIVERY=
+
    # Sentry error reports (section 11). Empty = off.
    SENTRY_DSN=
    SENTRY_ENVIRONMENT=production
