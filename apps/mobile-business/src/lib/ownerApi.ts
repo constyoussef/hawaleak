@@ -10,6 +10,8 @@ import type {
 } from '@hawaleak/types'
 import { api } from '@/lib/auth'
 import { create } from 'zustand'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { getBranchText } from '@/i18n/branch'
 
 const enc = encodeURIComponent
 
@@ -46,22 +48,27 @@ export const listClinicDoctors = async (
     })
   ).data.items
 
-export const SAVED_MESSAGE = 'اتحفظ'
-export const SAVE_FAILED_MESSAGE = 'الحفظ فشل. اتأكد من النت وجرّب تاني.'
+/** Save messages in the active language (catalogue: `src/i18n/branch.ts`). */
+export const saveText = (locale?: LocaleCode) => getBranchText(locale).save
+/** Arabic copies, kept for tests and existing callers. */
+const AR_SAVE = getBranchText('ar').save
+export const SAVED_MESSAGE = AR_SAVE.saved
+export const SAVE_FAILED_MESSAGE = AR_SAVE.failed
 export const ERROR_TEXT = {
-  forbidden: 'مالكش صلاحية تعدّل في الفرع ده.',
-  notFound: 'الفرع ده مش متاح ليك أو اتشال.',
-  invalid: 'البيانات مش مقبولة. راجع اللي كتبته وجرّب تاني.',
-  upload: 'الصورة ماترفعتش. اتأكد من النت وجرّب تاني.',
+  forbidden: AR_SAVE.forbidden,
+  notFound: AR_SAVE.notFound,
+  invalid: AR_SAVE.invalid,
+  upload: AR_SAVE.upload,
 } as const
 
-/** A save failure as a clear Arabic line; the API's refusal is shown, never hidden. */
-export function saveErrorMessage(err: unknown): string {
+/** A save failure as a clear line; the API's refusal is shown, never hidden. */
+export function saveErrorMessage(err: unknown, locale?: LocaleCode): string {
+  const t = saveText(locale)
   const status = isAxiosError(err) ? err.response?.status : undefined
-  if (status === 403) return ERROR_TEXT.forbidden
-  if (status === 404) return ERROR_TEXT.notFound
-  if (status === 400 || status === 422) return ERROR_TEXT.invalid
-  return SAVE_FAILED_MESSAGE
+  if (status === 403) return t.forbidden
+  if (status === 404) return t.notFound
+  if (status === 400 || status === 422) return t.invalid
+  return t.failed
 }
 
 /**

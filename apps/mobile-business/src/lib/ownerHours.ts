@@ -1,13 +1,6 @@
+import type { LocaleCode } from '@hawaleak/i18n'
 import type { PlaceHoursException } from '@hawaleak/types'
-const AR_WEEKDAYS = [
-  'الأحد',
-  'الاثنين',
-  'الثلاثاء',
-  'الأربعاء',
-  'الخميس',
-  'الجمعة',
-  'السبت',
-]
+import { getHours, weekdayName } from '@/i18n/hours'
 import { timeLabel } from './hoursForm'
 
 /** What the "add a special day" form holds. */
@@ -31,14 +24,15 @@ export const emptyExceptionDraft = (today: string): ExceptionDraft => ({
 
 const KEY = /^\d{4}-\d{2}-\d{2}$/
 
-/** Draft → API exception; a string is the Arabic reason it can't be saved. */
+/** Draft → API exception; a string is the reason it can't be saved. */
 export function draftToException(
   d: ExceptionDraft,
+  locale?: LocaleCode,
 ): PlaceHoursException | string {
-  if (!KEY.test(d.startsOn) || !KEY.test(d.endsOn)) return 'اختار التاريخ'
-  if (d.endsOn < d.startsOn) return 'تاريخ النهاية قبل تاريخ البداية'
-  if (!d.closed && d.opens === d.closes)
-    return 'وقت الفتح والقفل مينفعش يبقوا نفس الوقت'
+  const err = getHours(locale).exception
+  if (!KEY.test(d.startsOn) || !KEY.test(d.endsOn)) return err.pickDate
+  if (d.endsOn < d.startsOn) return err.endBeforeStart
+  if (!d.closed && d.opens === d.closes) return err.sameTimes
   const label = d.label.trim().slice(0, 60)
   return d.closed
     ? {
@@ -70,21 +64,22 @@ export function draftFromException(e: PlaceHoursException): ExceptionDraft {
 }
 
 /** "الخميس 3/12" for a YYYY-MM-DD key. */
-export function dayLabel(key: string): string {
+export function dayLabel(key: string, locale?: LocaleCode): string {
   const [y, m, d] = key.split('-').map(Number)
   const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
-  return `${AR_WEEKDAYS[weekday]} ${d}/${m}`
+  return `${weekdayName(weekday, locale)} ${d}/${m}`
 }
 
 /** One list row: "رمضان · 3/3 → 30/3 · مقفول" / "… · 10:00 ص - 6:00 م". */
-export function exceptionLabel(e: PlaceHoursException): string {
+export function exceptionLabel(e: PlaceHoursException, locale?: LocaleCode): string {
+  const h = getHours(locale)
   const range =
     e.startsOn === e.endsOn
-      ? dayLabel(e.startsOn)
-      : `${dayLabel(e.startsOn)} ← ${dayLabel(e.endsOn)}`
+      ? dayLabel(e.startsOn, locale)
+      : `${dayLabel(e.startsOn, locale)}${h.rangeArrow}${dayLabel(e.endsOn, locale)}`
   const what = e.closed
-    ? 'مقفول'
-    : `${timeLabel(e.opensMin ?? 0)} - ${timeLabel(e.closesMin ?? 0)}`
+    ? h.closed
+    : `${timeLabel(e.opensMin ?? 0, locale)} - ${timeLabel(e.closesMin ?? 0, locale)}`
   return [e.label, range, what].filter(Boolean).join(' · ')
 }
 

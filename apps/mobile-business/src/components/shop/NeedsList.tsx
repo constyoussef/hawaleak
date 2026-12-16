@@ -1,12 +1,15 @@
 import { Pressable, View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import { Ionicons } from '@expo/vector-icons'
 import { AppText } from '@/components/ui'
-import { SHOP_TEXT, type Need } from '@/lib/shopFront'
+import { shopText, type Need } from '@/lib/shopFront'
 import { radius, space, useTheme } from '@/theme'
 
 /** The few things that need the owner. Warnings use amber with words; the rest a brand dot. */
 export function NeedsList({ needs, onOpen }: { needs: Need[]; onOpen: () => void }) {
   const { colors } = useTheme()
+  const { locale, isRTL } = useLocale()
+  const SHOP_TEXT = shopText(locale)
   if (needs.length === 0) {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -58,7 +61,7 @@ export function NeedsList({ needs, onOpen }: { needs: Need[]; onOpen: () => void
               {n.hint}
             </AppText>
           </View>
-          <Ionicons name="chevron-back" size={18} color={colors.ink3} />
+          <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.ink3} />
         </Pressable>
       ))}
     </View>
