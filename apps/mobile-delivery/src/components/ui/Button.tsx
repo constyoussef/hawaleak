@@ -1,4 +1,5 @@
-import { Pressable } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { radius, space, useTheme } from '@/theme'
 import { AppText } from './AppText'
 
@@ -11,10 +12,12 @@ interface ButtonProps {
   /** primary: lime, one per screen. secondary: outlined. text: underlined link-style. danger: red outline. */
   variant?: 'primary' | 'secondary' | 'text' | 'danger'
   testID?: string
+  /** Drawn inside the button, before the label. */
+  icon?: keyof typeof Ionicons.glyphMap
 }
 
 /** Primary is 64 high, everything else 56 (outdoor, one hand, gloves). */
-export function Button({ label, a11yLabel, onPress, disabled, variant = 'primary', testID }: ButtonProps) {
+export function Button({ label, a11yLabel, onPress, disabled, variant = 'primary', testID, icon }: ButtonProps) {
   const { colors } = useTheme()
   const primary = variant === 'primary'
   return (
@@ -55,14 +58,23 @@ export function Button({ label, a11yLabel, onPress, disabled, variant = 'primary
         elevation: 0,
       })}
     >
-      <AppText
-        variant={primary ? 'button' : 'headline'}
-        tone={disabled ? 'ink3' : primary ? 'onBrand' : variant === 'danger' ? 'danger' : variant === 'text' ? 'ink2' : 'ink'}
-        center
-        style={variant === 'text' ? { textDecorationLine: 'underline' } : undefined}
-      >
-        {label}
-      </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm }}>
+        {icon ? (
+          <Ionicons
+            name={icon}
+            size={24}
+            color={disabled ? colors.ink3 : primary ? colors.onBrand : variant === 'danger' ? colors.danger : colors.ink}
+          />
+        ) : null}
+<AppText
+          variant={primary ? 'button' : 'headline'}
+          tone={disabled ? 'ink3' : primary ? 'onBrand' : variant === 'danger' ? 'danger' : variant === 'text' ? 'ink2' : 'ink'}
+          center
+          style={variant === 'text' ? { textDecorationLine: 'underline' } : undefined}
+        >
+          {label}
+        </AppText>
+      </View>
     </Pressable>
   )
 }

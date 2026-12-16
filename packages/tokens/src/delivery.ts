@@ -13,6 +13,10 @@ export interface DeliveryPaletteTokens extends PaletteTokens {
   brandEdge: string
   /** Soft glow behind the primary action and the active route line. */
   glow: string
+  /** Hairline edge of glass panels (a faint light line, not a grey border). */
+  hairline: string
+  /** Soft light laid over the top of a panel for depth. */
+  sheen: string
   /** Pickup dot and the start of the route line (a fill, never text). */
   routeStart: string
   /** Drop-off pin and the end of the route line (a fill, never text). */
@@ -47,7 +51,9 @@ const night: DeliveryPaletteTokens = {
   info: '#BABADA',
   infoSoft: '#1A2238',
   brandEdge: '#9EE442',
-  glow: 'rgba(158, 228, 66, 0.20)',
+  glow: 'rgba(158, 228, 66, 0.32)',
+  hairline: 'rgba(238, 245, 250, 0.12)',
+  sheen: 'rgba(238, 245, 250, 0.06)',
   routeStart: '#51DFBB',
   routeEnd: '#9EE442',
   accent2: '#51DFBB',
@@ -78,7 +84,9 @@ const day: DeliveryPaletteTokens = {
   info: '#4B4B65',
   infoSoft: '#EEF0F8',
   brandEdge: '#081822',
-  glow: 'rgba(158, 228, 66, 0.35)',
+  glow: 'rgba(158, 228, 66, 0.40)',
+  hairline: 'rgba(8, 24, 34, 0.14)',
+  sheen: 'rgba(255, 255, 255, 0.70)',
   routeStart: '#00997C',
   routeEnd: '#579744',
   accent2: '#00997C',

@@ -1,6 +1,7 @@
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { space, useTheme } from '@/theme'
+import { Backdrop } from './Backdrop'
 
 /**
  * Themed, scrollable screen body. `footer` pins the one primary action to the
@@ -23,7 +24,9 @@ export function Screen({
   const { colors } = useTheme()
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.canvas }}>
+      <Backdrop />
       <ScrollView
+        style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandText} /> : undefined}
         contentContainerStyle={{ padding: space.xl, gap: space.lg, flexGrow: 1 }}

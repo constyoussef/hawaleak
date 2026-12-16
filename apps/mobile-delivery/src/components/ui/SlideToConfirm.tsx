@@ -88,7 +88,11 @@ export function SlideToConfirm({ label, onConfirm, disabled }: SlideToConfirmPro
         borderRadius: 36,
         borderWidth: 2,
         borderColor: disabled ? colors.separator : colors.brandEdge,
-        backgroundColor: colors.surface2,
+        backgroundColor: disabled ? colors.surface2 : colors.brandSoft,
+        shadowColor: colors.brand,
+        shadowOpacity: disabled ? 0 : 0.5,
+        shadowRadius: 20,
+        shadowOffset: { width: 0, height: 0 },
         justifyContent: 'center',
         alignItems: 'flex-start',
         paddingHorizontal: PAD,
@@ -98,7 +102,7 @@ export function SlideToConfirm({ label, onConfirm, disabled }: SlideToConfirmPro
         style={{ position: 'absolute', start: 0, end: 0, alignItems: 'center', justifyContent: 'center', opacity: labelOpacity }}
         pointerEvents="none"
       >
-        <AppText variant="button" center style={{ paddingStart: THUMB + PAD * 2, paddingEnd: PAD * 2 }}>
+        <AppText variant="button" tone="brand" center style={{ paddingStart: THUMB + PAD * 2, paddingEnd: PAD * 2 }}>
           {label}
         </AppText>
       </Animated.View>
@@ -113,6 +117,10 @@ export function SlideToConfirm({ label, onConfirm, disabled }: SlideToConfirmPro
           borderColor: disabled ? colors.separator : colors.brandEdge,
           alignItems: 'center',
           justifyContent: 'center',
+          shadowColor: colors.brand,
+          shadowOpacity: 0.8,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: 0 },
           transform: [{ translateX: x }],
         }}
       >

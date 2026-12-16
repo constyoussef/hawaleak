@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { Image, View } from 'react-native'
 import { ActiveRun } from '@/components/run/ActiveRun'
 import {
   AppText,
   Banner,
   Button,
   EmptyState,
+  HeroTitle,
   RouteHero,
   Screen,
   Skeleton,
@@ -126,13 +127,16 @@ export default function HomeScreen() {
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodySmall" tone="ink2">
-                {STR.greeting}
-              </AppText>
-              <AppText variant="heading" numberOfLines={1}>
-                {profile.displayName}
-              </AppText>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <Image source={require('../../../assets/icon.png')} accessibilityIgnoresInvertColors style={{ width: 44, height: 44, borderRadius: 12 }} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="caption" tone="ink2">
+                  {STR.greeting}
+                </AppText>
+                <AppText variant="headline" numberOfLines={1}>
+                  {profile.displayName}
+                </AppText>
+              </View>
             </View>
             {profile.status === 'ACTIVE' ? <StatusPill online={available} /> : null}
           </View>
@@ -150,14 +154,17 @@ export default function HomeScreen() {
           ) : profile.status === 'PENDING' ? (
             <EmptyState icon="hourglass-outline" title={STR.pendingTitle} note={STR.pendingHint} />
           ) : (
-            <View style={{ flex: 1, justifyContent: 'center', gap: space.md }}>
+            <View style={{ flex: 1, gap: space.xl }}>
+              <View style={{ gap: space.md }}>
+                <HeroTitle
+                  lead={available ? STR.heroOnLead : STR.heroOffLead}
+                  accent={available ? STR.heroOnAccent : STR.heroOffAccent}
+                />
+                <AppText variant="bodyLarge" tone="ink2">
+                  {available ? STR.onlineHint : STR.offDutyHint}
+                </AppText>
+              </View>
               <RouteHero mode={queued > 0 ? 'dashed' : available ? 'breathing' : 'dashed'} />
-              <AppText variant="largeHeading" center>
-                {available ? STR.onlineTitle : STR.offDutyTitle}
-              </AppText>
-              <AppText variant="bodyLarge" tone="ink2" center>
-                {available ? STR.onlineHint : STR.offDutyHint}
-              </AppText>
             </View>
           )}
         </>

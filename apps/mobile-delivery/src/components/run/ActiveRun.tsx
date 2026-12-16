@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
 import type { RiderTaskView } from '@hawaleak/types'
-import { AppText, Banner, Button, RouteLine, Screen, SlideToConfirm } from '@/components/ui'
+import { AppText, Banner, Button, RouteLine, Screen, SlideToConfirm, Surface } from '@/components/ui'
 import { callNumber, openDirections } from '@/lib/maps'
 import { nextAction, RUN_STEPS } from '@/lib/run'
 import { ACTION_LABEL, STR } from '@/lib/strings'
 import { useRiderStore } from '@/store/useRiderStore'
-import { radius, space, useTheme } from '@/theme'
+import { space, useTheme } from '@/theme'
 import { ProblemReport } from './ProblemReport'
 
 const HINT = {
@@ -31,15 +30,15 @@ function StepDots({ status }: { status: string }) {
           <View
             key={s}
             style={{
-              width: i === at ? 22 : 10,
-              height: 10,
-              borderRadius: 5,
+              width: i === at ? 32 : 14,
+              height: 14,
+              borderRadius: 7,
               backgroundColor: i <= at ? colors.brand : colors.surface3,
             }}
           />
         ))}
       </View>
-      <AppText variant="label" tone="ink2">
+      <AppText variant="headline" tone="ink2">
         {STR.runStep(at + 1, RUN_STEPS.length)}
       </AppText>
     </View>
@@ -48,7 +47,6 @@ function StepDots({ status }: { status: string }) {
 
 /** The whole screen while a run is on: route line, one action at the bottom. */
 export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boolean }) {
-  const { colors } = useTheme()
   const act = useRiderStore((s) => s.act)
   const [problem, setProblem] = useState(false)
   const action = nextAction(task)
@@ -71,6 +69,22 @@ export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boo
 
   const footer = (
     <>
+      <View style={{ flexDirection: 'row', gap: space.md }}>
+        {task.pickup.phone ? (
+          <View style={{ flex: 1 }}>
+            <Button
+              label={task.pickup.phone}
+              a11yLabel={STR.call}
+              icon="call"
+              variant="secondary"
+              onPress={() => void callNumber(task.pickup.phone!)}
+            />
+          </View>
+        ) : null}
+        <View style={{ flex: 1 }}>
+          <Button label={STR.openMap} icon="navigate" variant="secondary" onPress={() => void openDirections(task)} />
+        </View>
+      </View>
       {action && SLIDES.has(action) ? (
         <>
           <SlideToConfirm label={ACTION_LABEL[action]} onConfirm={() => void act(action)} />
@@ -87,19 +101,12 @@ export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boo
     <Screen footer={footer}>
       <View style={{ gap: space.sm }}>
         <StepDots status={task.status} />
-        {hint ? <AppText variant="heading">{hint}</AppText> : null}
+        {hint ? <AppText variant="display" accessibilityRole="header">{hint}</AppText> : null}
       </View>
       {pending ? <Banner kind="warn" text={STR.pending} /> : null}
-      <View
-        style={{
-          backgroundColor: colors.surface,
-          borderRadius: radius.xl,
-          borderWidth: 1,
-          borderColor: colors.separator,
-          padding: space.xl,
-        }}
-      >
+      <Surface style={{ padding: space.xl, flex: 1, justifyContent: 'center' }}>
         <RouteLine
+          large
           mode={pending ? 'dashed' : 'solid'}
           stops={[
             {
@@ -108,27 +115,11 @@ export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boo
               title: place,
               lines: task.pickup.address ? [task.pickup.address] : undefined,
               done: pickedUp,
-              children: task.pickup.phone ? (
-                <View style={{ alignItems: 'flex-start', paddingTop: space.sm }}>
-                  <Button
-                    label={task.pickup.phone}
-                    a11yLabel={STR.call}
-                    variant="secondary"
-                    onPress={() => void callNumber(task.pickup.phone!)}
-                  />
-                </View>
-              ) : undefined,
             },
             { kind: 'dropoff', caption: STR.dropoff, title: task.dropoff.label, dim: !pickedUp },
           ]}
         />
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <Ionicons name="navigate" size={22} color={colors.brandText} />
-        <View style={{ flex: 1 }}>
-          <Button label={STR.openMap} variant="secondary" onPress={() => void openDirections(task)} />
-        </View>
-      </View>
+      </Surface>
     </Screen>
   )
 }

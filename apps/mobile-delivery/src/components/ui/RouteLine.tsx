@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Animated, I18nManager, View } from 'react-native'
-import { blendHex, space, useReduceMotion, useTheme } from '@/theme'
+import { blendHex, radius, space, useReduceMotion, useTheme } from '@/theme'
+import { Glow } from './Backdrop'
 import { AppText } from './AppText'
 
 /** solid: finished or still; dashed: dim and not live (off duty, no network); breathing: online, waiting. */
@@ -70,7 +71,7 @@ function Segment({ mode, walked, opacity }: { mode: RouteMode; walked: boolean; 
   const { colors } = useTheme()
   return (
     <Animated.View
-      style={{ width: 5, flex: 1, minHeight: 28, borderRadius: 3, overflow: 'hidden', opacity }}
+      style={{ width: 5, flex: 1, minHeight: 56, borderRadius: 3, overflow: 'hidden', opacity }}
     >
       {Array.from({ length: SLICES }, (_, i) => {
         const gap = mode === 'dashed' && i % 2 === 1
@@ -107,7 +108,7 @@ export interface RouteStop {
 }
 
 /** The route line: structure of the run screen, in place of stacked cards. */
-export function RouteLine({ stops, mode = 'solid' }: { stops: RouteStop[]; mode?: RouteMode }) {
+export function RouteLine({ stops, mode = 'solid', large }: { stops: RouteStop[]; mode?: RouteMode; large?: boolean }) {
   const breath = useBreath(mode === 'breathing')
   return (
     <View>
@@ -119,11 +120,11 @@ export function RouteLine({ stops, mode = 'solid' }: { stops: RouteStop[]; mode?
               <Marker kind={stop.kind} done={stop.done} />
               {last ? null : <Segment mode={mode} walked={!!stop.done} opacity={breath} />}
             </View>
-            <View style={{ flex: 1, gap: space.xs, paddingBottom: last ? 0 : space.xl }}>
+            <View style={{ flex: 1, gap: space.xs, paddingBottom: last ? 0 : space.xxxl }}>
               <AppText variant="label" tone={stop.kind === 'pickup' ? 'pickup' : 'brand'}>
                 {stop.caption}
               </AppText>
-              <AppText variant="stop">{stop.title}</AppText>
+              <AppText variant={large ? 'largeHeading' : 'stop'}>{stop.title}</AppText>
               {stop.lines?.map((line) => (
                 <AppText key={line} variant="body" tone="ink2">
                   {line}
@@ -138,43 +139,105 @@ export function RouteLine({ stops, mode = 'solid' }: { stops: RouteStop[]; mode?
   )
 }
 
-/** A short horizontal route, used as the picture on the home screen (no data on it). */
+/**
+ * The home picture: a tall route from a glowing "you" dot to the lime pin.
+ * Online it breathes and sends out rings; off duty it is dashed and dim.
+ * It carries no data.
+ */
 export function RouteHero({ mode }: { mode: RouteMode }) {
-  const { colors } = useTheme()
+  const { colors, scheme } = useTheme()
+  const live = mode !== 'dashed'
   const breath = useBreath(mode === 'breathing')
+  const night = scheme === 'dark'
   return (
-    <Animated.View
+    <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, opacity: breath, paddingVertical: space.xl }}
+      style={{
+        flex: 1,
+        minHeight: 260,
+        borderRadius: radius.xl,
+        borderWidth: 1,
+        borderColor: colors.hairline,
+        backgroundColor: colors.surface,
+        overflow: 'hidden',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
-      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: mode === 'dashed' ? colors.ink3 : colors.routeStart }} />
-      <View style={{ flex: 1, height: 5, flexDirection: 'row', borderRadius: 3, overflow: 'hidden' }}>
-        {Array.from({ length: 24 }, (_, i) => (
+      <Animated.View style={{ position: 'absolute', top: -60, opacity: live ? breath : 0.4 }}>
+        <Glow color={colors.routeStart} size={320} strength={live ? (night ? 2 : 1) : 0.4} />
+      </Animated.View>
+      <Animated.View style={{ position: 'absolute', bottom: -70, opacity: live ? breath : 0.4 }}>
+        <Glow color={colors.routeEnd} size={300} strength={live ? (night ? 2 : 1) : 0.3} />
+      </Animated.View>
+      <View style={{ flex: 1, alignItems: 'center', paddingVertical: space.xxl }}>
+        <View style={{ alignItems: 'center', justifyContent: 'center', width: 120, height: 120 }}>
+          {live
+            ? [120, 80].map((d) => (
+                <Animated.View
+                  key={d}
+                  style={{
+                    position: 'absolute',
+                    width: d,
+                    height: d,
+                    borderRadius: d / 2,
+                    borderWidth: 2,
+                    borderColor: colors.routeStart,
+                    opacity: Animated.multiply(breath, 0.4),
+                  }}
+                />
+              ))
+            : null}
           <View
-            key={i}
             style={{
-              flex: 1,
-              backgroundColor:
-                mode === 'dashed'
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              backgroundColor: live ? colors.routeStart : colors.ink3,
+              borderWidth: 6,
+              borderColor: colors.surface,
+              shadowColor: colors.routeStart,
+              shadowOpacity: live ? 0.9 : 0,
+              shadowRadius: 18,
+              shadowOffset: { width: 0, height: 0 },
+            }}
+          />
+        </View>
+        <View style={{ width: 6, flex: 1, minHeight: 40, borderRadius: 3, overflow: 'hidden', marginVertical: -16 }}>
+          {Array.from({ length: 24 }, (_, i) => (
+            <View
+              key={i}
+              style={{
+                flex: 1,
+                backgroundColor: !live
                   ? i % 2 === 0
                     ? colors.ink3
                     : 'transparent'
                   : blendHex(colors.routeStart, colors.routeEnd, i / 23),
-            }}
-          />
-        ))}
+              }}
+            />
+          ))}
+        </View>
+        <View
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 19,
+            borderBottomStartRadius: 0,
+            backgroundColor: live ? colors.routeEnd : colors.ink3,
+            transform: [{ rotate: I18nManager.isRTL ? '45deg' : '-45deg' }],
+            alignItems: 'center',
+            justifyContent: 'center',
+            shadowColor: colors.routeEnd,
+            shadowOpacity: live ? 0.9 : 0,
+            shadowRadius: 18,
+            shadowOffset: { width: 0, height: 0 },
+          }}
+        >
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.surface }} />
+        </View>
       </View>
-      <View
-        style={{
-          width: 28,
-          height: 28,
-          borderRadius: 14,
-          borderBottomStartRadius: 0,
-          backgroundColor: mode === 'dashed' ? colors.ink3 : colors.routeEnd,
-          transform: [{ rotate: I18nManager.isRTL ? '45deg' : '-45deg' }],
-        }}
-      />
-    </Animated.View>
+    </View>
   )
 }

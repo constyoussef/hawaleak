@@ -23,7 +23,7 @@ interface ThemePrefStore {
 }
 
 export const useThemePreference = create<ThemePrefStore>((set) => ({
-  preference: 'system',
+  preference: 'dark',
   setPreference: (preference) => set({ preference }),
 }))
 
