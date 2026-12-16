@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
-import { DeliveryActorKind, DeliveryTaskSource, DeliveryTaskStatus, Prisma, RiderStatus } from '@prisma/client'
+import { DeliveryActorKind, DeliveryRequestStatus, DeliveryTaskSource, DeliveryTaskStatus, Prisma, RiderStatus } from '@prisma/client'
 import type { AdminTaskDetail, AdminTaskErrorCode, AdminTaskHistoryEntry, AdminTaskView, DeliveryTaskStatusValue } from '@hawaleak/types'
 import { PrismaService } from '../../prisma.service'
 import { audit } from '../business/memberships'
@@ -9,6 +9,7 @@ import type {
   AdminTaskListQueryDto,
   AdminTaskReturnedDto,
 } from './dto/admin-delivery.dto'
+import { syncRequestWithTask } from './delivery-core'
 import { ACTIVE_STATUSES, ADMIN_CANCELLABLE_STATUSES } from './rider-state-machine'
 
 const INCLUDE = {
@@ -178,7 +179,24 @@ export class AdminDeliveryService {
     opts: { data?: Prisma.DeliveryTaskUncheckedUpdateManyInput; action: string; note?: string | null; reason?: string },
   ) {
     try {
-      await this.prisma.$transaction((tx) => this.move(tx, task, to, actorId, opts))
+      await this.prisma.$transaction(async (tx) => {
+        // A task made from a delivery request takes the request with it. The request
+        // is locked first (delivery-plan 9.2: request, then rider, then the rest).
+        if (task.requestId && to === DeliveryTaskStatus.CANCELLED) {
+          await syncRequestWithTask(tx, task.requestId, DeliveryRequestStatus.CANCELLED, { kind: DeliveryActorKind.ADMIN, userId: actorId }, {
+            action: 'delivery_request.cancelled',
+            note: opts.note,
+            reason: opts.reason,
+            data: { cancelledAt: new Date(), cancelReason: opts.reason ?? null, cancelledByKind: DeliveryActorKind.ADMIN },
+          })
+        } else if (task.requestId && to === DeliveryTaskStatus.RETURNED) {
+          await syncRequestWithTask(tx, task.requestId, DeliveryRequestStatus.FAILED_RETURNED, { kind: DeliveryActorKind.ADMIN, userId: actorId }, {
+            action: 'delivery.returned',
+            note: opts.note,
+          })
+        }
+        await this.move(tx, task, to, actorId, opts)
+      })
     } catch (e) {
       if (e instanceof StaleTask) throw this.conflict('TASK_CHANGED', 'The task changed; reload and try again')
       throw e
