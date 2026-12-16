@@ -2,9 +2,12 @@ import { I18nProvider } from '@hawaleak/i18n'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import Account from '@/app/(app)/account'
+import { ar as accAr, en as accEn } from '@/i18n/businessAccount'
+import { ar as authAr, en as authEn } from '@/i18n/businessAuth'
 import { ar, en } from '@/i18n/businessCore'
 import { applyLanguage, reconcileStartupDirection } from '@/i18n/direction'
 import { versionLabel } from '@/lib/appVersion'
+import { normalizeDigits } from '@/lib/auth'
 import { useBusinessStore } from '@/store/useBusinessStore'
 import { useLanguageStore } from '@/store/useLanguageStore'
 import { ThemeProvider } from '@/theme'
@@ -24,16 +27,20 @@ jest.mock('expo-updates', () => ({
   reloadAsync: jest.fn().mockResolvedValue(undefined),
 }))
 
-jest.mock('@/lib/auth', () => ({
-  session: {
-    getState: () => ({
-      status: 'signedIn',
-      session: { user: { id: 'u1', phone: '01012345678', role: 'PLACE_OWNER' } },
-    }),
-  },
-  logout: jest.fn().mockResolvedValue(undefined),
-  logoutAll: jest.fn().mockResolvedValue(undefined),
-}))
+jest.mock('@/lib/auth', () => {
+  const actual = jest.requireActual('@/lib/auth')
+  return {
+    ...actual,
+    session: {
+      getState: () => ({
+        status: 'signedIn',
+        session: { user: { id: 'u1', phone: '01012345678', role: 'PLACE_OWNER' } },
+      }),
+    },
+    logout: jest.fn().mockResolvedValue(undefined),
+    logoutAll: jest.fn().mockResolvedValue(undefined),
+  }
+})
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -49,6 +56,14 @@ describe('businessCore i18n parity', () => {
 
   it('English has every Arabic key and no extras', () => {
     expect(keysOf(en).sort()).toEqual(keysOf(ar).sort())
+    expect(keysOf(accEn).sort()).toEqual(keysOf(accAr).sort())
+    expect(keysOf(authEn).sort()).toEqual(keysOf(authAr).sort())
+  })
+})
+
+describe('normalizeDigits', () => {
+  it('converts Arabic-Indic digits to ASCII', () => {
+    expect(normalizeDigits(' ٠١٠١٢٣٤٥٦٧٨ ')).toBe('01012345678')
   })
 })
 
@@ -109,5 +124,7 @@ describe('Account language switcher', () => {
 
     expect(useLanguageStore.getState().language).toBe('en')
     expect(screen.getByText('Version 1.0.0 · Build 5')).toBeTruthy()
+    expect(screen.getByText(accEn.text.preferences)).toBeTruthy()
+    expect(screen.getByText(accEn.text.signOut)).toBeTruthy()
   })
 })

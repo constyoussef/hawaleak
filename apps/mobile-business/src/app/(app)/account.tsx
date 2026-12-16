@@ -10,11 +10,11 @@ import { ProfileHeader } from '@/components/account/ProfileHeader'
 import { SwitchBusinessSheet } from '@/components/account/SwitchBusinessSheet'
 import { BusinessProfile } from '@/components/profile/BusinessProfile'
 import { useAccountSecurity } from '@/i18n/accountSecurity'
+import { useBusinessAccount } from '@/i18n/businessAccount'
 import { useBusinessCore } from '@/i18n/businessCore'
 import { applyLanguage } from '@/i18n/direction'
 import {
   ABOUT_URL,
-  ACCOUNT_TEXT,
   PRIVACY_URL,
   businessState,
   categoryLabel,
@@ -27,23 +27,19 @@ import { useTabBarClearance } from '@/lib/useTabBarClearance'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
-const APPEARANCE: readonly { value: ThemePreference; label: string }[] = [
-  { value: 'system', label: ACCOUNT_TEXT.appearanceSystem },
-  { value: 'light', label: ACCOUNT_TEXT.appearanceLight },
-  { value: 'dark', label: ACCOUNT_TEXT.appearanceDark },
-]
-
 type Confirm = 'signOut' | 'logoutAll' | null
 
 /**
- * حسابي: who is signed in and their role, the current business, appearance,
- * security, help and about, then sign out. Only what the app and API really do.
+ * Account tab: who is signed in and their role, the current business, appearance,
+ * language, security, help and about, then sign out.
  */
 export default function Account() {
   const clearance = useTabBarClearance()
   const { colors } = useTheme()
   const { locale } = useLocale()
   const core = useBusinessCore()
+  const acc = useBusinessAccount()
+  const t = acc.text
   const sec = useAccountSecurity()
   const router = useRouter()
   const preference = useThemeStore((s) => s.preference)
@@ -61,6 +57,12 @@ export default function Account() {
   const state = session.getState()
   const phone = state.status === 'signedIn' ? state.session.user.phone : null
 
+  const appearanceOptions: readonly { value: ThemePreference; label: string }[] = [
+    { value: 'system', label: t.appearanceSystem },
+    { value: 'light', label: t.appearanceLight },
+    { value: 'dark', label: t.appearanceDark },
+  ]
+
   const open = (url: string, failure: string) => {
     setNotice(null)
     Linking.openURL(url).catch(() => setNotice(failure))
@@ -77,7 +79,7 @@ export default function Account() {
       else await logout()
       setConfirm(null)
     } catch {
-      setError(ACCOUNT_TEXT.logoutAllFailed)
+      setError(t.logoutAllFailed)
     } finally {
       setBusy(false)
     }
@@ -94,13 +96,13 @@ export default function Account() {
   ]
 
   const biz = current?.business
-  const bState = current ? businessState(current) : null
-  const category = biz ? categoryLabel(biz.categorySlug) : null
+  const bState = current ? businessState(current, locale) : null
+  const category = biz ? categoryLabel(biz.categorySlug, locale) : null
   const stateTone = bState?.tone === 'good' ? 'live' : bState?.tone === 'warn' ? 'danger' : 'ink3'
   const confirmCopy =
     confirm === 'logoutAll'
-      ? { title: ACCOUNT_TEXT.logoutAllTitle, message: ACCOUNT_TEXT.logoutAllMessage, label: ACCOUNT_TEXT.logoutAllConfirm }
-      : { title: ACCOUNT_TEXT.signOutTitle, message: ACCOUNT_TEXT.signOutMessage, label: ACCOUNT_TEXT.signOut }
+      ? { title: t.logoutAllTitle, message: t.logoutAllMessage, label: t.logoutAllConfirm }
+      : { title: t.signOutTitle, message: t.signOutMessage, label: t.signOut }
 
   return (
     <ScrollView
@@ -111,27 +113,27 @@ export default function Account() {
 
       {current && biz && bState ? (
         <>
-          <AccountGroup title={ACCOUNT_TEXT.business}>
-            <AccountRow icon="storefront-outline" title={ACCOUNT_TEXT.businessName} value={nameOf(biz)} />
-            {category ? <AccountRow icon="pricetag-outline" title={ACCOUNT_TEXT.category} value={category} /> : null}
+          <AccountGroup title={t.business}>
+            <AccountRow icon="storefront-outline" title={t.businessName} value={nameOf(biz)} />
+            {category ? <AccountRow icon="pricetag-outline" title={t.category} value={category} /> : null}
             <AccountRow
               icon="location-outline"
-              title={ACCOUNT_TEXT.branches}
+              title={t.branches}
               value={String(biz.branches.length)}
               chevron
               onPress={() => router.push('/branches')}
             />
             <AccountRow
               icon="shield-checkmark-outline"
-              title={ACCOUNT_TEXT.status}
+              title={t.status}
               value={bState.label}
               valueTone={stateTone}
             />
             {items.length > 1 ? (
-              <AccountRow icon="swap-horizontal-outline" title={ACCOUNT_TEXT.switchBusiness} chevron onPress={() => setSwitching(true)} />
+              <AccountRow icon="swap-horizontal-outline" title={t.switchBusiness} chevron onPress={() => setSwitching(true)} />
             ) : null}
             {canManageMembers(current.role) ? (
-              <AccountRow icon="people-outline" title={ACCOUNT_TEXT.team} chevron onPress={() => router.push('/team')} />
+              <AccountRow icon="people-outline" title={t.team} chevron onPress={() => router.push('/team')} />
             ) : null}
           </AccountGroup>
 
@@ -141,24 +143,24 @@ export default function Account() {
         </>
       ) : null}
 
-      <AccountGroup title={ACCOUNT_TEXT.preferences}>
+      <AccountGroup title={t.preferences}>
         <View style={{ padding: space.lg, gap: space.md }}>
-          <AppText variant="body">{ACCOUNT_TEXT.appearance}</AppText>
-          <SegmentedControl options={APPEARANCE} value={preference} onChange={setPreference} />
+          <AppText variant="body">{t.appearance}</AppText>
+          <SegmentedControl options={appearanceOptions} value={preference} onChange={setPreference} />
           <AppText variant="body">{core.languageSection.title}</AppText>
           <SegmentedControl options={languageOptions} value={locale} onChange={(v) => void onSelectLanguage(v)} />
           {restartNeeded ? <Banner variant="info" message={core.languageSection.restartHint} /> : null}
         </View>
       </AccountGroup>
 
-      <AccountGroup title={ACCOUNT_TEXT.security}>
+      <AccountGroup title={t.security}>
         <AccountRow
           icon="key-outline"
           title={sec.rows.changePassword}
           chevron
           onPress={() => router.push('/change-password')}
         />
-        <AccountRow icon="phone-portrait-outline" title={ACCOUNT_TEXT.logoutAll} chevron onPress={() => ask('logoutAll')} />
+        <AccountRow icon="phone-portrait-outline" title={t.logoutAll} chevron onPress={() => ask('logoutAll')} />
         <AccountRow
           icon="trash-outline"
           title={sec.rows.deleteAccount}
@@ -168,34 +170,34 @@ export default function Account() {
         />
       </AccountGroup>
 
-      <AccountGroup title={ACCOUNT_TEXT.help}>
+      <AccountGroup title={t.help}>
         <AccountRow
           icon="logo-whatsapp"
-          title={ACCOUNT_TEXT.whatsapp}
+          title={t.whatsapp}
           external
-          onPress={() => open(supportWhatsappUrl(), ACCOUNT_TEXT.whatsappFailed)}
+          onPress={() => open(supportWhatsappUrl(), t.whatsappFailed)}
         />
       </AccountGroup>
 
-      <AccountGroup title={ACCOUNT_TEXT.about}>
+      <AccountGroup title={t.about}>
         <AccountRow
           icon="lock-closed-outline"
-          title={ACCOUNT_TEXT.privacy}
+          title={t.privacy}
           external
-          onPress={() => open(PRIVACY_URL, ACCOUNT_TEXT.openLinkFailed)}
+          onPress={() => open(PRIVACY_URL, t.openLinkFailed)}
         />
         <AccountRow
           icon="information-circle-outline"
-          title={ACCOUNT_TEXT.aboutPage}
+          title={t.aboutPage}
           external
-          onPress={() => open(ABOUT_URL, ACCOUNT_TEXT.openLinkFailed)}
+          onPress={() => open(ABOUT_URL, t.openLinkFailed)}
         />
       </AccountGroup>
 
       {notice ? <Banner variant="warning" message={notice} /> : null}
 
       <AccountGroup>
-        <AccountRow icon="log-out-outline" title={ACCOUNT_TEXT.signOut} destructive onPress={() => ask('signOut')} />
+        <AccountRow icon="log-out-outline" title={t.signOut} destructive onPress={() => ask('signOut')} />
       </AccountGroup>
 
       <AppText variant="caption" style={{ color: colors.ink3 }} center>
@@ -208,7 +210,7 @@ export default function Account() {
         title={confirmCopy.title}
         message={confirmCopy.message}
         confirmLabel={confirmCopy.label}
-        cancelLabel={ACCOUNT_TEXT.cancel}
+        cancelLabel={t.cancel}
         destructive
         busy={busy}
         error={error}

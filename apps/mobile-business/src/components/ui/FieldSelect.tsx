@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FlatList, Pressable } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useBusinessAuth } from '@/i18n/businessAuth'
 import { radius, space, useTheme } from '@/theme'
 import { AppText } from './AppText'
 import { Sheet } from './Sheet'
@@ -25,13 +26,14 @@ export function FieldSelect<T extends string | number>({
   options,
   format,
   onChange,
-  placeholder = 'اختار',
+  placeholder,
   compact = false,
 }: Props<T>) {
   const { colors } = useTheme()
+  const auth = useBusinessAuth()
   const [open, setOpen] = useState(false)
   const current = value === null ? -1 : options.indexOf(value)
-  const shown = value === null ? placeholder : format(value)
+  const shown = value === null ? (placeholder ?? auth.ui.choose) : format(value)
   return (
     <>
       <Pressable
