@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { space, useTheme } from '@/theme'
 import { AppText, Button, TextField } from '@/components/ui'
+import { ShopSign } from '@/components/shop/ShopSign'
+import { Stage } from '@/components/shop/Stage'
 import { acceptInvite, INVITE_ERRORS, type InviteFailure } from '@/lib/auth'
 
 export const INVITE_TEXT = {
@@ -49,17 +51,17 @@ export default function Invite() {
       style={{ flex: 1, backgroundColor: colors.canvas }}
       contentContainerStyle={{
         flexGrow: 1,
-        justifyContent: 'center',
         gap: space.lg,
-        padding: space.xxl,
-        paddingTop: insets.top + space.xxl,
         paddingBottom: insets.bottom + space.xxl,
       }}
       keyboardShouldPersistTaps="handled"
     >
-      <AppText variant="largeHeading" center>
-        {INVITE_TEXT.title}
-      </AppText>
+      <View style={{ paddingTop: insets.top }}>
+        <Stage lit>
+          <ShopSign name={INVITE_TEXT.title} subtitle="حواليك بيزنس" lit />
+        </Stage>
+      </View>
+      <View style={{ paddingHorizontal: space.xxl, gap: space.lg }}>
       <AppText variant="bodySmall" tone="ink2" center>
         {INVITE_TEXT.intro}
       </AppText>
@@ -101,6 +103,7 @@ export default function Invite() {
       ) : null}
       <Button label={busy ? INVITE_TEXT.busy : INVITE_TEXT.submit} disabled={!canSubmit} onPress={submit} />
       <Button label={INVITE_TEXT.back} variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
+      </View>
     </ScrollView>
   )
 }

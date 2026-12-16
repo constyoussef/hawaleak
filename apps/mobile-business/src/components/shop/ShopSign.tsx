@@ -36,7 +36,9 @@ function Stripes({ a, b, shade, highlight }: { a: string; b: string; shade: stri
 export function ShopSign({ name, subtitle, lit }: { name: string; subtitle?: string; lit: boolean }) {
   const { colors } = useTheme()
   const light = useLight(lit)
-  const nameStyle = { ...typeScale.sign, textAlign: 'center' as const }
+  // Sized by length instead of adjustsFontSizeToFit: the shrink path drops the dots of a final ي in Alexandria.
+  const size = name.length > 26 ? 20 : name.length > 18 ? 24 : name.length > 12 ? 28 : 34
+  const nameStyle = { ...typeScale.sign, fontSize: size, lineHeight: Math.round(size * 1.45), textAlign: 'center' as const }
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View
@@ -85,8 +87,6 @@ export function ShopSign({ name, subtitle, lit }: { name: string; subtitle?: str
         <View style={{ alignSelf: 'stretch' }}>
           <Animated.Text
             numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.45}
             style={{ ...nameStyle, color: colors.signDim }}
           >
             {name}
@@ -94,14 +94,9 @@ export function ShopSign({ name, subtitle, lit }: { name: string; subtitle?: str
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: light }]}>
             <Animated.Text
               numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.45}
               style={{
                 ...nameStyle,
                 color: colors.signLit,
-                textShadowColor: colors.live,
-                textShadowRadius: 18,
-                textShadowOffset: { width: 0, height: 0 },
               }}
             >
               {name}

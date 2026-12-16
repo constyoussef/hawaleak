@@ -50,17 +50,10 @@ export function ShopFront({ place, business, canEdit, branches, onSelect, onPlac
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
           <View style={{ flex: 1, gap: space.xs }}>
             <AppText
-              variant="hero"
+              variant="statusWord"
               numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
               accessibilityRole="header"
-              style={{
-                color: c.isOpen ? colors.liveText : colors.ink2,
-                textShadowColor: c.isOpen ? colors.live : 'transparent',
-                textShadowRadius: c.isOpen ? 16 : 0,
-                textShadowOffset: { width: 0, height: 0 },
-              }}
+              style={{ color: c.isOpen ? colors.liveText : colors.ink2 }}
             >
               {word}
             </AppText>

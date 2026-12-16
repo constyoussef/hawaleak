@@ -49,8 +49,6 @@ export default function AppLayout() {
           shadowOffset: { width: 0, height: 8 },
           elevation: 8,
         },
-        tabBarItemStyle: { borderRadius: 22, marginHorizontal: 2 },
-        tabBarActiveBackgroundColor: colors.brandSoft,
         tabBarLabelStyle: { fontFamily: typeScale.label.fontFamily, fontSize: typeScale.micro.fontSize },
       }}
     >

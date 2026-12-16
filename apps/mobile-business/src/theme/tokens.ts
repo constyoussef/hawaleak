@@ -75,7 +75,21 @@ export const typeScale = {
     lineHeight: 60,
     writingDirection: 'rtl' as const,
   },
-  /** The sign: Alexandria 800, scaled to fit. */
+  /** Screen titles and the open/closed word: Alexandria 800, 34. */
+  title: {
+    fontFamily: FONT.displayExtraBold,
+    fontSize: 34,
+    lineHeight: 50,
+    writingDirection: 'rtl' as const,
+  },
+  /** The open/closed word. Alexandria draws the final ي of «دلوقتي» without dots, so this one is IBM Plex Sans Arabic Bold. */
+  statusWord: {
+    fontFamily: FONT.bold,
+    fontSize: 38,
+    lineHeight: 56,
+    writingDirection: 'rtl' as const,
+  },
+  /** The sign: Alexandria 800; the sign sizes it by name length. */
   sign: {
     fontFamily: FONT.displayExtraBold,
     fontSize: 34,

@@ -3,6 +3,8 @@ import { radius, space, useTheme } from '@/theme'
 import { AppText, Button, Surface } from '@/components/ui'
 import { currentVersionLabel } from '@/lib/appVersion'
 import { BusinessProfile } from '@/components/profile/BusinessProfile'
+import { ScreenHeader } from '@/components/layout/ScreenHeader'
+import { roleLabel } from '@/lib/roles'
 import { logout } from '@/lib/auth'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
@@ -21,11 +23,10 @@ export default function Account() {
   const currentId = useBusinessStore((s) => s.currentId)
   const current = selectCurrent({ items, currentId })
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
-      <View style={{ gap: space.xs }}>
-        <AppText variant="largeHeading" accessibilityRole="header">حساب نشاطك</AppText>
-      </View>
+    <ScrollView contentContainerStyle={{ paddingBottom: space.xxxl, gap: space.lg }}>
+      <ScreenHeader title="حساب نشاطك" subtitle={current ? roleLabel(current.role) : undefined} icon="person-circle" />
 
+      <View style={{ paddingHorizontal: space.lg, gap: space.lg }}>
       {current ? <BusinessProfile current={current} /> : null}
 
       <Surface style={{ gap: space.md }}>
@@ -70,6 +71,7 @@ export default function Account() {
       <AppText variant="caption" tone="ink3" center>
         {currentVersionLabel()}
       </AppText>
+      </View>
     </ScrollView>
   )
 }
