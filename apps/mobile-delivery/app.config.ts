@@ -6,7 +6,7 @@ const APP_VERSION = '0.1.0'
 // with P8 so no store review question is triggered early. The EAS project
 // and EAS Update exist for internal TestFlight builds only
 // (founder, 2026-12-11). The icon is the Delivery app's own (founder,
-// 2026-12-12); the splash is still the Consumer app's.
+// 2026-12-12); its splash is the same logo on the night canvas.
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   owner: 'constyoussef_dev',
@@ -37,7 +37,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     permissions: [],
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#0D1624',
+      backgroundColor: '#000D18',
     },
   },
   extra: {
@@ -53,7 +53,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         image: './assets/splash.png',
         resizeMode: 'contain',
-        backgroundColor: '#171725',
+        // The logo sits on a padded square canvas, so 320 shows it about 160
+        // wide and keeps it inside Android 12's round splash mask.
+        imageWidth: 320,
+        backgroundColor: '#000D18',
+        dark: {
+          image: './assets/splash.png',
+          backgroundColor: '#000D18',
+        },
       },
     ],
   ],

@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     url: 'https://u.expo.dev/55b0af6c-3913-46bd-979e-bb22ee6cf528',
   },
   orientation: 'portrait',
-  icon: './assets/icon.png',
+  icon: './src/assets/icon.png',
   userInterfaceStyle: 'automatic',
   scheme: 'hawaleak',
   platforms: ['android', 'ios'],
@@ -33,8 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.hawaleak.app',
     adaptiveIcon: {
-      foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#100A1A',
+      foregroundImage: './src/assets/adaptive-icon.png',
+      backgroundColor: '#0D0816',
     },
   },
   extra: {
@@ -62,9 +62,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        image: './assets/splash.png',
+        image: './src/assets/splash.png',
         resizeMode: 'contain',
-        backgroundColor: '#181A2C',
+        // The logo sits on a padded square canvas, so 320 shows it about 160
+        // wide and keeps it inside Android 12's round splash mask.
+        imageWidth: 320,
+        backgroundColor: '#0D0816',
+        dark: {
+          image: './src/assets/splash.png',
+          backgroundColor: '#0D0816',
+        },
       },
     ],
   ],
