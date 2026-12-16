@@ -1,18 +1,20 @@
 import { Alert, Pressable, StyleSheet } from 'react-native'
 import { AppText } from '@/components/ui'
+import { account } from '@/i18n/account'
 import { buildDetailsText, currentBuildDetails, currentVersionLabel } from '@/lib/buildInfo'
 import { space } from '@/theme'
 
-/** Centered muted version line; long-press shows update id, channel, runtime and date for support. */
+/** Centered muted version line (native version + JS_BUILD); long-press shows update id, channel, runtime and date for support. */
 export function VersionFooter() {
   const label = currentVersionLabel()
+  const t = account.version
   const showDetails = () =>
-    Alert.alert('تفاصيل البناء', buildDetailsText(currentBuildDetails()), [{ text: 'تمام' }])
+    Alert.alert(t.detailsTitle, buildDetailsText(currentBuildDetails()), [{ text: t.ok }])
   return (
     <Pressable
       accessibilityRole="text"
       accessibilityLabel={label}
-      accessibilityHint="اضغط مطولاً لعرض تفاصيل البناء"
+      accessibilityHint={t.hint}
       onLongPress={showDetails}
       style={styles.footer}
     >

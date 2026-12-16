@@ -68,7 +68,7 @@ function DoctorCard({ placeId, doctor, canEdit }: { placeId: string; doctor: Pub
         disabled={!canEdit}
         placeholder="مثلاً 200"
         keyboardType="number-pad"
-        style={{ writingDirection: 'ltr', textAlign: 'left' }}
+        ltr
         value={form.fee}
         onChangeText={(fee) => patch({ fee })}
       />
@@ -81,7 +81,7 @@ function DoctorCard({ placeId, doctor, canEdit }: { placeId: string; doctor: Pub
         label={`${DOCTORS_TEXT.bookingPhone} (${DOCTORS_TEXT.bookingHelp})`}
         disabled={!canEdit}
         keyboardType="phone-pad"
-        style={{ writingDirection: 'ltr', textAlign: 'left' }}
+        ltr
         value={form.bookingPhone}
         onChangeText={(bookingPhone) => patch({ bookingPhone })}
       />

@@ -58,10 +58,10 @@ export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; can
               <Image
                 source={{ uri: cover }}
                 accessibilityIgnoresInvertColors
-                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+                style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0 }}
               />
             ) : (
-              <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 56, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 56, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="storefront-outline" size={44} color={colors.brandText} />
               </View>
             )}
@@ -78,7 +78,7 @@ export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; can
                 opacity: 0.8,
               }}
             />
-            <View style={{ position: 'absolute', bottom: space.md, left: space.lg, right: space.lg, gap: space.xs }}>
+            <View style={{ position: 'absolute', bottom: space.md, start: space.lg, end: space.lg, gap: space.xs }}>
               <Pressable accessibilityRole="button" accessibilityLabel={`${SHOP_TEXT.name}: ${place.nameAr || place.name}`} onPress={onEdit}>
                 <AppText variant="heading" numberOfLines={2} style={{ color: colors.onSign }}>
                   {place.nameAr || place.name}

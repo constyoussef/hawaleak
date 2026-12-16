@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "echo 'No lint for mobile'",
     "test": "jest",
-    "eas-build-post-install": "pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build",
+    "eas-build-post-install": "pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/utils build && pnpm --filter @hawaleak/i18n build",
     "ota:production": "node scripts/ota-publish.mjs production"
   },
   "dependencies": {
@@ -20,8 +20,10 @@
     "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
     "@expo/metro-runtime": "~57.0.16",
     "@expo/vector-icons": "^15.0.2",
+    "@hawaleak/i18n": "workspace:*",
     "@hawaleak/tokens": "workspace:*",
     "@hawaleak/types": "workspace:*",
+    "@hawaleak/utils": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@rnmapbox/maps": "^10.1.32",
     "@tanstack/react-query": "^5.62.7",

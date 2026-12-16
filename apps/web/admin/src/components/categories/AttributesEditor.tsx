@@ -187,8 +187,10 @@ function AttributeDialog({
                 className={`${checkboxClass} mt-1`}
               />
               <span>
-                {t(flag)}
-                <span className="block text-[13px] font-normal text-ink-2">{t(`${flag}Hint`)}</span>
+                {t(flag as Parameters<typeof t>[0])}
+                <span className="block text-[13px] font-normal text-ink-2">
+                  {t(`${flag}Hint` as Parameters<typeof t>[0])}
+                </span>
               </span>
             </label>
           ))}
@@ -242,7 +244,7 @@ function AttributeDialog({
         )}
 
         {shown.length > 0 && (
-          <InlineAlert>{shown.map((p) => t(`problems.${p}`)).join(" ")}</InlineAlert>
+          <InlineAlert>{shown.map((p) => t(`problems.${p}` as Parameters<typeof t>[0])).join(" ")}</InlineAlert>
         )}
         {error !== false && <InlineAlert>{error ?? t("error")}</InlineAlert>}
 

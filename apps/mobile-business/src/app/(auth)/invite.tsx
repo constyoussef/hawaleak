@@ -6,23 +6,15 @@ import { space, useTheme } from '@/theme'
 import { AppText, Button, TextField } from '@/components/ui'
 import { ShopSign } from '@/components/shop/ShopSign'
 import { Stage } from '@/components/shop/Stage'
-import { acceptInvite, INVITE_ERRORS, type InviteFailure } from '@/lib/auth'
+import { acceptInvite, type InviteFailure } from '@/lib/auth'
+import { getBusinessAuth, useBusinessAuth } from '@/i18n/businessAuth'
 
-export const INVITE_TEXT = {
-  title: 'عندي كود دعوة',
-  intro: 'ادخل الكود اللي صاحب النشاط بعتهولك، ورقم موبايلك وكلمة سر.',
-  accountHint: 'لو عندك حساب في حواليك بالفعل، استخدم نفس كلمة سرك. لو لأ، كلمة السر دي هتبقى كلمة سر حسابك الجديد (8 حروف على الأقل).',
-  code: 'كود الدعوة',
-  phone: 'رقم الموبايل',
-  password: 'كلمة السر',
-  submit: 'انضم للنشاط',
-  busy: 'جاري الانضمام…',
-  back: 'رجوع لتسجيل الدخول',
-} as const
+export const INVITE_TEXT = getBusinessAuth('ar').invite
 
 /** Join a business with an invite code (POST /auth/invite/accept). */
 export default function Invite() {
   const { colors } = useTheme()
+  const auth = useBusinessAuth()
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const [code, setCode] = useState('')
@@ -58,51 +50,57 @@ export default function Invite() {
     >
       <View style={{ paddingTop: insets.top }}>
         <Stage lit>
-          <ShopSign name={INVITE_TEXT.title} subtitle="حواليك بيزنس" lit />
+          <ShopSign name={auth.invite.title} subtitle={auth.brandName} lit />
         </Stage>
       </View>
       <View style={{ paddingHorizontal: space.xxl, gap: space.lg }}>
-      <AppText variant="bodySmall" tone="ink2" center>
-        {INVITE_TEXT.intro}
-      </AppText>
-      <View style={{ gap: space.md }}>
-        <TextField
-          label={INVITE_TEXT.code}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          value={code}
-          onChangeText={setCode}
-          editable={!busy}
-        />
-        <TextField
-          label={INVITE_TEXT.phone}
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          textContentType="telephoneNumber"
-          value={phone}
-          onChangeText={setPhone}
-          editable={!busy}
-        />
-        <TextField
-          label={INVITE_TEXT.password}
-          secureTextEntry
-          textContentType="password"
-          value={password}
-          onChangeText={setPassword}
-          editable={!busy}
-          onSubmitEditing={submit}
-        />
-        <AppText variant="caption" tone="ink3">
-          {INVITE_TEXT.accountHint}
+        <AppText variant="bodySmall" tone="ink2" center>
+          {auth.invite.intro}
         </AppText>
-      </View>
-      {error ? (
-        <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">
-          {INVITE_ERRORS[error]}
-        </AppText>
-      ) : null}
-      <Button label={busy ? INVITE_TEXT.busy : INVITE_TEXT.submit} disabled={!canSubmit} onPress={submit} />
-      <Button label={INVITE_TEXT.back} variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))} />
+        <View style={{ gap: space.md }}>
+          <TextField
+            label={auth.invite.code}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            value={code}
+            onChangeText={setCode}
+            editable={!busy}
+          />
+          <TextField
+            label={auth.invite.phone}
+            ltr
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            value={phone}
+            onChangeText={setPhone}
+            editable={!busy}
+          />
+          <TextField
+            label={auth.invite.password}
+            ltr
+            secureTextEntry
+            textContentType="password"
+            value={password}
+            onChangeText={setPassword}
+            editable={!busy}
+            onSubmitEditing={submit}
+          />
+          <AppText variant="caption" tone="ink3">
+            {auth.invite.accountHint}
+          </AppText>
+        </View>
+        {error ? (
+          <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">
+            {auth.inviteErrors[error]}
+          </AppText>
+        ) : null}
+        <Button label={busy ? auth.invite.busy : auth.invite.submit} disabled={!canSubmit} onPress={submit} />
+        <Button
+          label={auth.invite.back}
+          variant="secondary"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/sign-in'))}
+        />
       </View>
     </ScrollView>
   )

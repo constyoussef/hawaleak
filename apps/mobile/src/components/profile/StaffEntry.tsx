@@ -1,43 +1,34 @@
+import { Pressable, StyleSheet } from 'react-native'
 import { useRouter } from 'expo-router'
-import { ListRow, ListSection } from '@/components/ui'
-import { ProfileGroup } from './ProfileGroup'
+import { AppText } from '@/components/ui'
+import { account } from '@/i18n/account'
 import { canClaim, isStaff, useAuthStore } from '@/store/useAuthStore'
+import { space } from '@/theme'
 
-/** Account tab entry to the staff field tool (not in the consumer navigation). */
+/**
+ * A discreet staff sign-in link for people who are not signed in. Staff and
+ * owners already have a session, so it is hidden for them; the staff tools
+ * live under «مساحة العمل» (ActivitySection).
+ */
 export function StaffEntry() {
   const router = useRouter()
-  const user = useAuthStore((s) => s.user)
-
-  if (!isStaff(user)) {
-    if (canClaim(user)) return null
-    return (
-      <ListSection>
-        <ListRow
-          icon="briefcase-outline"
-          title="دخول فريق العمل"
-          chevron
-          onPress={() => router.push('/login')}
-        />
-      </ListSection>
-    )
-  }
-
+  const user = useAuthStore((st) => st.user)
+  if (isStaff(user) || canClaim(user)) return null
   return (
-    <ProfileGroup icon="briefcase-outline" title="فريق العمل">
-      <ListSection>
-        <ListRow
-          icon="add-circle"
-          title="إضافة سريعة"
-          chevron
-          onPress={() => router.push('/staff/add')}
-        />
-        <ListRow
-          icon="list"
-          title="إضافاتي"
-          chevron
-          onPress={() => router.push('/staff/recent')}
-        />
-      </ListSection>
-    </ProfileGroup>
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={account.team.signIn}
+      onPress={() => router.push('/login')}
+      hitSlop={space.sm}
+      style={styles.link}
+    >
+      <AppText variant="caption" color="ink3">
+        {account.team.signIn}
+      </AppText>
+    </Pressable>
   )
 }
+
+const styles = StyleSheet.create({
+  link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+})

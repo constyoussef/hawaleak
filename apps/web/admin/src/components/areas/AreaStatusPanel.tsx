@@ -54,7 +54,10 @@ export function AreaStatusPanel({ coverage }: { coverage: AreaCoverage }) {
   const name = locale === "ar" ? area.nameAr : area.nameEn
   const label = (c: { nameAr: string; nameEn: string }) => (locale === "ar" ? c.nameAr : c.nameEn)
   const launched = area.launchedAt
-    ? new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" }).format(new Date(area.launchedAt))
+    ? new Intl.DateTimeFormat(
+        locale === "ar" ? "ar-EG-u-nu-latn-ca-gregory" : "en-GB-u-nu-latn",
+        { dateStyle: "medium" },
+      ).format(new Date(area.launchedAt))
     : null
 
   const toggle = async () => {

@@ -96,10 +96,13 @@ export function ChangeLogTable({
   const { confirm, dialog } = useConfirm()
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const when = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
+  const when = new Intl.DateTimeFormat(
+    locale === 'ar' ? 'ar-EG-u-nu-latn-ca-gregory' : 'en-GB-u-nu-latn',
+    {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    },
+  )
 
   const fieldLabel = (field: string) => {
     if (field.startsWith('attributes.')) {
@@ -107,7 +110,7 @@ export function ChangeLogTable({
       return attributeLabels[key] ?? key
     }
     if (field.startsWith('practice:')) return t('fields.practice')
-    return LABELLED.has(field) ? t(`fields.${field}`) : field
+    return LABELLED.has(field) ? t(`fields.${field}` as Parameters<typeof t>[0]) : field
   }
   const who = (c: PlaceChange) => c.actor?.email ?? c.actor?.phone ?? null
 

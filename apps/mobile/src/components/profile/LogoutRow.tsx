@@ -1,22 +1,23 @@
 import { useState } from 'react'
-import { I18nManager, Pressable, StyleSheet, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { StyleSheet, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
-import { AppText, ConfirmDialog } from '@/components/ui'
+import { ConfirmDialog, ListRow } from '@/components/ui'
+import { account } from '@/i18n/account'
 import { logout } from '@/lib/api'
 import { canClaim, useAuthStore } from '@/store/useAuthStore'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { radius, useThemedStyles, type Theme } from '@/theme'
+import { RowIcon } from './RowIcon'
 
 /** The one sign-out row (destructive), shown only when signed in; asks first. */
 export function LogoutRow() {
   const user = useAuthStore((s) => s.user)
   const qc = useQueryClient()
-  const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const [confirming, setConfirming] = useState(false)
 
   if (!user) return null
 
+  const t = account.signOut
   const signOut = async () => {
     setConfirming(false)
     await logout()
@@ -26,30 +27,21 @@ export function LogoutRow() {
 
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="تسجيل الخروج"
-        onPress={() => setConfirming(true)}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-      >
-        <View style={styles.disc}>
-          <Ionicons name="log-out-outline" size={20} color={colors.danger} />
-        </View>
-        <AppText variant="headline" color="danger" style={styles.title}>
-          تسجيل الخروج
-        </AppText>
-        <Ionicons
-          name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'}
-          size={18}
-          color={colors.ink3}
+      <View style={styles.card}>
+        <ListRow
+          leading={<RowIcon name="log-out-outline" tone="danger" />}
+          title={t.row}
+          destructive
+          accessibilityLabel={t.row}
+          onPress={() => setConfirming(true)}
         />
-      </Pressable>
+      </View>
       <ConfirmDialog
         visible={confirming}
-        title="تسجيل الخروج؟"
-        message="هتحتاج تدخل تاني عشان تفتح حسابك."
-        confirmLabel="اخرج"
-        cancelLabel="لأ"
+        title={t.confirmTitle}
+        message={t.confirmMessage}
+        confirmLabel={t.confirm}
+        cancelLabel={t.cancel}
         destructive
         onConfirm={signOut}
         onCancel={() => setConfirming(false)}
@@ -60,23 +52,11 @@ export function LogoutRow() {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md,
-      minHeight: 64,
-      paddingHorizontal: space.lg,
-      paddingVertical: space.md,
+    card: {
+      backgroundColor: t.colors.surface,
       borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: t.colors.separator,
+      overflow: 'hidden',
     },
-    pressed: { backgroundColor: t.colors.surface2 },
-    disc: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: t.colors.dangerSoft,
-    },
-    title: { flex: 1 },
   })

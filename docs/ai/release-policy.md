@@ -146,4 +146,6 @@ Until there's revenue for the VPS:
   / `versionName`) and `EXUpdatesRuntimeVersion` (`Expo.plist`) /
   `EXPO_RUNTIME_VERSION` (`AndroidManifest.xml`), then run a new
   `eas build`.
-- **Native changes waiting for the next build:** the splash screen of all three apps (own logo on its night canvas; Consumer also changed in the committed `ios/` and `android/` folders). Remove this line when that build is out.
+- **Native changes waiting for the next build:**
+  - The splash screen of all three apps (own logo on its night canvas; Consumer also changed in the committed `ios/` and `android/` folders).
+  - Multi-language P2 (ADR-061): Consumer `AppDelegate.swift` / `MainApplication.kt` stop forcing RTL unconditionally (first launch only when `RCTI18nUtil_forceRTL` is unset), `Info.plist` / `project.pbxproj` / `app.config.ts` declare `CFBundleLocalizations: ['ar', 'en']`, and Business / Delivery `app.config.ts` add `@hawaleak/i18n/expo-rtl-plugin` + `['ar', 'en']`. Bump `APP_VERSION` / `runtimeVersion` when cutting that native build; remove these lines once it is out.

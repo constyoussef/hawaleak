@@ -26,9 +26,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: false,
     bundleIdentifier: 'com.hawaleak.rider',
     infoPlist: {
-      // Arabic-only: iOS lays the whole app out right-to-left.
+      // Arabic is the default; English is opt-in (ADR-061).
       CFBundleDevelopmentRegion: 'ar',
-      CFBundleLocalizations: ['ar'],
+      CFBundleLocalizations: ['ar', 'en'],
       ITSAppUsesNonExemptEncryption: false,
     },
   },
@@ -48,6 +48,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    '@hawaleak/i18n/expo-rtl-plugin',
     [
       'expo-splash-screen',
       {

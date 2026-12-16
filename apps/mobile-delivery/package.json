@@ -12,7 +12,7 @@
     "lint": "echo 'No lint for mobile-delivery'",
     "test": "jest",
     "ota:production": "node scripts/ota-publish.mjs production",
-    "eas-build-post-install": "pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/auth-core build && pnpm --filter @hawaleak/api-client build"
+    "eas-build-post-install": "pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/i18n build && pnpm --filter @hawaleak/auth-core build && pnpm --filter @hawaleak/api-client build"
   },
   "dependencies": {
     "@expo-google-fonts/alexandria": "^0.4.2",
@@ -21,6 +21,7 @@
     "@expo/vector-icons": "^15.0.2",
     "@hawaleak/api-client": "workspace:*",
     "@hawaleak/auth-core": "workspace:*",
+    "@hawaleak/i18n": "workspace:*",
     "@hawaleak/tokens": "workspace:*",
     "@hawaleak/types": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",

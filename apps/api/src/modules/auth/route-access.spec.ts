@@ -188,6 +188,13 @@ GET /businesses/:businessId/deliveries/:id | RidersEnabledGuard,JwtAuthGuard,Per
 POST /businesses/:businessId/deliveries/:id/cancel | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER
 `
 
+/** Own account (ADR-062, ADR-063): owners and plain users only, behind the sign-in limit; riders use /rider/auth/delete. */
+const ACCOUNT = `
+POST /account/password | JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER,USER
+POST /account/delete | JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER,USER
+POST /rider/auth/delete | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
+`
+
 /** Buildings (ADR-052, BL1.5): staff only; archive and restore are ADMIN. Location review (BL2a) is ADMIN. */
 const BUILDINGS = `
 GET /buildings | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
@@ -269,7 +276,7 @@ function admits(r: Route, role: UserRole, aud?: string | string[]): boolean {
 
 const ROLES = Object.values(UserRole)
 const expected = new Map(
-  [BEFORE, ADDED, BUILDINGS]
+  [BEFORE, ADDED, BUILDINGS, ACCOUNT]
     .join('\n')
     .trim()
     .split('\n')
@@ -373,7 +380,7 @@ describe('rider routes (P7.0.3)', () => {
   const profile = (mustChangePassword: boolean) => ({ id: 'r1', userId: 'u1', displayName: 'R', status: 'ACTIVE', mustChangePassword })
 
   it('only the rider routes exist under /rider, all behind the flag guard first', () => {
-    expect(riderRoutes.length).toBe(12)
+    expect(riderRoutes.length).toBe(13)
     for (const r of riderRoutes) expect(r.guards.split(',')[0]).toBe('RidersEnabledGuard')
   })
 
@@ -384,7 +391,7 @@ describe('rider routes (P7.0.3)', () => {
     }
   })
 
-  it('mustChangePassword gives 403 everywhere except GET /rider/me and the password change', async () => {
+  it('mustChangePassword gives 403 everywhere except GET /rider/me, password change and account deletion', async () => {
     const open: string[] = []
     for (const r of riderRoutes) {
       const { rg, c } = ctxFor(r, profile(true))
@@ -395,7 +402,7 @@ describe('rider routes (P7.0.3)', () => {
         expect(e).toBeInstanceOf(ForbiddenException)
       }
     }
-    expect(open.sort()).toEqual(['GET /rider/me', 'POST /rider/auth/password'])
+    expect(open.sort()).toEqual(['GET /rider/me', 'POST /rider/auth/delete', 'POST /rider/auth/password'])
   })
 
   it('a suspended rider gets 401 on every rider route', async () => {
@@ -487,7 +494,7 @@ describe('permission map', () => {
     for (const p of PLATFORM_PERMISSIONS) {
       if (p === 'owner.places' || p === 'business.access') continue
       // Staff never claim a business.
-      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine') {
+      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine' || p === 'account.manage') {
         expect(roleHas(UserRole.ADMIN, p)).toBe(false)
         expect(roleHas(UserRole.DATA_ENTRY, p)).toBe(false)
         continue
@@ -515,6 +522,12 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('transfers.respond')).toBe(false)
   })
 
+  it('account.manage (ADR-062) is held by PLACE_OWNER and USER only: never staff, never a delivery token', () => {
+    for (const role of ROLES)
+      expect(roleHas(role, 'account.manage')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
+    expect(ADMIN_AUDIENCE_ONLY.has('account.manage')).toBe(false)
+  })
+
   it('plan.manage is ADMIN only, from the admin app', () => {
     for (const role of ROLES) expect(roleHas(role, 'plan.manage')).toBe(role === UserRole.ADMIN)
     expect(ADMIN_AUDIENCE_ONLY.has('plan.manage')).toBe(true)
@@ -525,10 +538,10 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('transfers.decide')).toBe(true)
   })
 
-  it('USER holds nothing but claims.submit, business.create_draft, transfers.respond and business.mine', () => {
+  it('USER holds nothing but claims.submit, business.create_draft, transfers.respond, business.mine and account.manage', () => {
     for (const p of PLATFORM_PERMISSIONS)
       expect(roleHas(UserRole.USER, p)).toBe(
-        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine',
+        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine' || p === 'account.manage',
       )
     expect(roleHas(undefined, 'places.write')).toBe(false)
   })

@@ -14,6 +14,10 @@ model User {
   /// Place owners sign in with phone (digits, normalised by the API).
   phone                  String?              @unique
   password               String
+  /// Set when the person deleted their account (ADR-062). The row stays as a
+  /// tombstone so records that point at it keep their meaning; phone, email
+  /// and the password hash are gone by then.
+  deletedAt              DateTime?
   role                   UserRole             @default(USER)
   loyaltyPoints          Int                  @default(0)
   crowdUpdates           CrowdUpdate[]

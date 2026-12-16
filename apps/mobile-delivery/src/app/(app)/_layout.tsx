@@ -4,7 +4,7 @@ import { AppState } from 'react-native'
 import { Tabs } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { isRunActive } from '@/lib/run'
-import { STR } from '@/lib/strings'
+import { useDeliveryStrings } from '@/i18n/delivery'
 import { applyQueue, useRiderStore } from '@/store/useRiderStore'
 import { typeStyle, useTheme } from '@/theme'
 
@@ -23,8 +23,9 @@ const tab = (title: string, icon: IconName, iconOutline: IconName) => ({
 // Tab order is declared start-to-end; under forced RTL the first tab sits on the right.
 export default function AppLayout() {
   const { colors } = useTheme()
-  const serverTask = useRiderStore((s) => s.serverTask)
-  const queue = useRiderStore((s) => s.queue)
+  const s = useDeliveryStrings()
+  const serverTask = useRiderStore((st) => st.serverTask)
+  const queue = useRiderStore((st) => st.queue)
   const runActive = useMemo(() => isRunActive(applyQueue(serverTask, queue)), [serverTask, queue])
   useEffect(() => {
     const store = useRiderStore.getState()
@@ -57,9 +58,11 @@ export default function AppLayout() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={tab(STR.home, 'bicycle', 'bicycle-outline')} />
-      <Tabs.Screen name="history" options={tab(STR.history, 'time', 'time-outline')} />
-      <Tabs.Screen name="account" options={tab(STR.account, 'person', 'person-outline')} />
+      <Tabs.Screen name="index" options={tab(s.home, 'bicycle', 'bicycle-outline')} />
+      <Tabs.Screen name="history" options={tab(s.history, 'time', 'time-outline')} />
+      <Tabs.Screen name="account" options={tab(s.account, 'person', 'person-outline')} />
+      <Tabs.Screen name="account-password" options={{ href: null }} />
+      <Tabs.Screen name="delete-account" options={{ href: null }} />
     </Tabs>
   )
 }

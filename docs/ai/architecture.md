@@ -517,6 +517,20 @@ schema, navigation structure, state management, or adds a new dependency.
   admin and website (M1.5): errors only, minimum data collected, every
   event scrubbed of passwords, codes, tokens and phone numbers. Change the
   scrubbing there, never per app.
+- `@hawaleak/i18n` — typed Arabic/English i18n for the Expo apps
+  ([ADR-061](../decisions/ADR-061.md)); no runtime dependencies (React and
+  zustand are peers). Arabic catalogue is the source, English is typed
+  against it (`defineSource` / `defineLocale`), `createCatalogue(...)`
+  gives `t()`/`bind()`, `useT`/`useLocale`/`I18nProvider`, number and Cairo
+  date formatters that do not rely on Hermes `Intl` (Hermes ignores
+  `-u-nu-latn` and has no `Intl.PluralRules`), `createLanguageStore`
+  (`hawaleak-language`), and, under `/testing` and `/guards`, parity helpers
+  and the ratchet scanners behind each app's `src/__tests__/i18nGuards.test.ts`
+  (hardcoded Arabic and physical left/right style props may only shrink; after
+  migrating a file run the test with `UPDATE_I18N_ALLOWLIST=1`). An app that
+  uses it declares it in `dependencies` and adds its build to
+  `eas-build-post-install`. Apps keep their own feature catalogues
+  (`apps/mobile/src/i18n/account.ts`).
 - `@hawaleak/ui` — web-only components; do **not** import it in
   `apps/mobile`. No business logic inside UI components; both LTR and RTL
   must work out of the box.

@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import type { MyBusiness } from '@hawaleak/types'
 import { space } from '@/theme'
-import { AppText, Banner, Button, ConfirmSheet, Sheet, Surface, TextField } from '@/components/ui'
+import { AppText, Banner, Button, ConfirmSheet, Sheet, TextField } from '@/components/ui'
+import { AccountGroup } from '@/components/account/AccountGroup'
+import { AccountRow } from '@/components/account/AccountRow'
+import { ACCOUNT_TEXT } from '@/lib/account'
 import { loadBusinesses } from '@/lib/businessData'
-import { roleLabel } from '@/lib/roles'
 import { PROFILE_TEXT, afterBusinessGone, buildProfileUpdate, isHiddenByOwner, nameProblem } from '@/lib/profile'
 import {
   canEditProfile,
@@ -19,7 +21,7 @@ import {
 
 type Pending = 'hide' | 'unhide' | 'archive' | 'leave' | null
 
-/** The business profile on the Account tab: edit, hide, archive (Owner), leave. Each risky step asks first. */
+/** The business actions on the Account tab: edit, hide, archive (Owner), leave. Each risky step asks first. */
 export function BusinessProfile({ current }: { current: MyBusiness }) {
   const b = current.business
   const [editing, setEditing] = useState(false)
@@ -106,30 +108,24 @@ export function BusinessProfile({ current }: { current: MyBusiness }) {
 
   return (
     <>
-      <Surface style={{ gap: space.md }}>
-        <AppText variant="sectionHeading">{PROFILE_TEXT.title}</AppText>
-        <View style={{ gap: space.xs }}>
-          <AppText variant="body">{nameOf(b)}</AppText>
-          <AppText variant="caption" tone="ink2">
-            {roleLabel(current.role)}
-          </AppText>
-        </View>
-        {b.status === 'ARCHIVED' ? <Banner message={PROFILE_TEXT.archived} /> : null}
-        {hiddenByOwner ? <Banner variant="warning" message={PROFILE_TEXT.hidden} /> : null}
-        {hiddenByPlatform ? <Banner variant="warning" message={PROFILE_TEXT.hiddenByPlatform} /> : null}
-        {done ? <Banner variant="success" message={done} /> : null}
-        {error && !editing && !pending ? <Banner variant="warning" message={error} /> : null}
-        {canEdit ? <Button label={PROFILE_TEXT.edit} variant="secondary" onPress={openEdit} /> : null}
+      {b.status === 'ARCHIVED' ? <Banner message={PROFILE_TEXT.archived} /> : null}
+      {hiddenByOwner ? <Banner variant="warning" message={PROFILE_TEXT.hidden} /> : null}
+      {hiddenByPlatform ? <Banner variant="warning" message={PROFILE_TEXT.hiddenByPlatform} /> : null}
+      {done ? <Banner variant="success" message={done} /> : null}
+      {error && !editing && !pending ? <Banner variant="warning" message={error} /> : null}
+      <AccountGroup title={ACCOUNT_TEXT.manage}>
+        {canEdit ? <AccountRow icon="create-outline" title={PROFILE_TEXT.edit} chevron onPress={openEdit} /> : null}
         {owner && !hiddenByPlatform ? (
-          <Button
-            label={hiddenByOwner ? PROFILE_TEXT.unhide : PROFILE_TEXT.hide}
-            variant="secondary"
+          <AccountRow
+            icon={hiddenByOwner ? 'eye-outline' : 'eye-off-outline'}
+            title={hiddenByOwner ? PROFILE_TEXT.unhide : PROFILE_TEXT.hide}
+            chevron
             onPress={() => ask(hiddenByOwner ? 'unhide' : 'hide')}
           />
         ) : null}
-        {owner ? <Button label={PROFILE_TEXT.archive} variant="danger" onPress={() => ask('archive')} /> : null}
-        <Button label={PROFILE_TEXT.leave} variant="danger" onPress={() => ask('leave')} />
-      </Surface>
+        {owner ? <AccountRow icon="archive-outline" title={PROFILE_TEXT.archive} destructive onPress={() => ask('archive')} /> : null}
+        <AccountRow icon="exit-outline" title={PROFILE_TEXT.leave} destructive onPress={() => ask('leave')} />
+      </AccountGroup>
 
       <Sheet visible={editing} onClose={() => setEditing(false)} title={PROFILE_TEXT.edit}>
         <View style={{ gap: space.md }}>

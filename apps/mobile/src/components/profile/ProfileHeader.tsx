@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { AppText, Arc } from '@/components/ui'
+import { AppText } from '@/components/ui'
+import { account } from '@/i18n/account'
 import { ltr } from '@/lib/buildInfo'
 import {
   isClaimant,
@@ -11,93 +12,82 @@ import {
 } from '@/store/useAuthStore'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-export const TAGLINE = 'دليلك لكل اللي حواليك'
-
 interface Identity {
   title: string
-  /** Isolated LTR text (phone or email); null for the app identity. */
+  /** Isolated LTR text (phone or email). */
   ltrTitle: boolean
   chip: string | null
   /** Initial letter, or null to show a person glyph. */
   initial: string | null
-  subtitle: string | null
+  /** Honest note for a guest; null when signed in. */
+  note: string | null
 }
 
-/** What the header shows for each kind of session. Exported for tests. */
+/** What the header shows for each kind of session (no invented data). Exported for tests. */
 export function identityFor(user: AuthUser | null): Identity {
+  const s = account.header
   if (isStaff(user)) {
     const email = user!.email ?? ''
     return {
-      title: email,
-      ltrTitle: true,
-      chip: 'فريق العمل',
+      title: email || s.fallbackName,
+      ltrTitle: !!email,
+      chip: s.staffChip,
       initial: email.charAt(0).toUpperCase() || null,
-      subtitle: null,
+      note: null,
     }
   }
   if (isOwner(user) || isClaimant(user)) {
     return {
-      title: user!.phone ?? 'حسابي',
+      title: user!.phone ?? s.fallbackName,
       ltrTitle: !!user!.phone,
-      chip: isOwner(user) ? 'صاحب مكان' : 'طلب ملكية',
+      chip: isOwner(user) ? s.ownerChip : s.claimantChip,
       initial: null,
-      subtitle: null,
+      note: null,
     }
   }
-  return {
-    title: 'حواليك',
-    ltrTitle: false,
-    chip: null,
-    initial: 'ح',
-    subtitle: TAGLINE,
-  }
+  return { title: s.guestName, ltrTitle: false, chip: null, initial: null, note: s.guestNote }
 }
 
-/** Top card of the account tab: avatar disc + who is signed in (or the app identity). */
+/** Compact top of the account tab: avatar, who is signed in (or an honest guest state), role chip. */
 export function ProfileHeader() {
   const user = useAuthStore((s) => s.user)
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const id = identityFor(user)
-  const label = [id.title, id.chip, id.subtitle].filter(Boolean).join('، ')
+  const signedIn = !!user
+  const label = [id.title, id.chip, id.note].filter(Boolean).join('، ')
 
   return (
-    <View style={styles.card}>
-      <View pointerEvents="none" style={styles.arc}>
-        <Arc size={120} thickness={4} color="brand" opacity={0.35} rotate={-30} />
-      </View>
-      <View
-        style={styles.row}
-        accessible
-        accessibilityRole="header"
-        accessibilityLabel={label}
-      >
-        <View style={styles.avatar}>
-          {id.initial ? (
-            <AppText variant="heading" color="onBrand" style={styles.initial}>
-              {id.initial}
-            </AppText>
-          ) : (
-            <Ionicons name="person" size={26} color={colors.onBrand} />
-          )}
-        </View>
-        <View style={styles.texts}>
-          <AppText variant="headline" numberOfLines={1} style={styles.title}>
-            {id.ltrTitle ? ltr(id.title) : id.title}
+    <View style={styles.row} accessible accessibilityRole="header" accessibilityLabel={label}>
+      <View style={[styles.avatar, signedIn ? styles.avatarIn : styles.avatarGuest]}>
+        {id.initial ? (
+          <AppText variant="heading" color="onBrand" style={styles.initial}>
+            {id.initial}
           </AppText>
-          {id.subtitle ? (
-            <AppText variant="caption" color="ink2">
-              {id.subtitle}
+        ) : (
+          <Ionicons
+            name={signedIn ? 'person' : 'person-outline'}
+            size={24}
+            color={signedIn ? colors.onBrand : colors.ink2}
+          />
+        )}
+      </View>
+      <View style={styles.texts}>
+        <AppText variant="headline" numberOfLines={1} style={styles.title}>
+          {id.ltrTitle ? ltr(id.title) : id.title}
+        </AppText>
+        {id.note ? (
+          <AppText variant="caption" color="ink2">
+            {id.note}
+          </AppText>
+        ) : null}
+        {id.chip ? (
+          <View style={styles.chip}>
+            <AppText variant="micro" color="brandText">
+              {id.chip}
             </AppText>
-          ) : null}
-          {id.chip ? (
-            <View style={styles.chip}>
-              <AppText variant="micro" color="brandText">
-                {id.chip}
-              </AppText>
-            </View>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
       </View>
     </View>
   )
@@ -105,22 +95,16 @@ export function ProfileHeader() {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    card: {
-      padding: space.xl,
-      borderRadius: radius.xl,
-      backgroundColor: t.colors.brandSoft,
-      overflow: 'hidden',
-    },
-    arc: { position: 'absolute', bottom: -60, start: -30 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
     avatar: {
-      width: 60,
-      height: 60,
-      borderRadius: 30,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: t.colors.brand,
     },
+    avatarIn: { backgroundColor: t.colors.brand },
+    avatarGuest: { backgroundColor: t.colors.surface2 },
     initial: { textAlign: 'center' },
     texts: { flex: 1, gap: space.xs, alignItems: 'flex-start' },
     title: { alignSelf: 'stretch' },
@@ -128,6 +112,6 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.sm,
       paddingVertical: space.hair,
       borderRadius: radius.pill,
-      backgroundColor: t.colors.surface,
+      backgroundColor: t.colors.brandSoft,
     },
   })

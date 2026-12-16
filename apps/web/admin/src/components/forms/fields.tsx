@@ -32,14 +32,14 @@ function Note({ name, hint }: { name: string; hint?: boolean }) {
   if (error) {
     return (
       <p id={noteId(name)} role="alert" className="text-[13px] leading-5 text-danger">
-        {t(`errors.${error}`)}
+        {t(`errors.${error}` as Parameters<typeof t>[0])}
       </p>
     )
   }
   if (!hint) return null
   return (
     <p id={noteId(name)} className="text-[13px] leading-5 text-ink-2">
-      {t(`hints.${name}`)}
+      {t(`hints.${name}` as Parameters<typeof t>[0])}
     </p>
   )
 }
@@ -48,7 +48,7 @@ function FieldLabel({ name, required }: { name: string; required?: boolean }) {
   const t = useTranslations('forms.fields')
   return (
     <Label htmlFor={name}>
-      {t(name)}
+      {t(name as Parameters<typeof t>[0])}
       {required && (
         <span aria-hidden className="ms-1 text-danger">
           *
@@ -91,7 +91,7 @@ export function TextField({ name, type = 'text', placeholder, required, dir, hin
         type={type}
         step={isNumber ? 'any' : undefined}
         dir={dir ?? (type === 'url' || type === 'tel' || isNumber ? 'ltr' : undefined)}
-        placeholder={placeholder ? t(`placeholders.${name}`) : undefined}
+        placeholder={placeholder ? t(`placeholders.${name}` as Parameters<typeof t>[0]) : undefined}
         className={cn(inputClass, (dir === 'ltr' || type !== 'text') && 'text-start')}
       />
       <Note name={name} hint={hint} />
@@ -120,7 +120,7 @@ export function TextareaField({
         {...register(name)}
         {...useAria(name, hint)}
         rows={rows}
-        placeholder={placeholder ? t(`placeholders.${name}`) : undefined}
+        placeholder={placeholder ? t(`placeholders.${name}` as Parameters<typeof t>[0]) : undefined}
         className={textareaClass}
       />
       <Note name={name} hint={hint} />
@@ -132,10 +132,10 @@ export type SelectOption = { value: string; label: string }
 
 /** Translated options for an OPTIONS group, in declaration order. */
 export function useChoiceOptions(group: OptionGroup): SelectOption[] {
-  const t = useTranslations(`forms.options.${group}`)
+  const t = useTranslations(`forms.options.${group}` as Parameters<typeof useTranslations>[0])
   return Object.entries(OPTIONS[group]).map(([key, value]) => ({
     value,
-    label: t(key),
+    label: t(key as Parameters<typeof t>[0]),
   }))
 }
 
@@ -179,7 +179,7 @@ export function CheckboxField({ name }: { name: string }) {
       className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-1 text-[15px] font-medium text-ink hover:bg-surface-2/60"
     >
       <input id={name} {...register(name)} type="checkbox" className={checkboxClass} />
-      {t(name)}
+      {t(name as Parameters<typeof t>[0])}
     </label>
   )
 }
@@ -191,7 +191,7 @@ export function CheckboxGroupField({ name, group }: { name: string; group: Optio
   const t = useTranslations('forms.fields')
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={useFieldError(name) ? noteId(name) : undefined}>
-      <legend className="mb-2 text-sm font-semibold text-ink">{t(name)}</legend>
+      <legend className="mb-2 text-sm font-semibold text-ink">{t(name as Parameters<typeof t>[0])}</legend>
       <Controller
         control={control}
         name={name}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { TextInput, View, type TextInputProps } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import { radius, space, typeScale, useTheme } from '@/theme'
 import { AppText } from './AppText'
 
@@ -7,10 +8,13 @@ interface Props extends TextInputProps {
   label: string
   /** Not editable: dimmed, no keyboard. */
   disabled?: boolean
+  /** Phones and URLs: left-to-right. */
+  ltr?: boolean
 }
 
-export function TextField({ label, disabled, style, ...rest }: Props) {
+export function TextField({ label, disabled, ltr = false, style, ...rest }: Props) {
   const { colors } = useTheme()
+  const { isRTL } = useLocale()
   const [focused, setFocused] = useState(false)
   return (
     <View style={{ gap: space.xs }}>
@@ -22,7 +26,7 @@ export function TextField({ label, disabled, style, ...rest }: Props) {
         accessibilityState={{ disabled: !!disabled }}
         editable={!disabled}
         placeholderTextColor={colors.ink3}
-        textAlign="right"
+        textAlign={ltr ? 'left' : isRTL ? 'right' : 'left'}
         {...rest}
         onFocus={(e) => {
           setFocused(true)
@@ -45,6 +49,7 @@ export function TextField({ label, disabled, style, ...rest }: Props) {
             fontSize: typeScale.body.fontSize,
             opacity: disabled ? 0.6 : 1,
           },
+          ltr ? { writingDirection: 'ltr' } : null,
           style,
         ]}
       />

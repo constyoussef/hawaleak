@@ -13,13 +13,14 @@ import {
   Surface,
 } from '@/components/ui'
 import { isRunActive } from '@/lib/run'
-import { STR } from '@/lib/strings'
+import { useDeliveryStrings } from '@/i18n/delivery'
 import { applyQueue, useRiderStore } from '@/store/useRiderStore'
 import { space, useTheme } from '@/theme'
 
 /** A dot and a word: online is a filled dot, off duty is hollow (never colour alone). */
 function StatusPill({ online }: { online: boolean }) {
   const { colors } = useTheme()
+  const s = useDeliveryStrings()
   const tint = online ? colors.open : colors.ink3
   return (
     <View
@@ -45,15 +46,16 @@ function StatusPill({ online }: { online: boolean }) {
         }}
       />
       <AppText variant="label" style={{ color: tint }}>
-        {online ? STR.statusOnline : STR.statusOffline}
+        {online ? s.statusOnline : s.statusOffline}
       </AppText>
     </View>
   )
 }
 
 function Loading() {
+  const s = useDeliveryStrings()
   return (
-    <Surface style={{ gap: space.lg }} accessibilityLabel={STR.loading}>
+    <Surface style={{ gap: space.lg }} accessibilityLabel={s.loading}>
       <Skeleton height={28} width="60%" />
       <Skeleton height={56} />
       <Skeleton height={20} width="80%" />
@@ -62,7 +64,8 @@ function Loading() {
 }
 
 export default function HomeScreen() {
-  const loaded = useRiderStore((s) => s.loaded)
+  const s = useDeliveryStrings()
+  const loaded = useRiderStore((st) => st.loaded)
   const profile = useRiderStore((s) => s.profile)
   const serverTask = useRiderStore((s) => s.serverTask)
   const queue = useRiderStore((s) => s.queue)
@@ -104,25 +107,25 @@ export default function HomeScreen() {
       footer={
         profile && profile.status === 'ACTIVE' && !finished ? (
           <Button
-            label={available ? STR.goOffline : STR.goOnline}
+            label={available ? s.goOffline : s.goOnline}
             variant={available ? 'secondary' : 'primary'}
             onPress={() => void setAvailable(!available)}
           />
         ) : finished ? (
-          <Button label={STR.dismiss} onPress={() => void onRefresh()} />
+          <Button label={s.dismiss} onPress={() => void onRefresh()} />
         ) : null
       }
     >
-      {notice ? <Banner text={notice} dismissLabel={STR.dismiss} onDismiss={dismiss} /> : null}
-      {queued > 0 ? <Banner kind="warn" text={STR.queuedBanner(queued)} /> : null}
-      {availabilityError ? <Banner kind="danger" text={STR.availabilityFailed} /> : null}
+      {notice ? <Banner text={notice} dismissLabel={s.dismiss} onDismiss={dismiss} /> : null}
+      {queued > 0 ? <Banner kind="warn" text={s.queuedBanner({ n: queued })} /> : null}
+      {availabilityError ? <Banner kind="danger" text={s.availabilityFailed} /> : null}
 
       {!loaded && !profile ? (
         <Loading />
       ) : !profile ? (
         <View style={{ gap: space.lg }}>
-          <EmptyState icon="cloud-offline-outline" title={STR.homeLoadFailed} note={STR.homeLoadFailedHint} />
-          <Button label={STR.retry} variant="secondary" onPress={() => void onRefresh()} />
+          <EmptyState icon="cloud-offline-outline" title={s.homeLoadFailed} note={s.homeLoadFailedHint} />
+          <Button label={s.retry} variant="secondary" onPress={() => void onRefresh()} />
         </View>
       ) : (
         <>
@@ -131,7 +134,7 @@ export default function HomeScreen() {
               <Image source={require('../../../assets/icon.png')} accessibilityIgnoresInvertColors style={{ width: 44, height: 44, borderRadius: 12 }} />
               <View style={{ flex: 1 }}>
                 <AppText variant="caption" tone="ink2">
-                  {STR.greeting}
+                  {s.greeting}
                 </AppText>
                 <AppText variant="headline" numberOfLines={1}>
                   {profile.displayName}
@@ -145,23 +148,23 @@ export default function HomeScreen() {
             <View style={{ flex: 1, justifyContent: 'center' }}>
               <EmptyState
                 icon={finished.status === 'DELIVERED' ? 'checkmark-circle-outline' : 'alert-circle-outline'}
-                title={finished.status === 'DELIVERED' ? STR.doneTitle : STR.doneFailedTitle}
-                note={finished.status === 'DELIVERED' ? STR.taskDone : STR.taskFailed}
+                title={finished.status === 'DELIVERED' ? s.doneTitle : s.doneFailedTitle}
+                note={finished.status === 'DELIVERED' ? s.taskDone : s.taskFailed}
               />
             </View>
           ) : profile.status === 'SUSPENDED' ? (
-            <EmptyState icon="lock-closed-outline" title={STR.suspendedTitle} note={STR.suspendedHint} />
+            <EmptyState icon="lock-closed-outline" title={s.suspendedTitle} note={s.suspendedHint} />
           ) : profile.status === 'PENDING' ? (
-            <EmptyState icon="hourglass-outline" title={STR.pendingTitle} note={STR.pendingHint} />
+            <EmptyState icon="hourglass-outline" title={s.pendingTitle} note={s.pendingHint} />
           ) : (
             <View style={{ flex: 1, gap: space.xl }}>
               <View style={{ gap: space.md }}>
                 <HeroTitle
-                  lead={available ? STR.heroOnLead : STR.heroOffLead}
-                  accent={available ? STR.heroOnAccent : STR.heroOffAccent}
+                  lead={available ? s.heroOnLead : s.heroOffLead}
+                  accent={available ? s.heroOnAccent : s.heroOffAccent}
                 />
                 <AppText variant="bodyLarge" tone="ink2">
-                  {available ? STR.onlineHint : STR.offDutyHint}
+                  {available ? s.onlineHint : s.offDutyHint}
                 </AppText>
               </View>
               <RouteHero mode={queued > 0 ? 'dashed' : available ? 'breathing' : 'dashed'} />
@@ -175,9 +178,10 @@ export default function HomeScreen() {
 
 /** A notice over a run screen (a 409 or a dropped event), tap to dismiss. */
 function NoticeOverlay({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  const s = useDeliveryStrings()
   return (
     <View style={{ position: 'absolute', top: 0, start: 0, end: 0, padding: space.lg, paddingTop: space.giant }}>
-      <Banner text={text} dismissLabel={STR.dismiss} onDismiss={onDismiss} />
+      <Banner text={text} dismissLabel={s.dismiss} onDismiss={onDismiss} />
     </View>
   )
 }

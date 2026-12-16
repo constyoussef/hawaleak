@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import * as SplashScreen from 'expo-splash-screen'
 import { useFonts } from 'expo-font'
 import {
@@ -15,19 +15,28 @@ import {
   Alexandria_700Bold,
   Alexandria_800ExtraBold,
 } from '@expo-google-fonts/alexandria'
-import { I18nManager } from 'react-native'
+import { I18nProvider } from '@hawaleak/i18n'
 import { ThemeProvider, useTheme } from '@/theme'
 import { EmptyState } from '@/components/ui'
+import { useBusinessCore } from '@/i18n/businessCore'
+import { reconcileStartupDirection } from '@/i18n/direction'
 import { restoreSession } from '@/lib/auth'
+import { useLanguageStore } from '@/store/useLanguageStore'
 import { useSessionStore } from '@/store/useSessionStore'
-
-// Arabic only. Native startup makes the first launch RTL; this is a fallback for Expo Go or a stale native build.
-if (!I18nManager.isRTL) {
-  I18nManager.allowRTL(true)
-  I18nManager.forceRTL(true)
-}
+import { useThemeStore } from '@/store/useThemeStore'
 
 SplashScreen.preventAutoHideAsync().catch(() => {})
+
+function UpdateScreen() {
+  const s = useBusinessCore()
+  return (
+    <EmptyState
+      icon="cloud-download-outline"
+      title={s.updateTitle}
+      description={s.updateBody}
+    />
+  )
+}
 
 function ThemedStack() {
   const { scheme, colors } = useTheme()
@@ -64,36 +73,39 @@ export default function RootLayout() {
   })
   const restored = useSessionStore((s) => s.status !== 'restoring')
   const updateRequired = useSessionStore((s) => s.updateRequired)
-  const ready = (fontsLoaded || !!fontError) && restored
+  const [langReady, setLangReady] = useState(() => useLanguageStore.persist.hasHydrated())
+
+  useEffect(() => {
+    if (useLanguageStore.persist.hasHydrated()) {
+      setLangReady(true)
+      return
+    }
+    return useLanguageStore.persist.onFinishHydration(() => setLangReady(true))
+  }, [])
+
+  useEffect(() => {
+    if (langReady) reconcileStartupDirection(useLanguageStore.getState().language)
+  }, [langReady])
+
+  const ready = (fontsLoaded || !!fontError) && restored && langReady
   useEffect(() => {
     void restoreSession()
+    void useThemeStore.getState().hydrate()
   }, [])
-  // The splash stays up until the stored session is read: no sign-in flash for a signed-in owner.
+  // The splash stays up until the stored session and language are read.
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {})
   }, [ready])
 
   if (!ready) return null
 
-  if (updateRequired) {
-    return (
-      <SafeAreaProvider>
-        <ThemeProvider>
-          <EmptyState
-            icon="cloud-download-outline"
-            title="في تحديث جديد"
-            description="لازم تحدّث التطبيق عشان تكمّل استخدامه."
-          />
-        </ThemeProvider>
-      </SafeAreaProvider>
-    )
-  }
-
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <ThemedStack />
-      </ThemeProvider>
+      <I18nProvider store={useLanguageStore}>
+        <ThemeProvider>
+          {updateRequired ? <UpdateScreen /> : <ThemedStack />}
+        </ThemeProvider>
+      </I18nProvider>
     </SafeAreaProvider>
   )
 }

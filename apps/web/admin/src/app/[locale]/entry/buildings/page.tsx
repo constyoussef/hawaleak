@@ -44,7 +44,10 @@ export default async function BuildingsListPage({
     })
     return `/${locale}/entry/buildings?${qs}`
   }
-  const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" })
+  const date = new Intl.DateTimeFormat(
+    locale === "ar" ? "ar-EG-u-nu-latn-ca-gregory" : "en-GB-u-nu-latn",
+    { dateStyle: "medium" },
+  )
 
   return (
     <>

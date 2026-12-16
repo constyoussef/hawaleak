@@ -22,7 +22,7 @@ export async function ridersEnabled(): Promise<boolean> {
   }
 }
 
-export const RIDER_STATUS_FILTERS: Array<"all" | RiderStatusValue> = ["all", "ACTIVE", "PENDING", "SUSPENDED"]
+export const RIDER_STATUS_FILTERS: Array<"all" | RiderStatusValue> = ["all", "ACTIVE", "PENDING", "SUSPENDED", "DELETED"]
 export const TASK_STATUS_FILTERS = [
   "all", "SEARCHING_RIDER", "ASSIGNED", "AT_PICKUP", "PICKED_UP", "AT_DROPOFF",
   "DELIVERED", "FAILED", "RETURNED", "CANCELLED",

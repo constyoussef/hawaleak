@@ -1,8 +1,8 @@
-import type { AuthResponse } from "./owner"
+import type { AuthResponse } from './owner'
 
 /** POST /rider/auth/login (P7.0.2): an AuthResponse (aud `delivery`) plus the first-sign-in flag. */
 export interface RiderAuthResponse {
-  data: AuthResponse["data"] & {
+  data: AuthResponse['data'] & {
     /** True until the rider sets their own password (POST /rider/auth/password). */
     mustChangePassword: boolean
   }
@@ -30,30 +30,47 @@ export interface RiderPasswordInput {
  */
 export const RIDER_API_VERSION = 2
 
-export type RiderStatusValue = "PENDING" | "ACTIVE" | "SUSPENDED"
+export type RiderStatusValue = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'DELETED'
 
 export type DeliveryTaskStatusValue =
-  | "CREATED"
-  | "SEARCHING_RIDER"
-  | "ASSIGNED"
-  | "UNASSIGNABLE"
-  | "AT_PICKUP"
-  | "PICKED_UP"
-  | "AT_DROPOFF"
-  | "DELIVERED"
-  | "FAILED"
-  | "RETURNED"
-  | "CANCELLED"
-  | "RELEASED"
+  | 'CREATED'
+  | 'SEARCHING_RIDER'
+  | 'ASSIGNED'
+  | 'UNASSIGNABLE'
+  | 'AT_PICKUP'
+  | 'PICKED_UP'
+  | 'AT_DROPOFF'
+  | 'DELIVERED'
+  | 'FAILED'
+  | 'RETURNED'
+  | 'CANCELLED'
+  | 'RELEASED'
 
 /** The status events a rider may send (delivery-platform §4). */
-export const RIDER_EVENT_TYPES = ["AT_PICKUP", "PICKED_UP", "AT_DROPOFF", "DELIVERED", "FAILED"] as const
+export const RIDER_EVENT_TYPES = [
+  'AT_PICKUP',
+  'PICKED_UP',
+  'AT_DROPOFF',
+  'DELIVERED',
+  'FAILED',
+] as const
 export type RiderEventType = (typeof RIDER_EVENT_TYPES)[number]
 
 /** Statuses of a task the rider is still working on. */
-export const RIDER_ACTIVE_STATUSES = ["ASSIGNED", "AT_PICKUP", "PICKED_UP", "AT_DROPOFF"] as const
+export const RIDER_ACTIVE_STATUSES = [
+  'ASSIGNED',
+  'AT_PICKUP',
+  'PICKED_UP',
+  'AT_DROPOFF',
+] as const
 /** Statuses of a finished task (GET /rider/history). */
-export const RIDER_FINISHED_STATUSES = ["DELIVERED", "FAILED", "RETURNED", "CANCELLED", "RELEASED"] as const
+export const RIDER_FINISHED_STATUSES = [
+  'DELIVERED',
+  'FAILED',
+  'RETURNED',
+  'CANCELLED',
+  'RELEASED',
+] as const
 
 /** GET /rider/me */
 export interface RiderProfileView {
@@ -82,7 +99,7 @@ export interface RiderTaskPickup {
 export interface RiderTaskHistoryEntry {
   from: DeliveryTaskStatusValue | null
   to: DeliveryTaskStatusValue
-  actorKind: "RIDER" | "ADMIN" | "SYSTEM" | "BUSINESS"
+  actorKind: 'RIDER' | 'ADMIN' | 'SYSTEM' | 'BUSINESS'
   /** Server time. */
   at: string
   /** The rider's device clock, for events queued offline. */
@@ -125,7 +142,7 @@ export interface RiderTaskRequest {
   feeGrossPiasters: number
   goodsCashPiasters: number
   cashToCollectPiasters: number
-  cargo: { description: string; sizeClass: "SMALL" | "MEDIUM" | "LARGE" }
+  cargo: { description: string; sizeClass: 'SMALL' | 'MEDIUM' | 'LARGE' }
   dropoffNote: string | null
 }
 
@@ -217,7 +234,7 @@ export interface AdminTaskRider {
 /** One delivery task as the admin sees it. */
 export interface AdminTaskView {
   id: string
-  source: "ADMIN" | "ORDER" | "BUSINESS"
+  source: 'ADMIN' | 'ORDER' | 'BUSINESS'
   status: DeliveryTaskStatusValue
   version: number
   pickup: { id: string; name: string; nameAr: string | null }
@@ -233,7 +250,7 @@ export interface AdminTaskHistoryEntry {
   id: string
   from: DeliveryTaskStatusValue | null
   to: DeliveryTaskStatusValue
-  actorKind: "RIDER" | "ADMIN" | "SYSTEM" | "BUSINESS"
+  actorKind: 'RIDER' | 'ADMIN' | 'SYSTEM' | 'BUSINESS'
   actorId: string | null
   at: string
   deviceAt: string | null
@@ -283,9 +300,9 @@ export interface AdminTaskReturnedInput {
 
 /** Error `code`s the admin task routes put in a 409 body. */
 export type AdminTaskErrorCode =
-  | "TASK_NOT_ASSIGNABLE"
-  | "TASK_CHANGED"
-  | "TASK_FINISHED"
-  | "TASK_NOT_FAILED"
-  | "RIDER_NOT_AVAILABLE"
-  | "RIDER_BUSY"
+  | 'TASK_NOT_ASSIGNABLE'
+  | 'TASK_CHANGED'
+  | 'TASK_FINISHED'
+  | 'TASK_NOT_FAILED'
+  | 'RIDER_NOT_AVAILABLE'
+  | 'RIDER_BUSY'

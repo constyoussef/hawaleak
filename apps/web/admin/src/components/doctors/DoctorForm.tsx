@@ -70,7 +70,8 @@ export function DoctorForm({ placeId, doctor, onDone, onCancel }: DoctorFormProp
       values.hours.map((r, i) => (i === index ? { ...r, ...patch } : r)),
     )
 
-  const errorFor = (key: string) => (errors[key] ? t(`errors.${errors[key]}`) : undefined)
+  const errorFor = (key: string) =>
+    errors[key] ? t(`errors.${errors[key]}` as Parameters<typeof t>[0]) : undefined
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -80,7 +81,7 @@ export function DoctorForm({ placeId, doctor, onDone, onCancel }: DoctorFormProp
       const next: Record<string, string> = {}
       for (const issue of parsed.error.issues) {
         const key = String(issue.path[0])
-        if (!next[key]) next[key] = issue.message in t.raw("errors") ? issue.message : "invalid"
+        if (!next[key]) next[key] = issue.message in (t.raw("errors" as Parameters<typeof t.raw>[0]) as Record<string, unknown>) ? issue.message : "invalid"
       }
       setErrors(next)
       return
@@ -190,7 +191,7 @@ export function DoctorForm({ placeId, doctor, onDone, onCancel }: DoctorFormProp
             >
               {DAYS.map((d) => (
                 <option key={d} value={d}>
-                  {t(`days.${d}`)}
+                  {t(`days.${d}` as Parameters<typeof t>[0])}
                 </option>
               ))}
             </select>

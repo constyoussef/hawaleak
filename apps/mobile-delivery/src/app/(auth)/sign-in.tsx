@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import { Image, View } from 'react-native'
 import { AppText, Banner, Button, Screen, TextField } from '@/components/ui'
-import { SIGN_IN_ERRORS, signIn } from '@/lib/auth'
-import { STR, type SignInFailure } from '@/lib/strings'
+import { signIn } from '@/lib/auth'
+import { type SignInFailure } from '@/lib/strings'
+import { useAccountSecurity } from '@/i18n/accountSecurity'
+import { useDeliveryStrings } from '@/i18n/delivery'
 import { space } from '@/theme'
 import { useSessionStore } from '@/store/useSessionStore'
 
 /** Phone + password sign-in for riders (POST /rider/auth/login). */
 export default function SignInScreen() {
-  const notice = useSessionStore((s) => s.notice)
+  const s = useDeliveryStrings()
+  const sec = useAccountSecurity()
+  const notice = useSessionStore((st) => st.notice)
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,7 +35,7 @@ export default function SignInScreen() {
 
   return (
     <Screen
-      footer={<Button label={busy ? STR.signingIn : STR.signIn} disabled={!canSubmit} onPress={submit} />}
+      footer={<Button label={busy ? s.signingIn : s.signIn} disabled={!canSubmit} onPress={submit} />}
     >
       <View style={{ gap: space.xl, paddingTop: space.xl }}>
         <View style={{ alignItems: 'center', gap: space.md }}>
@@ -41,16 +45,17 @@ export default function SignInScreen() {
             style={{ width: 96, height: 96, borderRadius: 24 }}
           />
           <AppText variant="largeHeading" center>
-            {STR.appName}
+            {s.appName}
           </AppText>
           <AppText variant="bodyLarge" tone="ink2" center>
-            {STR.signInTagline}
+            {s.signInTagline}
           </AppText>
         </View>
-        {notice === 'expired' ? <Banner text={STR.expired} /> : null}
+        {notice === 'expired' ? <Banner text={s.expired} /> : null}
+        {notice === 'deleted' ? <Banner text={sec.signIn.accountDeleted} /> : null}
         <View style={{ gap: space.lg }}>
           <TextField
-            label={STR.phone}
+            label={s.phone}
             ltr
             keyboardType="phone-pad"
             autoComplete="tel"
@@ -60,7 +65,7 @@ export default function SignInScreen() {
             disabled={busy}
           />
           <TextField
-            label={STR.password}
+            label={s.password}
             ltr
             secureTextEntry
             autoComplete="current-password"
@@ -71,9 +76,9 @@ export default function SignInScreen() {
             onSubmitEditing={submit}
           />
         </View>
-        {error ? <Banner kind="danger" text={SIGN_IN_ERRORS[error]} /> : null}
+        {error ? <Banner kind="danger" text={s.signInErrors[error]} /> : null}
         <AppText variant="body" tone="ink2" center>
-          {STR.contactAdmin}
+          {s.contactAdmin}
         </AppText>
       </View>
     </Screen>

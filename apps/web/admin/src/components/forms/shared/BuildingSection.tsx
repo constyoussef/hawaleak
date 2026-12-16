@@ -127,7 +127,10 @@ export function BuildingSection({
   const nav = building && effectivePlace ? previewNavigation(effectivePlace, building, link.entranceId) : effectivePlace ? previewNavigation(effectivePlace, null, null) : null
   const door = nav?.kind === "ENTRANCE" ? entrances.find((e) => e.id === nav.entranceId) : undefined
 
-  const fieldError = (field: LinkField) => (linkErrorField(errorCode) === field ? t(`errors.${errorCode}`) : undefined)
+  const fieldError = (field: LinkField) =>
+    linkErrorField(errorCode) === field
+      ? t(`errors.${errorCode}` as Parameters<typeof t>[0])
+      : undefined
   const newBuildingHref = `/entry/buildings/new${placePoint ? `?lat=${placePoint.lat}&lng=${placePoint.lng}` : ""}`
 
   const listRow = (b: Listed) => (

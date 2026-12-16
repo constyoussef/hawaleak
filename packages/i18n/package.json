@@ -1,0 +1,60 @@
+{
+  "name": "@hawaleak/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed Arabic/English i18n for the Hawaleak mobile apps (ADR-061). No runtime dependencies.",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    },
+    "./guards": {
+      "types": "./dist/guards.d.ts",
+      "default": "./dist/guards.js"
+    },
+    "./expo-rtl-plugin": "./expo-rtl-plugin.js"
+  },
+  "typesVersions": {
+    "*": {
+      "testing": ["./dist/testing.d.ts"],
+      "guards": ["./dist/guards.d.ts"]
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "test": "jest",
+    "lint": "echo 'No lint for i18n'"
+  },
+  "jest": {
+    "moduleFileExtensions": ["js", "json", "ts"],
+    "rootDir": "src",
+    "testRegex": ".*\\.test\\.ts$",
+    "transform": {
+      "^.+\\.ts$": ["ts-jest", { "tsconfig": "<rootDir>/../tsconfig.test.json" }]
+    },
+    "testEnvironment": "node"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.10.2",
+    "@types/react": "~19.2.17",
+    "jest": "^29.7.0",
+    "react": "19.2.3",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.7.2",
+    "zustand": "^5.0.2"
+  }
+}

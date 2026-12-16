@@ -91,7 +91,7 @@ sanitizedEnv.PATH = sanitizedEnv.PATH
 
 // The app resolves these through their compiled dist/, so build them first
 // (order matters: auth-core and api-client need @hawaleak/types).
-for (const pkgName of ['types', 'tokens', 'auth-core', 'api-client']) {
+for (const pkgName of ['types', 'tokens', 'i18n', 'auth-core', 'api-client']) {
   console.log(`Building @hawaleak/${pkgName} before bundling...`)
   execFileSync('pnpm', ['--filter', `@hawaleak/${pkgName}`, 'build'], {
     cwd: repoRoot,

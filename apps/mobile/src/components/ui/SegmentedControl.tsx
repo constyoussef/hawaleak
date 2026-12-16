@@ -1,11 +1,14 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
-import { radius, space, useThemedStyles, type Theme } from '@/theme'
+import { Ionicons } from '@expo/vector-icons'
+import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { haptics } from '@/lib/haptics'
 import { Text } from './Text'
 
 export interface SegmentOption<T extends string> {
   value: T
   label: string
+  /** Optional glyph before the label. */
+  icon?: keyof typeof Ionicons.glyphMap
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -23,6 +26,7 @@ export function SegmentedControl<T extends string>({
   style,
 }: SegmentedControlProps<T>) {
   const styles = useThemedStyles(makeStyles)
+  const { colors } = useTheme()
   return (
     <View accessibilityRole="radiogroup" style={[styles.track, style]}>
       {options.map((o) => {
@@ -31,6 +35,7 @@ export function SegmentedControl<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole="radio"
+            accessibilityLabel={o.label}
             accessibilityState={{ selected }}
             onPress={() => {
               if (!selected) haptics.selection()
@@ -38,6 +43,9 @@ export function SegmentedControl<T extends string>({
             }}
             style={[styles.segment, selected && styles.selected]}
           >
+            {o.icon ? (
+              <Ionicons name={o.icon} size={16} color={selected ? colors.brandText : colors.ink2} />
+            ) : null}
             <Text variant="label" color={selected ? 'ink' : 'ink2'} dense>
               {o.label}
             </Text>
@@ -62,6 +70,8 @@ const makeStyles = (t: Theme) =>
     segment: {
       flexGrow: 1,
       flexShrink: 0,
+      flexDirection: 'row',
+      gap: space.xs,
       minHeight: 44,
       alignItems: 'center',
       justifyContent: 'center',

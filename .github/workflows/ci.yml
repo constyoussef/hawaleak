@@ -39,6 +39,9 @@ jobs:
       - name: Test shared utils
         run: pnpm --filter @hawaleak/utils test
 
+      - name: Check web i18n parity
+        run: pnpm --filter "./apps/web/*" i18n:check
+
       - name: Lint web applications
         run: pnpm --filter "./apps/web/*" lint
 
@@ -148,10 +151,13 @@ jobs:
       - name: Build shared packages
         # @hawaleak/types and @hawaleak/utils ship compiled dist/ (their
         # package "main"); apps can't resolve them until they're built.
-        run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/utils build
+        run: pnpm --filter @hawaleak/types build && pnpm --filter @hawaleak/tokens build && pnpm --filter @hawaleak/utils build && pnpm --filter @hawaleak/i18n build
 
       - name: Run Mobile Tests
         run: pnpm --filter @hawaleak/mobile test --passWithNoTests
+
+      - name: Test i18n package
+        run: pnpm --filter @hawaleak/i18n test
 
   test-mobile-business:
     name: Test Business App
@@ -184,6 +190,7 @@ jobs:
           && pnpm --filter @hawaleak/tokens build
           && pnpm --filter @hawaleak/auth-core build
           && pnpm --filter @hawaleak/api-client build
+          && pnpm --filter @hawaleak/i18n build
 
       - name: Run Business App Tests
         run: pnpm --filter @hawaleak/mobile-business test --passWithNoTests
@@ -219,6 +226,7 @@ jobs:
           && pnpm --filter @hawaleak/tokens build
           && pnpm --filter @hawaleak/auth-core build
           && pnpm --filter @hawaleak/api-client build
+          && pnpm --filter @hawaleak/i18n build
 
       - name: Run Delivery App Tests
         run: pnpm --filter @hawaleak/mobile-delivery test --passWithNoTests
@@ -254,6 +262,7 @@ jobs:
           && pnpm --filter @hawaleak/tokens build
           && pnpm --filter @hawaleak/auth-core build
           && pnpm --filter @hawaleak/api-client build
+          && pnpm --filter @hawaleak/i18n build
 
       - name: Typecheck api-client and auth-core
         run: pnpm --filter @hawaleak/api-client typecheck && pnpm --filter @hawaleak/auth-core typecheck

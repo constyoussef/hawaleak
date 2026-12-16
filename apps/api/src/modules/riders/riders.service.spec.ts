@@ -77,6 +77,13 @@ describe('RidersService', () => {
     it('gives the same 401 for an account with no rider profile', () => refused(account(null)))
     it('gives the same 401 for a PENDING rider', () => refused(account({ status: 'PENDING' })))
     it('gives the same 401 for a SUSPENDED rider, even with the right password', () => refused(account({ status: 'SUSPENDED' })))
+    it('gives the same 401 for a DELETED rider or deleted user', () => {
+      return Promise.all([
+        refused(account({ status: 'DELETED' })),
+        refused(account({ deletedAt: new Date() })),
+        refused(account({}, { deletedAt: new Date() })),
+      ])
+    })
 
     it('rejects a malformed phone like owner login does', async () => {
       await expect(service.login({ phone: 'abc', password: 'x' }, clientContext({}))).rejects.toThrow()
@@ -137,6 +144,15 @@ describe('RidersService', () => {
       await service.suspend('r1', 'admin1')
       expect(tx.auditEvent.create).not.toHaveBeenCalled()
       expect(sessions.revokeAll).toHaveBeenCalledWith('u1', 'rider_suspended')
+    })
+
+    it('refuses a DELETED rider with 409 RIDER_DELETED', async () => {
+      prisma.riderProfile.findUnique.mockResolvedValue({ id: 'r1', userId: 'u1', status: 'DELETED', deletedAt: new Date() })
+      await expect(service.suspend('r1', 'admin1')).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'RIDER_DELETED' },
+      })
+      expect(sessions.revokeAll).not.toHaveBeenCalled()
     })
 
     it('404s an unknown rider', async () => {

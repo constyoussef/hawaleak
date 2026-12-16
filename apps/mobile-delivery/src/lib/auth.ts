@@ -51,7 +51,7 @@ export type SignInResult =
   | { ok: false; reason: SignInFailure }
 
 export const normalizeDigits = (text: string): string =>
-  text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim()
+  text.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).trim()
 
 function failureOf(error: unknown): SignInFailure {
   switch (httpStatus(error)) {

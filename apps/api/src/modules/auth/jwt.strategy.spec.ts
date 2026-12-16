@@ -4,15 +4,21 @@ import { JwtStrategy } from './jwt.strategy';
 
 describe('JwtStrategy.validate', () => {
   const config = { getOrThrow: () => 'secret' };
-  const sessions = { check: jest.fn() };
+  const sessions = { check: jest.fn(), accountActive: jest.fn() };
   const strategy = new JwtStrategy(config as never, sessions as never);
 
   beforeEach(() => jest.clearAllMocks());
 
   it('accepts tokens issued before sessions existed, unchanged', async () => {
+    sessions.accountActive.mockResolvedValue(true);
     const payload = { sub: 'u1', role: UserRole.ADMIN, email: 'a@b.test' };
     await expect(strategy.validate(payload)).resolves.toBe(payload);
     expect(sessions.check).not.toHaveBeenCalled();
+  });
+
+  it('refuses a token without a session id once the account was deleted', async () => {
+    sessions.accountActive.mockResolvedValue(false);
+    await expect(strategy.validate({ sub: 'u1', role: UserRole.USER })).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('uses the current role from the session, not the one in the token', async () => {

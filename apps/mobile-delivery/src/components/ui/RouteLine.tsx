@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { Animated, I18nManager, View } from 'react-native'
+import { Animated, View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import { blendHex, radius, space, useReduceMotion, useTheme } from '@/theme'
 import { Glow } from './Backdrop'
 import { AppText } from './AppText'
@@ -33,6 +34,7 @@ function useBreath(active: boolean): Animated.Value {
 /** The pickup dot (teal) or the drop-off pin (lime/green). */
 function Marker({ kind, done }: { kind: 'pickup' | 'dropoff'; done?: boolean }) {
   const { colors } = useTheme()
+  const { isRTL } = useLocale()
   const fill = done ? colors.ink3 : kind === 'pickup' ? colors.routeStart : colors.routeEnd
   if (kind === 'pickup') {
     return (
@@ -56,7 +58,7 @@ function Marker({ kind, done }: { kind: 'pickup' | 'dropoff'; done?: boolean }) 
         borderRadius: 12,
         borderBottomStartRadius: 0,
         backgroundColor: fill,
-        transform: [{ rotate: I18nManager.isRTL ? '45deg' : '-45deg' }],
+        transform: [{ rotate: isRTL ? '45deg' : '-45deg' }],
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -146,6 +148,7 @@ export function RouteLine({ stops, mode = 'solid', large }: { stops: RouteStop[]
  */
 export function RouteHero({ mode }: { mode: RouteMode }) {
   const { colors, scheme } = useTheme()
+  const { isRTL } = useLocale()
   const live = mode !== 'dashed'
   const breath = useBreath(mode === 'breathing')
   const night = scheme === 'dark'
@@ -226,7 +229,7 @@ export function RouteHero({ mode }: { mode: RouteMode }) {
             borderRadius: 19,
             borderBottomStartRadius: 0,
             backgroundColor: live ? colors.routeEnd : colors.ink3,
-            transform: [{ rotate: I18nManager.isRTL ? '45deg' : '-45deg' }],
+            transform: [{ rotate: isRTL ? '45deg' : '-45deg' }],
             alignItems: 'center',
             justifyContent: 'center',
             shadowColor: colors.routeEnd,
