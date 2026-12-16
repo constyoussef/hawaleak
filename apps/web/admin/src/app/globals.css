@@ -1,4 +1,5 @@
-@import "@hawaleak/tokens/dist/tokens.css";
+/* Admin palette (ADR-057): Day by default, Night with the .dark class. */
+@import "@hawaleak/tokens/dist/admin.css";
 /* Focus ring, RTL drawer direction, reduced motion. */
 @import "@hawaleak/ui/src/globals.css";
 
