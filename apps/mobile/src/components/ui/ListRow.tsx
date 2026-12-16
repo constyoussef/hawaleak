@@ -26,6 +26,8 @@ export interface ListRowProps {
   /** Place rows: 84 minimum instead of 64. */
   tall?: boolean
   accessibilityLabel?: string
+  /** Destructive action (sign out): the title takes the danger colour. */
+  destructive?: boolean
 }
 
 /** One row of a ListSection: min 64 (place rows 84). Pressable only when `onPress` is given. */
@@ -43,6 +45,7 @@ export function ListRow({
   dimmed = false,
   tall = false,
   accessibilityLabel,
+  destructive = false,
 }: ListRowProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
@@ -54,7 +57,7 @@ export function ListRow({
       <View style={styles.texts}>
         {titleEnd ? (
           <View style={styles.titleLine}>
-            <Text variant="headline" numberOfLines={1} style={styles.titleText}>
+            <Text variant="headline" color={destructive ? 'danger' : 'ink'} numberOfLines={1} style={styles.titleText}>
               {title}
             </Text>
             <View testID="list-title-end" style={styles.titleEnd}>
@@ -62,7 +65,7 @@ export function ListRow({
             </View>
           </View>
         ) : (
-          <Text variant="headline" numberOfLines={1}>
+          <Text variant="headline" color={destructive ? 'danger' : 'ink'} numberOfLines={1}>
             {title}
           </Text>
         )}

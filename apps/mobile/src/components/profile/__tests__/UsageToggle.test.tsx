@@ -13,16 +13,22 @@ describe('UsageToggle', () => {
     renderUi(<UsageToggle />)
     const sw = screen.getByRole('switch')
     expect(sw.props.accessibilityState).toMatchObject({ checked: true })
-    expect(screen.getByText('إحصائيات الاستخدام')).toBeTruthy()
+    expect(screen.getByText('مشاركة بيانات الاستخدام')).toBeTruthy()
     expect(screen.getByText('بتساعدنا نعرف الناس في منطقتك محتاجة إيه. من غير اسمك ولا رقمك.')).toBeTruthy()
+    expect(screen.getByText('إيه اللي بنجمعه؟')).toBeTruthy()
+  })
+
+  it('never claims the data is anonymous (an install ID is used)', () => {
+    renderUi(<UsageToggle />)
+    expect(screen.queryByText(/مجهول/)).toBeNull()
   })
 
   it('toggling off disables usage and deletes the install id; on re-enables', () => {
     renderUi(<UsageToggle />)
-    fireEvent.press(screen.getByRole('switch'))
+    fireEvent(screen.getByRole('switch'), 'valueChange', false)
     expect(useUsageStore.getState()).toMatchObject({ enabled: false, installId: null })
     expect(screen.getByRole('switch').props.accessibilityState).toMatchObject({ checked: false })
-    fireEvent.press(screen.getByRole('switch'))
+    fireEvent(screen.getByRole('switch'), 'valueChange', true)
     expect(useUsageStore.getState().enabled).toBe(true)
   })
 

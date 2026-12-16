@@ -2,17 +2,25 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { useTabBarInset } from '@/components/navigation/TabBar'
-import { AppText, ListRow, ListSection } from '@/components/ui'
-import { AppearancePicker } from '@/components/profile/AppearancePicker'
-import { UsageToggle } from '@/components/profile/UsageToggle'
-import { OwnerEntry } from '@/components/profile/OwnerEntry'
-import { StaffEntry } from '@/components/profile/StaffEntry'
-import { ProfileHeader } from '@/components/profile/ProfileHeader'
+import { AppText, ListRow } from '@/components/ui'
+import { ActivitySection } from '@/components/profile/ActivitySection'
 import { AboutSection } from '@/components/profile/AboutSection'
+import { AppearancePicker } from '@/components/profile/AppearancePicker'
 import { LogoutRow } from '@/components/profile/LogoutRow'
+import { OwnerEntry } from '@/components/profile/OwnerEntry'
+import { PrivacySection } from '@/components/profile/PrivacySection'
+import { ProfileGroup } from '@/components/profile/ProfileGroup'
+import { ProfileHeader } from '@/components/profile/ProfileHeader'
+import { StaffEntry } from '@/components/profile/StaffEntry'
+import { SupportSection } from '@/components/profile/SupportSection'
 import { VersionFooter } from '@/components/profile/VersionFooter'
+import { account } from '@/i18n/account'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
+/**
+ * حسابي: header, activity/work (when there is a session), the owner bridge,
+ * preferences, privacy, help, about, sign out. Only real, wired entries show.
+ */
 export default function ProfileScreen() {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
@@ -27,28 +35,30 @@ export default function ProfileScreen() {
           contentContainerStyle={[styles.content, { paddingHorizontal: margin, paddingBottom: tabInset }]}
           showsVerticalScrollIndicator={false}
         >
-          <AppText variant="display" accessibilityRole="header">
-            حسابي
+          <AppText variant="largeHeading" accessibilityRole="header">
+            {account.title}
           </AppText>
           <ProfileHeader />
           <View style={styles.sections}>
-            <AppearancePicker />
-            <UsageToggle />
+            <ActivitySection />
             <OwnerEntry />
-            <StaffEntry />
+            <AppearancePicker />
+            <PrivacySection />
+            <SupportSection />
             <AboutSection />
             {__DEV__ ? (
-              <ListSection header="Dev">
+              <ProfileGroup title="Dev">
                 <ListRow
                   icon="color-palette-outline"
                   title="Design gallery"
                   chevron
                   onPress={() => router.push('/dev-gallery')}
                 />
-              </ListSection>
+              </ProfileGroup>
             ) : null}
             <LogoutRow />
           </View>
+          <StaffEntry />
           <VersionFooter />
         </ScrollView>
       </ScreenSafeArea>
