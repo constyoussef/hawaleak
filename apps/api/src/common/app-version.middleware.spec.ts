@@ -1,4 +1,4 @@
-import { AppVersionMiddleware, minJsBuild, needsUpdate, parseJsBuild } from './app-version.middleware';
+import { AppVersionMiddleware, appOf, minJsBuild, minJsBuildFor, needsUpdate, parseJsBuild } from './app-version.middleware';
 
 describe('parseJsBuild', () => {
   it.each([
@@ -58,19 +58,81 @@ describe('needsUpdate', () => {
   });
 });
 
-describe('AppVersionMiddleware', () => {
-  const OLD_ENV = process.env.MIN_APP_JS_BUILD;
-  afterEach(() => {
-    if (OLD_ENV === undefined) delete process.env.MIN_APP_JS_BUILD;
-    else process.env.MIN_APP_JS_BUILD = OLD_ENV;
+describe('appOf', () => {
+  it.each([
+    ['business', 'business'],
+    [' Delivery ', 'delivery'],
+    [['BUSINESS'], 'business'],
+    [undefined, 'consumer'],
+    ['admin', 'consumer'],
+    ['businesses', 'consumer'],
+  ])('%p -> %s', (value, expected) => {
+    expect(appOf(value as string | string[] | undefined)).toBe(expected);
+  });
+});
+
+describe('minJsBuildFor', () => {
+  it('reads each app from its own variable', () => {
+    const env = {
+      MIN_APP_JS_BUILD_CONSUMER: '9',
+      MIN_APP_JS_BUILD_BUSINESS: '5',
+      MIN_APP_JS_BUILD_DELIVERY: '2',
+    };
+    expect(minJsBuildFor('consumer', env)).toBe(9);
+    expect(minJsBuildFor('business', env)).toBe(5);
+    expect(minJsBuildFor('delivery', env)).toBe(2);
   });
 
-  function run(path: string, header?: string) {
+  it('falls back to the old variable for the consumer only', () => {
+    const env = { MIN_APP_JS_BUILD: '7' };
+    expect(minJsBuildFor('consumer', env)).toBe(7);
+    expect(minJsBuildFor('business', env)).toBe(0);
+    expect(minJsBuildFor('delivery', env)).toBe(0);
+  });
+
+  it('prefers _CONSUMER over the old variable', () => {
+    expect(minJsBuildFor('consumer', { MIN_APP_JS_BUILD: '7', MIN_APP_JS_BUILD_CONSUMER: '3' })).toBe(3);
+  });
+
+  it('treats an empty _CONSUMER as unset', () => {
+    expect(minJsBuildFor('consumer', { MIN_APP_JS_BUILD: '7', MIN_APP_JS_BUILD_CONSUMER: '' })).toBe(7);
+  });
+
+  it('is off when nothing is set', () => {
+    expect(minJsBuildFor('consumer', {})).toBe(0);
+  });
+});
+
+describe('AppVersionMiddleware', () => {
+  const KEYS = [
+    'MIN_APP_JS_BUILD',
+    'MIN_APP_JS_BUILD_CONSUMER',
+    'MIN_APP_JS_BUILD_BUSINESS',
+    'MIN_APP_JS_BUILD_DELIVERY',
+  ] as const;
+  const OLD_ENV: Record<string, string | undefined> = {};
+  beforeEach(() => {
+    for (const k of KEYS) {
+      OLD_ENV[k] = process.env[k];
+      delete process.env[k];
+    }
+  });
+  afterEach(() => {
+    for (const k of KEYS) {
+      if (OLD_ENV[k] === undefined) delete process.env[k];
+      else process.env[k] = OLD_ENV[k];
+    }
+  });
+
+  function run(path: string, header?: string, app?: string) {
     const json = jest.fn();
     const res = { status: jest.fn(() => ({ json })) };
     const next = jest.fn();
+    const headers: Record<string, string> = {};
+    if (header !== undefined) headers['x-app-version'] = header;
+    if (app !== undefined) headers['x-client-app'] = app;
     // Nest strips the mount point from req.path, so only originalUrl is real.
-    const req = { path: '/', originalUrl: path, headers: header === undefined ? {} : { 'x-app-version': header } };
+    const req = { path: '/', originalUrl: path, headers };
     new AppVersionMiddleware().use(req as never, res as never, next);
     return { res, json, next };
   }
@@ -92,7 +154,30 @@ describe('AppVersionMiddleware', () => {
   });
 
   it('is off by default', () => {
-    delete process.env.MIN_APP_JS_BUILD;
     expect(run('/places/browse', '1.0.0+0').next).toHaveBeenCalled();
+  });
+
+  it('the old MIN_APP_JS_BUILD gates the consumer but not Business or Delivery', () => {
+    process.env.MIN_APP_JS_BUILD = '10';
+    expect(run('/places/browse', '1.0.0+4').res.status).toHaveBeenCalledWith(426);
+    expect(run('/places/browse', '1.0.0+4', 'business').next).toHaveBeenCalled();
+    expect(run('/places/browse', '1.0.0+1', 'delivery').next).toHaveBeenCalled();
+  });
+
+  it('gates each app by its own minimum', () => {
+    process.env.MIN_APP_JS_BUILD_CONSUMER = '10';
+    process.env.MIN_APP_JS_BUILD_BUSINESS = '5';
+    process.env.MIN_APP_JS_BUILD_DELIVERY = '2';
+    expect(run('/x', '1.0.0+9').res.status).toHaveBeenCalledWith(426);
+    expect(run('/x', '1.0.0+10').next).toHaveBeenCalled();
+    expect(run('/x', '1.0.0+4', 'business').res.status).toHaveBeenCalledWith(426);
+    expect(run('/x', '1.0.0+5', 'business').next).toHaveBeenCalled();
+    expect(run('/x', '1.0.0+1', 'delivery').res.status).toHaveBeenCalledWith(426);
+    expect(run('/x', '1.0.0+2', 'delivery').next).toHaveBeenCalled();
+  });
+
+  it('treats an unknown X-Client-App as the consumer', () => {
+    process.env.MIN_APP_JS_BUILD_CONSUMER = '10';
+    expect(run('/x', '1.0.0+9', 'whatever').res.status).toHaveBeenCalledWith(426);
   });
 });

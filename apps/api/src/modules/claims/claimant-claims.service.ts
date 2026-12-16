@@ -14,6 +14,7 @@ import { type Actor, audit, isMember, lockPlaceBusiness } from '../business/memb
 import { claimDistances, readExifGps } from './claim-evidence'
 import { OPEN_CLAIM_STATUSES, canMoveClaim } from './claim-transitions'
 import type { AnswerClaimDto, SubmitClaimDto } from './claimant-claims.dto'
+import { reopenDraftIfNoOpenClaim } from './reopen-draft'
 import { EvidenceService, isEvidenceKeyOf } from './evidence.service'
 
 /** Online claims one user may file in any 24 hours, across businesses. */
@@ -213,7 +214,7 @@ export class ClaimantClaimsService {
   async withdraw(userId: string, id: string, now = new Date()) {
     const claim = await this.prisma.claimRequest.findFirst({
       where: { id, claimantId: userId },
-      select: { status: true },
+      select: { status: true, businessId: true },
     })
     if (!claim) throw new NotFoundException('Claim not found')
     if (!canMoveClaim(claim.status, ClaimStatus.WITHDRAWN))
@@ -226,6 +227,7 @@ export class ClaimantClaimsService {
         data: { status: ClaimStatus.WITHDRAWN, reason: 'claimant', decidedAt: now },
       })
       if (res.count !== 1) throw new ConflictException('This claim is already decided')
+      await reopenDraftIfNoOpenClaim(tx, claim.businessId)
       await audit(
         tx,
         claimant(userId),

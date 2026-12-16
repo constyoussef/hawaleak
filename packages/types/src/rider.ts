@@ -28,7 +28,7 @@ export interface RiderPasswordInput {
  * Version of the rider API contract. Bump it on a breaking change to any
  * type below; the rider app is built against one version (delivery-platform §5).
  */
-export const RIDER_API_VERSION = 1
+export const RIDER_API_VERSION = 2
 
 export type RiderStatusValue = "PENDING" | "ACTIVE" | "SUSPENDED"
 
@@ -44,6 +44,7 @@ export type DeliveryTaskStatusValue =
   | "FAILED"
   | "RETURNED"
   | "CANCELLED"
+  | "RELEASED"
 
 /** The status events a rider may send (delivery-platform §4). */
 export const RIDER_EVENT_TYPES = ["AT_PICKUP", "PICKED_UP", "AT_DROPOFF", "DELIVERED", "FAILED"] as const
@@ -52,7 +53,7 @@ export type RiderEventType = (typeof RIDER_EVENT_TYPES)[number]
 /** Statuses of a task the rider is still working on. */
 export const RIDER_ACTIVE_STATUSES = ["ASSIGNED", "AT_PICKUP", "PICKED_UP", "AT_DROPOFF"] as const
 /** Statuses of a finished task (GET /rider/history). */
-export const RIDER_FINISHED_STATUSES = ["DELIVERED", "FAILED", "RETURNED", "CANCELLED"] as const
+export const RIDER_FINISHED_STATUSES = ["DELIVERED", "FAILED", "RETURNED", "CANCELLED", "RELEASED"] as const
 
 /** GET /rider/me */
 export interface RiderProfileView {
@@ -81,7 +82,7 @@ export interface RiderTaskPickup {
 export interface RiderTaskHistoryEntry {
   from: DeliveryTaskStatusValue | null
   to: DeliveryTaskStatusValue
-  actorKind: "RIDER" | "ADMIN" | "SYSTEM"
+  actorKind: "RIDER" | "ADMIN" | "SYSTEM" | "BUSINESS"
   /** Server time. */
   at: string
   /** The rider's device clock, for events queued offline. */
@@ -107,6 +108,25 @@ export interface RiderTaskView {
   updatedAt: string
   /** Only on GET /rider/tasks/:id and the events response. */
   history?: RiderTaskHistoryEntry[]
+  /** The request behind this task (API v2); absent for tasks made before requests existed. */
+  request?: RiderTaskRequest
+  /**
+   * The person to hand the goods to. Only from PICKED_UP until the task is
+   * closed, and only for the assigned rider (delivery-plan section 11, rule 4).
+   */
+  recipient?: { name: string | null; phone: string | null } | null
+  /** True while the rider may give the run back (POST /rider/tasks/:id/release): ASSIGNED or AT_PICKUP. */
+  canRelease?: boolean
+}
+
+/** What the rider needs to know about the request (API v2). Money in integer piasters. */
+export interface RiderTaskRequest {
+  id: string
+  feeGrossPiasters: number
+  goodsCashPiasters: number
+  cashToCollectPiasters: number
+  cargo: { description: string; sizeClass: "SMALL" | "MEDIUM" | "LARGE" }
+  dropoffNote: string | null
 }
 
 /** POST /rider/tasks/:id/events */
@@ -197,7 +217,7 @@ export interface AdminTaskRider {
 /** One delivery task as the admin sees it. */
 export interface AdminTaskView {
   id: string
-  source: "ADMIN" | "ORDER"
+  source: "ADMIN" | "ORDER" | "BUSINESS"
   status: DeliveryTaskStatusValue
   version: number
   pickup: { id: string; name: string; nameAr: string | null }
@@ -213,7 +233,7 @@ export interface AdminTaskHistoryEntry {
   id: string
   from: DeliveryTaskStatusValue | null
   to: DeliveryTaskStatusValue
-  actorKind: "RIDER" | "ADMIN" | "SYSTEM"
+  actorKind: "RIDER" | "ADMIN" | "SYSTEM" | "BUSINESS"
   actorId: string | null
   at: string
   deviceAt: string | null

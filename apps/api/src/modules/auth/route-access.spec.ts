@@ -34,7 +34,7 @@ GET /changes | JwtAuthGuard,PermissionGuard | ADMIN
 GET /doctors | OptionalJwtAuthGuard | -
 GET /doctors/:id | OptionalJwtAuthGuard | -
 GET /health |  | -
-GET /me/businesses | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /me/businesses | JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 GET /owner/places | JwtAuthGuard,PermissionGuard | PLACE_OWNER
 GET /owner/places/:id | JwtAuthGuard,PermissionGuard | PLACE_OWNER
 GET /places | OptionalJwtAuthGuard | -
@@ -92,6 +92,8 @@ PUT /places/:id/hours | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 
 /** Routes added since P1.5, in the same form. */
 const ADDED = `
+GET /businesses/:businessId/insights | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /me/claim-card | JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER,USER
 POST /auth/login/mfa | ThrottlerGuard | -
 POST /auth/login/mfa/setup | ThrottlerGuard | -
 POST /auth/login/mfa/enable | ThrottlerGuard | -
@@ -167,6 +169,23 @@ POST /platform/delivery/tasks | RidersEnabledGuard,JwtAuthGuard,PermissionGuard 
 POST /platform/delivery/tasks/:id/assign | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
 POST /platform/delivery/tasks/:id/cancel | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
 POST /platform/delivery/tasks/:id/returned | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+GET /rider/offers | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+POST /rider/offers/:id/accept | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
+POST /rider/offers/:id/decline | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
+POST /rider/tasks/:id/release | RidersEnabledGuard,JwtAuthGuard,RiderGuard | -
+GET /platform/delivery/requests | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+GET /platform/delivery/requests/:id | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/requests | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/requests/:id/offer | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/requests/:id/assign | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/requests/:id/unassign | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/requests/:id/reassign | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+POST /platform/delivery/requests/:id/cancel | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | ADMIN
+GET /businesses/:businessId/deliveries/quote | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:businessId/deliveries | RidersEnabledGuard,JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER
+GET /businesses/:businessId/deliveries | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /businesses/:businessId/deliveries/:id | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /businesses/:businessId/deliveries/:id/cancel | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER
 `
 
 /** Buildings (ADR-052, BL1.5): staff only; archive and restore are ADMIN. Location review (BL2a) is ADMIN. */
@@ -354,7 +373,7 @@ describe('rider routes (P7.0.3)', () => {
   const profile = (mustChangePassword: boolean) => ({ id: 'r1', userId: 'u1', displayName: 'R', status: 'ACTIVE', mustChangePassword })
 
   it('only the rider routes exist under /rider, all behind the flag guard first', () => {
-    expect(riderRoutes.length).toBe(8)
+    expect(riderRoutes.length).toBe(12)
     for (const r of riderRoutes) expect(r.guards.split(',')[0]).toBe('RidersEnabledGuard')
   })
 
@@ -468,7 +487,7 @@ describe('permission map', () => {
     for (const p of PLATFORM_PERMISSIONS) {
       if (p === 'owner.places' || p === 'business.access') continue
       // Staff never claim a business.
-      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond') {
+      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine') {
         expect(roleHas(UserRole.ADMIN, p)).toBe(false)
         expect(roleHas(UserRole.DATA_ENTRY, p)).toBe(false)
         continue
@@ -506,10 +525,10 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('transfers.decide')).toBe(true)
   })
 
-  it('USER holds nothing but claims.submit, business.create_draft and transfers.respond', () => {
+  it('USER holds nothing but claims.submit, business.create_draft, transfers.respond and business.mine', () => {
     for (const p of PLATFORM_PERMISSIONS)
       expect(roleHas(UserRole.USER, p)).toBe(
-        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond',
+        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine',
       )
     expect(roleHas(undefined, 'places.write')).toBe(false)
   })
@@ -518,12 +537,12 @@ describe('permission map', () => {
 describe('admin rider and delivery routes (P7.0.4)', () => {
   const adminRoutes = routes().filter((r) => r.key.includes(' /platform/riders') || r.key.includes(' /platform/delivery/'))
 
-  it('has the 5 rider and 6 task routes, flag guard first, then JWT, then permission', () => {
-    expect(adminRoutes.length).toBe(11)
+  it('has the 5 rider, 6 task and 8 request routes, flag guard first, then JWT, then permission', () => {
+    expect(adminRoutes.length).toBe(19)
     for (const r of adminRoutes) expect(r.guards.split(',').slice(0, 3)).toEqual(['RidersEnabledGuard', 'JwtAuthGuard', 'PermissionGuard'])
   })
 
-  it.each(['riders.manage', 'delivery.manage'] as const)('%s is ADMIN only and needs an admin-app token', (perm) => {
+  it.each(['riders.manage', 'delivery.manage', 'delivery.dispatch', 'delivery.cancel'] as const)('%s is ADMIN only and needs an admin-app token', (perm) => {
     expect(ADMIN_AUDIENCE_ONLY.has(perm)).toBe(true)
     expect(ROLES.filter((role) => roleHas(role, perm))).toEqual([UserRole.ADMIN])
   })

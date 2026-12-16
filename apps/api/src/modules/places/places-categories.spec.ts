@@ -9,6 +9,7 @@ import {
 } from '../categories/categories.service'
 import { builtInCategories, fakeCategoriesService } from '../categories/testing'
 import { attributeFilters } from './places.controller'
+import { LocationService } from '../location/location.service'
 import { PlacesService } from './places.service'
 import { PlacesDiscoveryService } from './places-discovery.service'
 import { PlacesQaService } from './places-qa.service'
@@ -85,6 +86,7 @@ describe('PlacesService categories (M1.2)', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: ChangesService, useValue: changes },
         { provide: AreaService, useValue: area },
+        { provide: LocationService, useValue: { submitEvidence: jest.fn() } },
         {
           provide: CategoriesService,
           useValue: fakeCategoriesService([...builtInCategories(), bakery()]),

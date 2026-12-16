@@ -1666,11 +1666,13 @@
       "DELIVERED": "تم التسليم",
       "FAILED": "فشل التسليم",
       "RETURNED": "أُعيد للمحل",
-      "CANCELLED": "ملغي"
+      "CANCELLED": "ملغي",
+      "RELEASED": "تم التخلي عنها"
     },
     "source": {
       "ADMIN": "مهمة تجريبية",
-      "ORDER": "طلب"
+      "ORDER": "طلب",
+      "BUSINESS": "طلب من محل"
     },
     "empty": "لا توجد مهام تطابق هذه التصفية",
     "table": {

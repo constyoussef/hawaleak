@@ -229,6 +229,7 @@ describe('business lifecycle routes (P2.2)', () => {
             hiddenAt: new Date('2026-12-01T00:00:00Z'),
             hiddenBy: 'owner',
             version: 9,
+            primaryCategory: { slug: 'pharmacy' },
             places: [],
           },
         },
@@ -240,6 +241,7 @@ describe('business lifecycle routes (P2.2)', () => {
         hiddenAt: '2026-12-01T00:00:00.000Z',
         hiddenBy: 'owner',
         businessVersion: 9,
+        categorySlug: 'pharmacy',
       })
     })
   })

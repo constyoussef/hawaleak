@@ -34,7 +34,7 @@ Related: [system overview](./system-overview.md) ·
 | `categories` | Category and attribute definitions | `/categories/*` |
 | `area` | Managed areas, area resolution, coverage | `/area`, `/areas/*` |
 | `doctors` | Doctors and practices | `/doctors/*` |
-| `business` | Businesses, memberships, invites, lifecycle (P2.1–P2.2), owner drafts (P2.6) | `/me/businesses`, `/businesses/*`, `/platform/businesses/*` |
+| `business` | Businesses, memberships, invites, lifecycle (P2.1–P2.2), owner drafts (P2.6), shop insights and registration state (business plan M1, M2) | `/me/businesses`, `/me/claim-card`, `/businesses/*` (incl. `/businesses/:id/insights`), `/platform/businesses/*` |
 | `claims` | Claim codes, owner list/removal; claim requests, private evidence, officer review (P2.3–P2.7) | `/places/:id/claim-code`, `/places/:id/owners`, `/claims/*`, `/platform/claims/*` |
 | `transfers` | Ownership transfers (P2.9) | `/businesses/:id/transfer`, `/me/transfers`, `/platform/transfers` |
 | `jobs` | Scheduled jobs and their `JobRun` log (P2.4) | none |

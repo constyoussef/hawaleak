@@ -4,6 +4,7 @@ import { AreaStatus, LocationSource, PrismaClient } from '@prisma/client'
 import { Pool } from 'pg'
 import { ChangesService } from '../changes/changes.service'
 import { fakeAreaService } from '../area/testing'
+import { LocationService } from '../location/location.service'
 import { PlacesService } from '../places/places.service'
 import { BuildingsService } from './buildings.service'
 import type { AreaService } from '../area/area.service'
@@ -165,6 +166,11 @@ suite('BL1.5a buildings on a real Postgres with PostGIS', () => {
       areas as unknown as AreaService,
       {} as PlaceCategoryService,
       new ChangesService(prisma as unknown as PrismaService),
+      new LocationService(
+        prisma as unknown as PrismaService,
+        new ChangesService(prisma as unknown as PrismaService),
+        areas as unknown as AreaService,
+      ),
     )
   })
 

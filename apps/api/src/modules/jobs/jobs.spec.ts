@@ -16,7 +16,7 @@ function fakePrisma() {
   const p: Record<string, any> = {
     jobRun: { create: jest.fn().mockResolvedValue({ id: 'run1' }), update: jest.fn().mockResolvedValue({}) },
     claimRequest: { findMany: jest.fn(), updateMany: jest.fn() },
-    business: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+    business: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
     place: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
     auditEvent: { create: jest.fn() },
     $executeRaw: jest.fn(),

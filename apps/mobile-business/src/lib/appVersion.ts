@@ -1,8 +1,9 @@
 import Constants from 'expo-constants'
 
 /**
- * JS build number. Bump by one on every OTA publish (once OTA exists for
- * this app). Never lower it.
+ * JS build number. Bump by one on every OTA publish
+ * (`pnpm --filter @hawaleak/mobile-business ota:production`; the script
+ * refuses a build not higher than the one in ota-builds.json). Never lower it.
  */
 export const JS_BUILD = 4
 
