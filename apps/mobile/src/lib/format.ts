@@ -1,32 +1,48 @@
-import type { AttributeDefinition, OpenStatus, PlaceAttributes } from '@hawaleak/types'
+import type {
+  AttributeDefinition,
+  OpenStatus,
+  PlaceAttributes,
+} from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { formatText, weekdayName } from '@/i18n/formatText'
+import { currentLocale } from '@/i18n/current'
 import { attributeChips } from './categories'
 
 /**
  * Display strings the client builds from API data (the server returns data
- * only). Arabic, following the app's current convention — mobile i18n is
- * not set up yet.
+ * only), in the saved language unless a `locale` is passed. The words
+ * live in `@/i18n/formatText`.
  */
 
 /** 0.25 → { value: "250", unit: "م" }, 1.24 → { value: "1.2", unit: "كم" }. */
-export function distanceParts(km: number): { value: string; unit: string } {
-  if (km < 1) return { value: String(Math.max(10, Math.round((km * 1000) / 10) * 10)), unit: 'م' }
-  return { value: km < 10 ? km.toFixed(1) : String(Math.round(km)), unit: 'كم' }
+export function distanceParts(
+  km: number,
+  locale: LocaleCode = currentLocale(),
+): { value: string; unit: string } {
+  const t = formatText(locale)
+  if (km < 1)
+    return {
+      value: String(Math.max(10, Math.round((km * 1000) / 10) * 10)),
+      unit: t.meters,
+    }
+  return { value: km < 10 ? km.toFixed(1) : String(Math.round(km)), unit: t.km }
 }
 
 /** 0.25 → "250 م", 1.24 → "1.2 كم". */
-export function formatDistance(km: number): string {
-  const { value, unit } = distanceParts(km)
+export function formatDistance(
+  km: number,
+  locale: LocaleCode = currentLocale(),
+): string {
+  const { value, unit } = distanceParts(km, locale)
   return `${value} ${unit}`
 }
 
-const CROWD_LABELS: Record<'LOW' | 'MODERATE' | 'HIGH', string> = {
-  LOW: 'هادئ الآن',
-  MODERATE: 'ازدحام متوسط',
-  HIGH: 'مزدحم جداً',
-}
-
-export function crowdLabel(status: 'LOW' | 'MODERATE' | 'HIGH'): string {
-  return CROWD_LABELS[status] ?? CROWD_LABELS.LOW
+export function crowdLabel(
+  status: 'LOW' | 'MODERATE' | 'HIGH',
+  locale: LocaleCode = currentLocale(),
+): string {
+  const labels = formatText(locale).crowd
+  return labels[status] ?? labels.LOW
 }
 
 /** Arabic name when available, else the default name. */
@@ -40,15 +56,10 @@ export function displayName(place: {
 // ── Open status (Cairo time, never the device time zone) ─────────────────
 
 const CAIRO = 'Africa/Cairo'
-export const AR_WEEKDAYS = [
-  'الأحد',
-  'الاثنين',
-  'الثلاثاء',
-  'الأربعاء',
-  'الخميس',
-  'الجمعة',
-  'السبت',
-]
+/** Arabic weekday names, 0 = Sunday (prefer `weekdayName(day, locale)`). */
+export const AR_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6].map((d) =>
+  weekdayName(d, 'ar'),
+)
 const EN_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const timeFmt = new Intl.DateTimeFormat('en-US', {
@@ -76,11 +87,15 @@ const hourFmt = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 })
 
-/** "2:00 ص" for an instant, in Cairo time. */
-export function cairoTimeLabel(date: Date): string {
+/** "2:00 ص" / "2:00 AM" for an instant, in Cairo time. */
+export function cairoTimeLabel(
+  date: Date,
+  locale: LocaleCode = currentLocale(),
+): string {
   const parts = timeFmt.formatToParts(date)
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
-  const period = get('dayPeriod').toUpperCase() === 'PM' ? 'م' : 'ص'
+  const t = formatText(locale)
+  const period = get('dayPeriod').toUpperCase() === 'PM' ? t.pm : t.am
   return `${get('hour')}:${get('minute')} ${period}`
 }
 
@@ -121,26 +136,52 @@ export type OpenTone = 'open' | 'closingSoon' | 'closed' | 'unknown'
 export function openStatusLabel(
   status: OpenStatus | null | undefined,
   now = new Date(),
+  locale: LocaleCode = currentLocale(),
 ): { text: string; tone: OpenTone } {
-  if (!status) return { text: 'المواعيد غير متاحة', tone: 'unknown' }
+  return openStatusParts(status, now, locale).label
+}
+
+/** Status text plus its two halves ("فاتح" / "يقفل 2:00 ص"), so callers never split strings. */
+function openStatusParts(
+  status: OpenStatus | null | undefined,
+  now: Date,
+  locale: LocaleCode,
+): { label: { text: string; tone: OpenTone }; after: string | null } {
+  const t = formatText(locale)
+  const o = t.open
+  const joined = (head: string, after: string) => ({
+    text: `${head}${t.separator}${after}`,
+    after,
+  })
+  if (!status)
+    return { label: { text: o.unknown, tone: 'unknown' }, after: null }
 
   if (status.openNow) {
-    if (!status.closesAt) return { text: 'فاتح 24 ساعة', tone: 'open' }
+    if (!status.closesAt)
+      return { label: { text: o.allDay, tone: 'open' }, after: t.hours24 }
     const closes = new Date(status.closesAt)
     const minutes = Math.ceil((closes.getTime() - now.getTime()) / 60_000)
-    if (minutes > 0 && minutes <= 60)
-      return { text: `هيقفل بعد ${minutes} دقيقة`, tone: 'closingSoon' }
-    return { text: `فاتح · يقفل ${cairoTimeLabel(closes)}`, tone: 'open' }
+    if (minutes > 0 && minutes <= 60) {
+      const text = o.closingIn({ minutes })
+      return { label: { text, tone: 'closingSoon' }, after: text }
+    }
+    const { text, after } = joined(
+      o.openWord,
+      o.closes({ time: cairoTimeLabel(closes, locale) }),
+    )
+    return { label: { text, tone: 'open' }, after }
   }
 
-  if (!status.opensAt) return { text: 'مقفول', tone: 'closed' }
+  if (!status.opensAt)
+    return { label: { text: o.closedWord, tone: 'closed' }, after: null }
   const opens = new Date(status.opensAt)
   const opensDay = cairoDay(opens)
   const sameDay = opensDay.key === cairoDay(now).key
   const when = sameDay
-    ? cairoTimeLabel(opens)
-    : `${AR_WEEKDAYS[opensDay.weekday]} ${cairoTimeLabel(opens)}`
-  return { text: `مقفول · يفتح ${when}`, tone: 'closed' }
+    ? cairoTimeLabel(opens, locale)
+    : `${weekdayName(opensDay.weekday, locale)} ${cairoTimeLabel(opens, locale)}`
+  const { text, after } = joined(o.closedWord, o.opens({ when }))
+  return { label: { text, tone: 'closed' }, after }
 }
 
 /**
@@ -155,17 +196,24 @@ export function keyAttribute(
     attributes?: PlaceAttributes | null
   },
   definitions: AttributeDefinition[],
+  locale: LocaleCode = currentLocale(),
 ): string | null {
+  const t = formatText(locale)
   const parts = [
-    place.isOpen24Hours ? '24 ساعة' : null,
+    place.isOpen24Hours ? t.hours24 : null,
     ...attributeChips(definitions, place.attributes, { onlyCard: true }),
-    place.hasDelivery ? 'بيوصّل' : null,
+    place.hasDelivery ? t.delivers : null,
   ].filter((p): p is string => !!p)
-  return parts.length > 0 ? parts.slice(0, 2).join(' · ') : place.district
+  return parts.length > 0 ? parts.slice(0, 2).join(t.separator) : place.district
 }
 
 /** "آخر تحديث" phrase: النهارده / امبارح / من N يوم / من N شهر (Cairo calendar days). */
-export function relativeUpdateLabel(iso: string, now = new Date()): string {
+export function relativeUpdateLabel(
+  iso: string,
+  now = new Date(),
+  locale: LocaleCode = currentLocale(),
+): string {
+  const t = formatText(locale).updated
   const toDay = (key: string) => {
     const [y, m, d] = key.split('-').map(Number)
     return Date.UTC(y, m - 1, d) / 86_400_000
@@ -174,10 +222,10 @@ export function relativeUpdateLabel(iso: string, now = new Date()): string {
     0,
     toDay(cairoDay(now).key) - toDay(cairoDay(new Date(iso)).key),
   )
-  if (days === 0) return 'النهارده'
-  if (days === 1) return 'امبارح'
-  if (days < 30) return `من ${days} يوم`
-  return `من ${Math.floor(days / 30)} شهر`
+  if (days === 0) return t.today
+  if (days === 1) return t.yesterday
+  if (days < 30) return t.daysAgo({ count: days })
+  return t.monthsAgo({ count: Math.floor(days / 30) })
 }
 
 /**
@@ -188,21 +236,18 @@ export function relativeUpdateLabel(iso: string, now = new Date()): string {
 export function statusHeadline(
   status: OpenStatus | null | undefined,
   now = new Date(),
+  locale: LocaleCode = currentLocale(),
 ): { headline: string; caption: string | null; tone: OpenTone } {
-  const { text, tone } = openStatusLabel(status, now)
-  const [first, ...rest] = text.split(' · ')
-  const after = rest.length > 0 ? rest.join(' · ') : null
+  const { label, after } = openStatusParts(status, now, locale)
+  const { text, tone } = label
+  const o = formatText(locale).open
   switch (tone) {
     case 'open':
-      return {
-        headline: 'فاتح دلوقتي',
-        caption: after ?? (first === 'فاتح 24 ساعة' ? '24 ساعة' : null),
-        tone,
-      }
+      return { headline: o.openNow, caption: after, tone }
     case 'closingSoon':
-      return { headline: 'فاتح دلوقتي', caption: text, tone }
+      return { headline: o.openNow, caption: after, tone }
     case 'closed':
-      return { headline: 'مقفول', caption: after, tone }
+      return { headline: o.closedWord, caption: after, tone }
     default:
       return { headline: text, caption: null, tone }
   }

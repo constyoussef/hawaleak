@@ -1,5 +1,10 @@
 import type { EntranceKind, UnitKind } from '@hawaleak/types'
-import { FLOOR_CHIPS, customFloor, floorFromChip, formatFloorAr, type FloorBody } from '@hawaleak/utils'
+import { FLOOR_CHIPS, customFloor, floorFromChip, floorName, formatFloorAr, type FloorBody } from '@hawaleak/utils'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { errorText } from '@/i18n/errorText'
+import { staffText } from '@/i18n/staff'
+import { formatText } from '@/i18n/formatText'
 
 /**
  * Staff building API shapes the quick tool reads (BL1.5a). Only what the
@@ -40,35 +45,30 @@ export interface BuildingDetail extends Omit<BuildingCandidate, 'distanceM'> {
 }
 
 /** "مبنى 12 · شارع النصر", or the name, or a neutral label. */
-export function buildingTitle(b: Pick<BuildingCandidate, 'nameAr' | 'name' | 'buildingNumber' | 'streetAr' | 'street'>): string {
+export function buildingTitle(
+  b: Pick<BuildingCandidate, 'nameAr' | 'name' | 'buildingNumber' | 'streetAr' | 'street'>,
+  locale: LocaleCode = currentLocale(),
+): string {
+  const t = staffText(locale).building
   const name = b.nameAr || b.name
-  const number = b.buildingNumber ? `مبنى ${b.buildingNumber}` : ''
+  const number = b.buildingNumber ? t.numbered({ number: b.buildingNumber }) : ''
   const street = b.streetAr || b.street
   const head = name || number
-  return [head, street].filter(Boolean).join(' · ') || 'مبنى من غير اسم'
+  return [head, street].filter(Boolean).join(t.separator) || t.unnamed
 }
 
-export const GENERIC_SAVE_ERROR = 'الحفظ فشل. اتأكد من النت وجرّب تاني.'
+/** Arabic facade for tests and older callers (prefer `errorText(locale).save.failed`). */
+export const GENERIC_SAVE_ERROR = errorText('ar').save.failed
 
 /** The API's error codes for buildings and place links, in Arabic. */
-export const CODE_MESSAGES: Record<string, string> = {
-  NEARBY_BUILDINGS: 'فيه مبنى قريب منك. اختاره، أو أكّد إنه مبنى تاني.',
-  BUILDING_NOT_FOUND: 'المبنى ده مش موجود.',
-  BUILDING_ARCHIVED: 'المبنى ده متأرشف. اختار مبنى تاني.',
-  BUILDING_AREA_MISMATCH: 'المبنى ده في منطقة غير منطقة المكان.',
-  BUILDING_AREA_HAS_PLACES: 'في أماكن مربوطة بالمبنى، مينفعش تتغيّر منطقته.',
-  BUILDING_HAS_PLACES: 'في أماكن مربوطة بالمبنى ده.',
-  FLOOR_NOT_IN_BUILDING: 'الدور ده مش تابع للمبنى.',
-  FLOOR_EXISTS: 'الدور ده موجود في المبنى بالفعل.',
-  FLOOR_IN_USE: 'في مكان مربوط بالدور ده.',
-  UNIT_NOT_IN_BUILDING: 'الوحدة دي مش تابعة للمبنى.',
-  UNIT_FLOOR_MISMATCH: 'الوحدة دي مش على الدور المختار.',
-  UNIT_EXISTS: 'الوحدة دي موجودة على الدور بالفعل.',
-  UNIT_IN_USE: 'في مكان مربوط بالوحدة دي.',
-  ENTRANCE_NOT_IN_BUILDING: 'الباب ده مش تابع للمبنى.',
-  ENTRANCE_IN_USE: 'في مكان مربوط بالباب ده.',
-  LINK_REQUIRES_BUILDING: 'اختار المبنى الأول.',
+/** The API's building error codes, in `locale`. */
+export function buildingCodeMessage(code: string, locale: LocaleCode = currentLocale()): string | undefined {
+  const messages: Record<string, string> = errorText(locale).building
+  return Object.prototype.hasOwnProperty.call(messages, code) ? messages[code] : undefined
 }
+
+/** Arabic code messages, kept for tests (prefer `buildingCodeMessage`). */
+export const CODE_MESSAGES: Record<string, string> = errorText('ar').building
 
 interface ApiErrorLike {
   response?: { data?: { code?: unknown; candidates?: unknown } }
@@ -80,9 +80,9 @@ export function errorCode(error: unknown): string | null {
 }
 
 /** Arabic text for a failed building call: the API's code if we know it, else the generic save error. */
-export function buildingErrorMessage(error: unknown): string {
+export function buildingErrorMessage(error: unknown, locale: LocaleCode = currentLocale()): string {
   const code = errorCode(error)
-  return (code && CODE_MESSAGES[code]) || GENERIC_SAVE_ERROR
+  return (code && buildingCodeMessage(code, locale)) || errorText(locale).save.failed
 }
 
 /** The buildings a 409 NEARBY_BUILDINGS found, or null for any other error. */
@@ -133,20 +133,25 @@ export function linkBody(c: LinkChoice) {
 
 /** Chips the quick tool offers (the shared vocabulary). */
 export const FLOOR_CHOICES = FLOOR_CHIPS
-export const MAIN_ENTRANCE_NOTE = 'الباب اللي أنت واقف عنده'
+/** Stored as the new main door's `descriptionAr`, so always the Arabic text. */
+export const MAIN_ENTRANCE_NOTE = staffText('ar').building.mainEntranceNote
 
 /** One line on how a place is linked now ("مبنى 12 · الدور الأول · شقة 5"), or undefined when it is not. */
 export function currentLinkSummary(place: {
   building?: Parameters<typeof buildingTitle>[0] | null
-  floor?: { level: number; labelAr: string } | null
+  floor?: { level: number; labelAr: string; label?: string } | null
   unit?: { label: string } | null
-}): string | undefined {
+}, locale: LocaleCode = currentLocale()): string | undefined {
   if (!place.building) return undefined
-  return [
-    `دلوقتي: ${buildingTitle(place.building)}`,
-    place.floor ? formatFloorAr(place.floor) : '',
-    place.unit?.label ?? '',
-  ]
+  const t = staffText(locale).building
+  const floor = !place.floor
+    ? ''
+    : locale === 'ar'
+      ? formatFloorAr(place.floor)
+      : floorName({ label: place.floor.label ?? '', labelAr: place.floor.labelAr, level: place.floor.level }, locale, (level) =>
+          formatText(locale).access[level < 0 ? 'basementLevel' : 'floorLevel']({ level: Math.abs(level) }),
+        )
+  return [t.current({ title: buildingTitle(place.building, locale) }), floor, place.unit?.label ?? '']
     .filter(Boolean)
-    .join(' · ')
+    .join(t.separator)
 }

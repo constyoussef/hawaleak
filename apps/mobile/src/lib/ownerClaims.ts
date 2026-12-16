@@ -1,3 +1,7 @@
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { claimText } from '@/i18n/claimText'
+import { errorText } from '@/i18n/errorText'
 import type { ClaimChannel, ClaimStatus } from '@hawaleak/types'
 
 /**
@@ -59,42 +63,34 @@ export function retryAfter(claim: Pick<ClaimSummary, 'status' | 'decidedAt'>): D
 
 export type ClaimTone = 'wait' | 'action' | 'good' | 'bad' | 'muted'
 
-export const CLAIM_STATE: Record<ClaimStatus, { label: string; helper: string; tone: ClaimTone }> = {
-  PENDING: {
-    label: 'في الانتظار',
-    helper: 'وصلنا طلبك وهنبدأ مراجعته قريب.',
-    tone: 'wait',
-  },
-  UNDER_REVIEW: {
-    label: 'بيتراجع',
-    helper: 'فريق حواليك بيراجع طلبك. ممكن نتصل بالرقم المسجل للمكان.',
-    tone: 'wait',
-  },
-  MORE_INFO_REQUIRED: {
-    label: 'محتاجين منك معلومة',
-    helper: 'رد على سؤال الفريق عشان نكمل المراجعة.',
-    tone: 'action',
-  },
-  APPROVED: {
-    label: 'اتقبل',
-    helper: 'المكان بقى مربوط بحسابك.',
-    tone: 'good',
-  },
-  REJECTED: {
-    label: 'اترفض',
-    helper: 'الطلب ده اترفض.',
-    tone: 'bad',
-  },
-  WITHDRAWN: {
-    label: 'اتسحب',
-    helper: 'انت سحبت الطلب ده.',
-    tone: 'muted',
-  },
+const CLAIM_TONE: Record<ClaimStatus, ClaimTone> = {
+  PENDING: 'wait',
+  UNDER_REVIEW: 'wait',
+  MORE_INFO_REQUIRED: 'action',
+  APPROVED: 'good',
+  REJECTED: 'bad',
+  WITHDRAWN: 'muted',
 }
 
-/** "12 ديسمبر 2026" in Arabic, Cairo time. */
-export function dateLabel(date: Date): string {
-  return new Intl.DateTimeFormat('ar-EG', {
+/** Each status's label and helper (in the saved language, read on access) and tone. */
+export const CLAIM_STATE = Object.fromEntries(
+  (Object.keys(CLAIM_TONE) as ClaimStatus[]).map((status) => [
+    status,
+    {
+      tone: CLAIM_TONE[status],
+      get label() {
+        return claimText().claim[status].label
+      },
+      get helper() {
+        return claimText().claim[status].helper
+      },
+    },
+  ]),
+) as Record<ClaimStatus, { readonly label: string; readonly helper: string; readonly tone: ClaimTone }>
+
+/** "12 ديسمبر 2026" / "12 December 2026", Cairo time. */
+export function dateLabel(date: Date, locale: LocaleCode = currentLocale()): string {
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -119,7 +115,8 @@ const parts = (err: unknown) => {
   return { res, status: res?.status, message }
 }
 
-export const GENERIC_ERROR = 'حصلت مشكلة. اتأكد من النت وجرّب تاني.'
+/** Arabic facade for tests and older callers (prefer `errorText(locale).generic`). */
+export const GENERIC_ERROR = errorText('ar').generic
 
 /** The 409 of POST /businesses carries the places that may be the same one. */
 export function duplicateMatchesOf(err: unknown): DuplicateMatch[] | null {
@@ -129,21 +126,22 @@ export function duplicateMatchesOf(err: unknown): DuplicateMatch[] | null {
 }
 
 /** Sign-up failure: a taken phone, a bad phone or password, the rate limit. */
-export function signupError(err: unknown): string {
+export function signupError(err: unknown, locale: LocaleCode = currentLocale()): string {
+  const t = errorText(locale)
   const { res, status, message } = parts(err)
-  if (!res) return GENERIC_ERROR
+  if (!res) return t.generic
   switch (status) {
     case 400:
-      if (/phone/i.test(message)) return 'رقم الموبايل مش صحيح'
-      return 'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل.'
+      if (/phone/i.test(message)) return t.phoneInvalid
+      return t.signup.weakPassword
     case 404:
-      return 'التسجيل مش متاح دلوقتي.'
+      return t.signup.closed
     case 409:
-      return 'الرقم ده متسجل قبل كده. ادخل بحسابك.'
+      return t.signup.phoneTaken
     case 429:
-      return 'محاولات كتير. استنى شوية وجرّب تاني.'
+      return t.tooMany
     default:
-      return GENERIC_ERROR
+      return t.generic
   }
 }
 
@@ -151,49 +149,50 @@ export function signupError(err: unknown): string {
  * A claim, a draft or an answer that the API refused → the Arabic sentence
  * to show. `retry` dates come from the API's own message.
  */
-export function claimError(err: unknown): string {
+export function claimError(err: unknown, locale: LocaleCode = currentLocale()): string {
+  const t = errorText(locale)
   const { res, status, message } = parts(err)
-  if (!res) return GENERIC_ERROR
+  if (!res) return t.generic
   switch (status) {
     case 400:
-      if (/too old|take a new one/i.test(message)) return 'الصورة قديمة. صوّر تاني دلوقتي.'
-      if (/future/i.test(message)) return 'وقت الجهاز مش مظبوط. اظبط الساعة وصوّر تاني.'
-      if (/upload the photo first/i.test(message)) return 'الصورة لسه مترفعتش. جرّب تاني.'
-      if (/invalid photo/i.test(message)) return 'الصورة مش صالحة. صوّر تاني.'
-      if (/phone/i.test(message)) return 'رقم الموبايل مش صحيح'
-      if (/category/i.test(message)) return 'اختار نوع المكان تاني.'
-      return 'في بيانات مش مظبوطة. راجعها وجرّب تاني.'
+      if (/too old|take a new one/i.test(message)) return t.claim.photoOld
+      if (/future/i.test(message)) return t.claim.clockWrong
+      if (/upload the photo first/i.test(message)) return t.claim.photoNotUploaded
+      if (/invalid photo/i.test(message)) return t.claim.photoInvalid
+      if (/phone/i.test(message)) return t.phoneInvalid
+      if (/category/i.test(message)) return t.claim.pickCategory
+      return t.claim.invalid
     case 401:
-      return 'الجلسة انتهت. ادخل بحسابك تاني.'
+      return t.sessionEnded
     case 403:
-      return 'الحساب ده مش مسموح له بالطلب ده.'
+      return t.claim.forbidden
     case 404:
-      return 'الميزة دي أو المكان ده مش متاح دلوقتي.'
+      return t.claim.unavailable
     case 409: {
-      if (/open claim/i.test(message)) return 'عندك طلب مفتوح على المكان ده. استنى نتيجته أو اسحبه.'
+      if (/open claim/i.test(message)) return t.claim.openClaim
       const retry = /after (\d{4}-\d{2}-\d{2}T[\d:.]+Z)/.exec(message)
       if (/rejected/i.test(message))
         return retry
-          ? `طلبك على المكان ده اترفض قبل كده. تقدر تقدّم تاني بعد ${dateLabel(new Date(retry[1]))}.`
-          : 'طلبك على المكان ده اترفض قبل كده. استنى كام يوم قبل ما تقدّم تاني.'
-      if (/already manage/i.test(message)) return 'انت أصلاً صاحب المكان ده.'
-      if (/photo was already used/i.test(message)) return 'الصورة دي اتستخدمت قبل كده. صوّر صورة جديدة.'
+          ? t.claim.rejectedRetry({ date: dateLabel(new Date(retry[1]), locale) })
+          : t.claim.rejected
+      if (/already manage/i.test(message)) return t.claim.alreadyOwner
+      if (/photo was already used/i.test(message)) return t.claim.photoUsed
       if (/too many claims under review/i.test(message))
-        return 'المكان ده عليه طلبات كتير تحت المراجعة دلوقتي. جرّب بعدين.'
+        return t.claim.placeBusy
       if (/maximum number of drafts/i.test(message))
-        return 'عندك أماكن كتير لسه تحت المراجعة. استنى لما حد منهم يتراجع.'
-      if (/may already be on/i.test(message)) return 'المكان ده ممكن يكون موجود أصلاً على حواليك.'
-      if (/current state|not waiting/i.test(message)) return 'حالة الطلب اتغيرت. حدّث الصفحة وجرّب تاني.'
-      if (/already decided/i.test(message)) return 'الطلب ده اتقرر فيه خلاص.'
-      return 'حصل تعارض. حدّث الصفحة وجرّب تاني.'
+        return t.claim.tooManyDrafts
+      if (/may already be on/i.test(message)) return t.claim.mayExist
+      if (/current state|not waiting/i.test(message)) return t.claim.stateChanged
+      if (/already decided/i.test(message)) return t.claim.decided
+      return t.claim.conflict
     }
     case 422:
-      return 'حواليك لسه مش في المنطقة دي. اختار مكان جوه المناطق اللي بنغطيها.'
+      return t.claim.outsideArea
     case 429:
       return /today|tomorrow/i.test(message)
-        ? 'وصلت للحد اليومي للطلبات. جرّب تاني بكره.'
-        : 'محاولات كتير. استنى شوية وجرّب تاني.'
+        ? t.claim.dailyLimit
+        : t.tooMany
     default:
-      return GENERIC_ERROR
+      return t.generic
   }
 }

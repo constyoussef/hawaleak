@@ -5,40 +5,57 @@ import {
   type PublicDoctor,
 } from '@hawaleak/types'
 import type { Ionicons } from '@expo/vector-icons'
-import { AR_WEEKDAYS, cairoDay, cairoHour, cairoMinutes, cairoTimeLabel } from './format'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { doctorText } from '@/i18n/doctorText'
+import { weekdayName } from '@/i18n/formatText'
+import { cairoDay, cairoHour, cairoMinutes, cairoTimeLabel } from './format'
 import { timeLabel } from './hoursForm'
 
 type Icon = keyof typeof Ionicons.glyphMap
 
-/** Specialty labels (Egyptian Arabic) and one literal icon each. */
-export const SPECIALTY_META: Record<Specialty, { label: string; icon: Icon }> =
-  {
-    [Specialty.PEDIATRICS]: { label: 'أطفال', icon: 'happy' },
-    [Specialty.DENTISTRY]: { label: 'أسنان', icon: 'sparkles' },
-    [Specialty.INTERNAL]: { label: 'باطنة', icon: 'body' },
-    [Specialty.OBGYN]: { label: 'نسا وتوليد', icon: 'woman' },
-    [Specialty.OPHTHALMOLOGY]: { label: 'عيون', icon: 'eye' },
-    [Specialty.ENT]: { label: 'أنف وأذن', icon: 'ear' },
-    [Specialty.DERMATOLOGY]: { label: 'جلدية', icon: 'hand-left' },
-    [Specialty.ORTHOPEDICS]: { label: 'عظام', icon: 'walk' },
-    [Specialty.CARDIOLOGY]: { label: 'قلب', icon: 'heart' },
-    [Specialty.NEUROLOGY]: { label: 'مخ وأعصاب', icon: 'pulse' },
-    [Specialty.PSYCHIATRY]: { label: 'نفسية', icon: 'chatbubbles' },
-    [Specialty.UROLOGY]: { label: 'مسالك', icon: 'water' },
-    [Specialty.SURGERY]: { label: 'جراحة', icon: 'cut' },
-    [Specialty.CHEST]: { label: 'صدر', icon: 'fitness' },
-    [Specialty.GENERAL]: { label: 'ممارس عام', icon: 'medkit' },
-  }
+/** One literal icon per specialty, in grid order. */
+const SPECIALTY_ICON: Record<Specialty, Icon> = {
+  [Specialty.PEDIATRICS]: 'happy',
+  [Specialty.DENTISTRY]: 'sparkles',
+  [Specialty.INTERNAL]: 'body',
+  [Specialty.OBGYN]: 'woman',
+  [Specialty.OPHTHALMOLOGY]: 'eye',
+  [Specialty.ENT]: 'ear',
+  [Specialty.DERMATOLOGY]: 'hand-left',
+  [Specialty.ORTHOPEDICS]: 'walk',
+  [Specialty.CARDIOLOGY]: 'heart',
+  [Specialty.NEUROLOGY]: 'pulse',
+  [Specialty.PSYCHIATRY]: 'chatbubbles',
+  [Specialty.UROLOGY]: 'water',
+  [Specialty.SURGERY]: 'cut',
+  [Specialty.CHEST]: 'fitness',
+  [Specialty.GENERAL]: 'medkit',
+}
+
+/** Specialty labels (in the saved language, read on access) and one literal icon each. */
+export const SPECIALTY_META = Object.fromEntries(
+  (Object.keys(SPECIALTY_ICON) as Specialty[]).map((s) => [
+    s,
+    {
+      icon: SPECIALTY_ICON[s],
+      get label() {
+        return doctorText().specialties[s]
+      },
+    },
+  ]),
+) as Record<Specialty, { readonly label: string; readonly icon: Icon }>
 
 /** Grid order. */
 export const SPECIALTIES = Object.keys(SPECIALTY_META) as Specialty[]
 
-export const TITLE_LABEL: Record<DoctorTitle, string> = {
-  [DoctorTitle.DOCTOR]: 'دكتور',
-  [DoctorTitle.PROFESSOR]: 'أستاذ دكتور',
-  [DoctorTitle.CONSULTANT]: 'استشاري',
-  [DoctorTitle.SPECIALIST]: 'أخصائي',
-}
+/** Title labels in the saved language, read on access. */
+export const TITLE_LABEL = Object.defineProperties(
+  {},
+  Object.fromEntries(
+    Object.values(DoctorTitle).map((d) => [d, { enumerable: true, get: () => doctorText().titles[d] }]),
+  ),
+) as Readonly<Record<DoctorTitle, string>>
 
 export const TITLES = Object.keys(TITLE_LABEL) as DoctorTitle[]
 
@@ -48,25 +65,34 @@ export function isSpecialty(v: unknown): v is Specialty {
   )
 }
 
-export const specialtyLabel = (s: Specialty): string =>
-  SPECIALTY_META[s]?.label ?? s
+export const specialtyLabel = (s: Specialty, locale: LocaleCode = currentLocale()): string =>
+  doctorText(locale).specialties[s] ?? s
+
+/** A name that already carries a title: د. / دكتور / Dr. */
+const HAS_PREFIX = /^(\u062f\.|\u062f\u0643\u062a\u0648\u0631|\u062f\s|dr\.?\s)/i
 
 /** "د. أحمد سالم": Arabic name when there is one; no doubled prefix. */
-export function doctorName(d: Pick<PublicDoctor, 'name' | 'nameAr'>): string {
+export function doctorName(
+  d: Pick<PublicDoctor, 'name' | 'nameAr'>,
+  locale: LocaleCode = currentLocale(),
+): string {
   const base = (d.nameAr || d.name).trim()
-  return /^(د\.|دكتور|د\s)/.test(base) ? base : `د. ${base}`
+  return HAS_PREFIX.test(base) ? base : doctorText(locale).namePrefix({ name: base })
 }
 
 /** "5 م", "9:30 ص": whole hours drop the minutes. */
-const compact = (min: number) => timeLabel(min).replace(':00', '')
+const compact = (min: number, locale: LocaleCode) => timeLabel(min, locale).replace(':00', '')
 
 /** "5–9 م" when both ends share ص/م, else "9 ص–2 م". */
-export function sessionRange(s: {
-  opensMin: number
-  closesMin: number
-}): string {
-  const a = compact(s.opensMin)
-  const b = compact(s.closesMin)
+export function sessionRange(
+  s: {
+    opensMin: number
+    closesMin: number
+  },
+  locale: LocaleCode = currentLocale(),
+): string {
+  const a = compact(s.opensMin, locale)
+  const b = compact(s.closesMin, locale)
   const [aTime, aPeriod] = a.split(' ')
   const [, bPeriod] = b.split(' ')
   return aPeriod === bPeriod ? `${aTime}–${b}` : `${a}–${b}`
@@ -81,21 +107,23 @@ export type TodayTone = 'now' | 'today' | 'other' | 'unknown'
 export function todayLine(
   p: Pick<DoctorPracticeInfo, 'status' | 'today' | 'hours'>,
   now = new Date(),
+  locale: LocaleCode = currentLocale(),
 ): { text: string; tone: TodayTone } {
+  const t = doctorText(locale).today
   if (!p.status && p.hours.length === 0) {
-    return { text: 'المواعيد مش متسجلة', tone: 'unknown' }
+    return { text: t.notRecorded, tone: 'unknown' }
   }
   if (p.status?.openNow) {
     return {
       text: p.status.closesAt
-        ? `بيكشف دلوقتي · لحد ${cairoTimeLabel(new Date(p.status.closesAt)).replace(':00', '')}`
-        : 'بيكشف دلوقتي',
+        ? t.nowUntil({ time: cairoTimeLabel(new Date(p.status.closesAt), locale).replace(':00', '') })
+        : t.now,
       tone: 'now',
     }
   }
   if (p.today.length > 0) {
     return {
-      text: `بيكشف النهارده ${p.today.map(sessionRange).join('، ')}`,
+      text: t.today({ sessions: p.today.map((x) => sessionRange(x, locale)).join(t.sessionJoin) }),
       tone: 'today',
     }
   }
@@ -103,19 +131,23 @@ export function todayLine(
     const opens = new Date(p.status.opensAt)
     const day = cairoDay(opens)
     const sameDay = day.key === cairoDay(now).key
-    const when = cairoTimeLabel(opens).replace(':00', '')
+    const time = cairoTimeLabel(opens, locale).replace(':00', '')
     return {
-      text: `بيكشف ${sameDay ? '' : `${AR_WEEKDAYS[day.weekday]} `}${when}`,
+      text: t.next({ when: sameDay ? time : `${weekdayName(day.weekday, locale)} ${time}` }),
       tone: 'other',
     }
   }
-  return { text: 'مش بيكشف النهارده', tone: 'other' }
+  return { text: t.notToday, tone: 'other' }
 }
 
 /** "الكشف 200ج"; null when no fee is recorded (never invented). */
-export function feeLabel(fee: number | null | undefined): string | null {
+export function feeLabel(
+  fee: number | null | undefined,
+  locale: LocaleCode = currentLocale(),
+): string | null {
   if (fee === null || fee === undefined) return null
-  return fee === 0 ? 'الكشف مجاني' : `الكشف ${fee}ج`
+  const t = doctorText(locale)
+  return fee === 0 ? t.feeFree : t.fee({ fee })
 }
 
 /** "بيكشف النهارده" is on by default during the day (before 18:00 Cairo). */

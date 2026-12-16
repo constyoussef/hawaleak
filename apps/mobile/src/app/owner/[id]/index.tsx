@@ -12,7 +12,7 @@ import { saveErrorMessage } from '@/lib/saveError'
 import { displayName, relativeUpdateLabel } from '@/lib/format'
 import { haptics } from '@/lib/haptics'
 import {
-  UNTIL_PRESETS,
+  untilPresets,
   activeOverride,
   overrideLabel,
   overrideUntil,
@@ -173,7 +173,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
         title={isOpen ? t.placeHome.closeUntilSheetTitle : t.placeHome.openUntilSheetTitle}
       >
         <View style={styles.presets}>
-          {UNTIL_PRESETS.map((p) => (
+          {untilPresets().map((p) => (
             <Pressable
               key={p.key}
               accessibilityRole="button"

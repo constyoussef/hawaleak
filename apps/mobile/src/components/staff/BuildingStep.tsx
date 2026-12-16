@@ -11,15 +11,16 @@ import {
   type BuildingCandidate,
   type FloorChoice,
 } from '@/lib/buildingLink'
-import { GPS_FAILED_MESSAGE, currentFix, type GpsFix } from '@/lib/gpsFix'
+import { currentFix, gpsFailedMessage, type GpsFix } from '@/lib/gpsFix'
 import { useBuildingDetail, useCreateBuilding, useLinkPlace, useNearbyBuildings } from '@/hooks/useBuildings'
 import { isStaff, useAuthStore } from '@/store/useAuthStore'
 import { space } from '@/theme'
+import { useLocale } from '@hawaleak/i18n'
+import { useStaffStrings } from '@/i18n/staff'
 
 type Stage = 'ask' | 'pick' | 'details' | 'done'
 type EntranceChoice = { id: string } | 'new' | null
 
-const ENTRANCE_KIND_AR = { MAIN: 'الباب الرئيسي', SIDE: 'باب جانبي', BACK: 'باب خلفي', SHOP_FRONT: 'واجهة المحل', OTHER: 'باب' } as const
 
 interface BuildingStepProps {
   placeId: string
@@ -43,6 +44,8 @@ export function BuildingStep(props: BuildingStepProps) {
 
 function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
   const [stage, setStage] = useState<Stage>('ask')
+  const { locale } = useLocale()
+  const b = useStaffStrings().building
   const [buildingId, setBuildingId] = useState<string>()
   const [error, setError] = useState<string | null>(null)
   const [candidates, setCandidates] = useState<BuildingCandidate[] | null>(null)
@@ -73,7 +76,7 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
     try {
       fix = await currentFix()
     } catch {
-      setError(GPS_FAILED_MESSAGE)
+      setError(gpsFailedMessage(locale))
       return
     } finally {
       setGps(false)
@@ -85,7 +88,7 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
     } catch (e) {
       const found = nearbyCandidates(e)
       if (found) setCandidates(found)
-      setError(buildingErrorMessage(e))
+      setError(buildingErrorMessage(e, locale))
     }
   }
 
@@ -98,7 +101,7 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
       try {
         fix = await currentFix()
       } catch {
-        setError(GPS_FAILED_MESSAGE)
+        setError(gpsFailedMessage(locale))
         return
       } finally {
         setGps(false)
@@ -116,14 +119,14 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
       })
       setStage('done')
     } catch (e) {
-      setError(buildingErrorMessage(e))
+      setError(buildingErrorMessage(e, locale))
     }
   }
 
   if (stage === 'done')
     return (
       <Surface style={styles.card}>
-        <Text variant="bodyLarge">اتربط المكان بالمبنى</Text>
+        <Text variant="bodyLarge">{b.linked}</Text>
       </Surface>
     )
 
@@ -131,7 +134,7 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
     return (
       <Surface style={styles.card}>
         <Text variant="label" accessibilityRole="header">
-          المكان ده جوه مبنى؟
+          {b.ask}
         </Text>
         {current ? (
           <Text variant="caption" color="ink2">
@@ -139,8 +142,8 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
           </Text>
         ) : null}
         <View style={styles.row}>
-          <Button label="أيوه، جوه مبنى" onPress={() => setStage('pick')} />
-          <Button label="لا، على الشارع" variant="plain" onPress={() => setStage('done')} />
+          <Button label={b.yes} onPress={() => setStage('pick')} />
+          <Button label={b.no} variant="plain" onPress={() => setStage('done')} />
         </View>
       </Surface>
     )
@@ -153,41 +156,41 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
       {stage === 'pick' ? (
         <>
           <Text variant="label" accessibilityRole="header">
-            اختار المبنى
+            {b.pick}
           </Text>
-          {nearby.isPending ? <Text color="ink2">بندوّر على المباني اللي جنبك…</Text> : null}
-          {nearby.isError ? <Banner variant="warning" message="مقدرناش نجيب المباني القريبة. تقدر تعمل مبنى جديد." /> : null}
+          {nearby.isPending ? <Text color="ink2">{b.searching}</Text> : null}
+          {nearby.isError ? <Banner variant="warning" message={b.nearbyFailed} /> : null}
           {(candidates ?? nearby.data ?? []).length > 0 ? (
             <ListSection>
-              {(candidates ?? nearby.data ?? []).map((b) => (
-                <ListRow key={b.id} title={buildingTitle(b)} subtitle={`على بعد ${Math.round(b.distanceM)} م`} onPress={() => choose(b.id)} />
+              {(candidates ?? nearby.data ?? []).map((c) => (
+                <ListRow key={c.id} title={buildingTitle(c, locale)} subtitle={b.distance({ meters: Math.round(c.distanceM) })} onPress={() => choose(c.id)} />
               ))}
             </ListSection>
           ) : null}
-          <TextField label="اسم المبنى (لو موجود)" value={newName} onChangeText={setNewName} />
+          <TextField label={b.newName} value={newName} onChangeText={setNewName} />
           {candidates ? (
-            <Button label="مبنى تاني فعلاً" loading={busy} onPress={() => makeBuilding(true)} />
+            <Button label={b.reallyNew} loading={busy} onPress={() => makeBuilding(true)} />
           ) : (
-            <Button label="مبنى جديد" variant="secondary" loading={busy} onPress={() => makeBuilding(false)} />
+            <Button label={b.create} variant="secondary" loading={busy} onPress={() => makeBuilding(false)} />
           )}
           <Text variant="caption" color="ink2">
-            المبنى الجديد بيتسجّل مكان وقفتك دلوقتي، وبابه الرئيسي هو الباب اللي أنت واقف عنده.
+            {b.createNote}
           </Text>
         </>
       ) : (
         <>
           <Text variant="label" accessibilityRole="header">
-            {detail.data ? buildingTitle(detail.data) : 'المبنى'}
+            {detail.data ? buildingTitle(detail.data, locale) : b.building}
           </Text>
-          {detail.isError ? <Banner variant="warning" message="مقدرناش نفتح المبنى. جرّب تاني." /> : null}
+          {detail.isError ? <Banner variant="warning" message={b.openFailed} /> : null}
           <Text variant="label" color="ink2">
-            الدور
+            {b.floor}
           </Text>
           <View style={styles.wrap}>
             {FLOOR_CHOICES.map((c) => (
               <Chip
                 key={c.key}
-                label={c.labelAr}
+                label={locale === 'ar' ? c.labelAr : c.label}
                 selected={floor?.kind === 'chip' && floor.key === c.key}
                 onPress={() => {
                   setCustomOpen(false)
@@ -196,7 +199,7 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
               />
             ))}
             <Chip
-              label="غير كده"
+              label={b.otherFloor}
               selected={customOpen}
               onPress={() => {
                 setCustomOpen(true)
@@ -207,38 +210,38 @@ function StaffBuildingStep({ placeId, lat, lng, current }: BuildingStepProps) {
           {customOpen && floor?.kind === 'custom' ? (
             <View style={styles.row}>
               <View style={styles.flex}>
-                <TextField label="اسم الدور" value={floor.label} onChangeText={(label) => setFloor({ ...floor, label })} />
+                <TextField label={b.floorName} value={floor.label} onChangeText={(label) => setFloor({ ...floor, label })} />
               </View>
               <View style={styles.level}>
-                <TextField label="رقمه" keyboardType="numbers-and-punctuation" ltr value={floor.level} onChangeText={(level) => setFloor({ ...floor, level })} />
+                <TextField label={b.floorNumber} keyboardType="numbers-and-punctuation" ltr value={floor.level} onChangeText={(level) => setFloor({ ...floor, level })} />
               </View>
             </View>
           ) : null}
-          {!floorReady ? <Text variant="caption" color="closingSoon">اكتب اسم الدور ورقمه (من -5 لـ 60).</Text> : null}
-          <TextField label="رقم الشقة أو المحل (لو موجود)" value={unit} onChangeText={setUnit} />
+          {!floorReady ? <Text variant="caption" color="closingSoon">{b.floorHint}</Text> : null}
+          <TextField label={b.unit} value={unit} onChangeText={setUnit} />
           <Text variant="label" color="ink2">
-            الباب
+            {b.door}
           </Text>
           <View style={styles.wrap}>
             {(detail.data?.entrances ?? []).map((e) => (
               <Chip
                 key={e.id}
-                label={e.descriptionAr || ENTRANCE_KIND_AR[e.kind]}
+                label={e.descriptionAr || b.entrance[e.kind]}
                 selected={typeof entrance === 'object' && entrance !== null && entrance.id === e.id}
                 onPress={() => setEntrance({ id: e.id })}
               />
             ))}
-            <Chip label="باب جديد هنا" selected={entrance === 'new'} onPress={() => setEntrance('new')} />
-            <Chip label="من غير باب" selected={entrance === null} onPress={() => setEntrance(null)} />
+            <Chip label={b.newDoor} selected={entrance === 'new'} onPress={() => setEntrance('new')} />
+            <Chip label={b.noDoor} selected={entrance === null} onPress={() => setEntrance(null)} />
           </View>
           <ListSection>
-            <SwitchField title="استخدم موقع المبنى للمكان" subtitle="الدبوس هيتنقل لنقطة المبنى" value={useBuildingPoint} onChange={setUseBuildingPoint} />
+            <SwitchField title={b.useBuildingPoint} subtitle={b.useBuildingPointNote} value={useBuildingPoint} onChange={setUseBuildingPoint} />
           </ListSection>
-          <Button label="اربط المكان" size="lg" fullWidth loading={busy || link.isPending} disabled={!detail.data || !floorReady} onPress={save} />
+          <Button label={b.link} size="lg" fullWidth loading={busy || link.isPending} disabled={!detail.data || !floorReady} onPress={save} />
         </>
       )}
       {error ? <Banner variant="warning" message={error} /> : null}
-      <Button label="رجوع" variant="plain" onPress={() => setStage(stage === 'details' ? 'pick' : 'ask')} />
+      <Button label={b.back} variant="plain" onPress={() => setStage(stage === 'details' ? 'pick' : 'ask')} />
     </Surface>
   )
 }

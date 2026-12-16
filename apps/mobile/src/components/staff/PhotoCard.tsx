@@ -2,6 +2,7 @@ import { Image, Pressable, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { useStaffStrings } from '@/i18n/staff'
 
 /** Tap to take (or retake) a photo: a dashed surface card until there is one, then the photo. */
 export function PhotoCard({
@@ -14,11 +15,12 @@ export function PhotoCard({
   onPress: () => void
 }) {
   const { colors } = useTheme()
+  const staff = useStaffStrings()
   const styles = useThemedStyles(makeStyles)
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={uri ? `${emptyLabel} (غيّر الصورة)` : emptyLabel}
+      accessibilityLabel={uri ? staff.changePhotoA11y({ label: emptyLabel }) : emptyLabel}
       onPress={onPress}
       style={({ pressed }) => [styles.slot, !uri && styles.empty, pressed && styles.pressed]}
     >

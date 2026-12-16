@@ -32,12 +32,10 @@ export const EMPTY_DOCTOR_FORM: DoctorFormState = {
   hours: null,
 }
 
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
-
 /** "١٥٠ ج" / "150" → 150; '' → null. */
 export function parseFee(text: string): number | null {
   const digits = text
-    .replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)))
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/\D/g, '')
   return digits === '' ? null : Math.min(Number(digits), 100000)
 }
