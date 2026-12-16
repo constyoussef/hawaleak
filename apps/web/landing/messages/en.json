@@ -13,7 +13,7 @@
     "metaTitle": "Privacy Policy — Hawaleak",
     "metaDescription": "What the Hawaleak app collects, what it does not, and how to reach us about your data.",
     "title": "Privacy Policy",
-    "updated": "Last updated: 11 December 2026",
+    "updated": "Last updated: 16 December 2026",
     "intro": "Hawaleak (\"we\", \"the app\") helps you find places near you in Egypt. This page explains in plain language what the app does with your information. We do not sell your data and we do not show ads.",
     "sections": {
       "location": {
@@ -49,8 +49,8 @@
         "body": "Our data is kept on our own server. We do not sell or rent your data to anyone and we do not show ads. Photos are stored with Cloudflare R2, as described above."
       },
       "contact": {
-        "title": "Contact and deletion requests",
-        "body": "To ask a question about your data, or to ask us to delete an owner account, write to privacy@hawaleak.com. If we change how the app handles data, we will update this page and its date."
+        "title": "Account deletion and contact",
+        "body": "Users, place owners, and delivery riders can delete their account directly inside the app (Account / Privacy & Security → Delete account). Deletion is immediate and permanent, requiring your password: it clears your personal details (name, phone number, email, and password hash) and signs out all devices so your phone number can register again later, while retaining anonymised change history, delivery history, and audit records needed for integrity. For questions about your data, or help with a suspended business or staff account, write to privacy@hawaleak.com. If we change how the app handles data, we will update this page and its date."
       }
     },
     "kicker": "Privacy",
