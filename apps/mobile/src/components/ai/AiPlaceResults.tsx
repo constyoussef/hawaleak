@@ -1,0 +1,219 @@
+import { Pressable, StyleSheet, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import {
+  CategoryIcon,
+  SectionHeader,
+  StatusPill,
+  Surface,
+  Text,
+  type TextColor,
+} from '@/components/ui'
+import { ai, aiKey } from '@/i18n/ai'
+import { displayName } from '@/lib/format'
+import {
+  radius,
+  space,
+  useTheme,
+  useThemedStyles,
+  type Palette,
+  type Theme,
+} from '@/theme'
+import type { OpenStatus } from '@hawaleak/types'
+import type {
+  AvailabilityState,
+  Confidence,
+  PlaceCardItem,
+} from '@/lib/ai/types'
+
+/** Icon and colour of a category slug. Slugs the app does not know show the neutral disc. */
+const CATEGORY_LOOK: Record<string, { icon: string; colorKey: string }> = {
+  pharmacy: { icon: 'medkit-outline', colorKey: 'teal' },
+  stationery: { icon: 'print-outline', colorKey: 'blue' },
+  bookshop: { icon: 'book-outline', colorKey: 'brown' },
+  grocery: { icon: 'basket-outline', colorKey: 'orange' },
+}
+
+const categoryLabel = (slug: string): string | null =>
+  slug in ai.category ? ai.category[slug as keyof typeof ai.category] : null
+
+/** Confidence is a soft pill: icon shape plus words, never colour alone. */
+const CONFIDENCE: Record<
+  Confidence,
+  { icon: keyof typeof Ionicons.glyphMap; bg: keyof Palette; fg: TextColor }
+> = {
+  high: { icon: 'checkmark-circle-outline', bg: 'openSoft', fg: 'open' },
+  medium: { icon: 'help-circle-outline', bg: 'infoSoft', fg: 'info' },
+  low: { icon: 'remove-circle-outline', bg: 'surface2', fg: 'ink2' },
+}
+
+const toOpenStatus = (item: PlaceCardItem): OpenStatus | null =>
+  item.openNow === null
+    ? null
+    : {
+        openNow: item.openNow,
+        ...(item.closesAt ? { closesAt: item.closesAt } : {}),
+        ...(item.opensAt ? { opensAt: item.opensAt } : {}),
+      }
+
+/** The availability line. `unknown` never reads as a yes (location-and-search.md section 10). */
+const availabilityText = (state: AvailabilityState) => ai.availability[state]
+
+export interface AiPlaceResultsProps {
+  items: ReadonlyArray<PlaceCardItem>
+  headingKey?: string
+  /** True when a medicineUnknown notice is in the message: a pharmacy is never a "may have it". */
+  hideConfidence: boolean
+  onSelect: (placeId: string) => void
+}
+
+/** place_cards: one white card per place, in the order the server sent. */
+export function AiPlaceResults({
+  items,
+  headingKey,
+  hideConfidence,
+  onSelect,
+}: AiPlaceResultsProps) {
+  return (
+    <View style={styles.list}>
+      {headingKey ? <SectionHeader title={aiKey(headingKey)} /> : null}
+      {items.map((item) => (
+        <AiPlaceCard
+          key={item.placeId}
+          item={item}
+          hideConfidence={hideConfidence}
+          onPress={() => onSelect(item.placeId)}
+        />
+      ))}
+    </View>
+  )
+}
+
+function AiPlaceCard({
+  item,
+  hideConfidence,
+  onPress,
+}: {
+  item: PlaceCardItem
+  hideConfidence: boolean
+  onPress: () => void
+}) {
+  const { colors } = useTheme()
+  const themed = useThemedStyles(makeStyles)
+  const look = CATEGORY_LOOK[item.categorySlug]
+  const category = categoryLabel(item.categorySlug)
+  const name = displayName(item)
+  const distance =
+    item.distanceKm !== null
+      ? ai.distance.about({ km: item.distanceKm.toFixed(1) })
+      : null
+  const confidence = CONFIDENCE[item.confidence]
+  const availability = availabilityText(item.availability)
+  const label = [name, category, distance, availability]
+    .filter(Boolean)
+    .join('. ')
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+    >
+      <Surface variant="card" radius={radius.lg} style={styles.card}>
+        <View style={styles.top}>
+          <CategoryIcon icon={look?.icon} colorKey={look?.colorKey} size={44} />
+          <View style={styles.title}>
+            <Text variant="headline" numberOfLines={2}>
+              {name}
+            </Text>
+            {category ? (
+              <Text variant="caption" color="ink2">
+                {category}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={styles.meta}>
+          <StatusPill status={toOpenStatus(item)} />
+          {distance ? (
+            <Text variant="caption" color="ink2">
+              {distance}
+            </Text>
+          ) : null}
+        </View>
+
+        {item.matchedOffering ? (
+          <View style={styles.offering}>
+            <Text variant="caption" color="ink3">
+              {ai.match.offering}
+            </Text>
+            <Text
+              variant="bodySmall"
+              numberOfLines={2}
+              style={styles.offeringText}
+            >
+              {item.matchedOffering}
+            </Text>
+          </View>
+        ) : null}
+
+        {hideConfidence ? null : (
+          <View
+            style={[
+              themed.pill,
+              { backgroundColor: colors[confidence.bg] as string },
+            ]}
+          >
+            <Ionicons
+              name={confidence.icon}
+              size={16}
+              color={colors[confidence.fg]}
+            />
+            <Text variant="label" dense color={confidence.fg}>
+              {ai.confidence[item.confidence]}
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.availability}>
+          <Ionicons name="call-outline" size={16} color={colors.ink2} />
+          <Text variant="caption" color="ink2" style={styles.availabilityText}>
+            {availability}
+          </Text>
+        </View>
+      </Surface>
+    </Pressable>
+  )
+}
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: space.xs + 2,
+      minHeight: 32,
+      paddingHorizontal: space.md,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: t.colors.separator,
+    },
+  })
+
+const styles = StyleSheet.create({
+  list: { gap: space.md },
+  card: { padding: space.lg, gap: space.md },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  title: { flex: 1, gap: 2 },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: space.lg,
+    rowGap: space.xs,
+  },
+  offering: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
+  offeringText: { flex: 1 },
+  availability: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  availabilityText: { flex: 1 },
+})

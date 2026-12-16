@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native'
-import { Redirect } from 'expo-router'
+import { Redirect, useRouter } from 'expo-router'
 import {
   Arc,
   ArcRefresh,
@@ -119,6 +119,7 @@ function RefreshDemo() {
 function Gallery() {
   const styles = useThemedStyles(makeStyles)
   const toast = useToast()
+  const router = useRouter()
   const [chip, setChip] = useState(true)
   const [saved, setSaved] = useState(false)
   const [open, setOpen] = useState(true)
@@ -131,6 +132,10 @@ function Gallery() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <Block title="AI workspace">
+        <Button label="Open prototype (/ai)" variant="secondary" onPress={() => router.push('/ai')} />
+      </Block>
+
       <Block title="Text">
         {(
           [

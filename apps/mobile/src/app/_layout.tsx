@@ -86,6 +86,8 @@ function ThemedStack() {
           <Stack.Screen name="owner" options={{ headerShown: false }} />
           {/* Dev-only primitives gallery; redirects home in production. */}
           <Stack.Screen name="dev-gallery" options={{ title: 'Gallery' }} />
+          {/* Dev-only AI workspace prototype with its own header; redirects home in production. */}
+          <Stack.Screen name="ai/index" options={{ headerShown: false }} />
         </Stack>
       </View>
       {updateRequired ? (
