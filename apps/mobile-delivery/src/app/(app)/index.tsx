@@ -1,103 +1,67 @@
 import { useMemo, useState } from 'react'
-import { Pressable, View } from 'react-native'
-import type { RiderEventType, RiderTaskView } from '@hawaleak/types'
-import { AppText, Button, EmptyState, Screen, Surface, TextField, Toggle } from '@/components/ui'
-import { callNumber, openDirections } from '@/lib/maps'
-import { ACTION_LABEL, STR } from '@/lib/strings'
+import { View } from 'react-native'
+import { ActiveRun } from '@/components/run/ActiveRun'
+import {
+  AppText,
+  Banner,
+  Button,
+  EmptyState,
+  RouteHero,
+  Screen,
+  Skeleton,
+  Surface,
+} from '@/components/ui'
+import { isRunActive } from '@/lib/run'
+import { STR } from '@/lib/strings'
 import { applyQueue, useRiderStore } from '@/store/useRiderStore'
-import { radius, space, useTheme } from '@/theme'
+import { space, useTheme } from '@/theme'
 
-/** The one next-action button for the task's status (the API's allowedNext decides). */
-export function nextAction(task: RiderTaskView): RiderEventType | null {
-  return task.allowedNext.find((t) => t !== 'FAILED') ?? null
-}
-
-function ProblemSheet({ onSend, onCancel }: { onSend: (reason: string) => void; onCancel: () => void }) {
-  const [reason, setReason] = useState('')
-  const ok = reason.trim().length >= 3
+/** A dot and a word: online is a filled dot, off duty is hollow (never colour alone). */
+function StatusPill({ online }: { online: boolean }) {
+  const { colors } = useTheme()
+  const tint = online ? colors.open : colors.ink3
   return (
-    <Surface style={{ gap: space.md }} accessibilityLabel={STR.problemTitle}>
-      <AppText variant="headline">{STR.problemTitle}</AppText>
-      <AppText variant="bodySmall" tone="ink2">
-        {STR.problemHint}
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        minHeight: 36,
+        borderRadius: 18,
+        borderWidth: 2,
+        borderColor: tint,
+      }}
+    >
+      <View
+        style={{
+          width: 12,
+          height: 12,
+          borderRadius: 6,
+          backgroundColor: online ? tint : 'transparent',
+          borderWidth: 2,
+          borderColor: tint,
+        }}
+      />
+      <AppText variant="label" style={{ color: tint }}>
+        {online ? STR.statusOnline : STR.statusOffline}
       </AppText>
-      <TextField label={STR.reasonLabel} value={reason} onChangeText={setReason} multiline maxLength={500} />
-      {!ok && reason.length > 0 ? (
-        <AppText variant="caption" tone="danger">
-          {STR.reasonTooShort}
-        </AppText>
-      ) : null}
-      <Button label={STR.send} disabled={!ok} onPress={() => onSend(reason.trim())} />
-      <Button label={STR.cancel} variant="secondary" onPress={onCancel} />
-    </Surface>
+    </View>
   )
 }
 
-function TaskCard({ task, pending }: { task: RiderTaskView; pending: boolean }) {
-  const act = useRiderStore((s) => s.act)
-  const [problem, setProblem] = useState(false)
-  const action = nextAction(task)
-  const canFail = task.allowedNext.includes('FAILED')
-  const finished = task.status === 'DELIVERED' || task.status === 'FAILED'
-  const place = task.pickup.nameAr || task.pickup.name
+function Loading() {
   return (
-    <Surface style={{ gap: space.md }}>
-      <View style={{ gap: space.xs }}>
-        <AppText variant="caption" tone="ink3">
-          {STR.pickup}
-        </AppText>
-        <AppText variant="headline">{place}</AppText>
-        {task.pickup.address ? (
-          <AppText variant="bodySmall" tone="ink2">
-            {task.pickup.address}
-          </AppText>
-        ) : null}
-        {task.pickup.phone ? (
-          <Pressable accessibilityRole="link" accessibilityLabel={STR.call} onPress={() => void callNumber(task.pickup.phone!)}>
-            <AppText variant="label" tone="brand">
-              {task.pickup.phone}
-            </AppText>
-          </Pressable>
-        ) : null}
-      </View>
-      <View style={{ gap: space.xs }}>
-        <AppText variant="caption" tone="ink3">
-          {STR.dropoff}
-        </AppText>
-        <AppText variant="headline">{task.dropoff.label}</AppText>
-      </View>
-      {finished ? (
-        <AppText variant="label" tone="brand">
-          {task.status === 'DELIVERED' ? STR.taskDone : STR.taskFailed}
-        </AppText>
-      ) : (
-        <Button label={STR.openMap} variant="secondary" onPress={() => void openDirections(task)} />
-      )}
-      {pending ? (
-        <AppText variant="caption" tone="ink2" accessibilityRole="alert">
-          {STR.pending}
-        </AppText>
-      ) : null}
-      {problem ? (
-        <ProblemSheet
-          onCancel={() => setProblem(false)}
-          onSend={(reason) => {
-            setProblem(false)
-            void act('FAILED', reason)
-          }}
-        />
-      ) : (
-        <>
-          {action ? <Button label={ACTION_LABEL[action]} onPress={() => void act(action)} /> : null}
-          {canFail ? <Button label={ACTION_LABEL.FAILED} variant="secondary" onPress={() => setProblem(true)} /> : null}
-        </>
-      )}
+    <Surface style={{ gap: space.lg }} accessibilityLabel={STR.loading}>
+      <Skeleton height={28} width="60%" />
+      <Skeleton height={56} />
+      <Skeleton height={20} width="80%" />
     </Surface>
   )
 }
 
 export default function HomeScreen() {
-  const { colors } = useTheme()
+  const loaded = useRiderStore((s) => s.loaded)
   const profile = useRiderStore((s) => s.profile)
   const serverTask = useRiderStore((s) => s.serverTask)
   const queue = useRiderStore((s) => s.queue)
@@ -119,47 +83,94 @@ export default function HomeScreen() {
     }
   }
 
+  // A run in progress takes the whole screen (the tab bar hides in the layout).
+  if (task && isRunActive(task)) {
+    return (
+      <>
+        <ActiveRun task={task} pending={queued > 0} />
+        {notice ? <NoticeOverlay text={notice} onDismiss={dismiss} /> : null}
+      </>
+    )
+  }
+
+  const finished = task && (task.status === 'DELIVERED' || task.status === 'FAILED') ? task : null
+  const available = profile?.available ?? false
+
   return (
-    <Screen onRefresh={onRefresh} refreshing={refreshing}>
-      {notice ? (
-        <Pressable
-          accessibilityRole="alert"
-          accessibilityLabel={notice}
-          onPress={dismiss}
-          style={{ backgroundColor: colors.surface2, borderRadius: radius.md, padding: space.lg, gap: space.xs }}
-        >
-          <AppText variant="bodySmall">{notice}</AppText>
-          <AppText variant="caption" tone="ink3">
-            {STR.dismiss}
-          </AppText>
-        </Pressable>
-      ) : null}
-      <Surface style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
-        <View style={{ flex: 1, gap: space.xs }}>
-          <AppText variant="headline">{STR.available}</AppText>
-          {availabilityError ? (
-            <AppText variant="caption" tone="danger" accessibilityRole="alert">
-              {STR.availabilityFailed}
-            </AppText>
-          ) : null}
+    <Screen
+      onRefresh={onRefresh}
+      refreshing={refreshing}
+      footer={
+        profile && profile.status === 'ACTIVE' && !finished ? (
+          <Button
+            label={available ? STR.goOffline : STR.goOnline}
+            variant={available ? 'secondary' : 'primary'}
+            onPress={() => void setAvailable(!available)}
+          />
+        ) : finished ? (
+          <Button label={STR.dismiss} onPress={() => void onRefresh()} />
+        ) : null
+      }
+    >
+      {notice ? <Banner text={notice} dismissLabel={STR.dismiss} onDismiss={dismiss} /> : null}
+      {queued > 0 ? <Banner kind="warn" text={STR.queuedBanner(queued)} /> : null}
+      {availabilityError ? <Banner kind="danger" text={STR.availabilityFailed} /> : null}
+
+      {!loaded && !profile ? (
+        <Loading />
+      ) : !profile ? (
+        <View style={{ gap: space.lg }}>
+          <EmptyState icon="cloud-offline-outline" title={STR.homeLoadFailed} note={STR.homeLoadFailedHint} />
+          <Button label={STR.retry} variant="secondary" onPress={() => void onRefresh()} />
         </View>
-        <Toggle
-          label={STR.available}
-          value={profile?.available ?? false}
-          disabled={!profile}
-          onValueChange={(v) => void setAvailable(v)}
-        />
-      </Surface>
-      <View style={{ gap: space.sm }}>
-        <AppText variant="sectionHeading">{STR.currentTask}</AppText>
-        {task ? (
-          <TaskCard task={task} pending={queued > 0} />
-        ) : (
-          <Surface>
-            <EmptyState icon="bicycle-outline" title={STR.noTask} note={STR.noTaskHint} />
-          </Surface>
-        )}
-      </View>
+      ) : (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md }}>
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodySmall" tone="ink2">
+                {STR.greeting}
+              </AppText>
+              <AppText variant="heading" numberOfLines={1}>
+                {profile.displayName}
+              </AppText>
+            </View>
+            {profile.status === 'ACTIVE' ? <StatusPill online={available} /> : null}
+          </View>
+
+          {finished ? (
+            <View style={{ flex: 1, justifyContent: 'center' }}>
+              <EmptyState
+                icon={finished.status === 'DELIVERED' ? 'checkmark-circle-outline' : 'alert-circle-outline'}
+                title={finished.status === 'DELIVERED' ? STR.doneTitle : STR.doneFailedTitle}
+                note={finished.status === 'DELIVERED' ? STR.taskDone : STR.taskFailed}
+              />
+            </View>
+          ) : profile.status === 'SUSPENDED' ? (
+            <EmptyState icon="lock-closed-outline" title={STR.suspendedTitle} note={STR.suspendedHint} />
+          ) : profile.status === 'PENDING' ? (
+            <EmptyState icon="hourglass-outline" title={STR.pendingTitle} note={STR.pendingHint} />
+          ) : (
+            <View style={{ flex: 1, justifyContent: 'center', gap: space.md }}>
+              <RouteHero mode={queued > 0 ? 'dashed' : available ? 'breathing' : 'dashed'} />
+              <AppText variant="largeHeading" center>
+                {available ? STR.onlineTitle : STR.offDutyTitle}
+              </AppText>
+              <AppText variant="bodyLarge" tone="ink2" center>
+                {available ? STR.onlineHint : STR.offDutyHint}
+              </AppText>
+            </View>
+          )}
+        </>
+      )}
     </Screen>
+  )
+}
+
+/** A notice over a run screen (a 409 or a dropped event), tap to dismiss. */
+function NoticeOverlay({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  return (
+    <View style={{ position: 'absolute', top: 0, start: 0, end: 0, padding: space.lg, paddingTop: space.giant }}>
+      <Banner text={text} dismissLabel={STR.dismiss} onDismiss={onDismiss} />
+    </View>
   )
 }
