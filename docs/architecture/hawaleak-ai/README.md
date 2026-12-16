@@ -346,7 +346,7 @@ available.
 | `AI_CURSOR_EXPIRED` | 410: resume cursor older than the event buffer | FastAPI |
 | `AI_LOCATION_INVALID` | 400 | NestJS |
 | `AI_IDEMPOTENCY_KEY_INVALID` | 400: `Idempotency-Key` missing or not a uuid | NestJS |
-| `AI_NOT_IMPLEMENTED` | 501: the route exists and the guards pass, but its behaviour is built in a later phase (Phase 1 only). Removed once Phase 3 and 4 ship | NestJS |
+| `AI_NOT_IMPLEMENTED` | 501: the route exists and the guards pass, but its behaviour is built in a later phase (Phase 1 only). The five discovery tool routes no longer answer it (Phase 3, NestJS half, 2026-12-16); the public `/ai/*` routes still do until Phase 4 | NestJS |
 
 FastAPI-internal codes, never sent to the app (NestJS maps them):
 `AI_UNAUTHENTICATED` (bad, expired or replayed assertion → 502),

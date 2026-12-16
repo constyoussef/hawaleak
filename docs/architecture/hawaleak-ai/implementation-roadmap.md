@@ -117,6 +117,8 @@ Phases 2 and 3 can go in either order after Phase 1. Phase 4 comes before Phase 
 
 ## Phase 3: Discovery integration
 
+**Status (2026-12-16): NestJS half built [EXISTING]** (`apps/api/src/modules/ai/internal/`; as-built notes in [tool-contracts.md §15](./tool-contracts.md#15-as-built-nestjs-phase-3-2026-12-16)): five tool endpoints, `InternalAiGuard` finished (deleted-user check, 40-call run ceiling), HTTP-level Jest specs, `curl` checks against the Neon dev database. Not done: PostGIS integration tests for the tools (the existing `place-geo.integration.spec.ts` covers `findNearby`), the paper-and-pen test on a test database, and the FastAPI half (separate).
+
 **Scope.** The read-only tools over real Hawaleak data, through NestJS.
 
 **Dependencies.** Phase 1 (guard and tokens). Independent of Phase 2 for the NestJS side.

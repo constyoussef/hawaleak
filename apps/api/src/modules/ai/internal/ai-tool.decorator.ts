@@ -1,4 +1,4 @@
-import { SetMetadata } from '@nestjs/common'
+import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common'
 import type { AiToolName } from './tool-token'
 
 export const AI_TOOL_KEY = 'ai_tool_name'
@@ -14,3 +14,8 @@ export interface AiCaller {
   conversationId: string
   tool: AiToolName
 }
+
+/** The `AiCaller` the guard attached to the request. */
+export const AiCallerParam = createParamDecorator((_: unknown, ctx: ExecutionContext): AiCaller => {
+  return ctx.switchToHttp().getRequest<{ aiCaller: AiCaller }>().aiCaller
+})

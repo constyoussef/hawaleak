@@ -18,6 +18,8 @@ from app.runtime.agent import AgentLoop
 from app.runtime.executor import RunExecutor
 from app.runtime.orchestrator import ACTIVE_TTL_MARGIN_S, RunManager
 from app.runtime.policy import DefaultPolicyEngine
+from app.tools.client import NestToolClient
+from app.tools.discovery import register_discovery_tools
 from app.tools.executor import RegistryToolExecutor
 from app.tools.registry import ToolRegistry
 
@@ -33,12 +35,20 @@ def build_run_manager(
     router: ModelRouter | None = None,
     allowed_tools: set[str] | None = None,
 ) -> RunManager:
-    """Pass `store` (tests) or `sessions` (production). The registry is empty until Phase 3."""
+    """Pass `store` (tests) or `sessions` (production).
+
+    Without a `registry` the five discovery tools are registered over the NestJS client and the
+    Hawaleak discovery pipeline runs (Phase 3). With a custom registry (tests of the generic
+    loop) the Phase 2 plan loop runs, so fake tools keep working.
+    """
     if store is None:
         if sessions is None:
             raise ValueError("a RunStore or a sessionmaker is required")
         store = SqlRunStore(sessions)
-    registry = registry or ToolRegistry()
+    discovery = registry is None
+    if registry is None:
+        registry = ToolRegistry()
+        register_discovery_tools(registry, NestToolClient(http, settings.AI_API_BASE_URL))
     router = router or build_router(settings, http)
     limits = RunLimits.from_settings(settings)
     sink = RedisEventSink(redis)
@@ -54,6 +64,8 @@ def build_run_manager(
         RegistryToolExecutor(registry, store),
         DefaultPolicyEngine(registry, allowed_tools),
         allowed_tools=allowed_tools,
+        discovery=discovery,
+        model_text=settings.AI_ANSWER_WITH_MODEL,
     )
     executor = RunExecutor(
         store, sink, agent, limits, redis=redis, ledger=ledger, event_ttl_s=settings.AI_EVENT_TTL_S

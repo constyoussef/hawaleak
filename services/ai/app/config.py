@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     #                       "cached_input_micros_per_mtok": N?, "as_of": "YYYY-MM-DD"?}}
     AI_MODEL_PRICES: dict[str, ModelPrice] = Field(default_factory=dict)
     AI_PROVIDER_TIMEOUT_S: float = Field(15.0, gt=0, le=60)
+    # Phase 3: write the intro sentence with the answer-tier model. Off by default (the template
+    # text is free); the intent call is the only model call of a normal run.
+    AI_ANSWER_WITH_MODEL: bool = False
 
     # Limits (README: Limits). Enforced from Phase 2; parsed and range-checked now.
     AI_MAX_PLANNING_ITERATIONS: int = Field(5, ge=1, le=10)

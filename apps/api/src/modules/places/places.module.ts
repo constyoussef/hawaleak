@@ -14,6 +14,6 @@ import { ChangesModule } from '../changes/changes.module';
   imports: [AreaModule, CategoriesModule, ChangesModule, LocationModule],
   controllers: [PlacesController],
   providers: [PlacesService, PlacesDiscoveryService, PlacesQaService, PlacesEngagementService, PlaceCategoryService],
-  exports: [PlacesService],
+  exports: [PlacesService, PlacesDiscoveryService],
 })
 export class PlacesModule {}

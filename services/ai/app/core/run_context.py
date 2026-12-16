@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.contracts.events import AiEventType
+from app.contracts.location import NONE, AreaLocation, GpsLocation, NoLocation
 from app.core.budget import CostMeter
 from app.core.cancel import CancelSignal
 from app.core.events import EventSink
@@ -27,6 +28,8 @@ class RunContext:
     sink: EventSink
     meter: CostMeter
     tool_token: str = field(default="", repr=False)  # forwarded to tools, never logged
+    # The validated LocationContext of the message (location-and-search.md 2). Never logged.
+    location: GpsLocation | AreaLocation | NoLocation = field(default=NONE, repr=False)
 
     async def emit(self, event_type: AiEventType, payload: BaseModel) -> int:
         seq = await self.sink.emit(self.run_id, self.conversation_id, event_type, payload)

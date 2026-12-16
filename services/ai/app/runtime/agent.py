@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
 
 from app.contracts.events import (
     STATUS_KEYS,
@@ -20,7 +19,7 @@ from app.contracts.events import (
     ToolCompletedPayload,
     ToolStartedPayload,
 )
-from app.contracts.runs import AgentPhase, RunFailReason, RunOutcome
+from app.contracts.runs import AgentPhase, RunFailReason
 from app.contracts.tools import ToolCall, ToolError, ToolResult
 from app.core.budget import BudgetExhausted, DailyBudgetExceeded
 from app.core.cancel import RunCancelled
@@ -34,6 +33,9 @@ from app.providers.router import (
     DeadlineReached,
     ModelRouter,
 )
+from app.runtime.discovery import DiscoveryPipeline
+from app.runtime.medicine import is_medicine_request
+from app.runtime.outcome import AgentOutcome
 from app.runtime.planner import ModelPlanner, unique_calls
 from app.runtime.policy import (
     FAIL_FOR_LIMIT,
@@ -47,8 +49,10 @@ from app.runtime.prompts import (
     MAX_TOOL_OBSERVATION_CHARS,
     SYSTEM_PROMPT,
 )
+from app.tools.discovery import DISCOVERY_TOOL_NAMES
 from app.tools.executor import RegistryToolExecutor
 from app.tools.registry import ToolRegistry
+from app.tools.untrusted import wrap_tool_result
 
 log = logging.getLogger(__name__)
 
@@ -57,15 +61,7 @@ PARTIAL_NOTICE = "ai.notice.partialResults"
 
 PhaseHook = Callable[[AgentPhase, int], Awaitable[None]]
 
-
-@dataclass
-class AgentOutcome:
-    outcome: RunOutcome | None  # None when the run failed
-    text: str | None = None
-    notices: list[str] = field(default_factory=list)
-    fail_reason: RunFailReason | None = None
-    limit_hit: LimitHit | None = None
-    has_partial_parts: bool = False
+__all__ = ["AgentLoop", "AgentOutcome", "PhaseHook", "observation"]
 
 
 class _ToolEvents:
@@ -75,18 +71,26 @@ class _ToolEvents:
         self._ctx = ctx
 
     async def started(self, call: ToolCall, execution_id: str) -> None:
+        # Name and a status key only: never the arguments (they hold the user's point).
+        key = (
+            "ai.status.retrievingContext"
+            if call.name in ("categories.list", "areas.resolve")
+            else "ai.status.searching"
+        )
         await self._ctx.emit(
             "tool.started",
-            ToolStartedPayload(
-                tool_execution_id=execution_id, tool=call.name, status_key="ai.status.searching"
-            ),
+            ToolStartedPayload(tool_execution_id=execution_id, tool=call.name, status_key=key),
         )
 
     async def completed(self, result: ToolResult) -> None:
         count = None
         if result.data is not None:
             raw = result.data.get("resultCount")
-            count = raw if isinstance(raw, int) and raw >= 0 else None
+            items = result.data.get("items")
+            if isinstance(raw, int) and raw >= 0:
+                count = raw
+            elif isinstance(items, list):
+                count = len(items)
         await self._ctx.emit(
             "tool.completed",
             ToolCompletedPayload(
@@ -101,7 +105,15 @@ class _ToolEvents:
 
 
 def observation(result: ToolResult) -> str:
-    """What the model sees for a tool call: data or a short error, size-capped."""
+    """What the model sees for a tool call: data or a short error, size-capped.
+
+    The five discovery tools go through the model projection (ids, flags and sanitised
+    untrusted text in a `<tool_result>` block); other tools keep the plain JSON.
+    """
+    if result.ok and result.data is not None and result.name in DISCOVERY_TOOL_NAMES:
+        return wrap_tool_result(result.name, result.call_id, result.data)[
+            :MAX_TOOL_OBSERVATION_CHARS
+        ]
     body = (
         {"ok": True, "data": result.data}
         if result.ok
@@ -132,15 +144,26 @@ class AgentLoop:
         policy: DefaultPolicyEngine,
         *,
         allowed_tools: set[str] | None = None,
+        discovery: bool = False,
+        model_text: bool = False,
     ) -> None:
         self._router = router
         self._registry = registry
         self._executor = executor
         self._policy = policy
         self._planner = ModelPlanner(router, registry, allowed_tools)
+        # Phase 3: with `discovery` the Hawaleak pipeline replaces the generic plan loop.
+        self._discovery = (
+            DiscoveryPipeline(
+                router, policy, self._run_tools, self._stream_ids, model_text=model_text
+            )
+            if discovery
+            else None
+        )
 
     async def run(self, ctx: RunContext, text: str, on_phase: PhaseHook) -> AgentOutcome:
         state = AgentState()
+        state.medicine = is_medicine_request(text)  # the keyword check backs up the intent call
         budget = ctx.budget
         messages: list[ChatMessage] = [
             ChatMessage(role="system", content=SYSTEM_PROMPT),
@@ -156,6 +179,9 @@ class AgentLoop:
                 "agent.thinking",
                 AgentThinkingPayload(phase=p, status_key=STATUS_KEYS[p], iteration=state.iteration),
             )
+
+        if self._discovery is not None:
+            return await self._discovery.run(ctx, text, phase, state)
 
         while True:
             await ctx.cancel.raise_if_cancelled()
@@ -246,11 +272,16 @@ class AgentLoop:
                 results[call.call_id] = result
         return [results[c.call_id] for c in calls], len(to_run)
 
-    async def _stream_text(self, ctx: RunContext, text: str) -> None:
+    async def _stream_ids(self, ctx: RunContext, text: str, message_id: str, part_id: str) -> None:
+        await self._stream_text(ctx, text, message_id, part_id)
+
+    async def _stream_text(
+        self, ctx: RunContext, text: str, message_id: str | None = None, part_id: str | None = None
+    ) -> None:
         if not text:
             return
-        message_id = str(uuid7())
-        part_id = str(uuid7())
+        message_id = message_id or str(uuid7())
+        part_id = part_id or str(uuid7())
         for i in range(0, len(text), DELTA_CHARS):
             await ctx.emit(
                 "message.delta",
