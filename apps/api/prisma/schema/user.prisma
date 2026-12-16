@@ -47,6 +47,7 @@ model User {
   riderProfile           RiderProfile?        @relation("RiderProfileUser")
   createdRiders          RiderProfile[]       @relation("RiderProfileCreatedBy")
   createdDeliveryTasks   DeliveryTask[]       @relation("DeliveryTaskCreatedBy")
+  deliveryRequests       DeliveryRequest[]    @relation("DeliveryRequestRequester")
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
 }
