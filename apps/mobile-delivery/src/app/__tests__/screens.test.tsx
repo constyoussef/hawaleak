@@ -69,7 +69,7 @@ describe('home: next-action button', () => {
 
   it('shows the waiting state without a task', () => {
     renderThemed(<Home />)
-    expect(screen.getByText('ومستنيين مشوارك.')).toBeTruthy()
+    expect(screen.getByText('مستنيين مشوارك.')).toBeTruthy()
   })
 
   it('«افتح الخريطة» hands off through Linking (pickup first)', () => {
@@ -115,7 +115,7 @@ describe('home: availability', () => {
   it('online: waiting copy and «وقّف الشغل»', async () => {
     api.putAvailability.mockResolvedValue({ ...profile, available: false })
     renderThemed(<Home />)
-    expect(screen.getByText('ومستنيين مشوارك.')).toBeTruthy()
+    expect(screen.getByText('مستنيين مشوارك.')).toBeTruthy()
     fireEvent.press(screen.getByRole('button', { name: 'وقّف الشغل' }))
     await waitFor(() => expect(api.putAvailability).toHaveBeenCalledWith(false))
     expect(useRiderStore.getState().profile?.available).toBe(false)
@@ -126,7 +126,7 @@ describe('home: availability', () => {
     renderThemed(<Home />)
     fireEvent.press(screen.getByRole('button', { name: 'وقّف الشغل' }))
     await waitFor(() => expect(screen.getByText('مقدرناش نغيّر حالتك. جرّب تاني.')).toBeTruthy())
-    expect(screen.getByText('ومستنيين مشوارك.')).toBeTruthy()
+    expect(screen.getByText('مستنيين مشوارك.')).toBeTruthy()
   })
 
   it('says how many taps wait for the network', () => {
@@ -163,7 +163,7 @@ describe('home: availability', () => {
     renderThemed(<Home />)
     expect(screen.getByText('خلّصت المشوار')).toBeTruthy()
     fireEvent.press(screen.getByRole('button', { name: 'تمام' }))
-    await waitFor(() => expect(screen.getByText('ومستنيين مشوارك.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('مستنيين مشوارك.')).toBeTruthy())
   })
 })
 

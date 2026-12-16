@@ -1,7 +1,7 @@
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import { useTheme } from '@/theme'
 
-const LAYERS = 8
+const LAYERS = 16
 
 /** A soft round glow: stacked circles, each faint, so the edge fades out. */
 export function Glow({ color, size, strength = 1, style }: { color: string; size: number; strength?: number; style?: ViewStyle }) {
@@ -21,7 +21,7 @@ export function Glow({ color, size, strength = 1, style }: { color: string; size
               height: d,
               borderRadius: d / 2,
               backgroundColor: color,
-              opacity: 0.045 * strength,
+              opacity: 0.024 * strength,
             }}
           />
         )

@@ -33,7 +33,7 @@ export const STR = {
   heroOffLead: 'جاهز للمشوار؟',
   heroOffAccent: 'ابدأ الشغل.',
   heroOnLead: 'إنت متاح',
-  heroOnAccent: 'ومستنيين مشوارك.',
+  heroOnAccent: 'مستنيين مشوارك.',
   themeTitle: 'شكل التطبيق',
   themeNight: 'ليلي',
   themeDay: 'نهاري',
