@@ -41,6 +41,9 @@ export interface AccountStrings {
   privacy: {
     title: string
     usageTitle: string
+    usageOn: string
+    usageOff: string
+    back: string
     usageNote: string
     usageDetailsTitle: string
     usageDetails: string
@@ -114,6 +117,9 @@ export const ar: AccountStrings = {
   privacy: {
     title: 'الخصوصية والأمان',
     usageTitle: 'مشاركة بيانات الاستخدام',
+    usageOn: 'مفعّلة',
+    usageOff: 'متوقفة',
+    back: 'رجوع',
     usageNote: 'بتساعدنا نعرف الناس في منطقتك محتاجة إيه. من غير اسمك ولا رقمك.',
     usageDetailsTitle: 'إيه اللي بنجمعه؟',
     usageDetails:
@@ -188,6 +194,9 @@ export const en: AccountStrings = {
   privacy: {
     title: 'Privacy and security',
     usageTitle: 'Share usage data',
+    usageOn: 'On',
+    usageOff: 'Off',
+    back: 'Back',
     usageNote: 'Helps us learn what people in your area need. Without your name or number.',
     usageDetailsTitle: 'What we collect',
     usageDetails:

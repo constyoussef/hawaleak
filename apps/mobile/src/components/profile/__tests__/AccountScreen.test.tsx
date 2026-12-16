@@ -6,6 +6,7 @@ import { renderUi } from '@/components/ui/__tests__/testUtils'
 import { ar, en } from '@/i18n/account'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useThemeStore } from '@/store/useThemeStore'
+import { useUsageStore } from '@/store/useUsageStore'
 import { ActivitySection } from '../ActivitySection'
 import { AppearancePicker } from '../AppearancePicker'
 import { OwnerEntry } from '../OwnerEntry'
@@ -133,5 +134,22 @@ describe('account strings', () => {
     )
   it('English has every Arabic key and no extras', () => {
     expect(keysOf(en).sort()).toEqual(keysOf(ar).sort())
+  })
+})
+
+describe('usage row on the account page', () => {
+  it('shows the current state and opens the usage screen; no switch on the page', () => {
+    useUsageStore.setState({ enabled: true })
+    withQuery(<PrivacySection />)
+    expect(screen.getByText('مفعّلة')).toBeTruthy()
+    expect(screen.queryByRole('switch')).toBeNull()
+    fireEvent.press(screen.getByText('مشاركة بيانات الاستخدام'))
+    expect(mockPush).toHaveBeenCalledWith('/privacy/usage')
+  })
+
+  it('shows "off" when usage sharing is off', () => {
+    useUsageStore.setState({ enabled: false })
+    withQuery(<PrivacySection />)
+    expect(screen.getByText('متوقفة')).toBeTruthy()
   })
 })

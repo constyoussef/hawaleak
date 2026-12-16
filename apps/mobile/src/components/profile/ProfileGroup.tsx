@@ -13,7 +13,7 @@ export function ProfileGroup({
   footer,
   bare = false,
 }: {
-  title: string
+  title?: string
   children: ReactNode
   footer?: string
   bare?: boolean
@@ -22,9 +22,11 @@ export function ProfileGroup({
   const rows = Children.toArray(children)
   return (
     <View style={styles.group}>
-      <AppText variant="label" color="ink2" accessibilityRole="header" style={styles.heading}>
-        {title}
-      </AppText>
+      {title ? (
+        <AppText variant="label" color="ink2" accessibilityRole="header" style={styles.heading}>
+          {title}
+        </AppText>
+      ) : null}
       {bare ? (
         children
       ) : (
