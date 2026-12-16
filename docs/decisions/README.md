@@ -68,7 +68,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-059](./ADR-059.md) | Catalog for restaurants and cafés | Approved |
 | [ADR-060](./ADR-060.md) | Plan of record: Delivery, Business and the consumer redesign in one order | Approved |
 | [ADR-061](./ADR-061.md) | Multi-language support (Arabic and English) in every app, with a shared typed i18n package | Approved |
-| [ADR-062](./ADR-062.md) | Account management: change password, account deletion, notification preferences | Proposed |
+| [ADR-062](./ADR-062.md) | Account management: change password, account deletion, notification preferences | Approved |
 
 > **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (all approved on 2026-12-10); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 
