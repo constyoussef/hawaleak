@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Linking, ScrollView, View } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useLocale, type LocaleCode } from '@hawaleak/i18n'
 import { space, useTheme } from '@/theme'
 import { AppText, Banner, ConfirmSheet, SegmentedControl } from '@/components/ui'
 import { AccountGroup } from '@/components/account/AccountGroup'
@@ -8,7 +9,9 @@ import { AccountRow } from '@/components/account/AccountRow'
 import { ProfileHeader } from '@/components/account/ProfileHeader'
 import { SwitchBusinessSheet } from '@/components/account/SwitchBusinessSheet'
 import { BusinessProfile } from '@/components/profile/BusinessProfile'
-import { accountSecurity } from '@/i18n/accountSecurity'
+import { useAccountSecurity } from '@/i18n/accountSecurity'
+import { useBusinessCore } from '@/i18n/businessCore'
+import { applyLanguage } from '@/i18n/direction'
 import {
   ABOUT_URL,
   ACCOUNT_TEXT,
@@ -39,9 +42,13 @@ type Confirm = 'signOut' | 'logoutAll' | null
 export default function Account() {
   const clearance = useTabBarClearance()
   const { colors } = useTheme()
+  const { locale } = useLocale()
+  const core = useBusinessCore()
+  const sec = useAccountSecurity()
   const router = useRouter()
   const preference = useThemeStore((s) => s.preference)
   const setPreference = useThemeStore((s) => s.setPreference)
+  const [restartNeeded, setRestartNeeded] = useState(false)
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
   const current = selectCurrent({ items, currentId })
@@ -75,6 +82,16 @@ export default function Account() {
       setBusy(false)
     }
   }
+
+  const onSelectLanguage = async (code: LocaleCode) => {
+    const res = await applyLanguage(code)
+    if (res.needsReload && !res.reloaded) setRestartNeeded(true)
+  }
+
+  const languageOptions: readonly { value: LocaleCode; label: string }[] = [
+    { value: 'ar', label: core.languageSection.ar },
+    { value: 'en', label: core.languageSection.en },
+  ]
 
   const biz = current?.business
   const bState = current ? businessState(current) : null
@@ -128,20 +145,23 @@ export default function Account() {
         <View style={{ padding: space.lg, gap: space.md }}>
           <AppText variant="body">{ACCOUNT_TEXT.appearance}</AppText>
           <SegmentedControl options={APPEARANCE} value={preference} onChange={setPreference} />
+          <AppText variant="body">{core.languageSection.title}</AppText>
+          <SegmentedControl options={languageOptions} value={locale} onChange={(v) => void onSelectLanguage(v)} />
+          {restartNeeded ? <Banner variant="info" message={core.languageSection.restartHint} /> : null}
         </View>
       </AccountGroup>
 
       <AccountGroup title={ACCOUNT_TEXT.security}>
         <AccountRow
           icon="key-outline"
-          title={accountSecurity.rows.changePassword}
+          title={sec.rows.changePassword}
           chevron
           onPress={() => router.push('/change-password')}
         />
         <AccountRow icon="phone-portrait-outline" title={ACCOUNT_TEXT.logoutAll} chevron onPress={() => ask('logoutAll')} />
         <AccountRow
           icon="trash-outline"
-          title={accountSecurity.rows.deleteAccount}
+          title={sec.rows.deleteAccount}
           destructive
           chevron
           onPress={() => router.push('/delete-account')}
@@ -179,7 +199,7 @@ export default function Account() {
       </AccountGroup>
 
       <AppText variant="caption" style={{ color: colors.ink3 }} center>
-        {currentVersionLabel()}
+        {currentVersionLabel(locale)}
       </AppText>
 
       <SwitchBusinessSheet visible={switching} onClose={() => setSwitching(false)} />

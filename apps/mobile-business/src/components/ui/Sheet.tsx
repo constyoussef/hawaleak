@@ -23,8 +23,8 @@ export function Sheet({ visible, onClose, title, children }: Props) {
         <View
           style={{
             backgroundColor: colors.surface,
-            borderTopLeftRadius: radius.xl,
-            borderTopRightRadius: radius.xl,
+            borderTopStartRadius: radius.xl,
+            borderTopEndRadius: radius.xl,
             padding: space.lg,
             paddingBottom: space.xxl,
             gap: space.md,

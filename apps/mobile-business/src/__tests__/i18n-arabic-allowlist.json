@@ -1,5 +1,4 @@
 {
-  "app/(app)/_layout.tsx": 6,
   "app/(app)/branch/[id].tsx": 5,
   "app/(app)/branches.tsx": 7,
   "app/(app)/catalog.tsx": 3,
@@ -7,7 +6,6 @@
   "app/(app)/team.tsx": 2,
   "app/(auth)/invite.tsx": 10,
   "app/(auth)/sign-in.tsx": 8,
-  "app/_layout.tsx": 2,
   "components/branch/BranchRow.tsx": 1,
   "components/branch/ContactSection.tsx": 6,
   "components/branch/DetailsSection.tsx": 5,
@@ -26,7 +24,6 @@
   "components/ui/FieldSelect.tsx": 1,
   "components/ui/Sheet.tsx": 1,
   "lib/account.ts": 55,
-  "lib/appVersion.ts": 1,
   "lib/auth.ts": 12,
   "lib/doctorForm.ts": 2,
   "lib/hoursForm.ts": 11,

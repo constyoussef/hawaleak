@@ -29,7 +29,7 @@ export function ContactSection({ place, onPlace, canEdit }: SectionProps) {
         placeholder="01012345678"
         keyboardType="phone-pad"
         textContentType="telephoneNumber"
-        style={{ writingDirection: 'ltr', textAlign: 'left' }}
+        ltr
         value={phone}
         onChangeText={setPhone}
       />
@@ -39,7 +39,7 @@ export function ContactSection({ place, onPlace, canEdit }: SectionProps) {
         disabled={!canEdit}
         placeholder="01012345678"
         keyboardType="phone-pad"
-        style={{ writingDirection: 'ltr', textAlign: 'left' }}
+        ltr
         value={whatsapp}
         onChangeText={setWhatsapp}
       />

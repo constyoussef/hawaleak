@@ -259,10 +259,8 @@ describe('help and about', () => {
     expect(screen.getByText(versionLabel('0.1.0', JS_BUILD))).toBeTruthy()
   })
 
-  it('offers no fake controls: no language or notifications yet', () => {
+  it('offers no fake controls: no notifications yet', () => {
     wrap()
-    for (const word of ['اللغة', 'الإشعارات']) {
-      expect(screen.queryByText(new RegExp(word))).toBeNull()
-    }
+    expect(screen.queryByText(/الإشعارات/)).toBeNull()
   })
 })

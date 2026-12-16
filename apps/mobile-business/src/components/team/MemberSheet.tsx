@@ -101,7 +101,7 @@ export function MemberSheet({
     <>
       <Sheet visible={!confirming} onClose={onClose} title={TEAM_TEXT.editMember}>
         <View style={{ gap: space.md }}>
-          <AppText variant="headline" style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+          <AppText variant="headline" style={{ writingDirection: 'ltr', alignSelf: 'flex-start' }}>
             {member.phone}
           </AppText>
           <AppText variant="label" tone="ink2">

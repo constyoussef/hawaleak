@@ -36,7 +36,7 @@ export function MemberRow({
           <Ionicons name={member.role === 'OWNER' ? 'ribbon' : 'person'} size={22} color={colors.brandText} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="headline" style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+          <AppText variant="headline" style={{ writingDirection: 'ltr', alignSelf: 'flex-start' }}>
             {member.phone}
           </AppText>
           <AppText variant="bodySmall" tone="ink2">

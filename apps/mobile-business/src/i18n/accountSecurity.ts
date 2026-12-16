@@ -1,4 +1,4 @@
-import { createCatalogue, defineLocale, defineSource } from '@hawaleak/i18n'
+import { createCatalogue, defineLocale, defineSource, useLocale } from '@hawaleak/i18n'
 
 /**
  * Strings for Business account security flows (change password and delete
@@ -176,3 +176,8 @@ export const accountSecurityCatalogue = createCatalogue(ar, { en })
 
 /** Bound to Arabic until Business screens migrate onto `useT()` in P3b. */
 export const accountSecurity = accountSecurityCatalogue.bind('ar')
+
+export function useAccountSecurity() {
+  const { locale } = useLocale()
+  return accountSecurityCatalogue.bind(locale)
+}
