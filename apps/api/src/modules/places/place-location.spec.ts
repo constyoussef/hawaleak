@@ -15,6 +15,7 @@ import { CreatePlaceDto } from './dto/create-place.dto'
 import { UpdatePlaceDto } from './dto/update-place.dto'
 import { PlaceCategoryService } from './place-category.service'
 import { PUBLIC_OMIT, withOpenStatus } from './place-response'
+import { LocationService } from '../location/location.service'
 import { PlacesService } from './places.service'
 
 const pipe = new ValidationPipe({ whitelist: true, transform: true })
@@ -88,6 +89,7 @@ describe('Place location fields (BL1.4)', () => {
 
   describe('PlacesService writes', () => {
     const prisma = {
+      $queryRaw: jest.fn(),
       business: { create: jest.fn() },
       place: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn() },
       locationEvidence: { create: jest.fn() },
@@ -122,6 +124,7 @@ describe('Place location fields (BL1.4)', () => {
       changes = fakeChangesService()
       ;(prisma as { $transaction?: unknown }).$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma))
       prisma.business.create.mockResolvedValue({ id: 'b' })
+      prisma.$queryRaw.mockResolvedValue([]) // no duplicate candidates
       prisma.place.create.mockResolvedValue({ id: 'n', hours: [], hoursExceptions: [] })
       prisma.place.findUnique.mockResolvedValue(stored())
       const moduleRef = await Test.createTestingModule({
@@ -131,6 +134,7 @@ describe('Place location fields (BL1.4)', () => {
           { provide: PrismaService, useValue: prisma },
           { provide: ChangesService, useValue: changes },
           { provide: AreaService, useValue: fakeAreaService() },
+          { provide: LocationService, useValue: { submitEvidence: jest.fn() } },
           { provide: CategoriesService, useValue: fakeCategoriesService() },
         ],
       }).compile()

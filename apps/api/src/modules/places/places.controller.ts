@@ -19,7 +19,7 @@ import { PlacesDiscoveryService } from './places-discovery.service'
 import { PlacesQaService } from './places-qa.service'
 import { PlacesEngagementService } from './places-engagement.service'
 import type { AttributeFilters } from './place-category.service'
-import { LegacyClient } from '../../common/client-supports'
+import { ClientSupports, LegacyClient } from '../../common/client-supports'
 import { CreatePlaceDto } from './dto/create-place.dto'
 import { UpdatePlaceDto } from './dto/update-place.dto'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
@@ -237,8 +237,9 @@ export class PlacesController {
   create(
     @Req() req: { user: JwtPayload },
     @Body() createPlaceDto: CreatePlaceDto,
+    @ClientSupports('place-duplicates') duplicateAware: boolean,
   ) {
-    return this.placesService.create(createPlaceDto, req.user)
+    return this.placesService.create(createPlaceDto, req.user, { duplicateAware })
   }
 
   /** Staff: mark a place as checked now. */

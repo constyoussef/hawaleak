@@ -6,6 +6,7 @@ import { CategoriesService } from '../categories/categories.service'
 import { fakeCategoriesService } from '../categories/testing'
 import { AreaService, PUBLISHED_PLACE } from '../area/area.service'
 import { FAQOUS_AREA, fakeAreaService } from '../area/testing'
+import { LocationService } from '../location/location.service'
 import { PlacesService } from './places.service'
 import { PlacesDiscoveryService } from './places-discovery.service'
 import { PlacesQaService } from './places-qa.service'
@@ -61,6 +62,7 @@ describe('PlacesService browse and QA', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: ChangesService, useValue: changes },
         { provide: AreaService, useValue: area },
+        { provide: LocationService, useValue: { submitEvidence: jest.fn() } },
         { provide: CategoriesService, useValue: fakeCategoriesService() },
       ],
     }).compile()
