@@ -1,7 +1,7 @@
 # Decisions (ADRs)
 
 Approved decisions for Hawaleak's next stage (after the Faqous pilot),
-made in the product-strategy discovery of Dec 2026 (ADR-001–013: strategy; ADR-014–025: applications; ADR-026–034: technical architecture). Each file records the
+made in the product-strategy discovery of Dec 2026 (ADR-001–013: strategy; ADR-014–025: applications; ADR-026–034: technical architecture; ADR-035–060: ecosystem, Business & Location and the 2026-12-16 decisions). Each file records the
 context, alternatives, decision and consequences. A decision changes only
 through a new ADR that supersedes it — never by silent edits.
 
@@ -41,6 +41,32 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-032](./ADR-032.md) | Areas: centre + radius, no PostGIS; one area per place | Superseded by [ADR-050](./ADR-050.md) (PostGIS part) |
 | [ADR-033](./ADR-033.md) | Photos: resize on the phone, optimise on the website | Approved |
 | [ADR-034](./ADR-034.md) | API compatibility: additive changes + minimum version gate | Approved |
+| [ADR-035](./ADR-035.md) | A multi-product ecosystem track, after M1 | Approved |
+| [ADR-036](./ADR-036.md) | A separate Hawaleak Business app | Approved |
+| [ADR-037](./ADR-037.md) | A Business Dashboard on the web, built later | Approved |
+| [ADR-038](./ADR-038.md) | Businesses with branches; ownership separate from team roles | Approved |
+| [ADR-039](./ADR-039.md) | Optional customer sign-in by phone | Approved |
+| [ADR-040](./ADR-040.md) | Catalog with prices now; availability later | Approved; extended by [ADR-059](./ADR-059.md) |
+| [ADR-041](./ADR-041.md) | Platform roles: permission-based, added when needed | Approved |
+| [ADR-042](./ADR-042.md) | In-app ordering with cash on delivery, delivered by Hawaleak riders | Superseded in part by [ADR-056](./ADR-056.md) |
+| [ADR-043](./ADR-043.md) | Online business claims: card, shop photo or phone check | Approved |
+| [ADR-044](./ADR-044.md) | The backend stays a modular monolith, with new domain modules | Approved |
+| [ADR-045](./ADR-045.md) | Sessions: refresh tokens, revocation and per-app audiences | Approved |
+| [ADR-046](./ADR-046.md) | Business capabilities from category definitions | Amended by [ADR-058](./ADR-058.md) |
+| [ADR-047](./ADR-047.md) | Independent mobile apps with a small set of shared packages | Approved |
+| [ADR-048](./ADR-048.md) | "Mada" visual identity for the mobile app | Amended by [ADR-057](./ADR-057.md) |
+| [ADR-049](./ADR-049.md) | What usage analytics records, for how long, and the opt-out | Approved |
+| [ADR-050](./ADR-050.md) | PostGIS for points and nearby queries | Approved |
+| [ADR-051](./ADR-051.md) | Search candidates from Postgres (full-text + trigram), ranking stays in code | Approved |
+| [ADR-052](./ADR-052.md) | Buildings, entrances, floors and units | Approved |
+| [ADR-053](./ADR-053.md) | Location verification, evidence and corrections | Approved |
+| [ADR-054](./ADR-054.md) | Attribute definitions v2: rules, scope, searchability, versions | Approved |
+| [ADR-055](./ADR-055.md) | No external map-provider data in canonical records | Approved |
+| [ADR-056](./ADR-056.md) | Delivery requests start from businesses; riders are independent | Approved |
+| [ADR-057](./ADR-057.md) | Each app takes its colours from its own logo | Approved |
+| [ADR-058](./ADR-058.md) | Category worlds in the Consumer app | Approved |
+| [ADR-059](./ADR-059.md) | Catalog for restaurants and cafés | Approved |
+| [ADR-060](./ADR-060.md) | Plan of record: Delivery, Business and the consumer redesign in one order | Approved |
 
 > **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (all approved on 2026-12-10); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 
@@ -49,6 +75,8 @@ through a new ADR that supersedes it — never by silent edits.
 > **2026-12-11:** [ADR-049](./ADR-049.md) — what usage analytics records (searches never linked to a phone), 90-day retention, opt-out switch (approved).
 
 > **2026-12-15:** ADR-050–055 record the Business & Location track ([plan](../plans/bl-business-location.md), [audit](../architecture/business-location-audit.md)). **Approved 2026-12-15 (founder).** ADR-050 supersedes ADR-032 (PostGIS) and ADR-051 supersedes ADR-027 (search); ADR-052 adds buildings and indoor locations; ADR-053 implements and extends ADR-017/019; ADR-054 amends ADR-026; ADR-055 rules out external map-provider data.
+
+> **2026-12-16:** ADR-056–060 record the founder's decisions of that day: delivery from businesses with independent riders (056), a palette per app from its logo (057), category worlds (058), catalog for restaurants and cafés (059) and the order of work (060). They supersede or amend ADR-042, 046 and 048 and the BL4 catalog answer; see each file.
 
 Summary, open questions, recommendations and deferred features:
 [`docs/product/strategy-next-stage.md`](../product/strategy-next-stage.md).
