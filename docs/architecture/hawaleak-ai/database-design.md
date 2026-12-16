@@ -675,7 +675,7 @@ Rules for the session layer ([fastapi-service-specification.md](./fastapi-servic
 
 ## 7. Alembic [EXISTING for the baseline; tables PROPOSED]
 
-Built in Phase 1: `services/ai/migrations/env.py` (as below, but imports `app.persistence.db`, runs `SET lock_timeout`, creates schema `ai` if `roles.sql` was skipped, and refuses offline mode) and `0001_baseline` (creates **no tables**: it comments the schema and revokes `ai_app` on `ai.alembic_version`). Tables arrive in Phase 4. The roles script is `services/ai/db/roles.sql` and the checks are `services/ai/db/verify_roles.sql`. Changes to section 10 found while running it on Postgres 18 are listed there.
+Built in Phase 1: `services/ai/migrations/env.py` (as below, but imports `app.persistence.db`, runs `SET lock_timeout`, creates schema `ai` if `roles.sql` was skipped, and refuses offline mode) and `0001_baseline` (creates **no tables**: it comments the schema and revokes `ai_app` on `ai.alembic_version`). Phase 2 added `0002_runtime_tables` (`conversations`, `messages`, `agent_runs`, `tool_executions`, written by hand after autogenerate, as §4.1, 4.2, 4.4, 4.5; `message_parts`, `conversation_context`, `action_approvals` arrive in Phase 4). `ai_app` gets its DML on them through the default privileges of `roles.sql`, with nothing for `PUBLIC`. The roles script is `services/ai/db/roles.sql` and the checks are `services/ai/db/verify_roles.sql`. Changes to section 10 found while running it on Postgres 18 are listed there.
 
 
 | Item | Decision |

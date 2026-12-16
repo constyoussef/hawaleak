@@ -48,7 +48,7 @@ class StubEngine:
 @pytest.fixture
 def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
     for key in list(__import__("os").environ):
-        if key.startswith(("AI_", "SENTRY_", "OTEL_")):
+        if key.startswith(("AI_", "SENTRY_", "OTEL_", "OPENAI_")):
             monkeypatch.delenv(key)
     return Settings(  # type: ignore[call-arg]
         AI_SERVICE_SECRET=SECRET,

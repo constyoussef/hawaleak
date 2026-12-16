@@ -1,6 +1,6 @@
 # Agent runtime (F) and provider abstraction (L)
 
-Status: **[PROPOSED]**, specification 2026-12-16. Nothing here is built.
+Status: **[PROPOSED]**, specification 2026-12-16. Sections 5, 6 and 9 are built in Phase 2 (limits, retries, cancellation, providers, router, fake provider; deviations in [fastapi-service-specification.md § 0.1](./fastapi-service-specification.md)). The Hawaleak-specific loop (intent, expansion, ranking, medicine rule) is Phase 3.
 Run states, phases, limits, env vars, events and error codes are in the
 [README canonical core](./README.md) and are not redefined here. The module
 layout is in [fastapi-service-specification.md](./fastapi-service-specification.md).
@@ -1024,5 +1024,5 @@ class ScriptedTurn(BaseModel):
 | `ai.notice.partialResults`, `ai.notice.radiusWidened`, `ai.notice.medicineUnknown` | i18n keys |
 | `ai:active:<userId>`, `ai:cancel:<runId>` | Redis keys (the event stream key is the README's) |
 | `limit_hit` | proposed column on `ai.agent_runs`, see [database-design.md](./database-design.md) |
-| `services/ai/config/models.toml` | provider capabilities, tiers and prices |
+| `services/ai/config/models.toml` | **Not built**: tiers and prices are env (`AI_MODEL_SMALL`, `AI_MODEL_LARGE`, `AI_MODEL_FALLBACK`, `AI_MODEL_PRICES`), see [fastapi-service-specification.md § 0.1](./fastapi-service-specification.md) |
 | `run.failed` reasons | the one list is `RunFailReason` in [streaming-protocol.md](./streaming-protocol.md) |

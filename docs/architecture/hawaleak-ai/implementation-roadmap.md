@@ -90,6 +90,8 @@ Phases 2 and 3 can go in either order after Phase 1. Phase 4 comes before Phase 
 
 ## Phase 2: Runtime and providers
 
+**Status (2026-12-16): built [EXISTING]** in `services/ai/` (see [fastapi-service-specification.md § 0.1](./fastapi-service-specification.md)). Provider **OpenAI**, total model budget **$5 per month**, decided by the founder the same day (README open question 2). Unit tests (fake provider, `respx` for the OpenAI adapter, `fakeredis`) need no network; persistence tests run against Postgres 18 and Redis 7 when `AI_TEST_*` is set. Not done, by design: **a real-key check** (nobody has called the OpenAI API; the founder runs `RUNBOOK.md` section 13.6 with their own key).
+
 **Scope.** The agent loop, with a fake provider first and then real providers. No app data yet.
 
 **Dependencies.** Phase 1. Provider and budget from Phase 0.

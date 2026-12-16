@@ -12,16 +12,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.contracts.errors import ErrorBody
 from app.core.auth import AssertionInvalid
+from app.core.errors import AiError
 
 log = logging.getLogger(__name__)
 
-
-class AiError(Exception):
-    def __init__(self, code: str, http_status: int, message: str) -> None:
-        super().__init__(message)
-        self.code = code
-        self.http_status = http_status
-        self.message = message
+__all__ = ["AiError", "error_response", "register_error_handlers"]
 
 
 def error_response(code: str, status: int, message: str) -> JSONResponse:

@@ -13,7 +13,7 @@ def build(monkeypatch: pytest.MonkeyPatch, **env: str) -> Settings:
     import os
 
     for key in list(os.environ):
-        if key.startswith(("AI_", "SENTRY_", "OTEL_")):
+        if key.startswith(("AI_", "SENTRY_", "OTEL_", "OPENAI_")):
             monkeypatch.delenv(key)
     for key, value in {**BASE, **env}.items():
         monkeypatch.setenv(key, value)
@@ -33,8 +33,13 @@ def test_defaults_match_the_readme(monkeypatch: pytest.MonkeyPatch) -> None:
     assert s.AI_MAX_ACTIVE_RUNS == 20
     assert s.AI_MAX_INPUT_TOKENS == 60000
     assert s.AI_MAX_OUTPUT_TOKENS == 4000
-    assert s.AI_MAX_RUN_COST_MICROS == 50000
-    assert s.AI_MAX_USER_DAILY_COST_MICROS == 500000
+    # Budget decided 2026-12-16 (founder): OpenAI, $5 per month in total.
+    assert s.AI_MAX_RUN_COST_MICROS == 10000
+    assert s.AI_MAX_USER_DAILY_COST_MICROS == 50000
+    assert s.AI_MAX_GLOBAL_DAILY_COST_MICROS == 160000
+    assert s.AI_PROVIDER_PRIMARY == "fake"
+    assert s.OPENAI_API_KEY is None
+    assert s.OPENAI_BASE_URL == "https://api.openai.com/v1"
     assert s.AI_MAX_USER_DAILY_MESSAGES == 100
     assert s.AI_EVENT_TTL_S == 900
     assert s.AI_TOOLS_SECRET is None
@@ -82,3 +87,67 @@ def test_limit_ranges_are_checked(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_secrets_are_not_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     assert SECRET not in repr(build(monkeypatch))
+
+
+OPENAI = {
+    "AI_PROVIDER_PRIMARY": "openai",
+    "OPENAI_API_KEY": "sk-test-0000",
+    "AI_MODEL_SMALL": "m-small",
+    "AI_MODEL_LARGE": "m-large",
+    "AI_MODEL_FALLBACK": "m-fb",
+    "AI_MODEL_PRICES": (
+        '{"m-small":{"input_micros_per_mtok":1,"output_micros_per_mtok":2},'
+        '"m-large":{"input_micros_per_mtok":3,"output_micros_per_mtok":4,"as_of":"2026-12-16"},'
+        '"m-fb":{"input_micros_per_mtok":5,"output_micros_per_mtok":6,"cached_input_micros_per_mtok":1}}'
+    ),
+}
+
+
+def test_openai_config_parses_models_and_prices(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = build(monkeypatch, **OPENAI)
+    assert s.AI_MODEL_LARGE == "m-large"
+    assert s.AI_MODEL_PRICES["m-fb"].cached_input_micros_per_mtok == 1
+    assert s.AI_MODEL_PRICES["m-large"].as_of == "2026-12-16"
+    assert "sk-test-0000" not in repr(s)  # the key is a SecretStr
+
+
+@pytest.mark.parametrize("drop", ["OPENAI_API_KEY", "AI_MODEL_SMALL", "AI_MODEL_LARGE"])
+def test_openai_needs_key_and_models(monkeypatch: pytest.MonkeyPatch, drop: str) -> None:
+    env = {k: v for k, v in OPENAI.items() if k != drop}
+    with pytest.raises(ValidationError):
+        build(monkeypatch, **env)
+
+
+def test_openai_needs_a_price_for_every_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    env = {
+        **OPENAI,
+        "AI_MODEL_PRICES": '{"m-small":{"input_micros_per_mtok":1,"output_micros_per_mtok":2}}',
+    }
+    with pytest.raises(ValidationError, match="no price"):
+        build(monkeypatch, **env)
+
+
+def test_fake_provider_is_refused_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(ValidationError, match="fake"):
+        build(monkeypatch, SENTRY_ENVIRONMENT="production")
+    build(monkeypatch, SENTRY_ENVIRONMENT="development")
+
+
+def test_unknown_provider_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(ValidationError, match="unknown provider"):
+        build(monkeypatch, AI_PROVIDER_PRIMARY="acme")
+
+
+def test_env_example_openai_block_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The commented example in .env.example must parse, so an operator can paste it."""
+    from pathlib import Path
+
+    lines = (Path(__file__).resolve().parents[2] / ".env.example").read_text().splitlines()
+    env = {}
+    for line in lines:
+        for name in ("AI_MODEL_SMALL", "AI_MODEL_LARGE", "AI_MODEL_FALLBACK", "AI_MODEL_PRICES"):
+            if line.startswith(f"# {name}="):
+                env[name] = line.split("=", 1)[1]
+    assert set(env) == {"AI_MODEL_SMALL", "AI_MODEL_LARGE", "AI_MODEL_FALLBACK", "AI_MODEL_PRICES"}
+    s = build(monkeypatch, AI_PROVIDER_PRIMARY="openai", OPENAI_API_KEY="sk-test-0000", **env)
+    assert s.AI_MODEL_PRICES["gpt-5.4-nano"].output_micros_per_mtok == 1_250_000

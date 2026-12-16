@@ -17,6 +17,7 @@ from sqlalchemy import pool, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+import app.persistence.models  # noqa: F401  (registers every model on `metadata`)
 from app.persistence.db import AI_SCHEMA, metadata, to_async_url
 
 target_metadata = metadata
