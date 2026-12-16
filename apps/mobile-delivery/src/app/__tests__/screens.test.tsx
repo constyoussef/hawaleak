@@ -1,3 +1,4 @@
+import { JS_BUILD } from '@/lib/appVersion'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import { Linking } from 'react-native'
@@ -191,7 +192,7 @@ describe('account', () => {
   it('shows the name and the version footer', () => {
     renderThemed(<Account />)
     expect(screen.getByText('أحمد')).toBeTruthy()
-    expect(screen.getByTestId('version-footer').props.children).toBe(versionLabel('0.1.0', 1))
+    expect(screen.getByTestId('version-footer').props.children).toBe(versionLabel('0.1.0', JS_BUILD))
     expect(screen.getByRole('button', { name: 'تسجيل الخروج' })).toBeTruthy()
   })
 })
