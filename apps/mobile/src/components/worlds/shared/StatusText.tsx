@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native'
 import type { OpenStatus } from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
 import { Text, type TextColor } from '@/components/ui'
 import { statusHeadline } from '@/lib/format'
+import { worldsSharedCatalogue } from '@/i18n/worldsShared'
 import { radius, space, useTheme, type TypeVariant } from '@/theme'
 
 const STATUS_COLOR: Record<string, TextColor> = {
@@ -21,7 +23,7 @@ export interface StatusTextProps {
 
 /**
  * The status as two short lines: a dot and the answer in the status colour
- * ("فاتح دلوقتي"), then the "until when" caption in ink2. Same wording as the
+ * ("Open now"), then the "until when" caption in ink2. Same wording as the
  * rest of the app (statusHeadline); nothing invented.
  */
 export function StatusText({ status, variant = 'label' }: StatusTextProps) {
@@ -58,10 +60,11 @@ export function StatusText({ status, variant = 'label' }: StatusTextProps) {
   )
 }
 
-/** The words a screen reader says for a place's status ("فاتح دلوقتي، يقفل 11:00 م"). */
-export function statusSpeech(status: OpenStatus | null | undefined): string {
+/** The words a screen reader says for a place's status ("Open now, closes 11:00 PM"). */
+export function statusSpeech(status: OpenStatus | null | undefined, locale: LocaleCode = 'ar'): string {
   const { headline, caption } = statusHeadline(status)
-  return [headline, caption].filter(Boolean).join('، ')
+  const t = worldsSharedCatalogue.bind(locale)
+  return [headline, caption].filter(Boolean).join(t.commaSeparator)
 }
 
 const styles = StyleSheet.create({

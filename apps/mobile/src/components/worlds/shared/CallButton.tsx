@@ -3,13 +3,14 @@ import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { callPlace } from '@/lib/contact'
+import { useWorldsSharedStrings } from '@/i18n/worldsShared'
 import { radius, space } from '@/theme'
 import type { Tint } from './tint'
 
 export interface CallButtonProps {
   phone: string
   placeId: string
-  /** The place's name, for the screen reader ("اتصال بـ ..."). */
+  /** The place's name, for the screen reader ("Call ..."). */
   name: string
   tint: Tint
   /** `wide` is a labelled pill (56 high); `icon` is a 44 round button for a row. */
@@ -28,15 +29,21 @@ export function CallButton({
   name,
   tint,
   variant = 'icon',
-  label = 'اتصل',
+  label,
   style,
 }: CallButtonProps) {
   const { handlers, animatedStyle } = useAnimatedPress()
+  const t = useWorldsSharedStrings()
+  const resolvedLabel = label ?? t.call
   const wide = variant === 'wide'
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={wide && label !== 'اتصل' ? `${label}، ${name}` : `اتصال بـ ${name}`}
+      accessibilityLabel={
+        wide && label && label !== t.call
+          ? t.customCallA11y({ label, name })
+          : t.callPlaceA11y({ name })
+      }
       onPress={() => callPlace(phone, placeId)}
       {...handlers}
       style={[
@@ -51,7 +58,7 @@ export function CallButton({
         <Ionicons name="call" size={wide ? 22 : 20} color={tint.onSolid} />
         {wide ? (
           <Text variant="label" dense numberOfLines={1} style={{ color: tint.onSolid }}>
-            {label}
+            {resolvedLabel}
           </Text>
         ) : null}
       </View>

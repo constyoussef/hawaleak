@@ -2,13 +2,14 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
 import { StatusBlock } from '@/components/places/StatusBlock'
 import { Numeral, SectionHeader, Text } from '@/components/ui'
 import { useCategories } from '@/hooks/useCategories'
 import { definitionsFor, placeCategory } from '@/lib/categories'
 import { displayName, distanceParts, statusHeadline } from '@/lib/format'
-import { arabicCount } from '@/lib/plurals'
+import { useWorldsSharedStrings } from '@/i18n/worldsShared'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { NoiseMeter } from '../cafe/NoiseMeter'
 import { CallButton } from '../shared/CallButton'
@@ -40,7 +41,7 @@ function FactList({ title, labels, tint, icon = 'checkmark-circle' }: { title: s
   )
 }
 
-/** A big labelled value: "الانتظار / أقل من 15 دقيقة". */
+/** A big labelled value: "Wait / under 15 minutes". */
 function Stat({ label, value, tint }: { label: string; value: string; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
   return (
@@ -59,9 +60,10 @@ function Stat({ label, value, tint }: { label: string; value: string; tint: Tint
 export function PharmacyProfile({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
+  const t = useWorldsSharedStrings()
   const defs = useDefs(place)
   const { headline, caption, tone } = statusHeadline(place.openStatus)
-  const services = defs.filter((d) => d.type === 'BOOL').flatMap((d) => trueLabels(place, defs, [d.key]).map((t) => t.label))
+  const services = defs.filter((d) => d.type === 'BOOL').flatMap((d) => trueLabels(place, defs, [d.key]).map((item) => item.label))
   const name = displayName(place)
   return (
     <ProfileShell
@@ -71,25 +73,25 @@ export function PharmacyProfile({ place, tint }: { place: PublicPlace; tint: Tin
       opening={
         <>
           <View testID="pharmacy-answer" style={[styles.answer, { backgroundColor: tint.soft, borderColor: tint.fg }]}>
-            <View accessible accessibilityLabel={[headline, caption].filter(Boolean).join('، ')} style={styles.answerStatus}>
+            <View accessible accessibilityLabel={[headline, caption].filter(Boolean).join(t.commaSeparator)} style={styles.answerStatus}>
               <Text variant="largeHeading" color={statusColor(tone)}>
                 {headline}
               </Text>
               {caption ? <Text variant="bodyLarge" color="ink2">{caption}</Text> : null}
-              {place.isOpen24Hours && !caption?.includes('24') ? <Text variant="label" style={{ color: colors.ink }}>24 ساعة</Text> : null}
+              {place.isOpen24Hours && !caption?.includes('24') ? <Text variant="label" style={{ color: colors.ink }}>{t.open24Hours}</Text> : null}
               {place.distanceKm !== undefined ? (
                 <Numeral size="lg" value={distanceParts(place.distanceKm).value} unit={distanceParts(place.distanceKm).unit} />
               ) : null}
             </View>
             {place.phone ? (
-              <CallButton phone={place.phone} placeId={place.id} name={name} tint={tint} variant="wide" label="اتصل واسأل على الدوا" style={styles.wide} />
+              <CallButton phone={place.phone} placeId={place.id} name={name} tint={tint} variant="wide" label={t.callToAskMedicine} style={styles.wide} />
             ) : (
               <Text variant="bodySmall" color="ink2">
-                مفيش رقم متسجل للصيدلية دي.
+                {t.noPharmacyPhone}
               </Text>
             )}
           </View>
-          <FactList title="الخدمات" labels={services} tint={tint} />
+          <FactList title={t.servicesHeading} labels={services} tint={tint} />
         </>
       }
     />
@@ -115,12 +117,13 @@ export function ClinicProfile({ place, tint }: { place: PublicPlace; tint: Tint 
 /** Cafe: the photo, then the mood facts (noise meter, drink price, wifi, work, sockets). */
 export function CafeProfile({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
+  const t = useWorldsSharedStrings()
   const defs = useDefs(place)
   const noise = optionRank(place, defs, 'noiseLevel')
   const noiseLabel = optionLabel(place, defs, 'noiseLevel')
   const price = optionLabel(place, defs, 'orderPrice')
   const kind = optionLabel(place, defs, 'cafeType')
-  const moods = trueLabels(place, defs, ['goodForWork', 'freeWifi', 'chargingSpots']).map((t) => t.label)
+  const moods = trueLabels(place, defs, ['goodForWork', 'freeWifi', 'chargingSpots']).map((item) => item.label)
   return (
     <ProfileShell
       place={place}
@@ -130,17 +133,17 @@ export function CafeProfile({ place, tint }: { place: PublicPlace; tint: Tint })
           <StatusBlock place={place} />
           {noise && noiseLabel ? (
             <View style={styles.block}>
-              <SectionHeader title="الجو" />
+              <SectionHeader title={t.atmosphereHeading} />
               <NoiseMeter index={noise.index} count={noise.count} label={noiseLabel} tint={tint} />
             </View>
           ) : null}
           {price || kind ? (
             <View style={styles.statRow}>
-              {price ? <Stat label="المشروب" value={price} tint={tint} /> : null}
-              {kind ? <Stat label="النوع" value={kind} tint={tint} /> : null}
+              {price ? <Stat label={t.drinkPriceLabel} value={price} tint={tint} /> : null}
+              {kind ? <Stat label={t.typeLabel} value={kind} tint={tint} /> : null}
             </View>
           ) : null}
-          <FactList title="تناسب مين" labels={moods} tint={tint} />
+          <FactList title={t.goodForHeading} labels={moods} tint={tint} />
         </>
       }
     />
@@ -150,16 +153,17 @@ export function CafeProfile({ place, tint }: { place: PublicPlace; tint: Tint })
 /** Barbershop: the wait and walk-in first, then who it is for, the services, chairs and price. */
 export function BarbershopProfile({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
+  const t = useWorldsSharedStrings()
   const defs = useDefs(place)
   const wait = optionLabel(place, defs, 'waitTime')
   const who = optionLabel(place, defs, 'barbershopType')
   const price = optionLabel(place, defs, 'priceRange')
-  const entry = trueLabels(place, defs, ['walkIn', 'booking']).map((t) => t.label)
+  const entry = trueLabels(place, defs, ['walkIn', 'booking']).map((item) => item.label)
   const services = chosenLabels(place, defs, 'services')
   const chairsRaw = place.attributes?.chairCount
   const chairs =
     typeof chairsRaw === 'string' && /^\d+$/.test(chairsRaw.trim())
-      ? arabicCount(Number(chairsRaw), { one: 'كرسي واحد', two: 'كرسيين', few: 'كراسي', many: 'كرسي' })
+      ? t.chairsCount({ count: Number(chairsRaw) })
       : null
   return (
     <ProfileShell
@@ -169,13 +173,13 @@ export function BarbershopProfile({ place, tint }: { place: PublicPlace; tint: T
         <>
           <StatusBlock place={place} />
           <View style={styles.statRow}>
-            {wait ? <Stat label="الانتظار" value={wait} tint={tint} /> : null}
-            {who ? <Stat label="لمين" value={who} tint={tint} /> : null}
-            {price ? <Stat label="الأسعار" value={price} tint={tint} /> : null}
-            {chairs ? <Stat label="الصالون" value={chairs} tint={tint} /> : null}
+            {wait ? <Stat label={t.waitLabel} value={wait} tint={tint} /> : null}
+            {who ? <Stat label={t.forWhoLabel} value={who} tint={tint} /> : null}
+            {price ? <Stat label={t.pricesLabel} value={price} tint={tint} /> : null}
+            {chairs ? <Stat label={t.salonLabel} value={chairs} tint={tint} /> : null}
           </View>
-          <FactList title="الدخول" labels={entry} tint={tint} icon="walk" />
-          <FactList title="الخدمات" labels={services} tint={tint} icon="cut" />
+          <FactList title={t.entryHeading} labels={entry} tint={tint} icon="walk" />
+          <FactList title={t.servicesHeading} labels={services} tint={tint} icon="cut" />
         </>
       }
     />
@@ -194,6 +198,7 @@ const FACILITY_ICON: Record<string, Icon> = {
 /** Gym: activities, subscriptions and the facilities it really has. */
 export function GymProfile({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
+  const t = useWorldsSharedStrings()
   const defs = useDefs(place)
   const type = optionLabel(place, defs, 'gymType')
   const price = optionLabel(place, defs, 'monthlyPrice')
@@ -208,14 +213,14 @@ export function GymProfile({ place, tint }: { place: PublicPlace; tint: Tint }) 
         <>
           <StatusBlock place={place} />
           <View style={styles.statRow}>
-            {type ? <Stat label="النوع" value={type} tint={tint} /> : null}
-            {price ? <Stat label="الاشتراك الشهري" value={price} tint={tint} /> : null}
+            {type ? <Stat label={t.typeLabel} value={type} tint={tint} /> : null}
+            {price ? <Stat label={t.monthlyPriceLabel} value={price} tint={tint} /> : null}
           </View>
-          <FactList title="التمارين" labels={activities} tint={tint} icon="barbell" />
-          <FactList title="أنظمة الاشتراك" labels={subscriptions} tint={tint} icon="ticket-outline" />
+          <FactList title={t.activitiesHeading} labels={activities} tint={tint} icon="barbell" />
+          <FactList title={t.subscriptionsHeading} labels={subscriptions} tint={tint} icon="ticket-outline" />
           {facilities.length > 0 ? (
             <View style={styles.block}>
-              <SectionHeader title="المرافق" />
+              <SectionHeader title={t.facilitiesHeading} />
               <View style={styles.chips}>
                 {facilities.map((f) => (
                   <View key={f.key} accessible accessibilityLabel={f.label} style={[styles.fact, { backgroundColor: tint.soft }]}>
@@ -238,12 +243,14 @@ export function GymProfile({ place, tint }: { place: PublicPlace; tint: Tint }) 
  * defines, grouped by field (the words come from the definitions).
  */
 export function FactsProfile({ place, tint, opening }: { place: PublicPlace; tint: Tint; opening?: ReactNode }) {
+  const { locale } = useLocale()
+  const t = useWorldsSharedStrings()
   const defs = useDefs(place)
   const groups = defs
     .filter((d) => d.type === 'MULTI_CHOICE' || d.type === 'CHOICE')
     .map((d) => ({ def: d, labels: d.type === 'MULTI_CHOICE' ? chosenLabels(place, defs, d.key) : [optionLabel(place, defs, d.key)].filter((x): x is string => !!x) }))
     .filter((g) => g.labels.length > 0)
-  const bools = defs.filter((d) => d.type === 'BOOL').flatMap((d) => trueLabels(place, defs, [d.key]).map((t) => t.label))
+  const bools = defs.filter((d) => d.type === 'BOOL').flatMap((d) => trueLabels(place, defs, [d.key]).map((item) => item.label))
   return (
     <ProfileShell
       place={place}
@@ -253,9 +260,14 @@ export function FactsProfile({ place, tint, opening }: { place: PublicPlace; tin
           <StatusBlock place={place} />
           {opening}
           {groups.map((g) => (
-            <FactList key={g.def.key} title={g.def.labelAr} labels={g.labels} tint={tint} />
+            <FactList
+              key={g.def.key}
+              title={locale === 'en' ? g.def.labelEn || g.def.labelAr : g.def.labelAr}
+              labels={g.labels}
+              tint={tint}
+            />
           ))}
-          <FactList title="كمان" labels={bools} tint={tint} />
+          <FactList title={t.moreHeading} labels={bools} tint={tint} />
         </>
       }
     />

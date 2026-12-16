@@ -17,6 +17,7 @@ import { EmberBackdrop, EmberScreen } from './EmberScreen'
 import { FeaturedRestaurant } from './FeaturedRestaurant'
 import { Glass } from '@/components/worlds/shared/Glass'
 import { linear } from '@/theme/gradients'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import { RestaurantCard } from './RestaurantCard'
 
 /** Gap between grid cards, and the page margin. */
@@ -30,8 +31,8 @@ export interface RestaurantsScreenProps {
 }
 
 /**
- * The restaurants list (Ember): header with the area, the "نفسك في إيه
- * النهارده؟" headline, search, cuisine tiles and filter chips, one featured
+ * The restaurants list (Ember): header with the area, the "What are you
+ * craving today?" headline, search, cuisine tiles and filter chips, one featured
  * open restaurant with a photo, then a 2-column grid. Same query, filters,
  * pagination, refresh and empty/error states as the generic category list.
  */
@@ -49,12 +50,13 @@ function RestaurantsList({ category, openNowParam }: RestaurantsScreenProps) {
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
   const router = useRouter()
+  const t = useRestaurantsStrings()
   const { width, fontScale } = useWindowDimensions()
   // Big text or a narrow phone: one column, so names are not crushed.
   const columns = fontScale >= 1.3 || width < 340 ? 1 : 2
   const cellWidth = columns === 1 ? width - MARGIN * 2 : (width - MARGIN * 2 - GAP) / 2
 
-  // "فاتح دلوقتي" is on by default; ?openNow=1 keeps it on explicitly.
+  // "Open now" is on by default; ?openNow=1 keeps it on explicitly.
   const filters = useWorldFilters({ openNowParam })
   const { flags, attrs, toggleFlag, setAttr, toggleAttr, clear, anyFilter } = filters
 
@@ -82,11 +84,11 @@ function RestaurantsList({ category, openNowParam }: RestaurantsScreenProps) {
         <View
           accessible
           accessibilityRole="header"
-          accessibilityLabel="مطاعم، نفسك في إيه النهارده؟"
+          accessibilityLabel={t.headerA11y}
         >
-          <Text variant="display">نفسك في إيه</Text>
+          <Text variant="display">{t.headlineLine1}</Text>
           <Text variant="display" color="brandText">
-            النهارده؟
+            {t.headlineLine2}
           </Text>
         </View>
         {!query.isPending && total > 0 ? (
@@ -99,13 +101,13 @@ function RestaurantsList({ category, openNowParam }: RestaurantsScreenProps) {
       <Glass
         radius={radius.pill}
         accessibilityRole="search"
-        accessibilityLabel="دوّر على مطعم أو أكلة"
+        accessibilityLabel={t.searchPlaceholder}
         onPress={() => router.push('/search')}
         style={styles.search}
       >
         <Ionicons name="search" size={22} color={colors.ink2} />
         <Text variant="body" color="ink2" numberOfLines={1} style={styles.searchText}>
-          دوّر على مطعم أو أكلة
+          {t.searchPlaceholder}
         </Text>
       </Glass>
 
@@ -123,8 +125,8 @@ function RestaurantsList({ category, openNowParam }: RestaurantsScreenProps) {
         style={styles.chipsScroll}
         contentContainerStyle={styles.chips}
       >
-        <Chip label="فاتح دلوقتي" selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
-        <Chip label="بيوصّل" selected={flags.delivery} onPress={() => toggleFlag('delivery')} />
+        <Chip label={t.openNow} selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
+        <Chip label={t.deliversChip} selected={flags.delivery} onPress={() => toggleFlag('delivery')} />
         {attrChips.map((chip) => (
           <Chip
             key={chip.id}
@@ -139,7 +141,7 @@ function RestaurantsList({ category, openNowParam }: RestaurantsScreenProps) {
         <View style={[styles.note, styles.pad]}>
           <Ionicons name="location-outline" size={14} color={colors.ink2} />
           <Text variant="caption" color="ink2">
-            فعّل الموقع علشان نرتّب بالأقرب
+            {t.locationSortNote}
           </Text>
         </View>
       ) : null}
@@ -152,7 +154,7 @@ function RestaurantsList({ category, openNowParam }: RestaurantsScreenProps) {
 
       {rest.length > 0 ? (
         <Text variant="sectionHeading" accessibilityRole="header" style={[styles.pad, styles.sectionTitle]}>
-          حواليك
+          {t.aroundYouHeading}
         </Text>
       ) : null}
     </View>
@@ -201,9 +203,9 @@ function RestaurantsList({ category, openNowParam }: RestaurantsScreenProps) {
                   anyFilter={anyFilter}
                   onClear={clear}
                   onSearch={() => router.push('/search')}
-                  title="مفيش مطاعم مطابقة"
-                  helper="جرّب تدوّر باسم المطعم."
-                  helperFiltered="جرّب تشيل فلتر علشان تشوف مطاعم أكتر."
+                  title={t.emptyTitle}
+                  helper={t.emptyHelper}
+                  helperFiltered={t.emptyFilteredHelper}
                 />
               )
             }
@@ -231,8 +233,9 @@ function RestaurantsList({ category, openNowParam }: RestaurantsScreenProps) {
 /** A grid card placeholder: photo block, two lines. */
 function CardSkeleton({ width }: { width: number }) {
   const styles = useThemedStyles(makeStyles)
+  const t = useRestaurantsStrings()
   return (
-    <Glass style={{ width }} accessibilityLabel="جاري التحميل">
+    <Glass style={{ width }} accessibilityLabel={t.loadingA11y}>
       <Skeleton height={width} radius={0} tone="surface3" />
       <View style={styles.skeletonText}>
         <Skeleton width="80%" height={16} tone="surface3" />
