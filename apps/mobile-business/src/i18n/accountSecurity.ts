@@ -72,6 +72,10 @@ export const ar = defineSource({
       'النشاط الموقوف ما ينفعش يتأرشف من التطبيق. تواصل مع الدعم عشان يأرشفه أو يفك الإيقاف الأول.',
     soleOwnerFallback: 'انقل ملكية أنشطتك أو أرشفها الأول قبل حذف الحساب.',
     openTeam: 'إدارة الفريق',
+    activeDelivery:
+      'عندك مشوار توصيل شغّال دلوقتي في تطبيق الدليفري. خلّص المشوار أو سلّمه الأول قبل حذف الحساب.',
+    unsettledBalance:
+      'لسه في حسابات مالية أو عهدة مش متصفّية في تطبيق الدليفري. صفّي الرصيد الأول قبل الحذف.',
     riderAccount:
       'الحساب ده مسجّل كابتن دليفري كمان. قفل حسابات التوصيل بيتعمل عن طريق الدعم دلوقتي.',
     businessStatus: {
@@ -150,6 +154,10 @@ export const en = defineLocale<typeof ar, 'en'>()({
       'Suspended businesses cannot be archived from the app. Contact support to archive or lift the suspension first.',
     soleOwnerFallback: 'Transfer ownership or archive your businesses before deleting your account.',
     openTeam: 'Manage team',
+    activeDelivery:
+      'You currently have an active delivery in the Delivery app. Finish or release it before deleting your account.',
+    unsettledBalance:
+      'You still have an unsettled cash or settlement balance in the Delivery app. Settle your balance first.',
     riderAccount:
       'This account is also registered as a delivery rider. Rider account closure is handled through support for now.',
     businessStatus: {

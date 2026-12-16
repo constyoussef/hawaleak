@@ -3,6 +3,7 @@ import { Image, View } from 'react-native'
 import { AppText, Banner, Button, Screen, TextField } from '@/components/ui'
 import { SIGN_IN_ERRORS, signIn } from '@/lib/auth'
 import { STR, type SignInFailure } from '@/lib/strings'
+import { accountSecurity } from '@/i18n/accountSecurity'
 import { space } from '@/theme'
 import { useSessionStore } from '@/store/useSessionStore'
 
@@ -48,6 +49,7 @@ export default function SignInScreen() {
           </AppText>
         </View>
         {notice === 'expired' ? <Banner text={STR.expired} /> : null}
+        {notice === 'deleted' ? <Banner text={accountSecurity.signIn.accountDeleted} /> : null}
         <View style={{ gap: space.lg }}>
           <TextField
             label={STR.phone}

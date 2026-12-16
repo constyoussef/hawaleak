@@ -60,6 +60,8 @@ export default function AppLayout() {
       <Tabs.Screen name="index" options={tab(STR.home, 'bicycle', 'bicycle-outline')} />
       <Tabs.Screen name="history" options={tab(STR.history, 'time', 'time-outline')} />
       <Tabs.Screen name="account" options={tab(STR.account, 'person', 'person-outline')} />
+      <Tabs.Screen name="account-password" options={{ href: null }} />
+      <Tabs.Screen name="delete-account" options={{ href: null }} />
     </Tabs>
   )
 }

@@ -446,6 +446,9 @@ importers:
       '@hawaleak/auth-core':
         specifier: workspace:*
         version: link:../../packages/auth-core
+      '@hawaleak/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@hawaleak/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -504,9 +507,6 @@ importers:
       '@babel/core':
         specifier: ^7.25.2
         version: 7.29.7
-      '@hawaleak/i18n':
-        specifier: workspace:*
-        version: link:../../packages/i18n
       '@react-native-community/cli':
         specifier: ^20.2.0
         version: 20.2.0(typescript@6.0.3)
@@ -13189,9 +13189,7 @@ snapshots:
       metro-runtime: 0.84.5
     transitivePeerDependencies:
       - '@babel/core'
-      - bufferutil
       - supports-color
-      - utf-8-validate
 
   '@react-native/normalize-colors@0.86.3': {}
 

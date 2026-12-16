@@ -61,6 +61,10 @@ export default function DeleteAccountScreen() {
         const list = soleOwnerBusinesses(e)
         if (list.length > 0) setBlocking(list)
         else setError(accountSecurity.delete.soleOwnerFallback)
+      } else if (code === 'ACTIVE_DELIVERY') {
+        setError(accountSecurity.delete.activeDelivery)
+      } else if (code === 'UNSETTLED_BALANCE') {
+        setError(accountSecurity.delete.unsettledBalance)
       } else if (code === 'RIDER_ACCOUNT') {
         setRiderBlocked(true)
       } else if (code === 'INVALID_PASSWORD') {

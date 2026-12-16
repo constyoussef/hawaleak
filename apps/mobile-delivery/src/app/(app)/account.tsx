@@ -1,7 +1,9 @@
 import { Pressable, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
+import { useRouter } from 'expo-router'
 import { AppText, Button, Screen, Surface } from '@/components/ui'
+import { accountSecurity } from '@/i18n/accountSecurity'
 import { JS_BUILD, versionLabel } from '@/lib/appVersion'
 import { logout } from '@/lib/auth'
 import { callNumber, openWhatsApp, SUPPORT_PHONE } from '@/lib/maps'
@@ -112,6 +114,29 @@ function Support() {
   )
 }
 
+function Security() {
+  const router = useRouter()
+  return (
+    <Surface style={{ gap: space.md }}>
+      <AppText variant="sectionHeading">{accountSecurity.section.title}</AppText>
+      <View style={{ gap: space.sm }}>
+        <Button
+          label={accountSecurity.section.changePassword}
+          icon="key-outline"
+          variant="secondary"
+          onPress={() => router.push('/account-password')}
+        />
+        <Button
+          label={accountSecurity.section.deleteAccount}
+          icon="trash-outline"
+          variant="danger"
+          onPress={() => router.push('/delete-account')}
+        />
+      </View>
+    </Surface>
+  )
+}
+
 export default function AccountScreen() {
   const { colors } = useTheme()
   const profile = useRiderStore((s) => s.profile)
@@ -152,6 +177,7 @@ export default function AccountScreen() {
         {profile ? <StatusPill status={profile.status} available={profile.available} /> : null}
       </View>
       <Appearance />
+      <Security />
       <Support />
     </Screen>
   )
