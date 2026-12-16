@@ -1,0 +1,11 @@
+{
+  "components/branch/ContactSection.tsx": 2,
+  "components/branch/DoctorsSection.tsx": 2,
+  "components/layout/ScreenHeader.tsx": 1,
+  "components/shop/PreviewCard.tsx": 3,
+  "components/shop/ShopSign.tsx": 3,
+  "components/shop/Stage.tsx": 1,
+  "components/team/MemberRow.tsx": 1,
+  "components/team/MemberSheet.tsx": 1,
+  "components/ui/Sheet.tsx": 2
+}

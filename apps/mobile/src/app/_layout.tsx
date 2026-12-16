@@ -17,7 +17,9 @@ import {
   Alexandria_800ExtraBold,
 } from '@expo-google-fonts/alexandria'
 import { I18nManager, StyleSheet, View } from 'react-native'
+import { I18nProvider } from '@hawaleak/i18n'
 import { ThemeProvider, useMotion, useTheme } from '@/theme'
+import { useLanguageStore } from '@/store/useLanguageStore'
 import { useAuthStore } from '@/store/useAuthStore'
 import { ToastProvider } from '@/components/ui'
 import { AppHeader } from '@/components/navigation/AppHeader'
@@ -125,18 +127,20 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          {updating ? (
-            <>
-              <StatusBar style="light" />
-              <StartupUpdateScreen phase={updatePhase} />
-            </>
-          ) : (
-            <ToastProvider>
-              <ThemedStack />
-            </ToastProvider>
-          )}
-        </ThemeProvider>
+        <I18nProvider store={useLanguageStore}>
+          <ThemeProvider>
+            {updating ? (
+              <>
+                <StatusBar style="light" />
+                <StartupUpdateScreen phase={updatePhase} />
+              </>
+            ) : (
+              <ToastProvider>
+                <ThemedStack />
+              </ToastProvider>
+            )}
+          </ThemeProvider>
+        </I18nProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   )
