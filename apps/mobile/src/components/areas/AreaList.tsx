@@ -1,8 +1,10 @@
 import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useLocale } from '@hawaleak/i18n'
 import { Numeral, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import type { LatLng } from '@/hooks/useUserLocation'
+import { useAreasStrings } from '@/i18n/areas'
 import { distanceToAreaKm, isLive, placeCount, placesLabel, type ListedArea } from '@/lib/areas'
 import { distanceParts, formatDistance } from '@/lib/format'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
@@ -11,7 +13,7 @@ export interface AreaListProps {
   areas: ListedArea[]
   /** The selected area's slug: a check mark and a tinted block. */
   selected?: string | null
-  /** The user's position, for "على بعد …" (omitted without one). */
+  /** The user's position, for distance text (omitted without one). */
   location?: LatLng | null
   onSelect: (slug: string) => void
 }
@@ -40,22 +42,25 @@ function AreaBlock({
   onSelect: (slug: string) => void
 }) {
   const { colors } = useTheme()
+  const { locale } = useLocale()
+  const s = useAreasStrings()
   const styles = useThemedStyles(makeStyles)
   const { handlers, animatedStyle } = useAnimatedPress()
   const away = location ? distanceToAreaKm(a, location) : null
   const distance = away === null || away === 0 ? null : formatDistance(away)
   const dist = distance && away !== null ? distanceParts(away) : null
-  const parts = [
-    placesLabel(placeCount(a)),
-    away === null ? null : away === 0 ? 'إنت فيها' : `على بعد حوالي ${distance}`,
-    isLive(a) ? null : 'لسه بنجمّع أماكنها (فريق العمل بس)',
-  ].filter(Boolean)
-  // Visible: the distance as a Numeral beside the name (the spoken label keeps the full sentence).
-  const visible = (dist ? parts.filter((x) => !String(x).startsWith('على بعد ')) : parts).join(' · ')
+  const areaName = locale === 'en' ? a.nameEn || a.nameAr : a.nameAr
+  const countText = placesLabel(placeCount(a))
+  const awayText =
+    away === null ? null : away === 0 ? s.list.hereNow : s.list.aboutAway({ distance: distance ?? '' })
+  const collectingText = isLive(a) ? null : s.list.collectingStaffOnly
+  const spokenParts = [countText, awayText, collectingText].filter(Boolean)
+  const visibleParts = [countText, dist ? null : awayText, collectingText].filter(Boolean)
+  const visible = visibleParts.join(' · ')
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={`${a.nameAr}، ${parts.join('، ')}${selected ? '، مختارة' : ''}`}
+      accessibilityLabel={`${areaName}${s.list.commaSeparator}${spokenParts.join(s.list.commaSeparator)}${selected ? s.list.selectedSuffix : ''}`}
       accessibilityState={{ selected }}
       onPress={() => onSelect(a.slug)}
       {...handlers}
@@ -72,7 +77,7 @@ function AreaBlock({
       </View>
       <View style={styles.texts}>
         <Text variant="heading" numberOfLines={1}>
-          {a.nameAr}
+          {areaName}
         </Text>
         <Text variant="bodySmall" color="ink2" numberOfLines={2}>
           {visible}

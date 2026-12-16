@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
+import { useSearchStrings } from '@/i18n/search'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /**
@@ -10,12 +11,13 @@ import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
  */
 export function HomeSearch({ placeholder, onPress }: { placeholder: string; onPress: () => void }) {
   const { colors } = useTheme()
+  const s = useSearchStrings()
   const styles = useThemedStyles(makeStyles)
   const { handlers, animatedStyle } = useAnimatedPress()
   return (
     <AnimatedPressable
       accessibilityRole="search"
-      accessibilityLabel="ابحث"
+      accessibilityLabel={s.homeSearchLabel}
       accessibilityHint={placeholder}
       onPress={onPress}
       {...handlers}
