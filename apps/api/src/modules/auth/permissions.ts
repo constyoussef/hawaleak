@@ -44,6 +44,9 @@ export const PLATFORM_PERMISSIONS = [
   'business.create_draft',
   // Ownership transfers: the recipient (or Owner) answers from the app (P2.9). Staff never own.
   'transfers.respond',
+  // The signed-in list of one's own businesses, drafts included (business plan M2):
+  // a plain USER who is still registering a shop needs it too.
+  'business.mine',
   // PLACE_OWNER: the app's owner mode.
   'owner.places',
   'business.access',
@@ -65,11 +68,11 @@ const STAFF: PlatformPermission[] = [
 
 const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<PlatformPermission>> = {
   [UserRole.ADMIN]: new Set(
-    PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access' && p !== 'claims.submit' && p !== 'business.create_draft' && p !== 'transfers.respond'),
+    PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access' && p !== 'claims.submit' && p !== 'business.create_draft' && p !== 'transfers.respond' && p !== 'business.mine'),
   ),
   [UserRole.DATA_ENTRY]: new Set(STAFF),
-  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign', 'claims.submit', 'business.create_draft', 'transfers.respond']),
-  [UserRole.USER]: new Set(['claims.submit', 'business.create_draft', 'transfers.respond']),
+  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign', 'claims.submit', 'business.create_draft', 'transfers.respond', 'business.mine']),
+  [UserRole.USER]: new Set(['claims.submit', 'business.create_draft', 'transfers.respond', 'business.mine']),
 }
 
 /**

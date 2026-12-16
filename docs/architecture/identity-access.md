@@ -244,9 +244,12 @@ removes them), makes the recipient Owner, and upgrades them to
   `categories.manage`, `users.manage`, `changes.review`, `usage.view`,
   `plan.manage` (plan checklist writes), `ops.sentry_test`, `account.mfa`;
 - `PLACE_OWNER`: `owner.places`, `business.access`, `uploads.presign`,
-  and (P2) `claims.submit`, `business.create_draft`, `transfers.respond`;
+  and (P2) `claims.submit`, `business.create_draft`, `transfers.respond`,
+  and (business plan M2) `business.mine`;
 - `USER` (an account signed up in the app, P2.8): only `claims.submit`,
-  `business.create_draft` and `transfers.respond`;
+  `business.create_draft`, `transfers.respond` and `business.mine`
+  (`GET /me/businesses`, so a shop owner still registering sees their
+  drafts and review states; the list is empty until a membership exists);
 - P2 added to the `ADMIN`-only, admin-token group: `business.suspend`,
   `business.archive`, `claims.review` (claim review and evidence),
   `business.review` (reserved for a Verification Officer role, no route

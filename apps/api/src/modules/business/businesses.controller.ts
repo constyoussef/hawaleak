@@ -25,7 +25,9 @@ type Req_ = { user: JwtPayload };
 export class BusinessesController {
   constructor(private readonly businesses: BusinessesService) {}
 
+  /** `business.mine`, not `business.access`: a USER still registering a shop sees their drafts here too. */
   @Get('me/businesses')
+  @Permission('business.mine')
   mine(@Req() req: Req_) {
     return this.businesses.mine(req.user.sub);
   }
