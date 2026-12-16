@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import type { RiderTaskView } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { AppText, Banner, Button, EmptyState, Screen, Skeleton, Surface } from '@/components/ui'
+import { useDeliveryStrings } from '@/i18n/delivery'
 import { formatDay } from '@/lib/format'
 import { fetchHistory } from '@/lib/riderApi'
-import { STATUS_LABEL, STR } from '@/lib/strings'
 import { radius, space, useTheme } from '@/theme'
 
 const PAGE_SIZE = 20
@@ -12,7 +13,9 @@ const PAGE_SIZE = 20
 /** Status as a dot and a word: filled for delivered, ring for the rest, red only for a problem. */
 function StatusMark({ status }: { status: string }) {
   const { colors } = useTheme()
+  const s = useDeliveryStrings()
   const tint = status === 'DELIVERED' ? colors.open : status === 'FAILED' ? colors.danger : colors.ink3
+  const label = s.statusLabel[status as keyof typeof s.statusLabel] ?? status
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       <View
@@ -26,7 +29,7 @@ function StatusMark({ status }: { status: string }) {
         }}
       />
       <AppText variant="label" style={{ color: tint }}>
-        {STATUS_LABEL[status] ?? status}
+        {label}
       </AppText>
     </View>
   )
@@ -34,6 +37,7 @@ function StatusMark({ status }: { status: string }) {
 
 function RunRow({ t }: { t: RiderTaskView }) {
   const { colors } = useTheme()
+  const { locale } = useLocale()
   return (
     <Surface style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', gap: space.md }}>
@@ -69,7 +73,7 @@ function RunRow({ t }: { t: RiderTaskView }) {
       >
         <StatusMark status={t.status} />
         <AppText variant="caption" tone="ink2">
-          {formatDay(t.updatedAt)}
+          {formatDay(t.updatedAt, locale)}
         </AppText>
       </View>
       {t.failReason ? (
@@ -82,6 +86,7 @@ function RunRow({ t }: { t: RiderTaskView }) {
 }
 
 export default function HistoryScreen() {
+  const s = useDeliveryStrings()
   const [items, setItems] = useState<RiderTaskView[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
@@ -110,7 +115,7 @@ export default function HistoryScreen() {
   return (
     <Screen onRefresh={() => void load(1)} refreshing={loading && page === 0}>
       <AppText variant="heading" accessibilityRole="header">
-        {STR.historyTitle}
+        {s.historyTitle}
       </AppText>
       {items.map((t) => (
         <RunRow key={t.id} t={t} />
@@ -122,16 +127,16 @@ export default function HistoryScreen() {
         </View>
       ) : null}
       {!loading && !failed && items.length === 0 ? (
-        <EmptyState icon="receipt-outline" title={STR.historyEmpty} note={STR.historyEmptyHint} />
+        <EmptyState icon="receipt-outline" title={s.historyEmpty} note={s.historyEmptyHint} />
       ) : null}
       {failed ? (
         <View style={{ gap: space.md }}>
-          <Banner kind="danger" text={STR.loadFailed} />
-          <Button label={STR.retry} variant="secondary" onPress={() => void load(Math.max(page + 1, 1))} />
+          <Banner kind="danger" text={s.loadFailed} />
+          <Button label={s.retry} variant="secondary" onPress={() => void load(Math.max(page + 1, 1))} />
         </View>
       ) : null}
       {!failed && items.length < total ? (
-        <Button label={loading ? STR.loading : STR.loadMore} variant="secondary" disabled={loading} onPress={() => void load(page + 1)} />
+        <Button label={loading ? s.loading : s.loadMore} variant="secondary" disabled={loading} onPress={() => void load(page + 1)} />
       ) : null}
     </Screen>
   )

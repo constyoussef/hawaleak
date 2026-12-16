@@ -1,5 +1,6 @@
 import { View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useDeliveryStrings } from '@/i18n/delivery'
 import { space, useTheme } from '@/theme'
 import { AppText } from './AppText'
 
@@ -10,8 +11,10 @@ interface EmptyStateProps {
   note?: string
 }
 
-export function EmptyState({ icon, title, note = 'قريباً' }: EmptyStateProps) {
+export function EmptyState({ icon, title, note }: EmptyStateProps) {
   const { colors } = useTheme()
+  const s = useDeliveryStrings()
+  const resolvedNote = note === undefined ? s.comingSoon : note
   return (
     <View style={{ alignItems: 'center', gap: space.md, padding: space.xxl }}>
       <View
@@ -29,9 +32,9 @@ export function EmptyState({ icon, title, note = 'قريباً' }: EmptyStatePro
       <AppText variant="sectionHeading" center>
         {title}
       </AppText>
-      {note ? (
+      {resolvedNote ? (
         <AppText variant="body" tone="ink2" center>
-          {note}
+          {resolvedNote}
         </AppText>
       ) : null}
     </View>

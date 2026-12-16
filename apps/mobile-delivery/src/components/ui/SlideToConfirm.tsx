@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
-import { Animated, I18nManager, PanResponder, View, type LayoutChangeEvent } from 'react-native'
+import { Animated, PanResponder, View, type LayoutChangeEvent } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { radius, useReduceMotion, useTheme } from '@/theme'
+import { useLocale } from '@hawaleak/i18n'
+import { useReduceMotion, useTheme } from '@/theme'
 import { AppText } from './AppText'
 
 const THUMB = 58
@@ -22,6 +23,7 @@ interface SlideToConfirmProps {
  */
 export function SlideToConfirm({ label, onConfirm, disabled }: SlideToConfirmProps) {
   const { colors } = useTheme()
+  const { isRTL, dirSign } = useLocale()
   const reduce = useReduceMotion()
   const [travel, setTravel] = useState(0)
   const x = useRef(new Animated.Value(0)).current
@@ -31,7 +33,7 @@ export function SlideToConfirm({ label, onConfirm, disabled }: SlideToConfirmPro
   const disabledRef = useRef(!!disabled)
   disabledRef.current = !!disabled
   // Under RTL the start edge is on the right, so the thumb travels left (negative x).
-  const dir = I18nManager.isRTL ? -1 : 1
+  const dir = dirSign
 
   const settle = (to: number, done?: () => void) => {
     if (reduce) {
@@ -125,7 +127,7 @@ export function SlideToConfirm({ label, onConfirm, disabled }: SlideToConfirmPro
         }}
       >
         <Ionicons
-          name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'}
+          name={isRTL ? 'chevron-back' : 'chevron-forward'}
           size={30}
           color={colors.onBrand}
         />

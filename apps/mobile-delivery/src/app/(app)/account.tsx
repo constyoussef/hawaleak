@@ -1,28 +1,26 @@
+import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
-import { AppText, Button, Screen, Surface } from '@/components/ui'
-import { accountSecurity } from '@/i18n/accountSecurity'
+import { useLocale, type LocaleCode } from '@hawaleak/i18n'
+import { AppText, Banner, Button, Screen, Surface } from '@/components/ui'
+import { useAccountSecurity } from '@/i18n/accountSecurity'
+import { useDeliveryStrings } from '@/i18n/delivery'
+import { applyLanguage } from '@/i18n/direction'
 import { JS_BUILD, versionLabel } from '@/lib/appVersion'
 import { logout } from '@/lib/auth'
 import { callNumber, openWhatsApp, SUPPORT_PHONE } from '@/lib/maps'
-import { STR } from '@/lib/strings'
 import { useRiderStore } from '@/store/useRiderStore'
 import { radius, space, useTheme, useThemePreference, type ThemePreference } from '@/theme'
-
-const CHOICES: { value: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { value: 'system', label: STR.themeAuto, icon: 'phone-portrait-outline' },
-  { value: 'light', label: STR.themeDay, icon: 'sunny-outline' },
-  { value: 'dark', label: STR.themeNight, icon: 'moon-outline' },
-]
 
 /** A dot and a word: never colour alone. */
 function StatusPill({ status, available }: { status: string; available: boolean }) {
   const { colors } = useTheme()
+  const s = useDeliveryStrings()
   const active = status === 'ACTIVE'
   const tint = active ? (available ? colors.open : colors.ink3) : status === 'SUSPENDED' ? colors.danger : colors.closingSoon
-  const label = active ? (available ? STR.statusOnline : STR.statusOffline) : status === 'SUSPENDED' ? STR.statusSuspended : STR.statusPending
+  const label = active ? (available ? s.statusOnline : s.statusOffline) : status === 'SUSPENDED' ? s.statusSuspended : s.statusPending
   return (
     <View
       style={{
@@ -56,13 +54,19 @@ function StatusPill({ status, available }: { status: string; available: boolean 
 
 function Appearance() {
   const { colors } = useTheme()
-  const preference = useThemePreference((s) => s.preference)
-  const setPreference = useThemePreference((s) => s.setPreference)
+  const s = useDeliveryStrings()
+  const preference = useThemePreference((st) => st.preference)
+  const setPreference = useThemePreference((st) => st.setPreference)
+  const choices: { value: ThemePreference; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+    { value: 'system', label: s.themeAuto, icon: 'phone-portrait-outline' },
+    { value: 'light', label: s.themeDay, icon: 'sunny-outline' },
+    { value: 'dark', label: s.themeNight, icon: 'moon-outline' },
+  ]
   return (
     <Surface style={{ gap: space.md }}>
-      <AppText variant="sectionHeading">{STR.themeTitle}</AppText>
+      <AppText variant="sectionHeading">{s.themeTitle}</AppText>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        {CHOICES.map((c) => {
+        {choices.map((c) => {
           const on = preference === c.value
           return (
             <Pressable
@@ -96,18 +100,72 @@ function Appearance() {
   )
 }
 
-function Support() {
+function Language() {
+  const { colors } = useTheme()
+  const { locale } = useLocale()
+  const s = useDeliveryStrings()
+  const [restartNeeded, setRestartNeeded] = useState(false)
+
+  const choices: { code: LocaleCode; label: string }[] = [
+    { code: 'ar', label: s.languageSection.ar },
+    { code: 'en', label: s.languageSection.en },
+  ]
+
+  const onSelect = async (code: LocaleCode) => {
+    const res = await applyLanguage(code)
+    if (res.needsReload && !res.reloaded) setRestartNeeded(true)
+  }
+
   return (
     <Surface style={{ gap: space.md }}>
-      <AppText variant="sectionHeading">{STR.supportTitle}</AppText>
+      <AppText variant="sectionHeading">{s.languageSection.title}</AppText>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        {choices.map((c) => {
+          const on = locale === c.code
+          return (
+            <Pressable
+              key={c.code}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={c.label}
+              onPress={() => void onSelect(c.code)}
+              style={{
+                flex: 1,
+                minHeight: 56,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: space.sm,
+                borderRadius: radius.lg,
+                borderWidth: 2,
+                borderColor: on ? colors.brandEdge : colors.separator,
+                backgroundColor: on ? colors.brandSoft : colors.surface2,
+              }}
+            >
+              <AppText variant="label" tone={on ? 'brand' : 'ink2'} center>
+                {c.label}
+              </AppText>
+            </Pressable>
+          )
+        })}
+      </View>
+      {restartNeeded ? <Banner text={s.languageSection.restartHint} /> : null}
+    </Surface>
+  )
+}
+
+function Support() {
+  const s = useDeliveryStrings()
+  return (
+    <Surface style={{ gap: space.md }}>
+      <AppText variant="sectionHeading">{s.supportTitle}</AppText>
       {SUPPORT_PHONE ? (
         <View style={{ gap: space.sm }}>
-          <Button label={STR.supportCall} icon="call" variant="secondary" onPress={() => void callNumber(SUPPORT_PHONE)} />
-          <Button label={STR.supportWhatsApp} icon="logo-whatsapp" variant="secondary" onPress={() => void openWhatsApp(SUPPORT_PHONE)} />
+          <Button label={s.supportCall} icon="call" variant="secondary" onPress={() => void callNumber(SUPPORT_PHONE)} />
+          <Button label={s.supportWhatsApp} icon="logo-whatsapp" variant="secondary" onPress={() => void openWhatsApp(SUPPORT_PHONE)} />
         </View>
       ) : (
         <AppText variant="body" tone="ink2">
-          {STR.supportMissing}
+          {s.supportMissing}
         </AppText>
       )}
     </Surface>
@@ -116,18 +174,19 @@ function Support() {
 
 function Security() {
   const router = useRouter()
+  const sec = useAccountSecurity()
   return (
     <Surface style={{ gap: space.md }}>
-      <AppText variant="sectionHeading">{accountSecurity.section.title}</AppText>
+      <AppText variant="sectionHeading">{sec.section.title}</AppText>
       <View style={{ gap: space.sm }}>
         <Button
-          label={accountSecurity.section.changePassword}
+          label={sec.section.changePassword}
           icon="key-outline"
           variant="secondary"
           onPress={() => router.push('/account-password')}
         />
         <Button
-          label={accountSecurity.section.deleteAccount}
+          label={sec.section.deleteAccount}
           icon="trash-outline"
           variant="danger"
           onPress={() => router.push('/delete-account')}
@@ -139,15 +198,17 @@ function Security() {
 
 export default function AccountScreen() {
   const { colors } = useTheme()
-  const profile = useRiderStore((s) => s.profile)
+  const { locale } = useLocale()
+  const s = useDeliveryStrings()
+  const profile = useRiderStore((st) => st.profile)
   const name = profile?.displayName
   return (
     <Screen
       footer={
         <>
-          <Button label={STR.signOut} variant="secondary" onPress={() => void logout()} />
+          <Button label={s.signOut} variant="secondary" onPress={() => void logout()} />
           <AppText variant="caption" tone="ink2" center testID="version-footer">
-            {versionLabel(Constants.expoConfig?.version, JS_BUILD)}
+            {versionLabel(Constants.expoConfig?.version, JS_BUILD, locale)}
           </AppText>
         </>
       }
@@ -177,6 +238,7 @@ export default function AccountScreen() {
         {profile ? <StatusPill status={profile.status} available={profile.available} /> : null}
       </View>
       <Appearance />
+      <Language />
       <Security />
       <Support />
     </Screen>
