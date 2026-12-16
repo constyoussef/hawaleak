@@ -10,12 +10,12 @@ import {
   EmptyState,
   ErrorState,
   ListSection,
-  Numeral,
   SaveButton,
   SkeletonRow,
 } from '@/components/ui'
 import { GroupedItem } from '@/components/places/GroupedItem'
-import { PlaceCard } from '@/components/places/PlaceCard'
+import { OpenNowRow } from '@/components/home/OpenNowRow'
+import { placesCount } from '@/lib/plurals'
 import { usePlacesByIds } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
@@ -52,7 +52,9 @@ export default function SavedScreen() {
           المحفوظات
         </AppText>
         {loaded && places.length > 0 ? (
-          <Numeral size="lg" value={String(places.length)} unit="أماكن" />
+          <AppText variant="heading" color="brandText">
+            {placesCount(places.length)}
+          </AppText>
         ) : null}
       </View>
       <View style={styles.hairline} />
@@ -100,7 +102,7 @@ export default function SavedScreen() {
             ]}
             renderItem={({ item, index }) => (
               <GroupedItem index={index} count={places.length}>
-                <PlaceCard
+                <OpenNowRow
                   place={item}
                   trailing={
                     <SaveButton

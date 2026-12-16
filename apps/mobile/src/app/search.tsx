@@ -20,15 +20,14 @@ import {
   SkeletonRow,
 } from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
-import { CategoryTiles } from '@/components/places/CategoryTiles'
+import { CategoryShortcuts } from '@/components/search/CategoryShortcuts'
+import { OpenNowRow } from '@/components/home/OpenNowRow'
 import { GroupedItem } from '@/components/places/GroupedItem'
-import { PlaceCard } from '@/components/places/PlaceCard'
 import { DoctorCard } from '@/components/doctors/DoctorCard'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { useArea } from '@/hooks/useArea'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
-import { visibleCategories } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
 import {
   groupSearchResults,
@@ -54,10 +53,8 @@ export default function SearchScreen() {
 
   const area = useArea()
   const allCategories = useCategories()
-  const categories = useMemo(
-    () => visibleCategories(allCategories, area.data),
-    [allCategories, area.data],
-  )
+  // Every active category, not only those with places here (each world says honestly when it has none).
+  const categories = allCategories
   const query = useBrowse({ q, openNow, delivery }, { enabled: q.length > 0 })
   const items = useMemo(() => flattenBrowse(query.data).items, [query.data])
   const doctorsQuery = useDoctors(
@@ -124,12 +121,16 @@ export default function SearchScreen() {
 
         {!searching ? (
           <View style={styles.shortcuts}>
-            {categories.length > 0 ? (
-              <CategoryTiles
-                categories={categories}
-                onPress={(c) => router.push(`/category/${c.slug}`)}
-              />
-            ) : null}
+            <AppText variant="heading" accessibilityRole="header">
+              تدوّر على إيه؟
+            </AppText>
+            <AppText variant="body" color="ink2">
+              اكتب اسم مكان أو حاجة محتاجها، أو افتح نوع من الأنواع دي.
+            </AppText>
+            <CategoryShortcuts
+              categories={categories}
+              onPress={(c) => router.push(`/category/${c.slug}`)}
+            />
           </View>
         ) : query.isPending || doctorsQuery.isPending || q !== text.trim() ? (
           <View testID="search-skeleton">
@@ -176,7 +177,7 @@ export default function SearchScreen() {
                 </GroupedItem>
               ) : (
                 <GroupedItem index={index} count={section.data.length}>
-                  <PlaceCard place={item as PublicPlace} />
+                  <OpenNowRow place={item as PublicPlace} />
                   {(item as PublicPlace).match === 'offering' &&
                   (item as PublicPlace).offerings ? (
                     <AppText
@@ -247,13 +248,13 @@ const makeStyles = (t: Theme) =>
     },
     field: {
       flex: 1,
-      minHeight: 52,
-      borderRadius: radius.lg,
+      minHeight: 56,
+      borderRadius: radius.pill,
       shadowOpacity: 0,
       elevation: 0,
     },
     pad: { paddingHorizontal: space.lg },
-    shortcuts: { paddingHorizontal: space.lg, paddingTop: space.sm },
+    shortcuts: { paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.md },
     chips: {
       flexDirection: 'row',
       gap: space.sm,

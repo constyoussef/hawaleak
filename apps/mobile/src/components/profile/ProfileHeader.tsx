@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { AppText, Surface } from '@/components/ui'
+import { AppText, Arc } from '@/components/ui'
 import { ltr } from '@/lib/buildInfo'
 import {
   isClaimant,
@@ -62,7 +62,10 @@ export function ProfileHeader() {
   const label = [id.title, id.chip, id.subtitle].filter(Boolean).join('، ')
 
   return (
-    <Surface variant="card" radius={radius.lg} style={styles.card}>
+    <View style={styles.card}>
+      <View pointerEvents="none" style={styles.arc}>
+        <Arc size={120} thickness={4} color="brand" opacity={0.35} rotate={-30} />
+      </View>
       <View
         style={styles.row}
         accessible
@@ -71,11 +74,11 @@ export function ProfileHeader() {
       >
         <View style={styles.avatar}>
           {id.initial ? (
-            <AppText variant="heading" color="brandText" style={styles.initial}>
+            <AppText variant="heading" color="onBrand" style={styles.initial}>
               {id.initial}
             </AppText>
           ) : (
-            <Ionicons name="person" size={26} color={colors.brandText} />
+            <Ionicons name="person" size={26} color={colors.onBrand} />
           )}
         </View>
         <View style={styles.texts}>
@@ -96,21 +99,27 @@ export function ProfileHeader() {
           ) : null}
         </View>
       </View>
-    </Surface>
+    </View>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    card: { padding: space.lg },
+    card: {
+      padding: space.xl,
+      borderRadius: radius.xl,
+      backgroundColor: t.colors.brandSoft,
+      overflow: 'hidden',
+    },
+    arc: { position: 'absolute', bottom: -60, start: -30 },
     row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
     avatar: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
+      width: 60,
+      height: 60,
+      borderRadius: 30,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: t.colors.brandSoft,
+      backgroundColor: t.colors.brand,
     },
     initial: { textAlign: 'center' },
     texts: { flex: 1, gap: space.xs, alignItems: 'flex-start' },
@@ -119,6 +128,6 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.sm,
       paddingVertical: space.hair,
       borderRadius: radius.pill,
-      backgroundColor: t.colors.brandSoft,
+      backgroundColor: t.colors.surface,
     },
   })
