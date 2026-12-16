@@ -21,6 +21,8 @@ export interface PlaceRowProps {
   href?: string
   /** A third line (a service line, a price band). */
   extra?: string | null
+  /** An extra control after the call button (remove from saved). */
+  trailing?: ReactNode
 }
 
 /**
@@ -30,7 +32,7 @@ export interface PlaceRowProps {
  * is a sibling of the pressable body, not a child (a nested pressable would
  * hide it from screen readers).
  */
-export const PlaceRow = memo(function PlaceRow({ place, tint, leading, href, extra }: PlaceRowProps) {
+export const PlaceRow = memo(function PlaceRow({ place, tint, leading, href, extra, trailing }: PlaceRowProps) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const { handlers, animatedStyle } = useAnimatedPress()
@@ -68,6 +70,7 @@ export const PlaceRow = memo(function PlaceRow({ place, tint, leading, href, ext
       {place.phone ? (
         <CallButton phone={place.phone} placeId={place.id} name={name} tint={tint} />
       ) : null}
+      {trailing}
     </View>
   )
 })
