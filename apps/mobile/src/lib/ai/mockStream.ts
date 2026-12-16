@@ -236,7 +236,7 @@ export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
         thinking('planning', 1),
         ...toolPair('t2', 'places.search', 0),
         thinking('responding', 1),
-        notice(ctx, 0, 'nothingFound', 'info'),
+        notice(ctx, 0, 'nothingFound', 'info', 15),
         ...textSteps(ctx, 1, ai.reply.nothing),
         upsert(
           part(ctx, 'clarification', 2, {

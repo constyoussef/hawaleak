@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import {
   CategoryIcon,
+  Chip,
   SectionHeader,
   StatusPill,
   Surface,
@@ -20,10 +21,22 @@ import {
 } from '@/theme'
 import type { OpenStatus } from '@hawaleak/types'
 import type {
+  ActionProposalItem,
   AvailabilityState,
+  ClientAction,
   Confidence,
   PlaceCardItem,
 } from '@/lib/ai/types'
+
+const ACTION_ICON = {
+  open_place: 'open-outline',
+  directions: 'navigate-outline',
+  call: 'call-outline',
+  whatsapp: 'logo-whatsapp',
+  save_place: 'bookmark-outline',
+} as const satisfies Record<ClientAction, string>
+
+const MAX_ACTIONS = 3
 
 /** Icon and colour of a category slug. Slugs the app does not know show the neutral disc. */
 const CATEGORY_LOOK: Record<string, { icon: string; colorKey: string }> = {
@@ -64,6 +77,9 @@ export interface AiPlaceResultsProps {
   /** True when a medicineUnknown notice is in the message: a pharmacy is never a "may have it". */
   hideConfidence: boolean
   onSelect: (placeId: string) => void
+  /** Proposals for these places show as pills inside each card (at most 3 per card). */
+  actions?: ReadonlyArray<ActionProposalItem>
+  onAction?: (item: ActionProposalItem) => void
 }
 
 /** place_cards: one white card per place, in the order the server sent. */
@@ -72,6 +88,8 @@ export function AiPlaceResults({
   headingKey,
   hideConfidence,
   onSelect,
+  actions = [],
+  onAction,
 }: AiPlaceResultsProps) {
   return (
     <View style={styles.list}>
@@ -81,6 +99,10 @@ export function AiPlaceResults({
           key={item.placeId}
           item={item}
           hideConfidence={hideConfidence}
+          actions={actions
+            .filter((a) => a.placeId === item.placeId)
+            .slice(0, MAX_ACTIONS)}
+          onAction={onAction}
           onPress={() => onSelect(item.placeId)}
         />
       ))}
@@ -91,10 +113,14 @@ export function AiPlaceResults({
 function AiPlaceCard({
   item,
   hideConfidence,
+  actions,
+  onAction,
   onPress,
 }: {
   item: PlaceCardItem
   hideConfidence: boolean
+  actions: ReadonlyArray<ActionProposalItem>
+  onAction?: (item: ActionProposalItem) => void
   onPress: () => void
 }) {
   const { colors } = useTheme()
@@ -180,6 +206,19 @@ function AiPlaceCard({
             {availability}
           </Text>
         </View>
+
+        {actions.length > 0 ? (
+          <View style={styles.actions}>
+            {actions.map((a) => (
+              <Chip
+                key={a.action}
+                label={aiKey(a.labelKey)}
+                icon={ACTION_ICON[a.action]}
+                onPress={() => onAction?.(a)}
+              />
+            ))}
+          </View>
+        ) : null}
       </Surface>
     </Pressable>
   )
@@ -216,4 +255,5 @@ const styles = StyleSheet.create({
   offeringText: { flex: 1 },
   availability: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   availabilityText: { flex: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 })

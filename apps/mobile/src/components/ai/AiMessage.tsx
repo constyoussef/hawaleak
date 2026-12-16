@@ -62,6 +62,14 @@ export function AiMessage({
   const places: Record<string, PlaceCardItem> = Object.fromEntries(
     cards.map((c) => [c.placeId, c]),
   )
+  const noteFirst = (p: UserPart | UnknownPart) =>
+    p.type === 'notice' && (p as Extract<UserPart, { type: 'notice' }>).payload.noticeKey === 'medicineUnknown'
+  // The medicine note is read first, before text and cards.
+  const ordered = [...parts.filter(noteFirst), ...parts.filter((p) => !noteFirst(p))]
+  const proposals = parts.flatMap((p) =>
+    p.type === 'action_proposal' ? (p as Extract<UserPart, { type: 'action_proposal' }>).payload.items : [],
+  )
+  const inCards = proposals.filter((i) => places[i.placeId])
   const medicine = parts.some(
     (p) =>
       p.type === 'notice' &&
@@ -71,13 +79,14 @@ export function AiMessage({
 
   return (
     <View style={styles.assistant}>
-      {parts.map((part) => (
+      {ordered.map((part) => (
         <PartView
           key={part.partId}
           part={part}
           cards={cards}
           places={places}
           medicine={medicine}
+          inCards={inCards}
           active={active}
           onSelectPlace={onSelectPlace}
           onAction={onAction}
@@ -99,6 +108,7 @@ function PartView({
   cards,
   places,
   medicine,
+  inCards,
   active,
   onSelectPlace,
   onAction,
@@ -109,6 +119,7 @@ function PartView({
   cards: ReadonlyArray<PlaceCardItem>
   places: Readonly<Record<string, PlaceCardItem>>
   medicine: boolean
+  inCards: ReadonlyArray<ActionProposalItem>
   active: boolean
   onSelectPlace: (placeId: string) => void
   onAction: (item: ActionProposalItem) => void
@@ -135,18 +146,19 @@ function PartView({
           headingKey={known.payload.headingKey}
           hideConfidence={medicine}
           onSelect={onSelectPlace}
+          actions={inCards}
+          onAction={onAction}
         />
       )
     case 'map':
       return <AiMapFallback payload={known.payload} cards={cards} />
-    case 'action_proposal':
-      return (
-        <AiActionBar
-          items={known.payload.items}
-          places={places}
-          onRun={onAction}
-        />
-      )
+    case 'action_proposal': {
+      // Proposals for a place with a card live inside that card; the rest stay here.
+      const rest = known.payload.items.filter((i) => !places[i.placeId])
+      return rest.length > 0 ? (
+        <AiActionBar items={rest} places={places} onRun={onAction} />
+      ) : null
+    }
     case 'clarification':
       return (
         <AiClarification

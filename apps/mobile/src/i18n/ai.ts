@@ -89,7 +89,7 @@ export const ar = defineSource({
     resultsOutsideArea: 'بعض النتائج برّه منطقتك.',
     categoryNotAvailable: 'مفيش نوع مكان مطابق لطلبك عندنا. دي أماكن عامة ممكن يكون عندها.',
     locationApproximate: 'موقعك تقريبي، فالمسافات تقريبية.',
-    nothingFound: 'ملقيناش حاجة في النطاق ده.',
+    nothingFound: 'دوّرنا لحد {radiusKm} كم.',
     radiusWidened: 'وسّعنا البحث لحد {radiusKm} كم.',
     hoursUnknown: 'مواعيد الشغل مش معروفة لبعض الأماكن.',
   },
@@ -111,7 +111,7 @@ export const ar = defineSource({
   reply: {
     paper: 'لقيت 3 أماكن قريبة ممكن تفيدك. أولهم مكتوب في خدماته «ورق وأقلام». كلّمهم قبل ما تروح.',
     medicine: 'دي صيدليات قريبة منك، المفتوح منها الأول. حوالَيك مش بيعرف لو الدوا موجود عندهم، فكلّمهم الأول.',
-    nothing: 'ملقيناش حاجة مناسبة قريبة. جرّب كلمة تانية أو اختار منطقة تانية.',
+    nothing: 'ملقيناش حاجة مناسبة. جرّب كلمة تانية أو اختار منطقة تانية.',
     location: 'عشان أدوّر حواليك محتاج أعرف إنت فين.',
     fallback: 'قولّي محتاج إيه وأنا أدوّر لك حواليك.',
   },
@@ -219,7 +219,7 @@ export const en = defineLocale<typeof ar, 'en'>()({
     categoryNotAvailable:
       'We have no place type that matches this. These are general shops that might have it.',
     locationApproximate: 'Your location is approximate, so distances are too.',
-    nothingFound: 'We found nothing in this range.',
+    nothingFound: 'We searched up to {radiusKm} km.',
     radiusWidened: 'We widened the search to {radiusKm} km.',
     hoursUnknown: 'Opening hours are unknown for some places.',
   },
@@ -243,7 +243,7 @@ export const en = defineLocale<typeof ar, 'en'>()({
       'I found 3 nearby places that could help. The first lists "paper and pens" in its offerings. Call before you go.',
     medicine:
       "These are pharmacies near you, open ones first. Hawaleak can't tell if the medicine is there, so call first.",
-    nothing: 'We found nothing suitable nearby. Try another word or choose another area.',
+    nothing: 'We found nothing suitable. Try another word or choose another area.',
     location: 'To search around you I need to know where you are.',
     fallback: 'Tell me what you need and I will look around you.',
   },

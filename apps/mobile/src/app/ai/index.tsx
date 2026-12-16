@@ -29,13 +29,14 @@ function AiScreen() {
   const send = useAiWorkspaceStore((s) => s.send)
   const cancel = useAiWorkspaceStore((s) => s.cancel)
   const { q } = useLocalSearchParams<{ q?: string }>()
-  const seeded = useRef(false)
+  const handledQ = useRef<string | undefined>(undefined)
 
-  // Dev convenience for screenshots: /ai?q=... sends that text once on mount.
+  // Entry points (and screenshots) open /ai?q=...: a new q starts a fresh conversation, once per value.
   useEffect(() => {
-    if (seeded.current || !q) return
-    seeded.current = true
-    if (useAiWorkspaceStore.getState().messages.length === 0) send(q)
+    if (!q || handledQ.current === q) return
+    handledQ.current = q
+    useAiWorkspaceStore.getState().reset()
+    send(q)
   }, [q, send])
 
   return (

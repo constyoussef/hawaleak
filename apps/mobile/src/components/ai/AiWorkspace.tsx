@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useToast } from '@/components/ui'
 import { ai } from '@/i18n/ai'
@@ -15,6 +15,8 @@ export function AiWorkspace() {
   const toast = useToast()
   const { reduced } = useMotion()
   const scroll = useRef<ScrollView>(null)
+  /** Top edge of each message inside the scroll content, from onLayout. */
+  const tops = useRef(new Map<string, number>())
   const messages = useAiWorkspaceStore((s) => s.messages)
   const workspace = useAiWorkspaceStore((s) => s.workspace)
   const send = useAiWorkspaceStore((s) => s.send)
@@ -42,6 +44,18 @@ export function AiWorkspace() {
     [workspace.textBuffers],
   )
 
+  const lastId = lastAssistant?.id
+  const lastIsUser = messages[messages.length - 1]?.role === 'user'
+  // Follow the bottom while a run is live (and right after the user sends); never once it has settled.
+  const following = streaming || lastIsUser
+
+  // When a run ends, show the START of the answer so it reads notice, text, cards in order.
+  useEffect(() => {
+    if (streaming || workspace.status === 'idle' || !lastId) return
+    const top = tops.current.get(lastId)
+    if (top !== undefined) scroll.current?.scrollTo({ y: Math.max(0, top - space.sm), animated: !reduced })
+  }, [workspace.status, streaming, lastId, reduced])
+
   const prototype = () => toast.show(ai.prototypeToast)
   const choose = (option: ClarificationOption, label: string) => {
     if (option.id === 'use_location') send(label, { useLocation: true })
@@ -58,9 +72,9 @@ export function AiWorkspace() {
       style={styles.fill}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      onContentSizeChange={() =>
-        scroll.current?.scrollToEnd({ animated: !reduced })
-      }
+      onContentSizeChange={() => {
+        if (following) scroll.current?.scrollToEnd({ animated: !reduced })
+      }}
     >
       {messages.length === 0 ? (
         <AiEmptyState onSuggest={(text) => send(text)} />
@@ -68,17 +82,22 @@ export function AiWorkspace() {
       {messages.map((message) => {
         const isLast = message.id === lastAssistant?.id
         return (
-          <AiMessage
+          <View
             key={message.id}
-            role={message.role}
-            text={message.text}
-            parts={partsByMessage.get(message.id)}
-            liveText={isLast && streaming ? live : undefined}
-            active={isLast && !streaming}
-            onSelectPlace={prototype}
-            onAction={prototype}
-            onChoose={choose}
-          />
+            collapsable={false}
+            onLayout={(e) => tops.current.set(message.id, e.nativeEvent.layout.y)}
+          >
+            <AiMessage
+              role={message.role}
+              text={message.text}
+              parts={partsByMessage.get(message.id)}
+              liveText={isLast && streaming ? live : undefined}
+              active={isLast && !streaming}
+              onSelectPlace={prototype}
+              onAction={prototype}
+              onChoose={choose}
+            />
+          </View>
         )
       })}
       {streaming && workspace.statusKey ? (
