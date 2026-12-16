@@ -1,10 +1,11 @@
 import { View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import type { MyBusiness, OwnerPlace } from '@hawaleak/types'
+import { useBranchText } from '@/i18n/branch'
 import { AppText, Banner, Chip } from '@/components/ui'
 import { StatusSheet } from '@/components/branch/StatusSheet'
 import { useStatusControl } from '@/components/branch/useStatusControl'
-import { STATUS_TEXT } from '@/components/branch/StatusSection'
-import { SHOP_TEXT, needsFor, statusLine } from '@/lib/shopFront'
+import { needsFor, shopText, statusLine } from '@/lib/shopFront'
 import { space, useTheme } from '@/theme'
 import { NeedsList } from './NeedsList'
 import { OpenSwitch } from './OpenSwitch'
@@ -26,6 +27,9 @@ interface Props {
 export function ShopFront({ place, business, canEdit, branches, onSelect, onPlace, onOpenBranch }: Props) {
   const { colors } = useTheme()
   const c = useStatusControl(place, onPlace)
+  const { locale } = useLocale()
+  const SHOP_TEXT = shopText(locale)
+  const STATUS_TEXT = useBranchText().status
   const word = c.isOpen ? STATUS_TEXT.open : STATUS_TEXT.closed
   const name = place.nameAr || place.name
   return (
@@ -58,7 +62,7 @@ export function ShopFront({ place, business, canEdit, branches, onSelect, onPlac
               {word}
             </AppText>
             <AppText variant="body" tone="ink2">
-              {statusLine(place)}
+              {statusLine(place, new Date(), locale)}
             </AppText>
           </View>
           <OpenSwitch
@@ -82,7 +86,7 @@ export function ShopFront({ place, business, canEdit, branches, onSelect, onPlac
 
         <View style={{ gap: space.sm }}>
           <AppText variant="sectionHeading">{SHOP_TEXT.needsTitle}</AppText>
-          <NeedsList needs={needsFor(place, business)} onOpen={onOpenBranch} />
+          <NeedsList needs={needsFor(place, business, new Date(), locale)} onOpen={onOpenBranch} />
         </View>
       </View>
 

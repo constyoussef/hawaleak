@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useLocale } from '@hawaleak/i18n'
+import { getBranchText, useBranchText } from '@/i18n/branch'
 import { View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable } from 'react-native'
@@ -23,22 +25,18 @@ import { Section, type SectionProps } from './Section'
 import { TimeSelect } from './TimeSelect'
 import { useSaver } from './useSaver'
 
-const DAY_KIND = [
-  { value: 'closed', label: 'مقفول' },
-  { value: 'hours', label: 'مواعيد مختلفة' },
-] as const
-
-export const HOURS_TEXT = {
-  title: 'مواعيد الشغل',
-  locked: 'مواعيدكم فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها، وتقدر تضيف إجازات من تحت.',
-  exceptions: 'إجازات ومواعيد خاصة',
-  exceptionsHint: 'زي العيد أو رمضان أو يوم مقفول. بتغلب على المواعيد العادية في الأيام دي.',
-  add: 'ضيف إجازة أو مواعيد خاصة',
-  save: 'حفظ المواعيد',
-} as const
+/** Arabic copy, kept for tests and existing callers; the component follows the active language. */
+export const HOURS_TEXT = getBranchText('ar').hours
 
 /** Weekly hours and exceptions (PUT /owner/places/:id/hours). */
 export function HoursSection({ place, onPlace, canEdit }: SectionProps) {
+  const b = useBranchText()
+  const HOURS_TEXT = b.hours
+  const { locale } = useLocale()
+  const DAY_KIND = [
+    { value: 'closed', label: HOURS_TEXT.modeClosed },
+    { value: 'hours', label: HOURS_TEXT.modeHours },
+  ] as const
   const { colors } = useTheme()
   const saver = useSaver()
   const rows = place.hours ?? []
@@ -58,7 +56,7 @@ export function HoursSection({ place, onPlace, canEdit }: SectionProps) {
   }
   const commitDraft = () => {
     if (!draft) return
-    const result = draftToException(draft)
+    const result = draftToException(draft, locale)
     if (typeof result === 'string') return setDraftError(result)
     setExceptions((list) =>
       editing === null ? [...list, result] : list.map((e, i) => (i === editing ? result : e)),
@@ -80,7 +78,7 @@ export function HoursSection({ place, onPlace, canEdit }: SectionProps) {
     return (
       <Section title={HOURS_TEXT.title}>
         <AppText variant="bodySmall" tone="ink2">
-          {rows.length === 0 ? 'المواعيد مش متسجلة' : 'تقدر تشوف المواعيد بس، التعديل لصاحب النشاط أو المدير.'}
+          {rows.length === 0 ? HOURS_TEXT.notSet : HOURS_TEXT.viewOnly}
         </AppText>
       </Section>
     )
@@ -115,11 +113,11 @@ export function HoursSection({ place, onPlace, canEdit }: SectionProps) {
                 setDraftError(null)
               }}
             >
-              <AppText variant="bodySmall">{exceptionLabel(e)}</AppText>
+              <AppText variant="bodySmall">{exceptionLabel(e, locale)}</AppText>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="شيل"
+              accessibilityLabel={b.common.remove}
               hitSlop={8}
               onPress={() => setExceptions((list) => list.filter((_, j) => j !== i))}
             >
@@ -143,27 +141,27 @@ export function HoursSection({ place, onPlace, canEdit }: SectionProps) {
       <Sheet
         visible={draft !== null}
         onClose={closeDraft}
-        title={editing === null ? 'إجازة أو مواعيد خاصة' : 'تعديل'}
+        title={editing === null ? HOURS_TEXT.newException : HOURS_TEXT.editException}
       >
         {draft ? (
           <View style={{ gap: space.md }}>
             <TextField
-              label="الاسم (اختياري)"
-              placeholder="رمضان، عيد، تجديد..."
+              label={HOURS_TEXT.nameLabel}
+              placeholder={HOURS_TEXT.namePlaceholder}
               maxLength={60}
               value={draft.label}
               onChangeText={(label) => patch({ label })}
             />
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               <DateSelect
-                label="من يوم"
+                label={HOURS_TEXT.from}
                 value={draft.startsOn}
                 onChange={(startsOn) =>
                   patch({ startsOn, endsOn: draft.endsOn < startsOn ? startsOn : draft.endsOn })
                 }
               />
               <DateSelect
-                label="لحد يوم"
+                label={HOURS_TEXT.to}
                 value={draft.endsOn}
                 from={draft.startsOn}
                 onChange={(endsOn) => patch({ endsOn })}
@@ -176,8 +174,8 @@ export function HoursSection({ place, onPlace, canEdit }: SectionProps) {
             />
             {!draft.closed ? (
               <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <TimeSelect label="بيفتح" value={draft.opens} onChange={(opens) => patch({ opens })} />
-                <TimeSelect label="بيقفل" closing value={draft.closes} onChange={(closes) => patch({ closes })} />
+                <TimeSelect label={b.common.opens} value={draft.opens} onChange={(opens) => patch({ opens })} />
+                <TimeSelect label={b.common.closes} closing value={draft.closes} onChange={(closes) => patch({ closes })} />
               </View>
             ) : null}
             {draftError ? (
@@ -185,7 +183,7 @@ export function HoursSection({ place, onPlace, canEdit }: SectionProps) {
                 {draftError}
               </AppText>
             ) : null}
-            <Button label={editing === null ? 'ضيف' : 'تمام'} onPress={commitDraft} />
+            <Button label={editing === null ? HOURS_TEXT.addButton : HOURS_TEXT.doneButton} onPress={commitDraft} />
           </View>
         ) : null}
       </Sheet>

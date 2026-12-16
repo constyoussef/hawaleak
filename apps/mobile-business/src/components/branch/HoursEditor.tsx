@@ -1,7 +1,10 @@
 import { StyleSheet, Switch, View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
+import { useBranchText } from '@/i18n/branch'
 import { AppText, Chip, SegmentedControl } from '@/components/ui'
 import {
   WEEK,
+  weekDays,
   pastMidnight,
   type HoursForm,
   type Interval,
@@ -9,11 +12,6 @@ import {
 import { space, useTheme } from '@/theme'
 import { TimeSelect } from './TimeSelect'
 
-const MODES = [
-  { value: 'same', label: 'نفس المواعيد' },
-  { value: 'perDay', label: 'حسب اليوم' },
-  { value: 'always', label: '24 ساعة' },
-] as const
 
 const DEFAULT_INTERVAL: Interval = { opens: 9 * 60, closes: 23 * 60 }
 
@@ -27,6 +25,15 @@ export function HoursEditor({
 }) {
   const { colors } = useTheme()
   const styles = makeStyles(colors)
+  const { locale } = useLocale()
+  const b = useBranchText()
+  const t = b.hoursEditor
+  const week = weekDays(locale)
+  const MODES = [
+    { value: 'same', label: t.same },
+    { value: 'perDay', label: t.perDay },
+    { value: 'always', label: t.always },
+  ] as const
 
   const switchMode = (mode: HoursForm['mode']) => {
     if (mode === value.mode) return
@@ -51,10 +58,10 @@ export function HoursEditor({
             onChange={(interval) => onChange({ ...value, interval })}
           />
           <AppText variant="label" tone="ink2">
-            يوم الإجازة (لو فيه)
+            {t.dayOff}
           </AppText>
           <View style={styles.days}>
-            {WEEK.map(({ day, label }) => {
+            {week.map(({ day, label }) => {
               const off = value.closedDays.includes(day)
               return (
                 <Chip
@@ -78,7 +85,7 @@ export function HoursEditor({
 
       {value.mode === 'perDay' ? (
         <View style={styles.group}>
-          {WEEK.map(({ day, label }, i) => {
+          {week.map(({ day, label }, i) => {
             const interval = value.days[day]
             const setDay = (next: Interval | null) =>
               onChange({ ...value, days: { ...value.days, [day]: next } })
@@ -94,13 +101,13 @@ export function HoursEditor({
                 {interval ? (
                   <View style={styles.fields}>
                     <TimeSelect
-                      label={`${label} بيفتح`}
+                      label={t.dayOpens({ day: label })}
                       compact
                       value={interval.opens}
                       onChange={(opens) => setDay({ ...interval, opens })}
                     />
                     <TimeSelect
-                      label={`${label} بيقفل`}
+                      label={t.dayCloses({ day: label })}
                       compact
                       closing
                       value={interval.closes}
@@ -109,11 +116,11 @@ export function HoursEditor({
                   </View>
                 ) : (
                   <AppText variant="body" tone="ink3" style={styles.closed}>
-                    مقفول
+                    {b.common.closed}
                   </AppText>
                 )}
                 <Switch
-                  accessibilityLabel={`${label} فاتح`}
+                  accessibilityLabel={t.dayOpen({ day: label })}
                   value={!!interval}
                   onValueChange={(on) => setDay(on ? { ...DEFAULT_INTERVAL } : null)}
                   trackColor={{ true: colors.open, false: colors.surface3 }}
@@ -127,7 +134,7 @@ export function HoursEditor({
 
       {value.mode === 'always' ? (
         <AppText variant="body" tone="ink2">
-          فاتح طول اليوم، كل الأيام.
+          {t.allDayEveryDay}
         </AppText>
       ) : null}
     </View>
@@ -143,16 +150,17 @@ function IntervalRow({
 }) {
   const { colors } = useTheme()
   const styles = makeStyles(colors)
+  const b = useBranchText()
   return (
     <View style={styles.interval}>
       <View style={styles.pair}>
         <TimeSelect
-          label="بيفتح"
+          label={b.common.opens}
           value={interval.opens}
           onChange={(opens) => onChange({ ...interval, opens })}
         />
         <TimeSelect
-          label="بيقفل"
+          label={b.common.closes}
           closing
           value={interval.closes}
           onChange={(closes) => onChange({ ...interval, closes })}
@@ -160,7 +168,7 @@ function IntervalRow({
       </View>
       {pastMidnight(interval) ? (
         <AppText variant="caption" tone="ink2">
-          بيقفل بعد نص الليل
+          {b.hoursEditor.pastMidnight}
         </AppText>
       ) : null}
     </View>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import type { BusinessBranch, BusinessMember } from '@hawaleak/types'
 import { space } from '@/theme'
 import { AppText, Banner, Button, ConfirmSheet, Sheet } from '@/components/ui'
@@ -11,7 +12,7 @@ import {
   removeMember,
   removeMessage,
   teamErrorMessage,
-  TEAM_TEXT,
+  teamText,
   updateMember,
   type AssignableRole,
 } from '@/lib/team'
@@ -34,6 +35,8 @@ export function MemberSheet({
   /** The list on screen is out of date: the caller refetches and shows the message. */
   onStale: () => void
 }) {
+  const { locale } = useLocale()
+  const TEAM_TEXT = teamText(locale)
   const [role, setRole] = useState<AssignableRole>('EDITOR')
   const [placeIds, setPlaceIds] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -59,7 +62,7 @@ export function MemberSheet({
     if (isStale(e)) {
       onStale()
       onClose()
-    } else setError(teamErrorMessage(e))
+    } else setError(teamErrorMessage(e, 'member', locale))
   }
 
   const save = async () => {
@@ -124,7 +127,7 @@ export function MemberSheet({
       <ConfirmSheet
         visible={confirming}
         title={TEAM_TEXT.removeTitle}
-        message={removeMessage(member.phone)}
+        message={removeMessage(member.phone, locale)}
         confirmLabel={TEAM_TEXT.removeConfirm}
         destructive
         busy={busy}

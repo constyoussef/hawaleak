@@ -1,8 +1,10 @@
 import { Image, Pressable, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useLocale } from '@hawaleak/i18n'
 import type { OwnerPlace } from '@hawaleak/types'
+import { useBranchText } from '@/i18n/branch'
 import { AppText, StatusPill } from '@/components/ui'
-import { SHOP_TEXT, photoCount, todayHours } from '@/lib/shopFront'
+import { photoCount, shopText, todayHours } from '@/lib/shopFront'
 import { radius, space, useTheme } from '@/theme'
 import { Scrim } from './Scrim'
 
@@ -15,6 +17,9 @@ type IconName = React.ComponentProps<typeof Ionicons>['name']
  */
 export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; canEdit: boolean; onEdit: () => void }) {
   const { colors } = useTheme()
+  const { locale } = useLocale()
+  const SHOP_TEXT = shopText(locale)
+  const preview = useBranchText().preview
   const cover = place.coverImage ?? place.images?.[0] ?? null
   const photos = photoCount(place)
   const openNow = place.openStatus ? place.openStatus.openNow : null
@@ -22,14 +27,14 @@ export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; can
     {
       key: 'hours',
       icon: 'time-outline',
-      text: todayHours(place),
+      text: todayHours(place, new Date(), locale),
       muted: (place.hours ?? []).length === 0 && !place.isOpen24Hours,
     },
     { key: 'delivery', icon: 'bicycle-outline', text: place.hasDelivery ? SHOP_TEXT.delivers : SHOP_TEXT.noDelivery },
     {
       key: 'photos',
       icon: 'images-outline',
-      text: photos > 0 ? `${photos} صور` : SHOP_TEXT.notSet,
+      text: photos > 0 ? preview.photoCount({ count: photos }) : SHOP_TEXT.notSet,
       muted: photos === 0,
     },
   ]
@@ -133,14 +138,14 @@ export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; can
             >
               <Ionicons name="call" size={18} color={colors.onBrand} />
               <AppText variant="headline" style={{ color: colors.onBrand }}>
-                {place.phone ? 'اتصل' : SHOP_TEXT.notSet}
+                {place.phone ? preview.call : SHOP_TEXT.notSet}
               </AppText>
             </Pressable>
           </View>
         </View>
       </View>
       <AppText variant="caption" tone="ink3" center>
-        {canEdit ? 'دوس على أي حاجة في الصفحة عشان تعدّلها.' : 'دي صفحة محلك زي ما الناس بتشوفها.'}
+        {canEdit ? preview.editHint : preview.viewHint}
       </AppText>
     </View>
   )

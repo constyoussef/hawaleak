@@ -1,48 +1,44 @@
+import type { LocaleCode } from '@hawaleak/i18n'
 import type { MyBusiness, OwnerPlace } from '@hawaleak/types'
-import { activeOverride, cairoDayKey, cairoTimeLabel, overrideLabel } from '@/lib/ownerStatus'
+import { getHours } from '@/i18n/hours'
+import { getShop } from '@/i18n/shop'
+import {
+  activeOverride,
+  cairoDayKey,
+  cairoTimeLabel,
+  overrideLabel,
+} from '@/lib/ownerStatus'
 
-export const SHOP_TEXT = {
-  previewTitle: 'الناس شايفة محلك كده',
-  needsTitle: 'محتاج منك',
-  allGood: 'مفيش حاجة محتاجة منك دلوقتي.',
-  name: 'الاسم',
-  hours: 'المواعيد',
-  phone: 'التليفون',
-  delivery: 'التوصيل',
-  photos: 'الصور',
-  notSet: 'مش مكتوب',
-  delivers: 'بيوصّل',
-  noDelivery: 'مفيش توصيل',
-  open24: 'مفتوح 24 ساعة',
-  openNow: 'فاتح دلوقتي',
-  closedNow: 'مقفول دلوقتي',
-  edit: 'عدّل',
-  viewOnly: 'صلاحيتك مشاهدة فقط، فتح وقفل المحل لصاحب النشاط أو المدير.',
-  switchOpen: 'افتح المحل',
-  switchClose: 'اقفل المحل',
-  tapToChange: 'اضغط الزرار لتغيير الحالة لفترة',
-  branch: 'الفرع اللي ظاهر في اللافتة',
-  noHours: 'مفيش مواعيد',
-  closedToday: 'مقفول النهارده',
-  today: 'النهارده',
-} as const
+/** Arabic shop strings, kept for tests; screens use `shopText(locale)`. */
+export const SHOP_TEXT = getShop('ar').text
+export const shopText = (locale?: LocaleCode) => getShop(locale).text
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const weekdayFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' })
+const weekdayFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Africa/Cairo',
+  weekday: 'short',
+})
 /** 0 = Sunday … 6 = Saturday, in Cairo time (matches the hours rows). */
-export const cairoWeekday = (d: Date): number => WEEKDAYS.indexOf(weekdayFmt.format(d))
+export const cairoWeekday = (d: Date): number =>
+  WEEKDAYS.indexOf(weekdayFmt.format(d))
 
 /** 600 → "10 ص", 750 → "12:30 م"; whole hours drop the minutes. */
-function compactTime(min: number): string {
+function compactTime(min: number, locale?: LocaleCode): string {
+  const h = getHours(locale)
   const m = ((min % 1440) + 1440) % 1440
   const h24 = Math.floor(m / 60)
   const mm = m % 60
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12
-  return `${h12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${h24 < 12 ? 'ص' : 'م'}`
+  return `${h12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${h24 < 12 ? h.am : h.pm}`
 }
 
 /** Today's real hours from the weekly schedule: "النهارده 10 ص - 12 م", "مقفول النهارده", "مفتوح 24 ساعة" or "مفيش مواعيد". */
-export function todayHours(place: OwnerPlace, now = new Date()): string {
+export function todayHours(
+  place: OwnerPlace,
+  now = new Date(),
+  locale?: LocaleCode,
+): string {
+  const SHOP_TEXT = shopText(locale)
   if (place.isOpen24Hours) return SHOP_TEXT.open24
   const rows = place.hours ?? []
   if (rows.length === 0) return SHOP_TEXT.noHours
@@ -50,32 +46,49 @@ export function todayHours(place: OwnerPlace, now = new Date()): string {
     .filter((r) => r.weekday === cairoWeekday(now))
     .sort((a, b) => a.opensMin - b.opensMin)
   if (today.length === 0) return SHOP_TEXT.closedToday
-  if (today.some((r) => r.opensMin === 0 && r.closesMin === 1440)) return SHOP_TEXT.open24
-  return `${SHOP_TEXT.today} ${today.map((r) => `${compactTime(r.opensMin)} - ${compactTime(r.closesMin)}`).join(' ، ')}`
+  if (today.some((r) => r.opensMin === 0 && r.closesMin === 1440))
+    return SHOP_TEXT.open24
+  const ranges = today.map(
+    (r) =>
+      `${compactTime(r.opensMin, locale)} - ${compactTime(r.closesMin, locale)}`,
+  )
+  return `${SHOP_TEXT.today} ${ranges.join(getHours(locale).listSeparator)}`
 }
 
-/** A short Arabic line about the hours, built only from what the API returned. */
-export function hoursSummary(place: OwnerPlace, now = new Date()): string {
-  if (place.isOpen24Hours) return SHOP_TEXT.open24
+/** A short line about the hours, built only from what the API returned. */
+export function hoursSummary(
+  place: OwnerPlace,
+  now = new Date(),
+  locale?: LocaleCode,
+): string {
+  const shop = getShop(locale)
+  if (place.isOpen24Hours) return shop.text.open24
   const s = place.openStatus
   if (s) {
-    if (s.openNow && s.closesAt) return `بيقفل ${when(new Date(s.closesAt), now)}`
-    if (!s.openNow && s.opensAt) return `بيفتح ${when(new Date(s.opensAt), now)}`
+    if (s.openNow && s.closesAt)
+      return shop.closesAt({ when: when(new Date(s.closesAt), now, locale) })
+    if (!s.openNow && s.opensAt)
+      return shop.opensAt({ when: when(new Date(s.opensAt), now, locale) })
   }
-  return todayHours(place, now)
+  return todayHours(place, now, locale)
 }
 
-function when(at: Date, now: Date): string {
+function when(at: Date, now: Date, locale?: LocaleCode): string {
   if (isNaN(at.getTime())) return ''
-  const day = cairoDayKey(at) === cairoDayKey(now) ? '' : 'بكرة '
-  return `${day}${cairoTimeLabel(at)}`
+  const day =
+    cairoDayKey(at) === cairoDayKey(now) ? '' : getHours(locale).tomorrow
+  return `${day}${cairoTimeLabel(at, locale)}`
 }
 
 /** What the sign says under the switch. */
-export function statusLine(place: OwnerPlace, now = new Date()): string {
+export function statusLine(
+  place: OwnerPlace,
+  now = new Date(),
+  locale?: LocaleCode,
+): string {
   const override = activeOverride(place, now)
-  if (override) return overrideLabel(override, now)
-  return hoursSummary(place, now)
+  if (override) return overrideLabel(override, now, locale)
+  return hoursSummary(place, now, locale)
 }
 
 export const photoCount = (p: OwnerPlace): number =>
@@ -109,31 +122,31 @@ export function needsFor(
   place: OwnerPlace,
   business: MyBusiness['business'],
   now = new Date(),
+  locale?: LocaleCode,
 ): Need[] {
+  const n = getShop(locale).needs
   const out: Need[] = []
   if (business.status === 'SUSPENDED')
-    out.push({ key: 'suspended', title: 'نشاطك موقوف', hint: 'كلّم فريق حواليك عشان يرجع.', tone: 'warn' })
+    out.push({ key: 'suspended', ...n.suspended, tone: 'warn' })
   if (business.verification === 'REJECTED')
-    out.push({ key: 'rejected', title: 'التوثيق اترفض', hint: 'كلّم فريق حواليك عشان تعرف السبب.', tone: 'warn' })
+    out.push({ key: 'rejected', ...n.rejected, tone: 'warn' })
   if (business.verification === 'PENDING')
-    out.push({ key: 'pending', title: 'التوثيق تحت المراجعة', hint: 'لسه محتاج مراجعة من فريق حواليك.', tone: 'info' })
-  if (business.hiddenAt)
-    out.push({ key: 'hidden', title: 'نشاطك مخفي عن الناس', hint: 'الناس مش شايفينه في البحث دلوقتي.', tone: 'warn' })
+    out.push({ key: 'pending', ...n.pending, tone: 'info' })
+  if (business.hiddenAt) out.push({ key: 'hidden', ...n.hidden, tone: 'warn' })
   const override = activeOverride(place, now)
   if (override)
     out.push({
       key: 'override',
-      title: overrideLabel(override, now),
-      hint: 'رجّع للمواعيد العادية من الزرار فوق.',
+      title: overrideLabel(override, now, locale),
+      hint: n.override.hint,
       tone: 'info',
     })
   if (photoCount(place) === 0)
-    out.push({ key: 'photos', title: 'مفيش صورة للمحل', hint: 'ضيف صورة عشان الناس تشوف محلك.', tone: 'info' })
-  if (!place.phone)
-    out.push({ key: 'phone', title: 'مفيش رقم تليفون', hint: 'ضيف رقم عشان الناس تتصل بيك.', tone: 'info' })
+    out.push({ key: 'photos', ...n.photos, tone: 'info' })
+  if (!place.phone) out.push({ key: 'phone', ...n.phone, tone: 'info' })
   if (!place.isOpen24Hours && (place.hours ?? []).length === 0)
-    out.push({ key: 'hours', title: 'مواعيد الشغل مش مكتوبة', hint: 'اكتب مواعيدك عشان الناس تعرف تيجي إمتى.', tone: 'info' })
+    out.push({ key: 'hours', ...n.hours, tone: 'info' })
   if (!place.landmark && !place.landmarkAr)
-    out.push({ key: 'landmark', title: 'ضيف علامة تدل على المحل', hint: 'زي "جنب الجامع" عشان الناس توصلك أسرع.', tone: 'info' })
+    out.push({ key: 'landmark', ...n.landmark, tone: 'info' })
   return out
 }

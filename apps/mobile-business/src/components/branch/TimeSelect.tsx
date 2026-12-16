@@ -1,3 +1,5 @@
+import { useLocale } from '@hawaleak/i18n'
+import { useHours } from '@/i18n/hours'
 import { TIME_SLOTS, timeLabel } from '@/lib/hoursForm'
 import { FieldSelect } from '@/components/ui'
 
@@ -15,6 +17,8 @@ const CLOSING_SLOTS = [...TIME_SLOTS.slice(1), 1440]
 
 /** Half-hour time picker in a Sheet. */
 export function TimeSelect({ label, value, onChange, closing, compact }: TimeSelectProps) {
+  const { locale } = useLocale()
+  const h = useHours()
   return (
     <FieldSelect
       label={label}
@@ -22,7 +26,7 @@ export function TimeSelect({ label, value, onChange, closing, compact }: TimeSel
       value={value}
       options={closing ? CLOSING_SLOTS : TIME_SLOTS}
       format={(m) =>
-        closing && m === 1440 ? `${timeLabel(m)} (نص الليل)` : timeLabel(m)
+        closing && m === 1440 ? h.midnight({ time: timeLabel(m, locale) }) : timeLabel(m, locale)
       }
       onChange={onChange}
     />

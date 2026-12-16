@@ -1,16 +1,21 @@
 import { useState } from 'react'
 import { Modal, Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useBranchText } from '@/i18n/branch'
+import { getBusinessAccount, useBusinessAccount } from '@/i18n/businessAccount'
 import { radius, space, useTheme } from '@/theme'
 import { AppText } from '@/components/ui'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 
-export const SWITCHER_TITLE = 'اختار النشاط'
+/** Arabic copy, kept for existing callers; the switcher follows the active language. */
+export const SWITCHER_TITLE = getBusinessAccount('ar').text.switchTitle
 
 /** Header pill: the current business; with several, it opens a list to switch. */
 export function BusinessSwitcher() {
   const { colors } = useTheme()
   const [open, setOpen] = useState(false)
+  const SWITCHER_TITLE = useBusinessAccount().text.switchTitle
+  const closeLabel = useBranchText().common.close
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
   const select = useBusinessStore((s) => s.select)
@@ -53,7 +58,7 @@ export function BusinessSwitcher() {
       </Pressable>
       <Modal transparent animationType="fade" visible={open} onRequestClose={() => setOpen(false)}>
         <Pressable
-          accessibilityLabel="إغلاق"
+          accessibilityLabel={closeLabel}
           onPress={() => setOpen(false)}
           style={{ flex: 1, justifyContent: 'center', padding: space.xl }}
         >
