@@ -1,0 +1,7 @@
+{
+  "components/ui/EmptyState.tsx": 1,
+  "lib/appVersion.ts": 1,
+  "lib/auth.ts": 1,
+  "lib/format.ts": 1,
+  "lib/strings.ts": 120
+}

@@ -43,6 +43,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
+    "@hawaleak/i18n": "workspace:*",
     "@babel/core": "^7.25.2",
     "@react-native-community/cli": "^20.2.0",
     "@react-native/jest-preset": "0.86.0",

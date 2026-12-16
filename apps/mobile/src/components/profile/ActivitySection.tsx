@@ -21,7 +21,7 @@ function StaffWork() {
       <NavRow
         icon="list-outline"
         title={s.myAdditions}
-        subtitle={count ? s.myAdditionsRecent(ltr(String(count))) : undefined}
+        subtitle={count ? s.myAdditionsRecent({ n: ltr(String(count)) }) : undefined}
         onPress={() => router.push('/staff/recent')}
       />
     </ProfileGroup>
@@ -50,7 +50,7 @@ function OwnerWork() {
         <NavRow
           icon="document-text-outline"
           title={s.myRequests}
-          subtitle={open ? s.myRequestsOpen(ltr(String(open))) : undefined}
+          subtitle={open ? s.myRequestsOpen({ n: ltr(String(open)) }) : undefined}
           onPress={() => router.push('/owner/requests')}
         />
       ) : null}

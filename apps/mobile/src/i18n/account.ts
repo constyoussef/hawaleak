@@ -1,86 +1,13 @@
-/**
- * Strings of the account tab (حسابي). The consumer app ships Arabic only
- * (forced RTL, no language switch), so `account` is the Arabic set; the English
- * set is kept in step (same keys, enforced by the type and a test) so adding a
- * language switch later only has to pick the other object.
- */
-export interface AccountStrings {
-  title: string
-  header: {
-    guestName: string
-    guestNote: string
-    staffChip: string
-    ownerChip: string
-    claimantChip: string
-    fallbackName: string
-  }
-  work: {
-    ownerTitle: string
-    staffTitle: string
-    quickAdd: string
-    myAdditions: string
-    myAdditionsRecent: (n: string) => string
-    myRequests: string
-    myRequestsOpen: (n: string) => string
-    addBusiness: string
-    myPlace: string
-  }
-  business: {
-    title: string
-    iAmOwner: string
-    iAmOwnerNote: string
-  }
-  prefs: {
-    title: string
-    appearance: string
-    system: string
-    light: string
-    dark: string
-    appearanceNote: string
-  }
-  privacy: {
-    title: string
-    usageTitle: string
-    usageOn: string
-    usageOff: string
-    back: string
-    usageNote: string
-    usageDetailsTitle: string
-    usageDetails: string
-    usageLearnMore: string
-    usageSignedIn: string
-    location: string
-    locationNote: string
-    area: string
-    areaNote: string
-    areaNone: string
-  }
-  support: {
-    title: string
-    whatsapp: string
-    whatsappNote: string
-  }
-  about: {
-    title: string
-    aboutApp: string
-    privacyPolicy: string
-  }
-  signOut: {
-    row: string
-    confirmTitle: string
-    confirmMessage: string
-    confirm: string
-    cancel: string
-  }
-  team: { signIn: string }
-  version: {
-    hint: string
-    detailsTitle: string
-    ok: string
-  }
-}
+import { createCatalogue, defineLocale, defineSource } from '@hawaleak/i18n'
 
-export const ar: AccountStrings = {
+/**
+ * Strings of the account tab (حسابي), on `@hawaleak/i18n` (ADR-061). `ar` is
+ * the source; `en` is typed against it, so a missing key, an extra key or a
+ * different `{placeholder}` is a compile error. The app is Arabic-only until
+ * the native direction change ships (plan phase P2), so `account` is the
+ * Arabic set and no screen offers English yet.
+ */
+export const ar = defineSource({
   title: 'حسابي',
   header: {
     guestName: 'زائر',
@@ -95,9 +22,9 @@ export const ar: AccountStrings = {
     staffTitle: 'مساحة العمل',
     quickAdd: 'إضافة سريعة',
     myAdditions: 'إضافاتي',
-    myAdditionsRecent: (n) => `${n} في آخر 7 أيام`,
+    myAdditionsRecent: '{n} في آخر 7 أيام',
     myRequests: 'طلباتي',
-    myRequestsOpen: (n) => `${n} مفتوح`,
+    myRequestsOpen: '{n} مفتوح',
     addBusiness: 'ضيف نشاطي',
     myPlace: 'مكاني',
   },
@@ -155,9 +82,9 @@ export const ar: AccountStrings = {
     detailsTitle: 'تفاصيل البناء',
     ok: 'تمام',
   },
-}
+})
 
-export const en: AccountStrings = {
+export const en = defineLocale<typeof ar, 'en'>()({
   title: 'My account',
   header: {
     guestName: 'Guest',
@@ -172,9 +99,9 @@ export const en: AccountStrings = {
     staffTitle: 'Workspace',
     quickAdd: 'Quick add',
     myAdditions: 'My additions',
-    myAdditionsRecent: (n) => `${n} in the last 7 days`,
+    myAdditionsRecent: '{n} in the last 7 days',
     myRequests: 'My requests',
-    myRequestsOpen: (n) => `${n} open`,
+    myRequestsOpen: '{n} open',
     addBusiness: 'Add my business',
     myPlace: 'My place',
   },
@@ -232,7 +159,9 @@ export const en: AccountStrings = {
     detailsTitle: 'Build details',
     ok: 'OK',
   },
-}
+})
 
-/** The language in use: the consumer app is Arabic-only today. */
-export const account: AccountStrings = ar
+export const accountCatalogue = createCatalogue(ar, { en })
+
+/** Today's strings: Arabic. `account.work.myAdditionsRecent({ n })` fills placeholders. */
+export const account = accountCatalogue.bind('ar')
