@@ -5,6 +5,7 @@ import { Button, Text } from '@/components/ui'
 import { MediaStatusBar } from '@/components/layout/MediaStatusBar'
 import { ReelItem } from '@/components/reels/ReelItem'
 import { useReels } from '@/hooks/useReels'
+import { useReelsStrings } from '@/i18n/reels'
 import { MEDIA, ThemeProvider, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window')
@@ -22,6 +23,7 @@ export default function ReelsScreen() {
 function ReelsFeed() {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const t = useReelsStrings()
   const { data, fetchNextPage, hasNextPage, isLoading, isError, refetch } = useReels()
   const [activeIndex, setActiveIndex] = useState(0)
   const reels = data?.pages.flatMap((page) => page.items) ?? []
@@ -36,7 +38,7 @@ function ReelsFeed() {
   if (isLoading && reels.length === 0) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.ink2} accessibilityLabel="جاري التحميل" />
+        <ActivityIndicator size="large" color={colors.ink2} accessibilityLabel={t.loadingA11y} />
       </View>
     )
   }
@@ -51,10 +53,10 @@ function ReelsFeed() {
           color={MEDIA.ink2}
         />
         <Text variant="callout" color="ink2">
-          {isError ? 'تعذر تحميل الريلز' : 'لا توجد ريلز بعد'}
+          {isError ? t.loadError : t.noReelsYet}
         </Text>
         {isError ? (
-          <Button label="إعادة المحاولة" variant="secondary" icon="refresh" onPress={() => refetch()} />
+          <Button label={t.retry} variant="secondary" icon="refresh" onPress={() => refetch()} />
         ) : null}
       </View>
     )

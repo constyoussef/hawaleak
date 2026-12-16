@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router'
 import { ContextCard } from '@/components/places/ContextCard'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { isDoctorsCardHours } from '@/lib/doctors'
+import { useDoctorsStrings } from '@/i18n/doctors'
 
 /**
  * Home's daytime contextual card (06:00-18:00 Cairo): doctors seeing
@@ -12,6 +13,7 @@ import { isDoctorsCardHours } from '@/lib/doctors'
 export function DoctorsTodayCard() {
   const day = isDoctorsCardHours()
   const router = useRouter()
+  const t = useDoctorsStrings()
   const { data } = useDoctors({ today: true, pageSize: 3 }, { enabled: day })
   const total = useMemo(() => flattenDoctors(data).total, [data])
 
@@ -20,9 +22,9 @@ export function DoctorsTodayCard() {
   return (
     <ContextCard
       icon="sunny"
-      kicker="النهارده"
-      title="دكاترة بيكشفوا النهارده"
-      caption={`${total} دكتور`}
+      kicker={t.todayKicker}
+      title={t.doctorsTodayTitle}
+      caption={t.doctorsCount({ total })}
       onPress={() => router.push('/doctors/list?today=1')}
     />
   )

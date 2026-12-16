@@ -18,6 +18,7 @@ import { ReelPrimaryCTA } from './ReelPrimaryCTA'
 import type { PublicPlace } from '@hawaleak/types'
 import { crowdLabel, displayName } from '@/lib/format'
 import { openDirections } from '@/lib/directions'
+import { useReelsStrings } from '@/i18n/reels'
 import { DARK, MEDIA, space } from '@/theme'
 
 interface ReelItemProps {
@@ -32,6 +33,7 @@ export const ReelItem: React.FC<ReelItemProps> = ({
   height,
 }) => {
   const router = useRouter()
+  const t = useReelsStrings()
   const [showHeartAnim, setShowHeartAnim] = useState(false)
   const [lastTap, setLastTap] = useState<number>(0)
   const [isMuted, setIsMuted] = useState(true)
@@ -72,7 +74,10 @@ export const ReelItem: React.FC<ReelItemProps> = ({
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `تفقد مكان ${displayName(item)} على تطبيق حواليك: ${crowdLabel(item.crowdStatus)}`,
+        message: t.shareMessage({
+          name: displayName(item),
+          crowd: crowdLabel(item.crowdStatus),
+        }),
       })
     } catch (e) {
       console.warn('Share error', e)
@@ -188,7 +193,7 @@ const styles = StyleSheet.create({
   heartOverlay: {
     position: 'absolute',
     top: '40%',
-    left: '38%',
+    start: '38%',
     zIndex: 50,
   },
 })

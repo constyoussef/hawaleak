@@ -12,11 +12,12 @@ import {
   SectionHeader,
   SkeletonRow,
 } from '@/components/ui'
+import { useDoctorsStrings } from '@/i18n/doctors'
 import { DoctorCard } from './DoctorCard'
 
 /**
  * A clinic's doctors (first page). Consumer profile: plain cards. Staff
- * edit screen (`staff`): each card gets an edit button, plus "+ ضيف دكتور".
+ * edit screen (`staff`): each card gets an edit button, plus "+ Add doctor".
  */
 export function PlaceDoctors({
   placeId,
@@ -26,6 +27,7 @@ export function PlaceDoctors({
   staff?: boolean
 }) {
   const router = useRouter()
+  const t = useDoctorsStrings()
   const query = useDoctors({ placeId })
   const doctors = useMemo(() => flattenDoctors(query.data).items, [query.data])
   const addDoctor = () =>
@@ -33,7 +35,7 @@ export function PlaceDoctors({
 
   return (
     <View style={styles.wrap}>
-      <SectionHeader title="الدكاترة" />
+      <SectionHeader title={t.sectionTitle} />
       {query.isPending ? (
         <ListSection>
           <SkeletonRow />
@@ -43,7 +45,7 @@ export function PlaceDoctors({
         <ErrorState onRetry={query.refetch} />
       ) : doctors.length === 0 ? (
         <EmptyState
-          title="لسه مفيش دكاترة متسجلين هنا"
+          title={t.noPlaceDoctors}
           icon="people-outline"
         />
       ) : (
@@ -56,7 +58,7 @@ export function PlaceDoctors({
                 staff ? (
                   <IconButton
                     icon="create-outline"
-                    accessibilityLabel="تعديل الدكتور"
+                    accessibilityLabel={t.editDoctorA11y}
                     onPress={() =>
                       router.push({
                         pathname: '/staff/doctor',
@@ -73,7 +75,7 @@ export function PlaceDoctors({
       {staff ? (
         <Button
           variant="secondary"
-          label="+ ضيف دكتور"
+          label={t.addDoctorButton}
           fullWidth
           onPress={addDoctor}
         />

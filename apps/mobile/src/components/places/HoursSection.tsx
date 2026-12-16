@@ -5,12 +5,14 @@ import type { PublicPlace } from '@hawaleak/types'
 import { AppText } from '@/components/ui'
 import { cairoDay } from '@/lib/format'
 import { WEEK, dayHoursLabel } from '@/lib/hoursForm'
+import { usePlaceStrings } from '@/i18n/place'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-/** Today (highlighted) and tomorrow; "كل أيام الأسبوع" expands the whole week. */
+/** Today (highlighted) and tomorrow; "All week days" expands the whole week. */
 export function HoursSection({ place }: { place: PublicPlace }) {
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
+  const t = usePlaceStrings()
   const [expanded, setExpanded] = useState(false)
   const today = cairoDay(new Date()).weekday
   const tomorrow = (today + 1) % 7
@@ -19,7 +21,7 @@ export function HoursSection({ place }: { place: PublicPlace }) {
     return (
       <View style={styles.hour}>
         <AppText variant="body" style={styles.label}>
-          المواعيد غير متاحة
+          {t.hoursUnavailable}
         </AppText>
         {place.openHours ? (
           <AppText variant="body" color="ink2">
@@ -32,9 +34,9 @@ export function HoursSection({ place }: { place: PublicPlace }) {
 
   const dayLabel = (day: number, label: string) =>
     day === today
-      ? `النهارده (${label})`
+      ? t.todayWithDay({ day: label })
       : day === tomorrow
-        ? `بكره (${label})`
+        ? t.tomorrowWithDay({ day: label })
         : label
   // Compact view: today first, then tomorrow. Expanded: the whole week.
   const ordered = expanded
@@ -45,7 +47,7 @@ export function HoursSection({ place }: { place: PublicPlace }) {
     <View>
       {ordered.map(({ day, label }, i) => {
         const hours = dayHoursLabel(place.hours, day)
-        const closed = hours === 'مقفول'
+        const closed = hours === t.hoursClosedValue
         return (
           <View key={day} style={[styles.hour, i > 0 && styles.rule]}>
             <AppText
@@ -70,7 +72,7 @@ export function HoursSection({ place }: { place: PublicPlace }) {
         style={styles.expand}
       >
         <AppText variant="label" color="brandText">
-          {expanded ? 'إخفاء' : 'كل أيام الأسبوع'}
+          {expanded ? t.hideHours : t.allWeekDays}
         </AppText>
         <Ionicons
           name={expanded ? 'chevron-up' : 'chevron-down'}

@@ -1,6 +1,5 @@
 {
   "components/map/mapFeatures.ts": 2,
-  "components/reels/ReelItem.tsx": 1,
   "components/staff/QuickAddForm.tsx": 1,
   "components/ui/TextField.tsx": 2,
   "theme/gradients.ts": 1,

@@ -6,6 +6,7 @@ import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { worldFor } from '@/components/worlds/registry'
 import { findCategory } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
+import { usePlaceStrings } from '@/i18n/place'
 import { space, useTheme } from '@/theme'
 
 /**
@@ -18,6 +19,7 @@ export default function CategoryScreen() {
   const params = useLocalSearchParams<{ type: string; openNow?: string }>()
   const router = useRouter()
   const { colors } = useTheme()
+  const t = usePlaceStrings()
   const category = findCategory(useCategories(), params.type)
   if (!category) {
     return (
@@ -25,9 +27,9 @@ export default function CategoryScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <View style={{ padding: space.lg }}>
           <EmptyState
-            title="النوع ده مش موجود."
+            title={t.categoryNotFound}
             icon="help-circle-outline"
-            action={{ label: 'رجوع', onPress: () => router.back() }}
+            action={{ label: t.back, onPress: () => router.back() }}
           />
         </View>
       </ScreenSafeArea>
