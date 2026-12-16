@@ -79,6 +79,8 @@ export interface MyBusiness {
     hiddenBy: string | null
     /** The business's version (`version` above is the membership's). */
     businessVersion: number
+    /** Slug of the business's primary category, so apps need not guess it. */
+    categorySlug: string
     branches: BusinessBranch[]
   }
 }

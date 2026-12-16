@@ -55,9 +55,14 @@ export class OwnerService {
     } as unknown as OwnerPlace;
   }
 
-  /** Every place the caller may edit, through any of their memberships. */
+  /**
+   * Every place the caller may see, through any of their memberships:
+   * `business.view`, which every role holds (STAFF and VIEWER included).
+   * Seeing a branch is not editing it: every write below still goes through
+   * `assertOwns`, which needs `branch.edit`.
+   */
   async list(userId: string, legacyOnly = false) {
-    const mine = await this.access.placeFilter(userId, 'branch.edit');
+    const mine = await this.access.placeFilter(userId, 'business.view');
     if (!mine) return { items: [] };
     const rows = await this.prisma.place.findMany({
       where: { ...mine, ...(legacyOnly && LEGACY_ONLY) },
@@ -78,8 +83,9 @@ export class OwnerService {
     return this.toOwnerPlace(row);
   }
 
+  /** Read one branch: any member who may see it (`business.view`); same 404 for everyone else. */
   async findOne(placeId: string, userId: string) {
-    await this.assertOwns(placeId, userId);
+    await this.access.requirePlace(userId, placeId, 'business.view');
     return this.load(placeId);
   }
 
