@@ -7,6 +7,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
+import { useUiStrings } from '@/i18n/ui'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 export interface SkeletonProps {
@@ -52,8 +53,9 @@ export function Skeleton({
  */
 export function SkeletonRow({ avatar = true }: { avatar?: boolean }) {
   const styles = useThemedStyles(makeStyles)
+  const ui = useUiStrings()
   return (
-    <View style={styles.row} accessibilityLabel="جاري التحميل">
+    <View style={styles.row} accessibilityLabel={ui.loading}>
       {avatar ? <Skeleton width={40} height={40} radius={radius.pill} /> : null}
       <View style={styles.lines}>
         <Skeleton width="62%" height={14} />

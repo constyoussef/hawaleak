@@ -9,6 +9,8 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useLocale } from '@hawaleak/i18n'
+import { useUiStrings } from '@/i18n/ui'
 import {
   radius,
   space,
@@ -41,6 +43,8 @@ export type SearchFieldProps = ButtonProps | InputProps
 /** Search field: surface, lg radius, 56 high, card elevation, search glyph. Either a button or a TextInput (clear button once filled). */
 export function SearchField(props: SearchFieldProps) {
   const { colors } = useTheme()
+  const { isRTL } = useLocale()
+  const ui = useUiStrings()
   const styles = useThemedStyles(makeStyles)
   const { pressed, handlers, animatedStyle } = useAnimatedPress()
   const [focused, setFocused] = useState(false)
@@ -73,7 +77,7 @@ export function SearchField(props: SearchFieldProps) {
         placeholder={placeholder}
         placeholderTextColor={colors.ink3}
         style={styles.input}
-        textAlign="right"
+        textAlign={isRTL ? 'right' : 'left'}
         {...input}
         onFocus={(e) => {
           setFocused(true)
@@ -87,7 +91,7 @@ export function SearchField(props: SearchFieldProps) {
       {clearable ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="مسح"
+          accessibilityLabel={ui.clear}
           hitSlop={space.sm}
           onPress={() => input.onChangeText?.('')}
           style={styles.clear}

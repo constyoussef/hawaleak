@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { AppText } from '@/components/ui'
 import { account } from '@/i18n/account'
+import { useUiStrings } from '@/i18n/ui'
 import { ltr } from '@/lib/buildInfo'
 import {
   isClaimant,
@@ -51,11 +52,12 @@ export function identityFor(user: AuthUser | null): Identity {
 /** Compact top of the account tab: avatar, who is signed in (or an honest guest state), role chip. */
 export function ProfileHeader() {
   const user = useAuthStore((s) => s.user)
+  const ui = useUiStrings()
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const id = identityFor(user)
   const signedIn = !!user
-  const label = [id.title, id.chip, id.note].filter(Boolean).join('، ')
+  const label = [id.title, id.chip, id.note].filter(Boolean).join(ui.commaSeparator)
 
   return (
     <View style={styles.row} accessible accessibilityRole="header" accessibilityLabel={label}>
