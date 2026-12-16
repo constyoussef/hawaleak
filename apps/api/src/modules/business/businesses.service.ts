@@ -4,12 +4,21 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { BranchStatus, BusinessRole, BusinessStatus, MembershipStatus, Prisma } from '@prisma/client'
+import {
+  BranchStatus,
+  BusinessRole,
+  BusinessStatus,
+  ClaimStatus,
+  MembershipStatus,
+  Prisma,
+  VerificationStatus,
+} from '@prisma/client'
 import type {
   BusinessDetail,
   BusinessMember,
   InviteResponse,
   MyBusiness,
+  MyBusinessRegistration,
 } from '@hawaleak/types'
 import { PrismaService } from '../../prisma.service'
 import {
@@ -63,6 +72,33 @@ const branchOut = (p: {
 
 const business = (userId: string): Actor => ({ id: userId, domain: 'business' })
 
+/**
+ * Where a DRAFT business stands in review, from its verification and its
+ * newest claim; null for a business that is no longer a draft. Not yet
+ * sent is `UNVERIFIED` (also after a withdrawn claim); sent is `PENDING`,
+ * and an officer's request for more is the claim's `MORE_INFO_REQUIRED`.
+ */
+export function registrationOf(
+  status: BusinessStatus,
+  verification: VerificationStatus,
+  claim?: { id: string; status: ClaimStatus; infoRequest: string | null; reason: string | null },
+): MyBusinessRegistration | null {
+  if (status !== BusinessStatus.DRAFT) return null
+  const claimId = claim?.id ?? null
+  switch (verification) {
+    case VerificationStatus.PENDING:
+      return claim?.status === ClaimStatus.MORE_INFO_REQUIRED
+        ? { state: 'MORE_INFO_REQUIRED', claimId, infoRequest: claim.infoRequest, reason: null }
+        : { state: 'UNDER_REVIEW', claimId, infoRequest: null, reason: null }
+    case VerificationStatus.REJECTED:
+      return { state: 'REJECTED', claimId, infoRequest: null, reason: claim?.reason ?? null }
+    case VerificationStatus.UNVERIFIED:
+      return { state: 'DRAFT', claimId: null, infoRequest: null, reason: null }
+    default:
+      return null
+  }
+}
+
 @Injectable()
 export class BusinessesService {
   constructor(
@@ -70,7 +106,11 @@ export class BusinessesService {
     private readonly access: BusinessAccess,
   ) {}
 
-  /** GET /me/businesses: every active membership, oldest first. */
+  /**
+   * GET /me/businesses: every active membership, oldest first. Draft
+   * businesses are listed too, each with its review state (`registration`),
+   * so the Business app can show "under review" next to live shops.
+   */
   async mine(userId: string): Promise<{ items: MyBusiness[] }> {
     const rows = await this.prisma.businessMembership.findMany({
       where: { userId, status: MembershipStatus.ACTIVE },
@@ -90,11 +130,23 @@ export class BusinessesService {
             hiddenAt: true,
             hiddenBy: true,
             version: true,
+            primaryCategory: { select: { slug: true } },
             places: { select: branchSelect, orderBy: branchOrder },
           },
         },
       },
     })
+    const draftIds = rows.filter((r) => r.business.status === BusinessStatus.DRAFT).map((r) => r.business.id)
+    // Newest first, so the first claim seen for a business is its current one.
+    const claims = draftIds.length
+      ? await this.prisma.claimRequest.findMany({
+          where: { businessId: { in: draftIds }, claimantId: userId },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, businessId: true, status: true, infoRequest: true, reason: true },
+        })
+      : []
+    const latest = new Map<string, (typeof claims)[number]>()
+    for (const c of claims) if (!latest.has(c.businessId)) latest.set(c.businessId, c)
     return {
       items: rows.map((r) => ({
         membershipId: r.id,
@@ -111,7 +163,9 @@ export class BusinessesService {
           hiddenBy: r.business.hiddenBy,
           // Not `version`: that one is the membership's.
           businessVersion: r.business.version,
+          categorySlug: r.business.primaryCategory.slug,
           branches: r.business.places.map(branchOut),
+          registration: registrationOf(r.business.status, r.business.verification, latest.get(r.business.id)),
         },
       })),
     }

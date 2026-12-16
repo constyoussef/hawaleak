@@ -5,7 +5,7 @@ import {
   type PublicDoctor,
 } from '@hawaleak/types'
 import type { Ionicons } from '@expo/vector-icons'
-import { AR_WEEKDAYS, cairoDay, cairoHour, cairoTimeLabel } from './format'
+import { AR_WEEKDAYS, cairoDay, cairoHour, cairoMinutes, cairoTimeLabel } from './format'
 import { timeLabel } from './hoursForm'
 
 type Icon = keyof typeof Ionicons.glyphMap
@@ -134,4 +134,32 @@ export function callNumber(
   p: Pick<DoctorPracticeInfo, 'bookingPhone' | 'place'>,
 ): string | null {
   return p.bookingPhone || p.place.phone || null
+}
+
+/**
+ * The session to show a doctor by on "today": the practice that is open now
+ * (its running session), else the earliest session today that has not
+ * finished (past-midnight sessions count until they end), else null (the
+ * doctor is done for today). `today` from the API also lists finished
+ * sessions, so the first entry is not always the right one.
+ */
+export function nextSession(
+  doctor: Pick<PublicDoctor, 'practices'>,
+  now = new Date(),
+): { practice: DoctorPracticeInfo; session: { opensMin: number; closesMin: number } | null; now: boolean } | null {
+  const nowMin = cairoMinutes(now)
+  const end = (s: { opensMin: number; closesMin: number }) => (s.closesMin <= s.opensMin ? s.closesMin + 1440 : s.closesMin)
+  for (const practice of doctor.practices) {
+    if (practice.status?.openNow) {
+      const running = practice.today.find((s) => s.opensMin <= nowMin && end(s) > nowMin) ?? null
+      return { practice, session: running, now: true }
+    }
+  }
+  let best: { practice: DoctorPracticeInfo; session: { opensMin: number; closesMin: number } } | null = null
+  for (const practice of doctor.practices) {
+    for (const session of practice.today) {
+      if (end(session) > nowMin && (!best || session.opensMin < best.session.opensMin)) best = { practice, session }
+    }
+  }
+  return best ? { ...best, now: false } : null
 }

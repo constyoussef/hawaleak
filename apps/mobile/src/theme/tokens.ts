@@ -1,5 +1,5 @@
 /**
- * Hawaleak mobile theme ("Mada", ADR-048). Colour, space, radius, the type
+ * Hawaleak mobile theme ("Mada", ADR-048). Colour (the logo-based consumer palette), space, radius, the type
  * scale and motion come from `@hawaleak/tokens`; this file adds the React
  * Native shape (font families, elevation, legacy aliases). No colour literals
  * other than elevation shadows and photo overlays (MEDIA) live here.
@@ -8,8 +8,12 @@
  */
 import {
   contrastRatio,
+  emberGlass,
   madaColorKeys,
-  madaPalettes,
+  consumerAccents,
+  consumerEmber,
+  consumerGym,
+  consumerPalettes,
   madaTypeScale,
   motion,
   radius as baseRadius,
@@ -27,7 +31,7 @@ export { contrastRatio, motion }
 
 /** The opposite scheme's palette: ink-coloured surfaces (toasts) read against it. */
 export const inversePalette = (scheme: SchemeName): MadaPaletteTokens =>
-  madaPalettes[scheme === 'light' ? 'dark' : 'light']
+  consumerPalettes[scheme === 'light' ? 'dark' : 'light']
 
 /** Business categories that get a tile accent on home and search. */
 export type CategoryKey =
@@ -60,6 +64,8 @@ export interface Palette extends MadaPaletteTokens {
   /** @deprecated alias of `closingSoon`. */
   warning: string
   star: string
+  /** The light switch knob: white-ish in both schemes (onBrand is dark on the orange brand). */
+  knob: string
   /** Category tile accents (home, search). */
   category: Record<CategoryKey, CategoryAccent>
   /** Fallback accent for a category we don't know (ink2 on surface2). */
@@ -153,6 +159,10 @@ export const typeScale = {
   // Brand-only presets (not in the shared scale): the wordmark and the
   // category word on a typographic place cover.
   wordmark: { fontFamily: FONT.displayExtraBold, fontSize: 26, lineHeight: 32, writingDirection: 'rtl' as const },
+  /** The one huge number of a world's answer (the nearest open pharmacy's distance). */
+  answer: { fontFamily: FONT.displayExtraBold, fontSize: 76, lineHeight: 84, writingDirection: 'rtl' as const },
+  /** Poster type of the gym world: huge, heavy, tight. */
+  poster: { fontFamily: FONT.displayExtraBold, fontSize: 60, lineHeight: 64, writingDirection: 'rtl' as const },
   coverWord: { fontFamily: FONT.displayExtraBold, fontSize: 128, lineHeight: 150, writingDirection: 'rtl' as const },
   // Legacy aliases.
   largeTitle: rn('largeHeading'),
@@ -163,8 +173,11 @@ export const typeScale = {
 } as const
 export type TypeVariant = keyof typeof typeScale
 
-const buildPalette = (scheme: SchemeName, star: string): Palette => {
-  const p = madaPalettes[scheme]
+const buildPalette = (
+  scheme: SchemeName,
+  star: string,
+  p: MadaPaletteTokens = consumerPalettes[scheme],
+): Palette => {
   const category = {} as Record<CategoryKey, CategoryAccent>
   for (const [cat, key] of Object.entries(CATEGORY_COLOR) as [CategoryKey, ColorKey][]) {
     category[cat] = madaColorKeys[key][scheme]
@@ -176,6 +189,7 @@ const buildPalette = (scheme: SchemeName, star: string): Palette => {
     success: p.open,
     warning: p.closingSoon,
     star,
+    knob: consumerPalettes.light.surface,
     category,
     categoryNeutral: { fg: p.ink2, bg: p.surface2 },
   }
@@ -240,6 +254,34 @@ export const DARK: Theme = {
 export const THEMES: Record<SchemeName, Theme> = { light: LIGHT, dark: DARK }
 
 /**
+ * "Ember" (restaurants): always dark and warm, whatever the user's scheme.
+ * Passed to `<ThemeProvider theme={EMBER}>`; shared components (Button,
+ * Chip, skeletons, empty states) restyle themselves inside it. The orange
+ * category accent is kept (the dark tint).
+ */
+export const EMBER: Theme = {
+  scheme: 'dark',
+  colors: buildPalette('dark', '#FFC107', consumerEmber),
+  elevation: DARK.elevation,
+}
+
+/** The logo's accents: pink for small marks (the active tab dot, motifs), never text or actions. */
+export const ACCENT = { pink: consumerAccents.pink } as const
+
+/** The logo gradient (pink, coral, orange, gold). At most once per screen, on something meaningful. */
+export const LOGO_GRADIENT = consumerAccents.gradient
+
+/** The gym world: always dark, olive-lime action colour. Passed to `<ThemeProvider theme={GYM}>`. */
+export const GYM: Theme = {
+  scheme: 'dark',
+  colors: buildPalette('dark', '#FFC107', consumerGym),
+  elevation: DARK.elevation,
+}
+
+/** Ember's glass fills, glows and scrims (translucent: see emberGlass). */
+export const GLASS = emberGlass
+
+/**
  * Text and scrims over photos and video (reels, place screen, image cards).
  * Always dark in both schemes — the photo is the backdrop, not the theme.
  */
@@ -271,3 +313,9 @@ export const crowdColor = (t: Theme, level: 'LOW' | 'MODERATE' | 'HIGH') =>
     : level === 'MODERATE'
       ? t.colors.warning
       : t.colors.danger
+
+/** A #RRGGBB palette colour at the given opacity (for fades into a surface; no colour literals in components). */
+export function withAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+}

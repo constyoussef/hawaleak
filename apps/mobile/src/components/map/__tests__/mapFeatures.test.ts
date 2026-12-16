@@ -201,6 +201,8 @@ describe('ornamentPositions', () => {
     expect(attributionPosition).toEqual({ bottom: 120, left: 8 })
     expect(logoPosition.bottom).toBe(120)
     expect(logoPosition.left).toBeGreaterThan(attributionPosition.left)
+    // One corner: the wordmark starts right after the ⓘ button, not mid-screen.
+    expect(logoPosition.left - attributionPosition.left).toBeLessThanOrEqual(56)
     // Never on the physical right-edge props: those are the recenter button's side.
     expect(attributionPosition).not.toHaveProperty('right')
     expect(logoPosition).not.toHaveProperty('right')

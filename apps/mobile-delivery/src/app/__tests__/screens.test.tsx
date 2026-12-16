@@ -67,9 +67,9 @@ describe('home: next-action button', () => {
     await waitFor(() => expect(useRiderStore.getState().queue[0]).toMatchObject({ type: 'FAILED', reason: 'العميل مش موجود' }))
   })
 
-  it('shows the empty state without a task', () => {
+  it('shows the waiting state without a task', () => {
     renderThemed(<Home />)
-    expect(screen.getByText('مفيش مهمة معاك دلوقتي')).toBeTruthy()
+    expect(screen.getByText('مستنيين مشوارك.')).toBeTruthy()
   })
 
   it('«افتح الخريطة» hands off through Linking (pickup first)', () => {
@@ -101,11 +101,22 @@ describe('maps', () => {
   })
 })
 
-describe('home: availability toggle', () => {
-  it('flips and calls the API', async () => {
+describe('home: availability', () => {
+  it('«ابدأ الشغل» goes online and calls the API', async () => {
+    useRiderStore.setState({ profile: { ...profile, available: false } })
+    api.putAvailability.mockResolvedValue({ ...profile, available: true })
+    renderThemed(<Home />)
+    expect(screen.getByText('ابدأ الشغل.')).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'ابدأ الشغل' }))
+    await waitFor(() => expect(api.putAvailability).toHaveBeenCalledWith(true))
+    expect(useRiderStore.getState().profile?.available).toBe(true)
+  })
+
+  it('online: waiting copy and «وقّف الشغل»', async () => {
     api.putAvailability.mockResolvedValue({ ...profile, available: false })
     renderThemed(<Home />)
-    fireEvent(screen.getByRole('switch', { name: 'متاح لاستلام الطلبات' }), 'valueChange', false)
+    expect(screen.getByText('مستنيين مشوارك.')).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'وقّف الشغل' }))
     await waitFor(() => expect(api.putAvailability).toHaveBeenCalledWith(false))
     expect(useRiderStore.getState().profile?.available).toBe(false)
   })
@@ -113,9 +124,46 @@ describe('home: availability toggle', () => {
   it('rolls back and says so on error', async () => {
     api.putAvailability.mockRejectedValue(httpError(500))
     renderThemed(<Home />)
-    fireEvent(screen.getByRole('switch', { name: 'متاح لاستلام الطلبات' }), 'valueChange', false)
+    fireEvent.press(screen.getByRole('button', { name: 'وقّف الشغل' }))
     await waitFor(() => expect(screen.getByText('مقدرناش نغيّر حالتك. جرّب تاني.')).toBeTruthy())
-    expect(screen.getByRole('switch', { name: 'متاح لاستلام الطلبات' }).props.accessibilityState.checked).toBe(true)
+    expect(screen.getByText('مستنيين مشوارك.')).toBeTruthy()
+  })
+
+  it('says how many taps wait for the network', () => {
+    useRiderStore.setState({
+      queue: [
+        { clientEventId: 'e1', taskId: 'x', type: 'AT_PICKUP', deviceAt: '2026-12-12T10:00:00.000Z' },
+        { clientEventId: 'e2', taskId: 'x', type: 'PICKED_UP', deviceAt: '2026-12-12T10:00:00.000Z' },
+      ],
+    })
+    renderThemed(<Home />)
+    expect(screen.getByText('فيه 2 حركة مستنية النت. هتتبعت لوحدها لما يرجع.')).toBeTruthy()
+  })
+
+  it('offers a retry when the profile never loaded', async () => {
+    useRiderStore.setState({ profile: null, loaded: true })
+    api.fetchMe.mockRejectedValue(httpError(null))
+    api.fetchActiveTask.mockRejectedValue(httpError(null))
+    renderThemed(<Home />)
+    expect(screen.getByText('مقدرناش نحمّل بياناتك')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'حاول تاني' })).toBeTruthy()
+  })
+
+  it('shows the suspended state without an action button', () => {
+    useRiderStore.setState({ profile: { ...profile, status: 'SUSPENDED' } })
+    renderThemed(<Home />)
+    expect(screen.getByText('حسابك موقوف مؤقتًا')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'ابدأ الشغل' })).toBeNull()
+  })
+
+  it('shows the finished run and clears it on «تمام»', async () => {
+    useRiderStore.setState({ serverTask: task({ status: 'DELIVERED', allowedNext: [] }) })
+    api.fetchMe.mockResolvedValue({ ...profile })
+    api.fetchActiveTask.mockResolvedValue(null)
+    renderThemed(<Home />)
+    expect(screen.getByText('خلّصت المشوار')).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'تمام' }))
+    await waitFor(() => expect(screen.getByText('مستنيين مشوارك.')).toBeTruthy())
   })
 })
 
@@ -145,5 +193,44 @@ describe('account', () => {
     expect(screen.getByText('أحمد')).toBeTruthy()
     expect(screen.getByTestId('version-footer').props.children).toBe(versionLabel('0.1.0', 1))
     expect(screen.getByRole('button', { name: 'تسجيل الخروج' })).toBeTruthy()
+  })
+})
+
+describe('run: slide steps keep a plain button', () => {
+  it('AT_PICKUP: the slide is adjustable and the button beside it confirms', async () => {
+    useRiderStore.setState({ serverTask: task({ status: 'AT_PICKUP', allowedNext: ['PICKED_UP'] }) })
+    renderThemed(<Home />)
+    expect(screen.getByRole('adjustable', { name: 'استلمت الطلب' })).toBeTruthy()
+    fireEvent.press(screen.getByRole('button', { name: 'استلمت الطلب' }))
+    await waitFor(() => expect(useRiderStore.getState().queue[0]).toMatchObject({ type: 'PICKED_UP' }))
+  })
+
+  it('the slide answers the screen reader «activate» action', async () => {
+    useRiderStore.setState({ serverTask: task({ status: 'AT_DROPOFF', allowedNext: ['DELIVERED', 'FAILED'] }) })
+    renderThemed(<Home />)
+    fireEvent(screen.getByRole('adjustable', { name: 'تم التسليم' }), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } })
+    await waitFor(() => expect(useRiderStore.getState().queue[0]).toMatchObject({ type: 'DELIVERED' }))
+  })
+
+  it('«مشكلة؟» offers reasons that fill the field', async () => {
+    useRiderStore.setState({ serverTask: task({ status: 'AT_DROPOFF', allowedNext: ['DELIVERED', 'FAILED'] }) })
+    renderThemed(<Home />)
+    fireEvent.press(screen.getByRole('button', { name: 'مشكلة؟' }))
+    fireEvent.press(screen.getByRole('radio', { name: 'العميل مش موجود' }))
+    fireEvent.press(screen.getByRole('button', { name: 'ابعت' }))
+    await waitFor(() => expect(useRiderStore.getState().queue[0]).toMatchObject({ type: 'FAILED', reason: 'العميل مش موجود' }))
+  })
+})
+
+describe('account: appearance and support', () => {
+  it('switches the appearance choice', () => {
+    renderThemed(<Account />)
+    fireEvent.press(screen.getByRole('radio', { name: 'نهاري' }))
+    expect(screen.getByRole('radio', { name: 'نهاري' }).props.accessibilityState.selected).toBe(true)
+    fireEvent.press(screen.getByRole('radio', { name: 'ليلي' }))
+  })
+  it('says the support number is coming while none is set', () => {
+    renderThemed(<Account />)
+    expect(screen.getByText('رقم الدعم هيتضاف قريب.')).toBeTruthy()
   })
 })

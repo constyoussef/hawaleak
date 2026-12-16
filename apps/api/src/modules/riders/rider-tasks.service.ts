@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { DeliveryActorKind, DeliveryTaskStatus, Prisma } from '@prisma/client'
+import { DeliveryActorKind, DeliveryRequestStatus, DeliveryTaskStatus, Prisma } from '@prisma/client'
 import type {
   DeliveryTaskStatusValue,
   RiderProfileView,
@@ -17,6 +17,8 @@ import type {
   RiderHistoryQueryDto,
   RiderTaskEventDto,
 } from './dto/rider-tasks.dto'
+import { lockRequest, moveRequest } from './delivery-core'
+import { PRE_PICKUP_TASK_STATUSES, RECIPIENT_VISIBLE_TASK_STATUSES } from './delivery-state'
 import type { RiderContext } from './rider.guard'
 import {
   ACTIVE_STATUSES,
@@ -40,6 +42,20 @@ const TASK_INCLUDE = {
       lat: true,
       lng: true,
       phone: true,
+    },
+  },
+  request: {
+    select: {
+      id: true,
+      feeGrossPiasters: true,
+      goodsCashPiasters: true,
+      cashToCollectPiasters: true,
+      cargoDescription: true,
+      sizeClass: true,
+      dropoffNote: true,
+      recipientName: true,
+      recipientPhone: true,
+      recipientMaskedAt: true,
     },
   },
 } satisfies Prisma.DeliveryTaskInclude
@@ -154,6 +170,10 @@ export class RiderTasksService {
 
     try {
       await this.prisma.$transaction(async (tx) => {
+        // A task with a request locks the request first (delivery-plan 9.2), so a
+        // staff cancel or release cannot interleave with the rider's step.
+        const request = task.requestId ? await lockRequest(tx, task.requestId) : null
+        const now = new Date()
         const res = await tx.deliveryTask.updateMany({
           where: {
             id: task.id,
@@ -165,6 +185,8 @@ export class RiderTasksService {
             status: dto.type as DeliveryTaskStatus,
             version: { increment: 1 },
             ...(dto.type === 'FAILED' ? { failReason: reason } : {}),
+            ...(dto.type === 'PICKED_UP' ? { pickedUpAt: now } : {}),
+            ...(dto.type === 'DELIVERED' ? { deliveredAt: now } : {}),
           },
         })
         if (res.count === 0) throw new StaleEvent()
@@ -180,6 +202,16 @@ export class RiderTasksService {
             note: reason,
           },
         })
+        // Row 10: the delivery completes the request (the fee ledger arrives in phase 6).
+        if (request && dto.type === 'DELIVERED' && request.status === DeliveryRequestStatus.ACTIVE) {
+          await moveRequest(
+            tx,
+            request,
+            DeliveryRequestStatus.COMPLETED,
+            { kind: DeliveryActorKind.RIDER, userId: rider.userId },
+            { action: 'delivery.completed', after: { taskId: task.id } },
+          )
+        }
       })
     } catch (e) {
       if (e instanceof StaleEvent)
@@ -319,6 +351,29 @@ export class RiderTasksService {
     }
   }
 
+  /**
+   * API v2 additions for a task that has a request. The recipient's name and
+   * phone appear only while the task is PICKED_UP or AT_DROPOFF and the data
+   * has not been masked (section 11, rule 4).
+   */
+  private requestPart(t: TaskRow): Pick<RiderTaskView, 'request' | 'recipient' | 'canRelease'> {
+    const r = t.request
+    if (!r) return {}
+    const visible = RECIPIENT_VISIBLE_TASK_STATUSES.includes(t.status) && !r.recipientMaskedAt
+    return {
+      request: {
+        id: r.id,
+        feeGrossPiasters: r.feeGrossPiasters,
+        goodsCashPiasters: r.goodsCashPiasters,
+        cashToCollectPiasters: r.cashToCollectPiasters,
+        cargo: { description: r.cargoDescription, sizeClass: r.sizeClass },
+        dropoffNote: r.dropoffNote,
+      },
+      recipient: visible ? { name: r.recipientName, phone: r.recipientPhone } : null,
+      canRelease: PRE_PICKUP_TASK_STATUSES.includes(t.status),
+    }
+  }
+
   private view(t: TaskRow, history?: HistoryRow[]): RiderTaskView {
     return {
       id: t.id,
@@ -331,6 +386,7 @@ export class RiderTasksService {
       allowedNext: allowedNext(t.status),
       createdAt: t.createdAt.toISOString(),
       updatedAt: t.updatedAt.toISOString(),
+      ...(t.request ? this.requestPart(t) : {}),
       ...(history
         ? {
             history: history.map(

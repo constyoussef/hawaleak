@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
 import { ListRow, ListSection } from '@/components/ui'
@@ -10,7 +11,14 @@ import { canClaim, isStaff, useAuthStore } from '@/store/useAuthStore'
  * has an owner, so the server answers (a claim on an owned place becomes a
  * dispute for the platform to decide, never a change of owner).
  */
-export function ClaimThisPlace({ place }: { place: Pick<PublicPlace, 'id'> }) {
+export function ClaimThisPlace({
+  place,
+  frame,
+}: {
+  place: Pick<PublicPlace, 'id'>
+  /** Wraps the row in a panel (Ember's glass); the panel is skipped when the row is hidden. */
+  frame?: (row: ReactElement) => ReactElement
+}) {
   const router = useRouter()
   const enabled = useOnlineClaims()
   const user = useAuthStore((s) => s.user)
@@ -26,7 +34,7 @@ export function ClaimThisPlace({ place }: { place: Pick<PublicPlace, 'id'> }) {
       })
   }
 
-  return (
+  const row = (
     <ListSection>
       <ListRow
         icon="shield-checkmark-outline"
@@ -37,4 +45,5 @@ export function ClaimThisPlace({ place }: { place: Pick<PublicPlace, 'id'> }) {
       />
     </ListSection>
   )
+  return frame ? frame(row) : row
 }

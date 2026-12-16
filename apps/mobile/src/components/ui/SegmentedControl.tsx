@@ -38,7 +38,7 @@ export function SegmentedControl<T extends string>({
             }}
             style={[styles.segment, selected && styles.selected]}
           >
-            <Text variant="label" color={selected ? 'ink' : 'ink2'} dense numberOfLines={1}>
+            <Text variant="label" color={selected ? 'ink' : 'ink2'} dense>
               {o.label}
             </Text>
           </Pressable>
@@ -52,13 +52,16 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     track: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       backgroundColor: t.colors.surface2,
       borderRadius: radius.pill,
       padding: space.xs,
       gap: space.xs,
     },
+    // Segments size to their words (never an ellipsis on a choice); the track wraps when they do not fit.
     segment: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 0,
       minHeight: 44,
       alignItems: 'center',
       justifyContent: 'center',

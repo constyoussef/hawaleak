@@ -13,14 +13,27 @@ interface EmptyStateProps {
 export function EmptyState({ icon, title, note = 'قريباً' }: EmptyStateProps) {
   const { colors } = useTheme()
   return (
-    <View style={{ alignItems: 'center', gap: space.sm, padding: space.xxl }}>
-      <Ionicons name={icon} size={36} color={colors.ink3} />
-      <AppText variant="headline" center>
+    <View style={{ alignItems: 'center', gap: space.md, padding: space.xxl }}>
+      <View
+        style={{
+          width: 72,
+          height: 72,
+          borderRadius: 36,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.brandSoft,
+        }}
+      >
+        <Ionicons name={icon} size={34} color={colors.brandText} />
+      </View>
+      <AppText variant="sectionHeading" center>
         {title}
       </AppText>
-      <AppText variant="bodySmall" tone="ink3" center>
-        {note}
-      </AppText>
+      {note ? (
+        <AppText variant="body" tone="ink2" center>
+          {note}
+        </AppText>
+      ) : null}
     </View>
   )
 }

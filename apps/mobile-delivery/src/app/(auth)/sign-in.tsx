@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { View } from 'react-native'
-import { AppText, Button, Screen, TextField } from '@/components/ui'
+import { Image, View } from 'react-native'
+import { AppText, Banner, Button, Screen, TextField } from '@/components/ui'
 import { SIGN_IN_ERRORS, signIn } from '@/lib/auth'
 import { STR, type SignInFailure } from '@/lib/strings'
-import { radius, space, useTheme } from '@/theme'
+import { space } from '@/theme'
 import { useSessionStore } from '@/store/useSessionStore'
 
 /** Phone + password sign-in for riders (POST /rider/auth/login). */
 export default function SignInScreen() {
-  const { colors } = useTheme()
   const notice = useSessionStore((s) => s.notice)
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
@@ -31,22 +30,28 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={{ gap: space.xl, paddingTop: space.giant }}>
-        <AppText variant="largeHeading" center>
-          {STR.appName}
-        </AppText>
-        {notice === 'expired' ? (
-          <View
-            accessibilityRole="alert"
-            style={{ backgroundColor: colors.surface2, borderRadius: radius.md, padding: space.lg }}
-          >
-            <AppText variant="bodySmall">{STR.expired}</AppText>
-          </View>
-        ) : null}
+    <Screen
+      footer={<Button label={busy ? STR.signingIn : STR.signIn} disabled={!canSubmit} onPress={submit} />}
+    >
+      <View style={{ gap: space.xl, paddingTop: space.xl }}>
+        <View style={{ alignItems: 'center', gap: space.md }}>
+          <Image
+            source={require('../../../assets/icon.png')}
+            accessibilityIgnoresInvertColors
+            style={{ width: 96, height: 96, borderRadius: 24 }}
+          />
+          <AppText variant="largeHeading" center>
+            {STR.appName}
+          </AppText>
+          <AppText variant="bodyLarge" tone="ink2" center>
+            {STR.signInTagline}
+          </AppText>
+        </View>
+        {notice === 'expired' ? <Banner text={STR.expired} /> : null}
         <View style={{ gap: space.lg }}>
           <TextField
             label={STR.phone}
+            ltr
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
@@ -56,6 +61,7 @@ export default function SignInScreen() {
           />
           <TextField
             label={STR.password}
+            ltr
             secureTextEntry
             autoComplete="current-password"
             textContentType="password"
@@ -65,13 +71,8 @@ export default function SignInScreen() {
             onSubmitEditing={submit}
           />
         </View>
-        {error ? (
-          <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">
-            {SIGN_IN_ERRORS[error]}
-          </AppText>
-        ) : null}
-        <Button label={busy ? STR.signingIn : STR.signIn} disabled={!canSubmit} onPress={submit} />
-        <AppText variant="bodySmall" tone="ink2" center>
+        {error ? <Banner kind="danger" text={SIGN_IN_ERRORS[error]} /> : null}
+        <AppText variant="body" tone="ink2" center>
           {STR.contactAdmin}
         </AppText>
       </View>

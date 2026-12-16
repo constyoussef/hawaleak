@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   ValidateNested,
   IsEnum,
@@ -9,12 +9,33 @@ import {
   IsLongitude,
   IsBoolean,
   IsObject,
+  IsDate,
+  Max,
+  Min,
   MaxLength,
 } from 'class-validator'
 
 import { SetHoursDto } from './hours.dto'
 import { LocationFieldsDto } from './location-fields.dto'
 import { BuildingLinkFieldsDto } from './building-link-fields.dto'
+
+/**
+ * The collector's raw GPS fix (BL2b). Evidence only: the server never
+ * uses it as the stored point and never returns it publicly. Read only for
+ * clients that send `X-Client-Supports: place-duplicates`.
+ */
+export class GpsFixDto {
+  @IsNumber() @IsLatitude() lat!: number
+  @IsNumber() @IsLongitude() lng!: number
+  /** Metres of the fix. */
+  @IsNumber() @Min(0) @Max(5000) accuracyM!: number
+  /** Device time of the fix: ISO string or epoch milliseconds. */
+  @Transform(({ value }) =>
+    typeof value === 'number' || typeof value === 'string' ? new Date(value) : value,
+  )
+  @IsDate()
+  at!: Date
+}
 
 export class CreatePlaceDto extends BuildingLinkFieldsDto {
   /** Structured hours, saved with the place (quick add from the field). */
@@ -28,6 +49,18 @@ export class CreatePlaceDto extends BuildingLinkFieldsDto {
    * collectedAt and collectedBy from the token — never from the body.
    */
   @IsOptional() @IsBoolean() fieldCollected?: boolean
+
+  /** The raw GPS fix behind the pin (BL2b); evidence only. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GpsFixDto)
+  gpsFix?: GpsFixDto
+
+  /**
+   * "It is a different place": skips the 409 `POSSIBLE_DUPLICATE` for
+   * clients that send `X-Client-Supports: place-duplicates`.
+   */
+  @IsOptional() @IsBoolean() confirmNotDuplicate?: boolean
 
   @IsString()
   name!: string

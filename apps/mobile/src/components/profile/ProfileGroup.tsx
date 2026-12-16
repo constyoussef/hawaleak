@@ -23,8 +23,8 @@ export function ProfileGroup({
         accessibilityRole="header"
         accessibilityLabel={title}
       >
-        <Ionicons name={icon} size={20} color={colors.brandText} />
-        <AppText variant="sectionHeading">{title}</AppText>
+        <Ionicons name={icon} size={18} color={colors.brandText} />
+        <AppText variant="label" color="ink2">{title}</AppText>
       </View>
       {children}
     </View>
