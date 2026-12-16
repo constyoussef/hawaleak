@@ -1,6 +1,6 @@
 import type { ExpoConfig, ConfigContext } from 'expo/config'
 
-const APP_VERSION = '1.0.0'
+const APP_VERSION = '1.1.0'
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
