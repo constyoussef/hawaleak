@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useLocale } from '@hawaleak/i18n'
+import { getBranchText, useBranchText } from '@/i18n/branch'
 import { Image, View } from 'react-native'
 import { AppText, Button } from '@/components/ui'
-import { ERROR_TEXT, saveErrorMessage, updateBranch } from '@/lib/ownerApi'
+import { saveErrorMessage, saveText, updateBranch } from '@/lib/ownerApi'
 import { buildPhotosUpdate } from '@/lib/ownerPayload'
 import { captureStorefront, uploadPlacePhoto } from '@/lib/photos'
 import { radius, space, useTheme } from '@/theme'
@@ -10,19 +12,13 @@ import { useSaver } from './useSaver'
 
 type Slot = 'coverImage' | 'menuUrl'
 
-export const PHOTOS_TEXT = {
-  title: 'الصور',
-  cover: 'صورة المكان من برّه',
-  menu: 'صورة المنيو',
-  none: 'لسه مفيش صورة',
-  take: 'صوّر المكان',
-  change: 'غيّر الصورة',
-  takeMenu: 'صوّر المنيو',
-  changeMenu: 'غيّر المنيو',
-} as const
+/** Arabic copy, kept for tests and existing callers; the component follows the active language. */
+export const PHOTOS_TEXT = getBranchText('ar').photos
 
 /** Cover (and, for restaurants, menu) photo: presign, upload, then PATCH its URL. */
 export function PhotosSection({ place, onPlace, canEdit, showMenu }: SectionProps & { showMenu: boolean }) {
+  const PHOTOS_TEXT = useBranchText().photos
+  const { locale } = useLocale()
   const { colors } = useTheme()
   const saver = useSaver()
   const [busy, setBusy] = useState<Slot | null>(null)
@@ -41,10 +37,9 @@ export function PhotosSection({ place, onPlace, canEdit, showMenu }: SectionProp
         // An API refusal (403/404/400) keeps its own message; anything else is an upload problem.
         (e) => {
           if (e instanceof Cancelled) return ''
-          const msg = saveErrorMessage(e)
-          return msg === ERROR_TEXT.forbidden || msg === ERROR_TEXT.notFound || msg === ERROR_TEXT.invalid
-            ? msg
-            : ERROR_TEXT.upload
+          const t = saveText(locale)
+          const msg = saveErrorMessage(e, locale)
+          return msg === t.forbidden || msg === t.notFound || msg === t.invalid ? msg : t.upload
         },
       )
       if (next) onPlace(next)

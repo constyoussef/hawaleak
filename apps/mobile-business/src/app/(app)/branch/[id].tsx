@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocale } from '@hawaleak/i18n'
 import type { OwnerPlace } from '@hawaleak/types'
+import { useBranchText } from '@/i18n/branch'
+import { useBusinessCore } from '@/i18n/businessCore'
 import { AppText, Banner, Button, EmptyState } from '@/components/ui'
 import { ContactSection } from '@/components/branch/ContactSection'
 import { DetailsSection } from '@/components/branch/DetailsSection'
@@ -10,19 +13,17 @@ import { DoctorsSection } from '@/components/branch/DoctorsSection'
 import { HoursSection } from '@/components/branch/HoursSection'
 import { PhotosSection } from '@/components/branch/PhotosSection'
 import { StatusSection } from '@/components/branch/StatusSection'
-import { ERROR_TEXT, getBranch, useBranchSync } from '@/lib/ownerApi'
+import { getBranch, useBranchSync } from '@/lib/ownerApi'
 import { isAxiosError } from 'axios'
 import { canEditBranch, roleLabel } from '@/lib/roles'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 import { space, useTheme } from '@/theme'
 
-export const HUB_TEXT = {
-  back: 'رجوع',
-  loading: 'جاري التحميل…',
-  loadFailed: 'مقدرناش نحمّل الفرع',
-  retry: 'حاول تاني',
-  readOnly: 'صلاحيتك مشاهدة فقط، التعديل لصاحب النشاط أو المدير.',
-} as const
+function useHubText() {
+  const b = useBranchText()
+  const core = useBusinessCore()
+  return { ...b.hub, back: b.common.back, retry: b.common.retry, loading: core.loading, save: b.save }
+}
 
 const isClinic = (p: OwnerPlace) =>
   p.category?.supportsDoctors === true || p.type === 'CLINIC'
@@ -32,6 +33,8 @@ const isRestaurant = (p: OwnerPlace) =>
 /** One branch: open/closed, hours, contact, photos, details and (clinics) doctors. */
 export default function BranchHub() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const HUB_TEXT = useHubText()
+  const { locale } = useLocale()
   const { colors } = useTheme()
   const router = useRouter()
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'))
@@ -52,13 +55,13 @@ export default function BranchHub() {
       const status = isAxiosError(e) ? e.response?.status : undefined
       setError(
         status === 404
-          ? ERROR_TEXT.notFound
+          ? HUB_TEXT.save.notFound
           : status === 403
-            ? ERROR_TEXT.forbidden
+            ? HUB_TEXT.save.forbidden
             : HUB_TEXT.loadFailed,
       )
     }
-  }, [id])
+  }, [id, HUB_TEXT.save.notFound, HUB_TEXT.save.forbidden, HUB_TEXT.loadFailed])
   useEffect(() => {
     void load()
   }, [load])
@@ -117,7 +120,7 @@ export default function BranchHub() {
         </AppText>
         {role ? (
           <AppText variant="bodySmall" tone="ink2">
-            {roleLabel(role)}
+            {roleLabel(role, locale)}
           </AppText>
         ) : null}
       </View>
@@ -136,6 +139,8 @@ export default function BranchHub() {
 
 function BackBar({ onBack }: { onBack: () => void }) {
   const { colors } = useTheme()
+  const HUB_TEXT = useHubText()
+  const { isRTL } = useLocale()
   return (
     <Pressable
       accessibilityRole="button"
@@ -149,7 +154,7 @@ function BackBar({ onBack }: { onBack: () => void }) {
         alignSelf: 'flex-start',
       }}
     >
-      <Ionicons name="arrow-forward" size={20} color={colors.brandText} />
+      <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={20} color={colors.brandText} />
       <AppText variant="label" tone="brand">
         {HUB_TEXT.back}
       </AppText>

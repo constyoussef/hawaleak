@@ -13,6 +13,7 @@ import { useLanguageStore } from '@/store/useLanguageStore'
  */
 export const ar = defineSource({
   updateTitle: 'في تحديث جديد',
+  loading: 'جاري التحميل…',
   updateBody: 'لازم تحدّث التطبيق عشان تكمّل استخدامه.',
   tabs: {
     shop: 'النهارده',
@@ -33,6 +34,7 @@ export const ar = defineSource({
 
 export const en = defineLocale<typeof ar, 'en'>()({
   updateTitle: 'Update available',
+  loading: 'Loading…',
   updateBody: 'Please update the app to continue.',
   tabs: {
     shop: 'Today',
