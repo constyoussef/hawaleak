@@ -24,7 +24,7 @@ const OPEN_TRANSFERS = [TransferStatus.REQUESTED, TransferStatus.ACCEPTED, Trans
 const LIVE_MEMBERSHIP = [MembershipStatus.ACTIVE, MembershipStatus.SUSPENDED, MembershipStatus.INVITED];
 
 /**
- * The signed-in person's own account (ADR-061): change password, delete the
+ * The signed-in person's own account (ADR-062): change password, delete the
  * account. Phone-and-password accounts only; staff are refused.
  */
 @Injectable()

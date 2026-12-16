@@ -54,7 +54,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-045](./ADR-045.md) | Sessions: refresh tokens, revocation and per-app audiences | Approved |
 | [ADR-046](./ADR-046.md) | Business capabilities from category definitions | Amended by [ADR-058](./ADR-058.md) |
 | [ADR-047](./ADR-047.md) | Independent mobile apps with a small set of shared packages | Approved |
-| [ADR-048](./ADR-048.md) | "Mada" visual identity for the mobile app | Amended by [ADR-057](./ADR-057.md) |
+| [ADR-048](./ADR-048.md) | "Mada" visual identity for the mobile app | Amended by [ADR-057](./ADR-057.md), [ADR-061](./ADR-061.md) |
 | [ADR-049](./ADR-049.md) | What usage analytics records, for how long, and the opt-out | Approved |
 | [ADR-050](./ADR-050.md) | PostGIS for points and nearby queries | Approved |
 | [ADR-051](./ADR-051.md) | Search candidates from Postgres (full-text + trigram), ranking stays in code | Approved |
@@ -67,7 +67,8 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-058](./ADR-058.md) | Category worlds in the Consumer app | Approved |
 | [ADR-059](./ADR-059.md) | Catalog for restaurants and cafés | Approved |
 | [ADR-060](./ADR-060.md) | Plan of record: Delivery, Business and the consumer redesign in one order | Approved |
-| [ADR-061](./ADR-061.md) | Account management: change password, account deletion, notification preferences | Proposed |
+| [ADR-061](./ADR-061.md) | Multi-language support (Arabic and English) in every app, with a shared typed i18n package | Approved |
+| [ADR-062](./ADR-062.md) | Account management: change password, account deletion, notification preferences | Proposed |
 
 > **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (all approved on 2026-12-10); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 

@@ -52,7 +52,7 @@ export const PLATFORM_PERMISSIONS = [
   // PLACE_OWNER: the app's owner mode.
   'owner.places',
   'business.access',
-  // Own phone-and-password account: change password, delete (ADR-061). Never staff.
+  // Own phone-and-password account: change password, delete (ADR-062). Never staff.
   'account.manage',
 ] as const
 

@@ -97,7 +97,7 @@ verification, the admin module, or direct database access.
       When `apiFetch` gets a 401, it redirects to `/api/session-ended`,
       which clears the NextAuth session (same-site requests only). Sign-out
       revokes the API session.
-  - **Own account (ADR-061, proposed):** `POST /account/password` and
+  - **Own account (ADR-062, proposed):** `POST /account/password` and
     `POST /account/delete`, permission `account.manage` (`USER` and
     `PLACE_OWNER` only; staff and `delivery` tokens never), throttled like
     sign-in (10/min per IP). Both need the current password; a wrong one is

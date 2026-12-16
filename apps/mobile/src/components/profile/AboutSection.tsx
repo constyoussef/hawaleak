@@ -1,27 +1,23 @@
 import { Linking } from 'react-native'
-import { ListRow, ListSection } from '@/components/ui'
-import { whatsappUrl } from '@/lib/contact'
-import { ABOUT_URL, PRIVACY_URL, SUPPORT_WHATSAPP } from '@/lib/support'
+import { account } from '@/i18n/account'
+import { ABOUT_URL, PRIVACY_URL } from '@/lib/support'
+import { NavRow } from './NavRow'
 import { ProfileGroup } from './ProfileGroup'
 
+const s = account.about
 const open = (url: string) => Linking.openURL(url).catch(() => undefined)
 
-/** "عن التطبيق": privacy policy, about page, and WhatsApp support (hidden when no number is set). */
+/** عن التطبيق: about page and the one privacy-policy entry. (No terms page exists on the site yet.) */
 export function AboutSection() {
   return (
-    <ProfileGroup icon="information-circle-outline" title="عن التطبيق">
-      <ListSection>
-        <ListRow icon="shield-checkmark-outline" title="سياسة الخصوصية" chevron onPress={() => open(PRIVACY_URL)} />
-        <ListRow icon="heart-outline" title="عن حواليك" chevron onPress={() => open(ABOUT_URL)} />
-        {SUPPORT_WHATSAPP ? (
-          <ListRow
-            icon="logo-whatsapp"
-            title="تواصل معنا على واتساب"
-            chevron
-            onPress={() => open(whatsappUrl(SUPPORT_WHATSAPP))}
-          />
-        ) : null}
-      </ListSection>
+    <ProfileGroup title={s.title}>
+      <NavRow icon="heart-outline" title={s.aboutApp} external onPress={() => void open(ABOUT_URL)} />
+      <NavRow
+        icon="shield-checkmark-outline"
+        title={s.privacyPolicy}
+        external
+        onPress={() => void open(PRIVACY_URL)}
+      />
     </ProfileGroup>
   )
 }

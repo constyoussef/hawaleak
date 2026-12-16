@@ -188,7 +188,7 @@ GET /businesses/:businessId/deliveries/:id | RidersEnabledGuard,JwtAuthGuard,Per
 POST /businesses/:businessId/deliveries/:id/cancel | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER
 `
 
-/** Own account (ADR-061): owners and plain users only, behind the sign-in limit. */
+/** Own account (ADR-062): owners and plain users only, behind the sign-in limit. */
 const ACCOUNT = `
 POST /account/password | JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER,USER
 POST /account/delete | JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER,USER
@@ -521,7 +521,7 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('transfers.respond')).toBe(false)
   })
 
-  it('account.manage (ADR-061) is held by PLACE_OWNER and USER only: never staff, never a delivery token', () => {
+  it('account.manage (ADR-062) is held by PLACE_OWNER and USER only: never staff, never a delivery token', () => {
     for (const role of ROLES)
       expect(roleHas(role, 'account.manage')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
     expect(ADMIN_AUDIENCE_ONLY.has('account.manage')).toBe(false)

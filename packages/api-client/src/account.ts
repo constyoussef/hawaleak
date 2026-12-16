@@ -8,12 +8,12 @@ import type {
   SoleOwnerBusiness,
 } from '@hawaleak/types'
 
-/** POST /account/password: other sessions end, this one stays (ADR-061). */
+/** POST /account/password: other sessions end, this one stays (ADR-062). */
 export async function changePassword(api: AxiosInstance, input: ChangePasswordInput): Promise<PasswordChanged> {
   return (await api.post<{ data: PasswordChanged }>('/account/password', input)).data.data
 }
 
-/** POST /account/delete: real deletion. Sign out locally on success (ADR-061). */
+/** POST /account/delete: real deletion. Sign out locally on success (ADR-062). */
 export async function deleteAccount(api: AxiosInstance, input: Omit<DeleteAccountInput, 'confirm'>): Promise<AccountDeleted> {
   const body: DeleteAccountInput = { ...input, confirm: true }
   return (await api.post<{ data: AccountDeleted }>('/account/delete', body)).data.data

@@ -23,7 +23,7 @@ import type { MfaService } from './mfa/mfa.service'
 import { SessionsService } from './sessions.service'
 
 /**
- * Account deletion and password change (ADR-061) against a REAL Postgres:
+ * Account deletion and password change (ADR-062) against a REAL Postgres:
  * foreign keys left intact, the sole-owner block, membership cleanup, sessions
  * revoked, the deleted account refused at sign-in and by its old token, and
  * the phone registering again.

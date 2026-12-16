@@ -9,7 +9,7 @@ import { Permission } from './permission.decorator';
 import { PermissionGuard } from './permission.guard';
 
 /**
- * The signed-in person's own phone-and-password account (ADR-061). Staff and
+ * The signed-in person's own phone-and-password account (ADR-062). Staff and
  * rider (delivery) tokens never reach it: `account.manage` is held by USER and
  * PLACE_OWNER only. Both routes check the password, so they share the sign-in
  * limit (10 per minute per client IP).
@@ -29,7 +29,7 @@ export class AccountController {
     return this.account.changePassword(req.user, dto);
   }
 
-  /** Delete the account for good (Apple 5.1.1(v)); see ADR-061 for what stays. */
+  /** Delete the account for good (Apple 5.1.1(v)); see ADR-062 for what stays. */
   @Post('delete')
   @HttpCode(200)
   @UseGuards(ThrottlerGuard)

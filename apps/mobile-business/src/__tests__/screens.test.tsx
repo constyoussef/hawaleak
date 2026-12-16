@@ -46,7 +46,7 @@ describe('account', () => {
     )
   })
 
-  it('has a sign-out button and no dev session link', () => {
+  it('has a sign-out row and no dev session link', () => {
     wrap(<Account />)
     expect(screen.getByRole('button', { name: 'تسجيل الخروج' })).toBeTruthy()
     expect(screen.queryByText('رجوع لتسجيل الدخول (تطوير)')).toBeNull()

@@ -7,9 +7,11 @@ import { useAuthStore } from '@/store/useAuthStore'
 import { JS_BUILD } from '@/lib/appVersion'
 import { ltr } from '@/lib/buildInfo'
 import { logout } from '@/lib/api'
-import { ProfileHeader, TAGLINE } from '../ProfileHeader'
+import { account } from '@/i18n/account'
+import { ProfileHeader } from '../ProfileHeader'
 import { LogoutRow } from '../LogoutRow'
 import { AboutSection } from '../AboutSection'
+import { SupportSection } from '../SupportSection'
 import { VersionFooter } from '../VersionFooter'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -59,10 +61,11 @@ beforeEach(() => {
 })
 
 describe('ProfileHeader', () => {
-  it('signed out: app identity and tagline', () => {
+  it('signed out: honest guest state, no invented user data', () => {
     renderUi(<ProfileHeader />)
-    expect(screen.getByText('حواليك')).toBeTruthy()
-    expect(screen.getByText(TAGLINE)).toBeTruthy()
+    expect(screen.getByText(account.header.guestName)).toBeTruthy()
+    expect(screen.getByText(account.header.guestNote)).toBeTruthy()
+    expect(screen.queryByText('حواليك')).toBeNull()
   })
 
   it('owner: phone and chip', () => {
@@ -103,16 +106,32 @@ describe('LogoutRow', () => {
     })
     expect(logout).toHaveBeenCalledTimes(1)
   })
+
+  it('cancel keeps the session', () => {
+    setUser(UserRole.PLACE_OWNER, { phone: '01012345678' })
+    withQuery(<LogoutRow />)
+    fireEvent.press(screen.getByLabelText('تسجيل الخروج'))
+    fireEvent.press(screen.getByText('لأ'))
+    expect(logout).not.toHaveBeenCalled()
+  })
 })
 
-describe('AboutSection', () => {
+describe('SupportSection and AboutSection', () => {
   it('opens the WhatsApp link', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
-    renderUi(<AboutSection />)
+    renderUi(<SupportSection />)
     fireEvent.press(screen.getByText('تواصل معنا على واتساب'))
     expect(open).toHaveBeenCalledWith('https://wa.me/201555822172')
+  })
+
+  it('has one privacy entry and no terms page that does not exist', () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    renderUi(<AboutSection />)
+    expect(screen.getAllByText('سياسة الخصوصية')).toHaveLength(1)
     fireEvent.press(screen.getByText('سياسة الخصوصية'))
     expect(open).toHaveBeenCalledWith('https://hawaleak.com/ar/privacy')
+    fireEvent.press(screen.getByText('عن حواليك'))
+    expect(open).toHaveBeenCalledWith('https://hawaleak.com/ar/about')
   })
 })
 

@@ -186,6 +186,12 @@ export async function logout(): Promise<void> {
   await session.signOut()
 }
 
+/** Sign out everywhere (POST /auth/logout-all). Throws when the server could not be reached, so nothing is forgotten locally. */
+export async function logoutAll(): Promise<void> {
+  await api.post('/auth/logout-all', undefined, { timeout: 8_000 })
+  await session.signOut()
+}
+
 export type InviteFailure =
   | 'code'
   | 'credentials'

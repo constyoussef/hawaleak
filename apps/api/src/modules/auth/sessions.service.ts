@@ -204,7 +204,7 @@ export class SessionsService {
     return { role: session.user.role };
   }
 
-  /** False once the account was deleted (ADR-061); for tokens that carry no `sid`. */
+  /** False once the account was deleted (ADR-062); for tokens that carry no `sid`. */
   async accountActive(userId: string): Promise<boolean> {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { deletedAt: true } });
     return !!user && !user.deletedAt;

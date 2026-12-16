@@ -1,4 +1,4 @@
-/** POST /account/password (ADR-061). */
+/** POST /account/password (ADR-062). */
 export interface ChangePasswordInput {
   currentPassword: string
   /** 8 to 72 characters, different from the current one. */
@@ -11,7 +11,7 @@ export interface PasswordChanged {
   sessionsRevoked: number
 }
 
-/** POST /account/delete (ADR-061). */
+/** POST /account/delete (ADR-062). */
 export interface DeleteAccountInput {
   password: string
   /** Must be literally `true`: the person chose to delete. */

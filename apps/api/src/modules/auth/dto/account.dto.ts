@@ -1,6 +1,6 @@
 import { IsBoolean, Equals, IsString, MaxLength, MinLength } from 'class-validator';
 
-/** POST /account/password (ADR-061). The new password follows the sign-up policy. */
+/** POST /account/password (ADR-062). The new password follows the sign-up policy. */
 export class ChangePasswordDto {
   @IsString()
   @MaxLength(72)
@@ -13,7 +13,7 @@ export class ChangePasswordDto {
   newPassword!: string;
 }
 
-/** POST /account/delete (ADR-061): the password again, and an explicit `confirm: true`. */
+/** POST /account/delete (ADR-062): the password again, and an explicit `confirm: true`. */
 export class DeleteAccountDto {
   @IsString()
   @MaxLength(72)
