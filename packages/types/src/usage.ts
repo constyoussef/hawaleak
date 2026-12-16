@@ -111,3 +111,50 @@ export interface UsageSummary {
   /** First day search words exist for (older words were deleted); null when there are none. */
   searchWordsFrom: string | null
 }
+
+/** Windows `GET /businesses/:id/insights?days=` accepts. */
+export const BUSINESS_INSIGHT_DAYS = [1, 7, 30] as const
+export type BusinessInsightDays = (typeof BUSINESS_INSIGHT_DAYS)[number]
+
+/** What phones did with a shop's pages: the four per-place kinds. */
+export interface BusinessInsightCounts {
+  views: number
+  calls: number
+  whatsapp: number
+  directions: number
+}
+
+/** One Cairo day of a shop's numbers. `uniquePhones` counts distinct anonymous installs. */
+export interface BusinessInsightDay extends BusinessInsightCounts {
+  /** Cairo calendar day, `YYYY-MM-DD`. */
+  day: string
+  uniquePhones: number
+}
+
+/** The same four counts for one hour of the Cairo day (0-23), added over the window. */
+export interface BusinessInsightHour extends BusinessInsightCounts {
+  hour: number
+}
+
+/**
+ * GET /businesses/:businessId/insights: the shop's own numbers (business
+ * plan 4.2). Scoped to the caller's branches. The window is the last `days`
+ * Cairo days, ending today (today is partial). Every number is a floor:
+ * phones that opted out of usage analytics send nothing.
+ */
+export interface BusinessInsights {
+  businessId: string
+  days: BusinessInsightDays
+  /** First and last Cairo day of the window, `YYYY-MM-DD`. */
+  from: string
+  to: string
+  /** Always true: the numbers are at least this much, never an exact count (ADR-049 opt-out). */
+  floor: true
+  /** The branches counted: the caller's, or all of the business's. */
+  placeIds: string[]
+  totals: BusinessInsightCounts & { uniquePhones: number }
+  /** One entry per day of the window, oldest first, zeros included. */
+  daily: BusinessInsightDay[]
+  /** 24 entries, hour 0 to 23, from raw events (kept 90 days). */
+  byHour: BusinessInsightHour[]
+}

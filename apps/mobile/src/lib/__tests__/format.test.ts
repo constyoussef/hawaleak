@@ -152,3 +152,12 @@ describe('keyAttribute', () => {
     expect(keyAttribute({ ...base, attributes: null }, [])).toBe('وسط البلد')
   })
 })
+
+describe('distanceParts', () => {
+  it('splits value and unit, and formatDistance is built on it', () => {
+    const { distanceParts, formatDistance } = jest.requireActual('../format')
+    expect(distanceParts(0.25)).toEqual({ value: '250', unit: 'م' })
+    expect(distanceParts(1.24)).toEqual({ value: '1.2', unit: 'كم' })
+    expect(formatDistance(12.4)).toBe('12 كم')
+  })
+})

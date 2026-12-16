@@ -45,6 +45,7 @@ model Business {
   invites           BusinessInvite[]
   claimRequests     ClaimRequest[]
   transfers         OwnershipTransfer[]
+  deliveryRequests  DeliveryRequest[]    @relation("DeliveryRequestBusiness")
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   archivedAt        DateTime?

@@ -1,4 +1,4 @@
-import { DARK, LIGHT, THEMES, contrastRatio, typeScale, type SchemeName } from '../tokens'
+import { DARK, EMBER, GLASS, LIGHT, THEMES, contrastRatio, typeScale, type SchemeName } from '../tokens'
 
 const AA_BODY = 4.5
 const AA_LARGE = 3
@@ -92,7 +92,7 @@ describe.each(SCHEMES)('%s theme', (scheme) => {
 
   it('toggle tick stays visible on the white knob', () => {
     const tick = scheme === 'light' ? t.colors.open : THEMES.light.colors.open
-    expect(contrastRatio(tick, t.colors.onBrand)).toBeGreaterThanOrEqual(AA_LARGE)
+    expect(contrastRatio(tick, t.colors.knob)).toBeGreaterThanOrEqual(AA_LARGE)
   })
 
   it('every elevation level pairs shadow props with an Android elevation', () => {
@@ -156,5 +156,40 @@ describe('contrastRatio', () => {
   it('matches the WCAG reference values', () => {
     expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 1)
     expect(contrastRatio('#777777', '#FFFFFF')).toBeCloseTo(4.48, 2)
+  })
+})
+
+describe('EMBER theme (restaurants)', () => {
+  const c = EMBER.colors
+
+  it('is a dark theme with the Ember palette and the orange category accent', () => {
+    expect(EMBER.scheme).toBe('dark')
+    expect(c.canvas).toBe('#0D0816')
+    expect(c.brand).toBe('#FA661C')
+    expect(c.category.RESTAURANT).toEqual(DARK.colors.category.RESTAURANT)
+  })
+
+  it('keeps the legacy aliases and the closed rule', () => {
+    expect(c.accent).toBe(c.brandText)
+    expect(c.success).toBe(c.open)
+    expect(c.warning).toBe(c.closingSoon)
+    expect(c.hairline).toBe(c.separator)
+    expect(c.closed).toBe(c.ink3)
+  })
+
+  it.each(['canvas', 'surface', 'surface2'] as const)('text and status colours meet AA over %s', (ground) => {
+    for (const key of ['ink', 'ink2', 'ink3', 'brandText', 'open', 'closingSoon', 'closed', 'danger', 'info'] as const) {
+      expect(contrastRatio(c[key], c[ground])).toBeGreaterThanOrEqual(AA_BODY)
+    }
+  })
+
+  it('onBrand is readable on the brand fill and both gradient ends', () => {
+    for (const bg of [c.brand, GLASS.tileTop, GLASS.tileBottom]) {
+      expect(contrastRatio(c.onBrand, bg)).toBeGreaterThanOrEqual(AA_BODY)
+    }
+  })
+
+  it('pairs elevation shadows with an Android elevation', () => {
+    for (const level of Object.values(EMBER.elevation)) expect(level.elevation).toBeGreaterThan(0)
   })
 })

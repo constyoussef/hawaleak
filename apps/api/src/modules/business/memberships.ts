@@ -6,7 +6,7 @@ type Tx = Prisma.TransactionClient
 /** Who did it, for the audit log. */
 export interface Actor {
   id: string | null
-  domain: 'platform' | 'business' | 'system'
+  domain: 'platform' | 'business' | 'system' | 'rider'
 }
 
 /** How a membership came to be (BusinessMembership.source). */

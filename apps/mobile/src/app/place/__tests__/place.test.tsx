@@ -69,7 +69,8 @@ jest.mock('@/lib/contact', () => ({ callPlace: jest.fn(), whatsappPlace: jest.fn
 
 function place(over: object = {}) {
   const { BUILTIN_CATEGORIES } = jest.requireActual('@/lib/categories')
-  const category = BUILTIN_CATEGORIES.find((c: { slug: string }) => c.slug === 'pharmacy')
+  // A category with no world of its own: this suite covers the shared page.
+  const category = { ...BUILTIN_CATEGORIES.find((c: { slug: string }) => c.slug === 'pharmacy'), slug: 'dental' }
   return {
     id: 'p1',
     type: 'PHARMACY',

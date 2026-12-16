@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule'
 import { ClaimStatus } from '@prisma/client'
 import { PrismaService } from '../../prisma.service'
 import { type Actor, audit } from '../business/memberships'
+import { reopenDraftIfNoOpenClaim } from '../claims/reopen-draft'
 import { JobRunner } from './job-runner'
 
 export const CLAIM_INFO_TIMEOUT_DAYS = 14
@@ -35,10 +36,10 @@ export class ClaimInfoTimeoutJob {
       where: { status: ClaimStatus.MORE_INFO_REQUIRED, updatedAt: { lt: cutoff } },
       orderBy: { updatedAt: 'asc' },
       take: BATCH,
-      select: { id: true },
+      select: { id: true, businessId: true },
     })
     let withdrawn = 0
-    for (const { id } of stale) {
+    for (const { id, businessId } of stale) {
       const done = await this.prisma.$transaction(async (tx) => {
         const res = await tx.claimRequest.updateMany({
           where: {
@@ -49,6 +50,7 @@ export class ClaimInfoTimeoutJob {
           data: { status: ClaimStatus.WITHDRAWN, reason: 'info-timeout', decidedAt: now },
         })
         if (res.count !== 1) return false
+        await reopenDraftIfNoOpenClaim(tx, businessId)
         await audit(
           tx,
           SYSTEM,

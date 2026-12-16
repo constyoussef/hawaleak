@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { ListRow, ListSection, Numeral } from '@/components/ui'
 import type { LatLng } from '@/hooks/useUserLocation'
 import { distanceToAreaKm, isLive, placeCount, placesLabel, type ListedArea } from '@/lib/areas'
-import { formatDistance } from '@/lib/format'
+import { distanceParts, formatDistance } from '@/lib/format'
 import { useTheme } from '@/theme'
 
 export interface AreaListProps {
@@ -22,7 +22,7 @@ export function AreaList({ areas, selected, location, onSelect }: AreaListProps)
       {areas.map((a) => {
         const away = location ? distanceToAreaKm(a, location) : null
         const distance = away === null || away === 0 ? null : formatDistance(away)
-        const distanceParts = distance?.match(/^(\S+)\s+(.+)$/)
+        const dist = distance && away !== null ? distanceParts(away) : null
         const parts = [
           placesLabel(placeCount(a)),
           away === null ? null : away === 0 ? 'إنت فيها' : `على بعد حوالي ${distance}`,
@@ -38,11 +38,11 @@ export function AreaList({ areas, selected, location, onSelect }: AreaListProps)
             icon="location"
             title={a.nameAr}
             titleEnd={
-              distanceParts ? (
-                <Numeral value={distanceParts[1]} unit={distanceParts[2]} />
+              dist ? (
+                <Numeral value={dist.value} unit={dist.unit} />
               ) : undefined
             }
-            subtitle={(distanceParts ? visible : parts).join(' · ')}
+            subtitle={(dist ? visible : parts).join(' · ')}
             dimmed={!isLive(a)}
             trailing={
               isSelected ? (

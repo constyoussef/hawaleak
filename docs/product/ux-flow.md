@@ -43,6 +43,15 @@ Clarity beats minimalism.
 3. **One pattern everywhere.** Every category uses the same list, the same
    card and the same profile skeleton. Learn it once, use it for
    everything.
+
+   > **Update 2026-12-16 (founder):** a category may have its own
+   > purpose-built layout; restaurants are the first (the "Ember" list and
+   > page, see
+   > [`docs/redesign/02-design-system.md`](../redesign/02-design-system.md#11-ember-restaurants)).
+   > What stays consistent: the same facts (name, open/closed and until
+   > when, distance, the one key attribute, the call action) in plain
+   > Egyptian Arabic, and the call action one tap away. Pharmacies, clinics
+   > and the other categories keep the one shared pattern.
 4. **The action is always one tap away.** Call, WhatsApp and directions sit
    on the card and at the top of the profile, in the thumb zone.
 5. **Show the answer, not the data.** "فاتح · يقفل 12 ص" beats a table of
@@ -146,6 +155,13 @@ section on a place's profile or on home when places actually have them.
 
 Only the chips and that one attribute change per type.
 
+> **Update 2026-12-16 (founder):** restaurants no longer use this list.
+> Their list has a "نفسك في إيه النهارده؟" headline, search, cuisine tiles
+> (from the category's `cuisine` field), the same chips, one featured open
+> restaurant with a photo (never repeated below), and a 2-column grid of
+> photo cards. The card still carries the facts above (name, status,
+> distance) plus the meal-price band, and the call button; no rating.
+
 **Per type:**
 - **Pharmacies:** chips فاتح دلوقتي · 24 ساعة · بيوصّل.
 - **Doctors:** a specialty grid first (literal icons: أسنان 🦷, أطفال 👶,
@@ -179,6 +195,11 @@ Only the chips and that one attribute change per type.
 - This replaces today's full-bleed "media" place screen, which suits
   reels/photos but hides the actions people need. That style stays for
   places with good photos or video.
+- **Update 2026-12-16 (founder):** the restaurant profile is its own
+  layout (full-bleed hero, a glass panel with cuisine, status and price
+  band, the menu as the main section, and a floating call / WhatsApp /
+  directions bar). The facts, the call action and the "last updated" line
+  are the same as for every other type.
 - A doctor gets a mini-profile: specialty, title, fee, schedule, and the
   clinic(s) they work at.
 

@@ -12,7 +12,7 @@ import {
 } from '@/components/ui'
 import { callPlace } from '@/lib/contact'
 import { placeCategory } from '@/lib/categories'
-import { displayName, formatDistance } from '@/lib/format'
+import { displayName, distanceParts, formatDistance } from '@/lib/format'
 import { useSavedStore } from '@/store/useSavedStore'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
@@ -42,7 +42,7 @@ export function MapPlaceCard({
   const name = displayName(place)
   const distance =
     place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
-  const parts = distance?.match(/^(\S+)\s+(.+)$/)
+  const parts = place.distanceKm !== undefined ? distanceParts(place.distanceKm) : null
 
   return (
     <Surface
@@ -63,7 +63,7 @@ export function MapPlaceCard({
           </AppText>
           <StatusPill status={place.openStatus} />
         </View>
-        {parts ? <Numeral size="lg" value={parts[1]} unit={parts[2]} /> : null}
+        {parts ? <Numeral size="lg" value={parts.value} unit={parts.unit} /> : null}
         <IconButton
           icon="close"
           accessibilityLabel="إغلاق"

@@ -22,6 +22,8 @@ enum DeliveryTaskStatus {
   FAILED
   RETURNED
   CANCELLED
+  /// One rider's attempt ended before pickup; the request goes back (ADR-056).
+  RELEASED
 }
 
 enum DeliveryTaskSource {
@@ -29,61 +31,125 @@ enum DeliveryTaskSource {
   ADMIN
   /// Created from an accepted order (P6).
   ORDER
+  /// Created from a business's manual request (ADR-056).
+  BUSINESS
 }
 
 enum DeliveryActorKind {
   RIDER
   ADMIN
   SYSTEM
+  BUSINESS
+}
+
+/// Who asked for the delivery (delivery-plan 8.3). ADMIN and BUSINESS_MANUAL are
+/// active; the other two are modelled for later.
+enum DeliveryRequestSource {
+  ADMIN
+  BUSINESS_MANUAL
+  BUSINESS_ORDER
+  CUSTOMER_REQUEST
+}
+
+enum DeliveryRequestStatus {
+  PENDING
+  OFFERING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  UNFULFILLED
+  FAILED_RETURNED
+}
+
+enum DeliveryOfferStatus {
+  OFFERED
+  /// The rider holds the run. Back to RELEASED when the attempt ends before pickup.
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  /// Another rider took it, or the request was cancelled.
+  WITHDRAWN
+  /// Was ACCEPTED; the attempt was released or unassigned before pickup.
+  RELEASED
+}
+
+enum DeliveryOfferAcceptedBy {
+  RIDER
+  STAFF_OVERRIDE
+}
+
+enum DeliveryFeePayer {
+  CUSTOMER_CASH
+  BUSINESS
+}
+
+enum DeliverySizeClass {
+  SMALL
+  MEDIUM
+  LARGE
 }
 
 /// A vetted rider. The account is a `User` (phone + password); this row says
 /// whether that user may work as a rider.
 model RiderProfile {
-  id                 String         @id @default(cuid())
-  userId             String         @unique
-  user               User           @relation("RiderProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+  id                 String          @id @default(cuid())
+  userId             String          @unique
+  user               User            @relation("RiderProfileUser", fields: [userId], references: [id], onDelete: Cascade)
   displayName        String
-  status             RiderStatus    @default(PENDING)
-  available          Boolean        @default(false)
+  status             RiderStatus     @default(PENDING)
+  available          Boolean         @default(false)
   availableChangedAt DateTime?
   /// True until the rider sets their own password after the first sign-in.
-  mustChangePassword Boolean        @default(true)
+  mustChangePassword Boolean         @default(true)
   createdById        String
-  createdBy          User           @relation("RiderProfileCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy          User            @relation("RiderProfileCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   tasks              DeliveryTask[]
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+  offers             DeliveryOffer[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
   @@index([status, available])
 }
 
 model DeliveryTask {
-  id            String                  @id @default(cuid())
-  source        DeliveryTaskSource      @default(ADMIN)
+  id             String                  @id @default(cuid())
+  source         DeliveryTaskSource      @default(ADMIN)
   /// The pickup branch. A real FK (like ClaimRequest and PlaceChange); Restrict
   /// keeps delivery history from vanishing when a place is deleted.
-  pickupPlaceId String
-  pickupPlace   Place                   @relation("DeliveryTaskPickupPlace", fields: [pickupPlaceId], references: [id], onDelete: Restrict)
+  pickupPlaceId  String
+  pickupPlace    Place                   @relation("DeliveryTaskPickupPlace", fields: [pickupPlaceId], references: [id], onDelete: Restrict)
   /// A label and a map point only: no recipient name or phone (roadmap Q5).
-  dropoffLabel  String
-  dropoffLat    Float
-  dropoffLng    Float
-  status        DeliveryTaskStatus      @default(CREATED)
-  riderId       String?
-  rider         RiderProfile?           @relation(fields: [riderId], references: [id], onDelete: Restrict)
-  createdById   String
-  createdBy     User                    @relation("DeliveryTaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  failReason    String?
-  cancelReason  String?
+  dropoffLabel   String
+  dropoffLat     Float
+  dropoffLng     Float
+  status         DeliveryTaskStatus      @default(CREATED)
+  riderId        String?
+  rider          RiderProfile?           @relation(fields: [riderId], references: [id], onDelete: Restrict)
+  createdById    String
+  createdBy      User                    @relation("DeliveryTaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  failReason     String?
+  cancelReason   String?
   /// Optimistic-lock counter, bumped on every status change.
-  version       Int                     @default(0)
-  history       DeliveryStatusHistory[]
-  createdAt     DateTime                @default(now())
-  updatedAt     DateTime                @updatedAt
+  version        Int                     @default(0)
+  /// The request this attempt serves. Null for tasks made before delivery
+  /// requests existed; those keep working on their own.
+  requestId      String?
+  request        DeliveryRequest?        @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  /// 1 for the first rider's attempt, 2 after a release, and so on.
+  attempt        Int                     @default(1)
+  assignedAt     DateTime?
+  pickedUpAt     DateTime?
+  deliveredAt    DateTime?
+  releasedReason String?
+  /// Who ended the attempt before pickup (RIDER, ADMIN); null otherwise.
+  releasedByKind DeliveryActorKind?
+  history        DeliveryStatusHistory[]
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
 
   @@index([riderId, status])
   @@index([status, createdAt])
+  @@index([requestId, status])
 }
 
 /// Append-only: every applied or rejected (flagged) status event.
@@ -108,4 +174,125 @@ model DeliveryStatusHistory {
 
   @@unique([taskId, clientEventId])
   @@index([taskId, at])
+}
+
+/// What was asked and the frozen fee (delivery-plan 8.3, ADR-056). One task
+/// per rider attempt hangs off it; offers are the invitations to riders.
+///
+/// Database guarantees that Prisma cannot express (partial unique indexes,
+/// check constraints) are in the migration `delivery_requests_core`: see
+/// delivery-plan 8.4.
+model DeliveryRequest {
+  id                  String                @id @default(cuid())
+  source              DeliveryRequestSource
+  /// The person who asked (staff user, shop member, later a customer).
+  requesterUserId     String
+  requesterUser       User                  @relation("DeliveryRequestRequester", fields: [requesterUserId], references: [id], onDelete: Restrict)
+  /// Set for BUSINESS_*; null for ADMIN. The place is the pickup branch.
+  requesterBusinessId String?
+  requesterBusiness   Business?             @relation("DeliveryRequestBusiness", fields: [requesterBusinessId], references: [id], onDelete: Restrict)
+  requesterPlaceId    String?
+  /// Null now; set for BUSINESS_ORDER once ordering exists (no FK until then).
+  orderId             String?
+  /// Client key, unique per requester (with the body hash to tell a retry from a clash).
+  idempotencyKey      String?
+  idempotencyHash     String?
+
+  /// Pickup snapshot: copied so later edits to the place do not change history.
+  pickupPlaceId String
+  pickupPlace   Place   @relation("DeliveryRequestPickupPlace", fields: [pickupPlaceId], references: [id], onDelete: Restrict)
+  pickupLabel   String
+  pickupLat     Float
+  pickupLng     Float
+  pickupPhone   String?
+
+  dropoffLabel       String
+  dropoffLat         Float
+  dropoffLng         Float
+  dropoffAddressText String?
+  dropoffNote        String?
+
+  /// Recipient data is private: masked (nulled) after the run, `recipientMaskedAt` says when.
+  recipientName     String?
+  recipientPhone    String?
+  recipientMaskedAt DateTime?
+
+  cargoDescription String
+  sizeClass        DeliverySizeClass @default(SMALL)
+
+  /// Money: integer piasters, frozen at creation. No pricing rule exists yet
+  /// (phase 6), so the fee is 0 and `pricingRuleId` is null for now.
+  feeGrossPiasters      Int              @default(0)
+  commissionBps         Int              @default(0)
+  commissionPiasters    Int              @default(0)
+  pricingRuleId         String?
+  feePayer              DeliveryFeePayer @default(CUSTOMER_CASH)
+  goodsCashPiasters     Int              @default(0)
+  cashToCollectPiasters Int              @default(0)
+
+  status          DeliveryRequestStatus @default(PENDING)
+  /// Offer rounds so far; the next offer gets `round + 1`.
+  round           Int                   @default(0)
+  /// Give up looking after this (unused until the unfulfilled job exists).
+  expiresAt       DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  cancelledByKind DeliveryActorKind?
+  /// Optimistic-lock counter, bumped on every status change.
+  version         Int                   @default(0)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  tasks  DeliveryTask[]
+  offers DeliveryOffer[]
+  events DeliveryRequestEvent[]
+
+  @@unique([requesterUserId, idempotencyKey])
+  @@index([status, createdAt])
+  @@index([requesterBusinessId, createdAt])
+  @@index([requesterPlaceId])
+  @@index([pickupPlaceId])
+}
+
+/// An invitation to one rider, with an expiry. A staff override also writes
+/// an ACCEPTED row (acceptedBy STAFF_OVERRIDE) so the one-accepted-offer rule holds.
+model DeliveryOffer {
+  id          String                   @id @default(cuid())
+  requestId   String
+  request     DeliveryRequest          @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  riderId     String
+  rider       RiderProfile             @relation(fields: [riderId], references: [id], onDelete: Restrict)
+  round       Int
+  status      DeliveryOfferStatus      @default(OFFERED)
+  offeredById String?
+  offeredAt   DateTime                 @default(now())
+  expiresAt   DateTime
+  respondedAt DateTime?
+  acceptedBy  DeliveryOfferAcceptedBy?
+
+  @@unique([requestId, riderId, round])
+  @@index([riderId, status])
+  @@index([status, expiresAt])
+  @@index([requestId, status])
+}
+
+/// Request-level history: append-only (like DeliveryStatusHistory for tasks).
+model DeliveryRequestEvent {
+  id             String                 @id @default(cuid())
+  requestId      String
+  request        DeliveryRequest        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// Null for the creation row. Equal to `to` for an event that does not move
+  /// the request (an offer made, a rider reassigned).
+  from           DeliveryRequestStatus?
+  to             DeliveryRequestStatus
+  /// e.g. delivery_request.created, delivery_offer.created, delivery_task.assigned
+  action         String
+  actorKind      DeliveryActorKind
+  actorId        String?
+  at             DateTime               @default(now())
+  note           String?
+  idempotencyKey String?
+
+  @@unique([requestId, idempotencyKey])
+  @@index([requestId, at])
 }

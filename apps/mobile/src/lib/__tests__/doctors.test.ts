@@ -112,3 +112,29 @@ describe('callNumber', () => {
     expect(callNumber({ bookingPhone: null, place: place(null) })).toBeNull()
   })
 })
+
+describe('nextSession', () => {
+  const sess = (a: number, b: number) => ({ opensMin: a, closesMin: b })
+  const practice = (today: { opensMin: number; closesMin: number }[], openNow = false) =>
+    ({ id: 'x', status: { openNow }, today, hours: [], place: {} }) as never
+  // 2026-12-16 is winter: Cairo is UTC+2.
+  const at = (h: number, m = 0) => new Date(Date.UTC(2026, 11, 16, h - 2, m))
+  const { nextSession } = jest.requireActual('../doctors')
+
+  it('skips a finished morning session and shows the evening one', () => {
+    const d = { practices: [practice([sess(600, 780), sess(1080, 1260)])] }
+    expect(nextSession(d, at(17))?.session).toEqual(sess(1080, 1260))
+  })
+  it('a doctor who is done for today is left out', () => {
+    expect(nextSession({ practices: [practice([sess(600, 780)])] }, at(17))).toBeNull()
+  })
+  it('an open practice wins, even when it is the second one', () => {
+    const d = { practices: [practice([sess(1080, 1260)]), practice([sess(960, 1100)], true)] }
+    const r = nextSession(d, at(17))
+    expect(r?.now).toBe(true)
+    expect(r?.session).toEqual(sess(960, 1100))
+  })
+  it('a session past midnight is still on at 00:30', () => {
+    expect(nextSession({ practices: [practice([sess(1200, 60)])] }, at(0, 30))?.session).toEqual(sess(1200, 60))
+  })
+})

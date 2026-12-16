@@ -4,8 +4,11 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppText } from '@/components/ui'
 import { haptics } from '@/lib/haptics'
+import { linear } from '@/theme/gradients'
 import {
+  ACCENT,
   FONT,
+  withAlpha,
   radius,
   space,
   useTheme,
@@ -54,7 +57,30 @@ export function TabBar({
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
 
+  // The map has the Mapbox logo just above the bar: no fade over it.
+  const onMap = state.routes[state.index]?.name === 'map'
+  const fade = BAR_HEIGHT + bottomMargin(insets.bottom) + space.xxl
   return (
+    <>
+    {/* Content scrolls under the floating bar: fade it into the canvas so it never collides with the bar. */}
+    {onMap ? null : (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.fade,
+        {
+          height: fade,
+          experimental_backgroundImage: linear('to bottom', [
+            [withAlpha(colors.canvas, 0), '0%'],
+            [withAlpha(colors.canvas, 0.92), '55%'],
+            [colors.canvas, '100%'],
+          ]),
+        },
+      ]}
+    />
+    )}
     <View
       style={[styles.bar, { bottom: bottomMargin(insets.bottom) }]}
     >
@@ -115,11 +141,13 @@ export function TabBar({
         )
       })}
     </View>
+    </>
   )
 }
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    fade: { position: 'absolute', bottom: 0, start: 0, end: 0 },
     bar: {
       position: 'absolute',
       start: space.lg,
@@ -156,7 +184,7 @@ const makeStyles = (t: Theme) =>
       width: 6,
       height: 6,
       borderRadius: 3,
-      backgroundColor: t.colors.warm,
+      backgroundColor: ACCENT.pink,
     },
     labelOn: { fontFamily: FONT.semibold },
   })

@@ -25,3 +25,4 @@ pnpm --filter @hawaleak/mobile-delivery typecheck
   declares **no permissions** on purpose.
 - Store listing.
 - Check that `assets/` hold the Delivery logo before any store build.
+- Waiting for the next native build: the splash screen (logo on the night canvas, `assets/splash.png`). It does not ship over OTA.
