@@ -68,6 +68,20 @@ export const typeScale = {
   label: rn('label'),
   caption: rn('caption'),
   micro: rn('micro'),
+  /** The one big fact of a screen: Alexandria 800. */
+  hero: {
+    fontFamily: FONT.displayExtraBold,
+    fontSize: 44,
+    lineHeight: 60,
+    writingDirection: 'rtl' as const,
+  },
+  /** The sign: Alexandria 800, scaled to fit. */
+  sign: {
+    fontFamily: FONT.displayExtraBold,
+    fontSize: 34,
+    lineHeight: 48,
+    writingDirection: 'rtl' as const,
+  },
   numeral: { ...rn('numeral'), fontVariant: ['tabular-nums'] as ['tabular-nums'] },
   numeralLarge: { ...rn('numeralLarge'), fontVariant: ['tabular-nums'] as ['tabular-nums'] },
 } as const

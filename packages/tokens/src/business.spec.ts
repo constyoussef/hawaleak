@@ -50,6 +50,9 @@ describe.each(SCHEMES)('Business %s palette contrast (WCAG AA)', (scheme) => {
     expect(contrastRatio(p.signLit, p.sign)).toBeGreaterThanOrEqual(AA)
     expect(contrastRatio(p.signDim, p.sign)).toBeGreaterThanOrEqual(AA)
   })
+  it('onSign reads on the sign', () => {
+    expect(contrastRatio(p.onSign, p.sign)).toBeGreaterThanOrEqual(7)
+  })
   it('closed equals ink3', () => {
     expect(p.closed).toBe(p.ink3)
   })
@@ -59,5 +62,11 @@ describe.each(SCHEMES)('Business %s palette contrast (WCAG AA)', (scheme) => {
   it('open text is the live cyan family, gold is never the open colour', () => {
     expect(p.open).toBe(p.liveText)
     expect(p.open).not.toBe(p.goldText)
+  })
+  it('has the shop-front depth tokens (alpha colours, panels)', () => {
+    for (const k of ['panel', 'panelBorder', 'glowLive', 'glowBlue', 'highlight', 'shade'] as const) {
+      expect(p[k]).toBeTruthy()
+    }
+    expect(p.panelBorder).not.toBe(p.panel)
   })
 })

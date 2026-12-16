@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, useTheme } from '@/theme'
 import { AppText, Button, TextField } from '@/components/ui'
 import { ShopSign } from '@/components/shop/ShopSign'
+import { Stage } from '@/components/shop/Stage'
 import {
   NO_BUSINESS_MESSAGE,
   SIGN_IN_ERRORS,
@@ -64,7 +65,9 @@ export default function SignIn() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={{ paddingTop: insets.top, gap: space.sm }}>
-        <ShopSign name="حواليك بيزنس" subtitle="محلك قدام الناس" lit />
+        <Stage lit>
+          <ShopSign name="حواليك بيزنس" subtitle="محلك قدام الناس" lit />
+        </Stage>
       </View>
       <View style={{ paddingHorizontal: space.xxl, gap: space.lg }}>
       {noticeText ? (

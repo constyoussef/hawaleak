@@ -25,6 +25,8 @@ export interface BusinessPaletteTokens extends PaletteTokens {
   goldSoft: string
   /** The shop sign: always dark. */
   sign: string
+  /** Text on the sign and on dark scrims over photos. */
+  onSign: string
   /** Name on a lit sign. */
   signLit: string
   /** Name on a dimmed sign (closed). */
@@ -32,6 +34,15 @@ export interface BusinessPaletteTokens extends PaletteTokens {
   /** Awning stripes, open. */
   awningA: string
   awningB: string
+  /** Panels (glass in Night, white in Day) and their light hairline. Fills only; never text. */
+  panel: string
+  panelBorder: string
+  /** Soft colour glows behind the sign (alpha colours). Decorative only. */
+  glowLive: string
+  glowBlue: string
+  /** Sheen on top of a panel or the awning, and the shade under it (alpha colours). */
+  highlight: string
+  shade: string
   /** Awning stripes, closed (desaturated). */
   awningDimA: string
   awningDimB: string
@@ -68,16 +79,23 @@ const light: BusinessPaletteTokens = {
   goldText: '#8A6200',
   goldSoft: '#FDF1D2',
   sign: '#030619',
+  onSign: '#F0F3FA',
   signLit: '#32D0EA',
   signDim: '#8A92AA',
   awningA: '#1A5EE6',
   awningB: '#DEEAFF',
   awningDimA: '#4B5675',
   awningDimB: '#C9CEDB',
+  panel: '#FFFFFF',
+  panelBorder: '#D7DCEA',
+  glowLive: 'rgba(50, 208, 234, 0.16)',
+  glowBlue: 'rgba(26, 94, 230, 0.12)',
+  highlight: 'rgba(255, 255, 255, 0.35)',
+  shade: 'rgba(3, 6, 25, 0.22)',
 }
 
 const dark: BusinessPaletteTokens = {
-  canvas: '#060A19',
+  canvas: '#050818',
   surface: '#0E1425',
   surface2: '#181E31',
   surface3: '#232A40',
@@ -107,12 +125,19 @@ const dark: BusinessPaletteTokens = {
   goldText: '#FBB824',
   goldSoft: '#2E2410',
   sign: '#030619',
+  onSign: '#F0F3FA',
   signLit: '#32D0EA',
   signDim: '#8A92AA',
   awningA: '#1A5EE6',
   awningB: '#10224F',
   awningDimA: '#2B3350',
   awningDimB: '#1A2036',
+  panel: 'rgba(255, 255, 255, 0.055)',
+  panelBorder: 'rgba(255, 255, 255, 0.10)',
+  glowLive: 'rgba(50, 208, 234, 0.20)',
+  glowBlue: 'rgba(26, 94, 230, 0.28)',
+  highlight: 'rgba(255, 255, 255, 0.16)',
+  shade: 'rgba(3, 6, 25, 0.45)',
 }
 
 export const businessPalettes: Record<SchemeName, BusinessPaletteTokens> = {

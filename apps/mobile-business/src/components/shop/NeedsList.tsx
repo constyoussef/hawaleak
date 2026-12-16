@@ -18,7 +18,15 @@ export function NeedsList({ needs, onOpen }: { needs: Need[]; onOpen: () => void
     )
   }
   return (
-    <View>
+    <View
+      style={{
+        backgroundColor: colors.panel,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.panelBorder,
+        paddingHorizontal: space.lg,
+      }}
+    >
       {needs.map((n, i) => (
         <Pressable
           key={n.key}
@@ -32,7 +40,7 @@ export function NeedsList({ needs, onOpen }: { needs: Need[]; onOpen: () => void
             gap: space.md,
             paddingVertical: space.md,
             borderTopWidth: i === 0 ? 0 : 1,
-            borderTopColor: colors.separator,
+            borderTopColor: colors.panelBorder,
             opacity: pressed ? 0.6 : 1,
           })}
         >

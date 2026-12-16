@@ -143,7 +143,7 @@ describe('home (the shop front)', () => {
     setBusinesses([biz('b1', 'A', 'أ'), biz('b2', 'B', 'ب')], 'b1')
     wrap(<Home />)
     expect((await screen.findAllByText('فرع مفتوح')).length).toBeGreaterThan(0)
-    expect(screen.getByText(HOME_TEXT.open)).toBeTruthy()
+    expect(screen.getAllByText(HOME_TEXT.open)[0]).toBeTruthy()
     expect(screen.getByRole('switch', { name: 'اقفل المحل' }).props.accessibilityState.checked).toBe(true)
     expect(screen.queryByText('Other business')).toBeNull()
   })
@@ -152,7 +152,7 @@ describe('home (the shop front)', () => {
     places = [place({ id: 'p1', name: 'Closed one', openStatus: { openNow: false } })]
     setBusinesses([biz('b1', 'A', 'أ')], 'b1')
     wrap(<Home />)
-    expect(await screen.findByText(HOME_TEXT.closed)).toBeTruthy()
+    expect((await screen.findAllByText(HOME_TEXT.closed))[0]).toBeTruthy()
     expect(screen.getByRole('switch', { name: 'افتح المحل' }).props.accessibilityState.checked).toBe(false)
   })
 
@@ -186,7 +186,7 @@ describe('home (the shop front)', () => {
     wrap(<Home />)
     fireEvent.press(await screen.findByRole('switch', { name: 'اقفل المحل' }))
     fireEvent.press(screen.getByRole('button', { name: 'ساعة' }))
-    await waitFor(() => expect(screen.getByText(HOME_TEXT.closed)).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText(HOME_TEXT.closed)[0]).toBeTruthy())
     const put = calls.find((c) => c.method === 'put')
     expect(put?.url).toBe('/owner/places/p1/status')
     expect(JSON.parse(String(put?.data))).toMatchObject({ status: 'CLOSED' })

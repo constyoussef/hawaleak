@@ -5,11 +5,12 @@ import { StatusSheet } from '@/components/branch/StatusSheet'
 import { useStatusControl } from '@/components/branch/useStatusControl'
 import { STATUS_TEXT } from '@/components/branch/StatusSection'
 import { SHOP_TEXT, needsFor, statusLine } from '@/lib/shopFront'
-import { space } from '@/theme'
+import { space, useTheme } from '@/theme'
 import { NeedsList } from './NeedsList'
 import { OpenSwitch } from './OpenSwitch'
 import { PreviewCard } from './PreviewCard'
 import { ShopSign } from './ShopSign'
+import { Stage } from './Stage'
 
 interface Props {
   place: OwnerPlace
@@ -23,19 +24,47 @@ interface Props {
 
 /** The home: a lit or dimmed sign, one big switch, what customers see, and what needs you. */
 export function ShopFront({ place, business, canEdit, branches, onSelect, onPlace, onOpenBranch }: Props) {
+  const { colors } = useTheme()
   const c = useStatusControl(place, onPlace)
   const word = c.isOpen ? STATUS_TEXT.open : STATUS_TEXT.closed
+  const name = place.nameAr || place.name
   return (
     <View style={{ gap: space.xl }}>
-      <ShopSign name={place.nameAr || place.name} subtitle={business.nameAr || business.name} lit={c.isOpen} />
+      <Stage lit={c.isOpen}>
+        {branches.length > 1 ? (
+          <View style={{ gap: space.sm, padding: space.lg, paddingBottom: space.md }}>
+            <AppText variant="label" tone="ink2">
+              {SHOP_TEXT.branch}
+            </AppText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {branches.map((b) => (
+                <Chip key={b.id} label={b.nameAr || b.name} selected={b.id === place.id} strong onPress={() => onSelect(b.id)} />
+              ))}
+            </View>
+          </View>
+        ) : null}
+        <ShopSign name={name} subtitle={business.nameAr || business.name} lit={c.isOpen} />
+      </Stage>
 
       <View style={{ paddingHorizontal: space.lg, gap: space.xl }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
           <View style={{ flex: 1, gap: space.xs }}>
-            <AppText variant="largeHeading" tone={c.isOpen ? 'live' : 'ink2'} accessibilityRole="header">
+            <AppText
+              variant="hero"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              accessibilityRole="header"
+              style={{
+                color: c.isOpen ? colors.liveText : colors.ink2,
+                textShadowColor: c.isOpen ? colors.live : 'transparent',
+                textShadowRadius: c.isOpen ? 16 : 0,
+                textShadowOffset: { width: 0, height: 0 },
+              }}
+            >
               {word}
             </AppText>
-            <AppText variant="bodySmall" tone="ink2">
+            <AppText variant="body" tone="ink2">
               {statusLine(place)}
             </AppText>
           </View>
@@ -51,19 +80,6 @@ export function ShopFront({ place, business, canEdit, branches, onSelect, onPlac
         {c.saver.error && !c.sheet ? <Banner variant="warning" message={c.saver.error} /> : null}
         {c.override && canEdit ? (
           <Chip label={STATUS_TEXT.clear} selected={false} onPress={() => void c.clear()} />
-        ) : null}
-
-        {branches.length > 1 ? (
-          <View style={{ gap: space.sm }}>
-            <AppText variant="label" tone="ink2">
-              {SHOP_TEXT.branch}
-            </AppText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              {branches.map((b) => (
-                <Chip key={b.id} label={b.nameAr || b.name} selected={b.id === place.id} onPress={() => onSelect(b.id)} />
-              ))}
-            </View>
-          </View>
         ) : null}
 
         <View style={{ gap: space.md }}>

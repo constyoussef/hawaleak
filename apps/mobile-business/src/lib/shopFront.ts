@@ -21,8 +21,38 @@ export const SHOP_TEXT = {
   switchOpen: 'افتح المحل',
   switchClose: 'اقفل المحل',
   tapToChange: 'اضغط الزرار لتغيير الحالة لفترة',
-  branch: 'الفرع',
+  branch: 'الفرع اللي ظاهر في اللافتة',
+  noHours: 'مفيش مواعيد',
+  closedToday: 'مقفول النهارده',
+  today: 'النهارده',
 } as const
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const weekdayFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' })
+/** 0 = Sunday … 6 = Saturday, in Cairo time (matches the hours rows). */
+export const cairoWeekday = (d: Date): number => WEEKDAYS.indexOf(weekdayFmt.format(d))
+
+/** 600 → "10 ص", 750 → "12:30 م"; whole hours drop the minutes. */
+function compactTime(min: number): string {
+  const m = ((min % 1440) + 1440) % 1440
+  const h24 = Math.floor(m / 60)
+  const mm = m % 60
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12
+  return `${h12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${h24 < 12 ? 'ص' : 'م'}`
+}
+
+/** Today's real hours from the weekly schedule: "النهارده 10 ص - 12 م", "مقفول النهارده", "مفتوح 24 ساعة" or "مفيش مواعيد". */
+export function todayHours(place: OwnerPlace, now = new Date()): string {
+  if (place.isOpen24Hours) return SHOP_TEXT.open24
+  const rows = place.hours ?? []
+  if (rows.length === 0) return SHOP_TEXT.noHours
+  const today = rows
+    .filter((r) => r.weekday === cairoWeekday(now))
+    .sort((a, b) => a.opensMin - b.opensMin)
+  if (today.length === 0) return SHOP_TEXT.closedToday
+  if (today.some((r) => r.opensMin === 0 && r.closesMin === 1440)) return SHOP_TEXT.open24
+  return `${SHOP_TEXT.today} ${today.map((r) => `${compactTime(r.opensMin)} - ${compactTime(r.closesMin)}`).join(' ، ')}`
+}
 
 /** A short Arabic line about the hours, built only from what the API returned. */
 export function hoursSummary(place: OwnerPlace, now = new Date()): string {
@@ -32,8 +62,7 @@ export function hoursSummary(place: OwnerPlace, now = new Date()): string {
     if (s.openNow && s.closesAt) return `بيقفل ${when(new Date(s.closesAt), now)}`
     if (!s.openNow && s.opensAt) return `بيفتح ${when(new Date(s.opensAt), now)}`
   }
-  if ((place.hours ?? []).length > 0) return 'المواعيد مسجلة'
-  return SHOP_TEXT.notSet
+  return todayHours(place, now)
 }
 
 function when(at: Date, now: Date): string {
@@ -46,7 +75,6 @@ function when(at: Date, now: Date): string {
 export function statusLine(place: OwnerPlace, now = new Date()): string {
   const override = activeOverride(place, now)
   if (override) return overrideLabel(override, now)
-  if (place.openStatus === null) return SHOP_TEXT.notSet
   return hoursSummary(place, now)
 }
 

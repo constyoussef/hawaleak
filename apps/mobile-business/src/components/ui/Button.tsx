@@ -36,12 +36,13 @@ export function Button({ label, variant = 'primary', disabled, loading, ...rest 
               : colors.dangerSoft
             : pressed
               ? colors.surface3
-              : colors.surface,
+              : colors.panel,
         borderWidth: primary || danger ? 0 : 1,
-        borderColor: colors.separator,
+        borderColor: colors.panelBorder,
         opacity: disabled ? 0.45 : 1,
         flexDirection: 'row',
         gap: space.sm,
+        ...(primary ? { shadowColor: colors.brand, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 } : null),
       })}
     >
       {loading ? <ActivityIndicator color={primary ? colors.onBrand : colors.ink} /> : null}

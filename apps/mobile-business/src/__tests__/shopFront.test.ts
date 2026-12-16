@@ -1,7 +1,7 @@
 import { businessPalettes } from '@hawaleak/tokens'
 import type { MyBusiness, OwnerPlace } from '@hawaleak/types'
 import { THEMES } from '@/theme'
-import { hoursSummary, needsFor, photoCount, statusLine } from '@/lib/shopFront'
+import { cairoWeekday, todayHours, hoursSummary, needsFor, photoCount, statusLine } from '@/lib/shopFront'
 
 const place = (over: Record<string, unknown> = {}) =>
   ({
@@ -63,11 +63,24 @@ describe('summaries', () => {
   })
   it('hours line comes from the API times only', () => {
     expect(hoursSummary(place({ isOpen24Hours: true }))).toBe('مفتوح 24 ساعة')
-    expect(hoursSummary(place({ hours: [], openStatus: null }))).toBe('مش مكتوب')
+    expect(hoursSummary(place({ hours: [], openStatus: null }))).toBe('مفيش مواعيد')
     expect(hoursSummary(place({ openStatus: { openNow: true, closesAt: '2026-12-16T20:00:00Z' } }))).toMatch(/^بيقفل /)
   })
   it('status line prefers an active override', () => {
     const future = new Date(Date.now() + 3_600_000).toISOString()
     expect(statusLine(place({ statusOverride: 'CLOSED', overrideUntil: future }))).toMatch(/^متسجل: مقفول لحد/)
+  })
+})
+
+describe('todayHours', () => {
+  const noon = new Date('2026-12-16T10:00:00Z')
+  const wd = cairoWeekday(noon)
+  it('shows today real hours', () => {
+    expect(todayHours(place({ hours: [{ weekday: wd, opensMin: 600, closesMin: 1440 }] }), noon)).toBe('النهارده 10 ص - 12 ص')
+  })
+  it('closed today, 24h and none', () => {
+    expect(todayHours(place({ hours: [{ weekday: (wd + 1) % 7, opensMin: 0, closesMin: 1440 }] }), noon)).toBe('مقفول النهارده')
+    expect(todayHours(place({ hours: [{ weekday: wd, opensMin: 0, closesMin: 1440 }] }), noon)).toBe('مفتوح 24 ساعة')
+    expect(todayHours(place({ hours: [] }), noon)).toBe('مفيش مواعيد')
   })
 })
