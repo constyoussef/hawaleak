@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
 import { AppText, CategoryIcon, ListRow, Numeral, StatusPill } from '@/components/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
-import { displayName, formatDistance, keyAttribute } from '@/lib/format'
+import { displayName, distanceParts, formatDistance, keyAttribute } from '@/lib/format'
 import { callPlace } from '@/lib/contact'
 import { definitionsFor, placeCategory } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
@@ -45,7 +45,7 @@ export function PlaceCard({
   const category = placeCategory(place)
   const attribute = keyAttribute(place, definitionsFor(useCategories(), category.id))
   const name = displayName(place)
-  const distanceParts = distance?.match(/^(\S+)\s+(.+)$/)
+  const dist = place.distanceKm !== undefined ? distanceParts(place.distanceKm) : null
 
   const subtitle = (
     <View style={styles.sub}>
@@ -87,8 +87,8 @@ export function PlaceCard({
       accessibilityLabel={name}
       onPress={onPress ?? (() => router.push(`/place/${place.id}`))}
       titleEnd={
-        distanceParts ? (
-          <Numeral value={distanceParts[1]} unit={distanceParts[2]} />
+        dist ? (
+          <Numeral value={dist.value} unit={dist.unit} />
         ) : undefined
       }
       trailing={
