@@ -1763,6 +1763,7 @@
       "actor": {
         "RIDER": "Rider",
         "ADMIN": "Admin",
+        "BUSINESS": "Business",
         "SYSTEM": "System"
       }
     },

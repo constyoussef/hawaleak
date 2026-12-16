@@ -105,7 +105,7 @@ export function SharedPlaceFields({
             emptyLabel={t("noClosingDay")}
             options={Object.entries(OPTIONS.closingDay).map(([key, value]) => ({
               value,
-              label: t(`options.closingDay.${key}`),
+              label: t(`options.closingDay.${key}` as Parameters<typeof t>[0]),
             }))}
           />
           <TextField name="wifiSsid" placeholder dir="ltr" hint />

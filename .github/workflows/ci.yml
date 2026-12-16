@@ -39,6 +39,9 @@ jobs:
       - name: Test shared utils
         run: pnpm --filter @hawaleak/utils test
 
+      - name: Check web i18n parity
+        run: pnpm --filter "./apps/web/*" i18n:check
+
       - name: Lint web applications
         run: pnpm --filter "./apps/web/*" lint
 

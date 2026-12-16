@@ -43,7 +43,7 @@ export function TransferDetail({ initial }: { initial: PlatformTransferDetail })
     setDetail(res.detail)
     setPanel(null)
     setReason("")
-    toast({ title: t(`done.${done}`), tone: "success" })
+    toast({ title: t(`done.${done}` as Parameters<typeof t>[0]), tone: "success" })
     router.refresh()
   }
 

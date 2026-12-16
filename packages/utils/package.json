@@ -15,7 +15,7 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/floors.test.mjs",
+    "test": "node --test src/floors.test.mjs src/format-date.test.mjs",
     "lint": "echo 'No lint for utils'"
   },
   "dependencies": {

@@ -13,12 +13,12 @@ export function LocationState({ place }: { place: Record<string, unknown> }) {
   if (!location && !source) return null
 
   const rows: [string, string][] = []
-  if (source) rows.push([t("source"), t(`sources.${source}`)])
+  if (source) rows.push([t("source"), t(`sources.${source}` as Parameters<typeof t>[0])])
   rows.push([
     t("accuracy"),
     typeof location?.accuracyM === "number" ? t("accuracyValue", { metres: location.accuracyM }) : t("accuracyUnknown"),
   ])
-  if (location) rows.push([t("status"), t(`statuses.${location.status}`)])
+  if (location) rows.push([t("status"), t(`statuses.${location.status}` as Parameters<typeof t>[0])])
   if (version !== null) rows.push([t("version"), String(version)])
 
   return (
