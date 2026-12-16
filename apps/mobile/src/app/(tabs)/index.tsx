@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
@@ -16,6 +26,8 @@ import {
   SkeletonRow,
   Wordmark,
 } from '@/components/ui'
+import { AiAskCard } from '@/components/ai/AiAskCard'
+import { AI_PREVIEW } from '@/lib/ai/preview'
 import { buildGridItems, CategoryGrid } from '@/components/home/CategoryGrid'
 import { pickLead } from '@/components/home/layout'
 import { HomeSearch } from '@/components/home/HomeSearch'
@@ -33,7 +45,14 @@ import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { useCategories } from '@/hooks/useCategories'
 import { isDoctorsCardHours } from '@/lib/doctors'
 import { placeCategory } from '@/lib/categories'
-import { radius, space, useMotion, useTheme, useThemedStyles, type Theme } from '@/theme'
+import {
+  radius,
+  space,
+  useMotion,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 
 /** First open places shown on home; "الكل" opens the full list. */
 const OPEN_NOW_LIMIT = 5
@@ -72,14 +91,19 @@ export default function HomeScreen() {
   const open = useMemo(() => flattenBrowse(openNow.data).items, [openNow.data])
   const doctorsQuery = useDoctors({ pageSize: 1 }, { enabled: !!area.data })
   // Unknown (not 0) until the request answers, so a loading tile is not shown as "coming".
-  const doctorsTotal = doctorsQuery.data ? flattenDoctors(doctorsQuery.data).total : undefined
+  const doctorsTotal = doctorsQuery.data
+    ? flattenDoctors(doctorsQuery.data).total
+    : undefined
 
   // The time-relevant tile leads: doctors by day, pharmacies at night (same
   // Cairo-hour rule as the context card), only when that tile exists.
   const daytime = isDoctorsCardHours()
   const supportsDoctors = categories.some((c) => c.supportsDoctors)
   const counts = useMemo(
-    () => Object.fromEntries((area.data?.categories ?? []).map((c) => [c.slug, c.count])),
+    () =>
+      Object.fromEntries(
+        (area.data?.categories ?? []).map((c) => [c.slug, c.count]),
+      ),
     [area.data],
   )
   const gridItems = useMemo(
@@ -107,7 +131,11 @@ export default function HomeScreen() {
   const refresh = async () => {
     setRefreshing(true)
     try {
-      await Promise.all([area.refetch(), openNow.refetch(), doctorsQuery.refetch()])
+      await Promise.all([
+        area.refetch(),
+        openNow.refetch(),
+        doctorsQuery.refetch(),
+      ])
     } finally {
       setRefreshing(false)
     }
@@ -123,7 +151,9 @@ export default function HomeScreen() {
             { paddingHorizontal: margin, paddingBottom: tabInset },
           ]}
           showsVerticalScrollIndicator={false}
-          refreshControl={<ArcRefresh refreshing={refreshing} onRefresh={refresh} />}
+          refreshControl={
+            <ArcRefresh refreshing={refreshing} onRefresh={refresh} />
+          }
         >
           <View style={styles.top}>
             <Wordmark />
@@ -147,97 +177,112 @@ export default function HomeScreen() {
           </View>
 
           <Animated.View testID="home-body" style={[styles.body, revealStyle]}>
-          {!area.isPending && !area.isError && !area.data ? (
-            <NoAreaPanel
-              start={area.start}
-              areas={area.areas}
-              location={location}
-              onSelect={(slug) => useAreaStore.getState().choose(slug)}
-            />
-          ) : (
-            <>
-            <Slogan />
-
-            <HomeSearch placeholder="دوا، أكل، دكتور، حلاق…" onPress={() => router.push('/search')} />
-
-
-            {area.isPending ? (
-              <View testID="home-tiles-skeleton" style={styles.tilesSkeleton}>
-                <Skeleton width="100%" height={150} radius={radius.xl} />
-                <Skeleton width="48%" height={176} radius={radius.xl} />
-                <Skeleton width="48%" height={128} radius={radius.xl} />
-              </View>
-            ) : area.isError ? (
-              <ErrorState onRetry={area.refetch} />
-            ) : categories.length === 0 ? (
-              <EmptyState
-                title="لسه مفيش أماكن في المنطقة دي."
-                icon="storefront-outline"
+            {!area.isPending && !area.isError && !area.data ? (
+              <NoAreaPanel
+                start={area.start}
+                areas={area.areas}
+                location={location}
+                onSelect={(slug) => useAreaStore.getState().choose(slug)}
               />
             ) : (
               <>
-                <View style={styles.section}>
-                  <SectionHeader title="كل اللي حواليك" />
-                  <CategoryGrid
-                    items={gridItems}
-                    lead={lead?.key}
-                    leadKicker={
-                      lead?.reason === 'busiest'
-                        ? 'الأكتر فتح دلوقتي'
-                        : daytime
-                          ? 'الأنسب دلوقتي، بالنهار'
-                          : 'الأنسب دلوقتي، بالليل'
-                    }
-                    leadIcon={lead?.reason === 'busiest' ? 'flash' : daytime ? 'sunny' : 'moon'}
+                <Slogan />
+
+                <HomeSearch
+                  placeholder="دوا، أكل، دكتور، حلاق…"
+                  onPress={() => router.push('/search')}
+                />
+                {AI_PREVIEW ? (
+                  <AiAskCard
+                    variant="home"
+                    onPress={() => router.push('/ai')}
                   />
-                </View>
-                {/* One contextual card at a time: doctors by day, pharmacies at night. */}
-                {daytime ? (
-                  <DoctorsTodayCard />
+                ) : null}
+
+                {area.isPending ? (
+                  <View
+                    testID="home-tiles-skeleton"
+                    style={styles.tilesSkeleton}
+                  >
+                    <Skeleton width="100%" height={150} radius={radius.xl} />
+                    <Skeleton width="48%" height={176} radius={radius.xl} />
+                    <Skeleton width="48%" height={128} radius={radius.xl} />
+                  </View>
+                ) : area.isError ? (
+                  <ErrorState onRetry={area.refetch} />
+                ) : categories.length === 0 ? (
+                  <EmptyState
+                    title="لسه مفيش أماكن في المنطقة دي."
+                    icon="storefront-outline"
+                  />
                 ) : (
-                  <NightPharmacyCard />
-                )}
-                <View style={styles.section}>
-                  <SectionHeader
-                    title="فاتح دلوقتي قريب منك"
-                    action={
-                      open.length > OPEN_NOW_LIMIT && !showAll
-                        ? { label: 'الكل', onPress: () => setShowAll(true) }
-                        : undefined
-                    }
-                  />
-                  {openNow.isPending ? (
-                    <View testID="home-open-skeleton">
-                      <ListSection>
-                        <SkeletonRow />
-                        <SkeletonRow />
-                        <SkeletonRow />
-                      </ListSection>
+                  <>
+                    <View style={styles.section}>
+                      <SectionHeader title="كل اللي حواليك" />
+                      <CategoryGrid
+                        items={gridItems}
+                        lead={lead?.key}
+                        leadKicker={
+                          lead?.reason === 'busiest'
+                            ? 'الأكتر فتح دلوقتي'
+                            : daytime
+                              ? 'الأنسب دلوقتي، بالنهار'
+                              : 'الأنسب دلوقتي، بالليل'
+                        }
+                        leadIcon={
+                          lead?.reason === 'busiest'
+                            ? 'flash'
+                            : daytime
+                              ? 'sunny'
+                              : 'moon'
+                        }
+                      />
                     </View>
-                  ) : openNow.isError ? (
-                    <ErrorState onRetry={openNow.refetch} />
-                  ) : open.length === 0 ? (
-                    <EmptyState
-                      title="مفيش أماكن فاتحة دلوقتي."
-                      helper="جرّب تدوّر باسم المكان أو النوع."
-                      icon="moon-outline"
-                      action={{
-                        label: 'ابحث',
-                        onPress: () => router.push('/search'),
-                      }}
-                    />
-                  ) : (
-                    <ListSection>
-                      {(showAll ? open : open.slice(0, OPEN_NOW_LIMIT)).map((p) => (
-                        <OpenNowRow key={p.id} place={p} />
-                      ))}
-                    </ListSection>
-                  )}
-                </View>
+                    {/* One contextual card at a time: doctors by day, pharmacies at night. */}
+                    {daytime ? <DoctorsTodayCard /> : <NightPharmacyCard />}
+                    <View style={styles.section}>
+                      <SectionHeader
+                        title="فاتح دلوقتي قريب منك"
+                        action={
+                          open.length > OPEN_NOW_LIMIT && !showAll
+                            ? { label: 'الكل', onPress: () => setShowAll(true) }
+                            : undefined
+                        }
+                      />
+                      {openNow.isPending ? (
+                        <View testID="home-open-skeleton">
+                          <ListSection>
+                            <SkeletonRow />
+                            <SkeletonRow />
+                            <SkeletonRow />
+                          </ListSection>
+                        </View>
+                      ) : openNow.isError ? (
+                        <ErrorState onRetry={openNow.refetch} />
+                      ) : open.length === 0 ? (
+                        <EmptyState
+                          title="مفيش أماكن فاتحة دلوقتي."
+                          helper="جرّب تدوّر باسم المكان أو النوع."
+                          icon="moon-outline"
+                          action={{
+                            label: 'ابحث',
+                            onPress: () => router.push('/search'),
+                          }}
+                        />
+                      ) : (
+                        <ListSection>
+                          {(showAll ? open : open.slice(0, OPEN_NOW_LIMIT)).map(
+                            (p) => (
+                              <OpenNowRow key={p.id} place={p} />
+                            ),
+                          )}
+                        </ListSection>
+                      )}
+                    </View>
+                  </>
+                )}
               </>
             )}
-            </>
-          )}
           </Animated.View>
         </ScrollView>
         <ArcRefreshIndicator refreshing={refreshing} />

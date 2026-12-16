@@ -19,6 +19,8 @@ import {
   SectionHeader,
   SkeletonRow,
 } from '@/components/ui'
+import { AiAskCard } from '@/components/ai/AiAskCard'
+import { AI_PREVIEW } from '@/lib/ai/preview'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { CategoryShortcuts } from '@/components/search/CategoryShortcuts'
 import { OpenNowRow } from '@/components/home/OpenNowRow'
@@ -71,6 +73,18 @@ export default function SearchScreen() {
     ]
   }, [items, doctorsQuery.data])
   const searching = text.trim().length > 0
+  const resultTotal = sections.reduce((n, s) => n + s.data.length, 0)
+  // Dev preview: a thin result list offers to ask the AI workspace instead.
+  const askAi = AI_PREVIEW && resultTotal <= 2
+  const aiCard = (
+    <AiAskCard
+      variant="search"
+      query={q}
+      onPress={() =>
+        router.push({ pathname: '/ai', params: { q: text.trim() } })
+      }
+    />
+  )
   useSearchTracking({
     query: q,
     settled:
@@ -219,6 +233,7 @@ export default function SearchScreen() {
                       : { label: 'امسح البحث', onPress: () => setText('') }
                   }
                 />
+                {askAi ? aiCard : null}
               </View>
             }
             ListFooterComponent={
@@ -227,6 +242,8 @@ export default function SearchScreen() {
                   color={colors.brandText}
                   style={styles.footer}
                 />
+              ) : askAi && resultTotal > 0 ? (
+                <View style={styles.pad}>{aiCard}</View>
               ) : null
             }
           />
