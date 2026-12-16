@@ -67,11 +67,11 @@ function Marker({ kind, done }: { kind: 'pickup' | 'dropoff'; done?: boolean }) 
 }
 
 /** The stretch between two stops: teal to lime, lime when walked, dashes when dim. */
-function Segment({ mode, walked, opacity }: { mode: RouteMode; walked: boolean; opacity: Animated.Value }) {
+function Segment({ mode, walked, opacity, tall }: { mode: RouteMode; walked: boolean; opacity: Animated.Value; tall?: boolean }) {
   const { colors } = useTheme()
   return (
     <Animated.View
-      style={{ width: 5, flex: 1, minHeight: 56, borderRadius: 3, overflow: 'hidden', opacity }}
+      style={{ width: 5, flex: 1, minHeight: tall ? 120 : 56, borderRadius: 3, overflow: 'hidden', opacity }}
     >
       {Array.from({ length: SLICES }, (_, i) => {
         const gap = mode === 'dashed' && i % 2 === 1
@@ -118,7 +118,7 @@ export function RouteLine({ stops, mode = 'solid', large }: { stops: RouteStop[]
           <View key={`${stop.kind}-${i}`} style={{ flexDirection: 'row', gap: space.lg, opacity: stop.dim ? 0.6 : 1 }}>
             <View style={{ width: 28, alignItems: 'center' }}>
               <Marker kind={stop.kind} done={stop.done} />
-              {last ? null : <Segment mode={mode} walked={!!stop.done} opacity={breath} />}
+              {last ? null : <Segment mode={mode} walked={!!stop.done} opacity={breath} tall={large} />}
             </View>
             <View style={{ flex: 1, gap: space.xs, paddingBottom: last ? 0 : space.xxxl }}>
               <AppText variant="label" tone={stop.kind === 'pickup' ? 'pickup' : 'brand'}>

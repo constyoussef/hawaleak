@@ -21,7 +21,7 @@ export function Surface({ style, children, ...rest }: ViewProps) {
     >
       <View
         pointerEvents="none"
-        style={{ position: 'absolute', top: 0, start: 0, end: 0, height: 56, backgroundColor: colors.sheen, opacity: 0.55 }}
+        style={{ position: 'absolute', top: 0, start: 0, end: 0, height: 28, backgroundColor: colors.sheen, opacity: 0.4 }}
       />
       {children}
     </View>
