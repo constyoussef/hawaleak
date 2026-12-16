@@ -6,31 +6,33 @@ import { useRouter } from 'expo-router'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import {
   AppText,
-  Arc,
   ArcRefresh,
   ArcRefreshIndicator,
   EmptyState,
   ErrorState,
   ListSection,
-  SearchField,
   SectionHeader,
   Skeleton,
   SkeletonRow,
   Wordmark,
 } from '@/components/ui'
-import { CategoryTiles } from '@/components/places/CategoryTiles'
+import { buildGridItems, CategoryGrid } from '@/components/home/CategoryGrid'
+import { pickLead } from '@/components/home/layout'
+import { HomeSearch } from '@/components/home/HomeSearch'
+import { OpenNowRow } from '@/components/home/OpenNowRow'
+import { Slogan } from '@/components/home/Slogan'
 import { NightPharmacyCard } from '@/components/places/NightPharmacyCard'
 import { DoctorsTodayCard } from '@/components/doctors/DoctorsTodayCard'
 import { useTabBarInset } from '@/components/navigation/TabBar'
-import { PlaceCard } from '@/components/places/PlaceCard'
 import { NoAreaPanel } from '@/components/areas/NoAreaPanel'
 import { useArea, useAreaStartup } from '@/hooks/useArea'
 import { useUserLocation } from '@/hooks/useUserLocation'
 import { useAreaStore } from '@/store/useAreaStore'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
-import { visibleCategories } from '@/lib/categories'
+import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { useCategories } from '@/hooks/useCategories'
 import { isDoctorsCardHours } from '@/lib/doctors'
+import { placeCategory } from '@/lib/categories'
 import { radius, space, useMotion, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** First open places shown on home; "الكل" opens the full list. */
@@ -65,25 +67,47 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [showAll, setShowAll] = useState(false)
 
-  const allCategories = useCategories()
-  const categories = useMemo(() => visibleCategories(allCategories, area.data), [allCategories, area.data])
+  // Every active category, not only those with places here: an empty one stays and says it is coming.
+  const categories = useCategories()
   const open = useMemo(() => flattenBrowse(openNow.data).items, [openNow.data])
+  const doctorsQuery = useDoctors({ pageSize: 1 }, { enabled: !!area.data })
+  // Unknown (not 0) until the request answers, so a loading tile is not shown as "coming".
+  const doctorsTotal = doctorsQuery.data ? flattenDoctors(doctorsQuery.data).total : undefined
 
   // The time-relevant tile leads: doctors by day, pharmacies at night (same
   // Cairo-hour rule as the context card), only when that tile exists.
   const daytime = isDoctorsCardHours()
-  const featured = daytime
-    ? categories.some((c) => c.supportsDoctors)
-      ? 'doctors'
-      : undefined
-    : categories.some((c) => c.slug === 'pharmacy')
-      ? 'pharmacy'
-      : undefined
+  const supportsDoctors = categories.some((c) => c.supportsDoctors)
+  const counts = useMemo(
+    () => Object.fromEntries((area.data?.categories ?? []).map((c) => [c.slug, c.count])),
+    [area.data],
+  )
+  const gridItems = useMemo(
+    () =>
+      buildGridItems({
+        categories,
+        counts,
+        doctorsTotal,
+        onCategory: (c) => router.push(`/category/${c.slug}`),
+        onDoctors: supportsDoctors ? () => router.push('/doctors') : undefined,
+      }),
+    [categories, counts, doctorsTotal, supportsDoctors, router],
+  )
+  // Open places per category among the loaded open-now rows: the fallback lead.
+  const openCounts = useMemo(() => {
+    const out: Record<string, number> = {}
+    for (const p of open) {
+      const slug = placeCategory(p).slug
+      out[slug] = (out[slug] ?? 0) + 1
+    }
+    return out
+  }, [open])
+  const lead = pickLead(gridItems, { daytime, openCounts })
 
   const refresh = async () => {
     setRefreshing(true)
     try {
-      await Promise.all([area.refetch(), openNow.refetch()])
+      await Promise.all([area.refetch(), openNow.refetch(), doctorsQuery.refetch()])
     } finally {
       setRefreshing(false)
     }
@@ -132,28 +156,16 @@ export default function HomeScreen() {
             />
           ) : (
             <>
-            <View style={styles.headline}>
-              <AppText variant="display" accessibilityRole="header" style={styles.headlineText}>
-                محتاج إيه؟
-              </AppText>
-              <Arc size={72} dot={12} />
-            </View>
+            <Slogan />
 
-            <SearchField
-              placeholder="دوا، أكل، دكتور…"
-              accessibilityLabel="ابحث"
-              style={styles.search}
-              onPress={() => router.push('/search')}
-            />
+            <HomeSearch placeholder="دوا، أكل، دكتور، حلاق…" onPress={() => router.push('/search')} />
 
-            <View style={styles.hairline} />
 
             {area.isPending ? (
               <View testID="home-tiles-skeleton" style={styles.tilesSkeleton}>
-                <Skeleton width="47%" height={96} radius={radius.md} />
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <Skeleton key={i} width="22.5%" height={96} radius={radius.md} />
-                ))}
+                <Skeleton width="100%" height={150} radius={radius.xl} />
+                <Skeleton width="48%" height={176} radius={radius.xl} />
+                <Skeleton width="48%" height={128} radius={radius.xl} />
               </View>
             ) : area.isError ? (
               <ErrorState onRetry={area.refetch} />
@@ -164,16 +176,21 @@ export default function HomeScreen() {
               />
             ) : (
               <>
-                <CategoryTiles
-                  categories={categories}
-                  featured={featured}
-                  onPress={(c) => router.push(`/category/${c.slug}`)}
-                  onDoctorsPress={
-                    categories.some((c) => c.supportsDoctors)
-                      ? () => router.push('/doctors')
-                      : undefined
-                  }
-                />
+                <View style={styles.section}>
+                  <SectionHeader title="كل اللي حواليك" />
+                  <CategoryGrid
+                    items={gridItems}
+                    lead={lead?.key}
+                    leadKicker={
+                      lead?.reason === 'busiest'
+                        ? 'الأكتر فتح دلوقتي'
+                        : daytime
+                          ? 'الأنسب دلوقتي، بالنهار'
+                          : 'الأنسب دلوقتي، بالليل'
+                    }
+                    leadIcon={lead?.reason === 'busiest' ? 'flash' : daytime ? 'sunny' : 'moon'}
+                  />
+                </View>
                 {/* One contextual card at a time: doctors by day, pharmacies at night. */}
                 {daytime ? (
                   <DoctorsTodayCard />
@@ -212,7 +229,7 @@ export default function HomeScreen() {
                   ) : (
                     <ListSection>
                       {(showAll ? open : open.slice(0, OPEN_NOW_LIMIT)).map((p) => (
-                        <PlaceCard key={p.id} place={p} variant="compact" />
+                        <OpenNowRow key={p.id} place={p} />
                       ))}
                     </ListSection>
                   )}
@@ -236,14 +253,7 @@ const makeStyles = (t: Theme) =>
       paddingTop: space.md,
       gap: space.lg,
     },
-    body: { gap: space.lg },
-    headline: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    headlineText: { flexShrink: 1 },
-    hairline: { height: 1, backgroundColor: t.colors.hairline },
+    body: { gap: space.xl },
     top: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -260,7 +270,6 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.hairline,
       backgroundColor: t.colors.surface,
     },
-    search: { alignSelf: 'stretch' },
-    tilesSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    section: { gap: space.md },
+    tilesSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+    section: { gap: space.lg },
   })

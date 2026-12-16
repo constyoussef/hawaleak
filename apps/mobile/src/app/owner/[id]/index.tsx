@@ -235,7 +235,7 @@ const makeStyles = (t: Theme) =>
       width: 28,
       height: 28,
       borderRadius: 14,
-      backgroundColor: t.colors.onBrand,
+      backgroundColor: t.colors.knob,
       alignItems: 'center',
       justifyContent: 'center',
       ...t.elevation.card,

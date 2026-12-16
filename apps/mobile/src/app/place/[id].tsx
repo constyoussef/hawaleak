@@ -18,7 +18,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
@@ -40,7 +39,13 @@ import {
   Thumbnail,
   type TextColor,
 } from '@/components/ui'
+import { worldFor } from '@/components/worlds/registry'
+import { usePlaceView } from '@/components/places/usePlaceView'
+import { useCollapsingHeader } from '@/components/places/useCollapsingHeader'
+import { StatusBlock } from '@/components/places/StatusBlock'
+import { PlaceTopBar } from '@/components/places/PlaceTopBar'
 import { PlaceCover } from '@/components/places/PlaceCover'
+import { HoursSection } from '@/components/places/HoursSection'
 import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
 import { ClaimThisPlace } from '@/components/owner/ClaimThisPlace'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
@@ -54,13 +59,11 @@ import { openDirections } from '@/lib/directions'
 import { attributeChips, definitionsFor, placeCategory } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
 import {
-  cairoDay,
   displayName,
-  formatDistance,
+  distanceParts, formatDistance,
   relativeUpdateLabel,
   statusHeadline,
 } from '@/lib/format'
-import { WEEK, dayHoursLabel } from '@/lib/hoursForm'
 import { isImageUrl } from '@/lib/media'
 import {
   DARK,
@@ -83,46 +86,72 @@ const FADE_DISTANCE = 48
 
 const backIcon = () => (I18nManager.isRTL ? 'chevron-forward' : 'chevron-back')
 
-/** The place profile: cover, the open/closed answer, hours and facts, and a sticky action bar. */
+/** `?from=` carries a category slug; the first release used the plural for restaurants. */
+const fromSlug = (from: string | undefined) => (from === 'restaurants' ? 'restaurant' : from)
+
+/**
+ * The place page. Which page it is comes from the world registry: a world
+ * with its own `Profile` draws its place, every other category gets the shared
+ * profile. A list opens this route with `?from=<slug>` so the loading and
+ * error states already render inside that world's `Frame` (a restaurant's
+ * Ember, for one) and the user sees no flash of another look on the way in.
+ */
 export default function PlaceDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
-  const router = useRouter()
-  const styles = useThemedStyles(makeStyles)
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>()
   const { data: place, isLoading, isError, refetch } = usePlace(id)
 
   if (!place) {
-    return (
-      <View style={styles.screen}>
-        <ScreenSafeArea>
-          <View style={styles.stateBar}>
-            <IconButton
-              icon={backIcon()}
-              iconSize={24}
-              accessibilityLabel="رجوع"
-              onPress={() => router.back()}
-            />
-          </View>
-          {isLoading ? (
-            <PlaceSkeleton />
-          ) : (
-            <View style={styles.statePad}>
-              {isError ? (
-                <ErrorState onRetry={refetch} title="تعذر تحميل المكان" />
-              ) : (
-                <EmptyState
-                  title="المكان غير موجود"
-                  icon="help-circle-outline"
-                  action={{ label: 'رجوع', onPress: () => router.back() }}
-                />
-              )}
-            </View>
-          )}
-        </ScreenSafeArea>
-      </View>
-    )
+    const Frame = from ? worldFor({ slug: fromSlug(from)! }).Frame : undefined
+    const state = <PlaceState loading={isLoading} error={isError} onRetry={refetch} framed={!!Frame} />
+    return Frame ? <Frame>{state}</Frame> : state
   }
+  const Profile = worldFor(placeCategory(place)).Profile ?? PlaceProfile
+  return <Profile place={place} />
+}
 
-  return <PlaceProfile place={place} />
+/** Skeleton, error or "not found", with a back button. `framed`: sits on its world's own canvas. */
+function PlaceState({
+  loading,
+  error,
+  onRetry,
+  framed,
+}: {
+  loading: boolean
+  error: boolean
+  onRetry: () => void
+  framed: boolean
+}) {
+  const router = useRouter()
+  const styles = useThemedStyles(makeStyles)
+  return (
+    <View style={framed ? styles.fill : styles.screen}>
+      <ScreenSafeArea>
+        <View style={styles.stateBar}>
+          <IconButton
+            icon={backIcon()}
+            iconSize={24}
+            accessibilityLabel="رجوع"
+            onPress={() => router.back()}
+          />
+        </View>
+        {loading ? (
+          <PlaceSkeleton />
+        ) : (
+          <View style={styles.statePad}>
+            {error ? (
+              <ErrorState onRetry={onRetry} title="تعذر تحميل المكان" />
+            ) : (
+              <EmptyState
+                title="المكان غير موجود"
+                icon="help-circle-outline"
+                action={{ label: 'رجوع', onPress: () => router.back() }}
+              />
+            )}
+          </View>
+        )}
+      </ScreenSafeArea>
+    </View>
+  )
 }
 
 function PlaceSkeleton() {
@@ -156,10 +185,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
     [place, categories, category.id],
   )
   const [menuOpen, setMenuOpen] = useState(false)
-  // One view per visit: this component mounts only once the place has loaded.
-  useEffect(() => {
-    trackEvent('PLACE_VIEW', { placeId: place.id })
-  }, [place.id])
+  usePlaceView(place.id)
   const address = place.addressAr || place.address || place.district
   const access = useMemo(() => accessRows(place), [place])
   const offerings = place.offerings?.trim()
@@ -169,42 +195,9 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
   const saveLabel = saved ? 'إزالة من المحفوظات' : 'حفظ'
 
   // Collapsing header: the solid top bar fades in as the cover scrolls away.
-  const barTop = insets.top + BAR_HEIGHT
-  const scrollY = useSharedValue(0)
-  const coverHeight = useSharedValue(COVER_FALLBACK)
-  const [barOn, setBarOn] = useState(false)
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y
-    const on = e.contentOffset.y >= coverHeight.value - barTop
-    runOnJS(setBarOn)(on)
-  })
-  const barStyle = useAnimatedStyle(() => {
-    const end = coverHeight.value - barTop
-    if (reduced) return { opacity: scrollY.value >= end ? 1 : 0 }
-    return {
-      opacity: interpolate(
-        scrollY.value,
-        [end - FADE_DISTANCE, end],
-        [0, 1],
-        Extrapolation.CLAMP,
-      ),
-    }
-  })
-  const onCoverLayout = (e: LayoutChangeEvent) => {
-    coverHeight.value = e.nativeEvent.layout.height
-  }
-
-  // Card-to-page fallback (a shared element transition is not shipped, see the
-  // report): the page content rises under the cover. Nothing under Reduce Motion.
-  // translateY only, never opacity: the body must stay visible if this never runs.
-  const enter = useSharedValue(reduced ? 1 : 0)
-  useEffect(() => {
-    if (!reduced) enter.value = withTiming(1, timing('gentle', 'enter'))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
-  }, [])
-  const enterStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: (1 - enter.value) * ENTER_OFFSET }],
-  }))
+  const [coverHeight, setCoverHeight] = useState(COVER_FALLBACK)
+  const { onScroll, barOn, barStyle, barTop, enterStyle } = useCollapsingHeader((bar) => coverHeight - bar)
+  const onCoverLayout = (e: LayoutChangeEvent) => setCoverHeight(e.nativeEvent.layout.height)
 
   return (
     <View style={styles.screen}>
@@ -379,36 +372,15 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
         </Animated.View>
       </Animated.ScrollView>
 
-      <Animated.View
-        testID="place-top-bar"
-        pointerEvents={barOn ? 'auto' : 'none'}
-        accessibilityElementsHidden={!barOn}
-        importantForAccessibility={barOn ? 'auto' : 'no-hide-descendants'}
-        style={[
-          styles.topBar,
-          { paddingTop: insets.top, height: barTop },
-          barStyle,
-        ]}
-      >
-        <IconButton
-          icon={backIcon()}
-          iconSize={24}
-          accessibilityLabel="رجوع"
-          onPress={() => router.back()}
-        />
-        <AppText
-          variant="sectionHeading"
-          numberOfLines={1}
-          style={styles.barTitle}
-        >
-          {name}
-        </AppText>
-        <SaveButton
-          saved={saved}
-          accessibilityLabel={saveLabel}
-          onToggle={onToggleSave}
-        />
-      </Animated.View>
+      <PlaceTopBar
+        name={name}
+        saved={saved}
+        onToggleSave={onToggleSave}
+        visible={barOn}
+        barStyle={barStyle}
+        top={insets.top}
+        height={barTop}
+      />
 
       <View
         testID="place-action-bar"
@@ -445,58 +417,6 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
   )
 }
 
-const STATUS_COLOR: Record<string, TextColor> = {
-  open: 'open',
-  closingSoon: 'closingSoon',
-  closed: 'closed',
-}
-
-/** Between hairlines: status dot and words in the status colour, today's line under it, the distance numeral at the end. */
-function StatusBlock({ place }: { place: PublicPlace }) {
-  const { colors } = useTheme()
-  const styles = useThemedStyles(makeStyles)
-  const { headline, caption, tone } = statusHeadline(place.openStatus)
-  const textColor = STATUS_COLOR[tone] ?? 'closed'
-  const color = colors[textColor]
-  const distance =
-    place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
-  const parts = distance?.match(/^(\S+)\s+(.+)$/)
-  return (
-    <View
-      accessible
-      accessibilityLabel={[headline, caption, distance ? `حوالي ${distance}` : null]
-        .filter(Boolean)
-        .join('، ')}
-      style={styles.status}
-    >
-      <View
-        style={[
-          styles.dot,
-          tone === 'closed' || tone === 'unknown'
-            ? { borderWidth: 2, borderColor: color }
-            : { backgroundColor: color },
-        ]}
-      />
-      <View style={styles.statusTexts}>
-        <AppText variant="sectionHeading" color={textColor}>
-          {headline}
-        </AppText>
-        {caption ? (
-          <AppText variant="bodySmall" color="ink2">
-            {caption}
-          </AppText>
-        ) : null}
-      </View>
-      {parts ? (
-        <Numeral size="lg" value={parts[1]} unit={parts[2]} />
-      ) : distance ? (
-        <AppText variant="label" color="ink2">
-          {distance}
-        </AppText>
-      ) : null}
-    </View>
-  )
-}
 
 /**
  * One attribute: a tinted check disc in the category colour and the label.
@@ -546,84 +466,10 @@ function detailChips(place: PublicPlace, definitions: AttributeDefinition[]): st
   ].filter((c): c is string => !!c)
 }
 
-/** Today (highlighted) and tomorrow; "كل أيام الأسبوع" expands the whole week. */
-function HoursSection({ place }: { place: PublicPlace }) {
-  const styles = useThemedStyles(makeStyles)
-  const { colors } = useTheme()
-  const [expanded, setExpanded] = useState(false)
-  const today = cairoDay(new Date()).weekday
-  const tomorrow = (today + 1) % 7
-
-  if (place.hours.length === 0) {
-    return (
-      <View style={styles.hour}>
-        <AppText variant="body" style={styles.factLabel}>
-          المواعيد غير متاحة
-        </AppText>
-        {place.openHours ? (
-          <AppText variant="body" color="ink2">
-            {place.openHours}
-          </AppText>
-        ) : null}
-      </View>
-    )
-  }
-
-  const dayLabel = (day: number, label: string) =>
-    day === today
-      ? `النهارده (${label})`
-      : day === tomorrow
-        ? `بكره (${label})`
-        : label
-  // Compact view: today first, then tomorrow. Expanded: the whole week.
-  const ordered = expanded
-    ? WEEK
-    : [today, tomorrow].flatMap((d) => WEEK.filter((w) => w.day === d))
-
-  return (
-    <View>
-      {ordered.map(({ day, label }, i) => {
-        const hours = dayHoursLabel(place.hours, day)
-        const closed = hours === 'مقفول'
-        return (
-          <View key={day} style={[styles.hour, i > 0 && styles.rule]}>
-            <AppText
-              variant={day === today ? 'headline' : 'body'}
-              style={styles.factLabel}
-            >
-              {dayLabel(day, label)}
-            </AppText>
-            <AppText
-              variant={day === today ? 'headline' : 'body'}
-              color={closed ? 'ink3' : 'ink'}
-            >
-              {hours}
-            </AppText>
-          </View>
-        )
-      })}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded((v) => !v)}
-        style={styles.expand}
-      >
-        <AppText variant="label" color="brandText">
-          {expanded ? 'إخفاء' : 'كل أيام الأسبوع'}
-        </AppText>
-        <Ionicons
-          name={expanded ? 'chevron-up' : 'chevron-down'}
-          size={16}
-          color={colors.brandText}
-        />
-      </Pressable>
-    </View>
-  )
-}
-
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
+    fill: { flex: 1 },
     content: { paddingBottom: space.huge },
     stateBar: { paddingHorizontal: space.lg, paddingVertical: space.sm },
     statePad: { paddingHorizontal: space.lg },
@@ -658,18 +504,6 @@ const makeStyles = (t: Theme) =>
     head: { alignItems: 'flex-start', gap: space.xs },
     kicker: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     kickerDot: { width: 8, height: 8, borderRadius: radius.pill },
-    status: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md,
-      minHeight: 72,
-      paddingVertical: space.md,
-      borderTopWidth: 1,
-      borderBottomWidth: 1,
-      borderColor: t.colors.separator,
-    },
-    dot: { width: 12, height: 12, borderRadius: radius.pill },
-    statusTexts: { flex: 1, gap: space.hair },
     section: { gap: space.md },
     fact: {
       flexDirection: 'row',
@@ -680,21 +514,7 @@ const makeStyles = (t: Theme) =>
     },
     factLabel: { flex: 1 },
     factValue: { flexShrink: 1, maxWidth: '50%' },
-    hour: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.md,
-      minHeight: 44,
-      paddingVertical: space.sm,
-    },
     rule: { borderTopWidth: 1, borderTopColor: t.colors.separator },
-    expand: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      alignSelf: 'flex-start',
-      gap: space.xs,
-      minHeight: 44,
-    },
     bleed: { marginHorizontal: -space.lg },
     menuCard: { overflow: 'hidden' },
     menuBackdrop: {

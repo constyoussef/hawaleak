@@ -117,7 +117,7 @@ export function HoursEditor({
                   value={!!interval}
                   onValueChange={(on) => setDay(on ? { ...DEFAULT_INTERVAL } : null)}
                   trackColor={{ true: colors.open, false: colors.surface3 }}
-                  thumbColor={colors.onBrand}
+                  thumbColor={colors.knob}
                 />
               </View>
             )
