@@ -3,7 +3,7 @@
  * (`pnpm --filter @hawaleak/mobile-delivery ota:production`; the script
  * refuses a build not higher than the one in ota-builds.json). Never lower it.
  */
-export const JS_BUILD = 1
+export const JS_BUILD = 2
 
 const LRI = '⁦'
 const PDI = '⁩'

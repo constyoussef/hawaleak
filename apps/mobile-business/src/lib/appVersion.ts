@@ -5,7 +5,7 @@ import Constants from 'expo-constants'
  * (`pnpm --filter @hawaleak/mobile-business ota:production`; the script
  * refuses a build not higher than the one in ota-builds.json). Never lower it.
  */
-export const JS_BUILD = 4
+export const JS_BUILD = 5
 
 const LRI = '⁦'
 const PDI = '⁩'
