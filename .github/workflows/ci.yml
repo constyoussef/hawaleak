@@ -153,6 +153,117 @@ jobs:
       - name: Run Mobile Tests
         run: pnpm --filter @hawaleak/mobile test --passWithNoTests
 
+  test-mobile-business:
+    name: Test Business App
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        # Version comes from package.json "packageManager" (one source of truth;
+        # specifying it here too makes the action fail).
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        # The apps resolve these through their compiled dist/ (package "main"),
+        # so they must be built first. Order: auth-core and api-client both
+        # need @hawaleak/types.
+        run: >-
+          pnpm --filter @hawaleak/types build
+          && pnpm --filter @hawaleak/tokens build
+          && pnpm --filter @hawaleak/auth-core build
+          && pnpm --filter @hawaleak/api-client build
+
+      - name: Run Business App Tests
+        run: pnpm --filter @hawaleak/mobile-business test --passWithNoTests
+
+  test-mobile-delivery:
+    name: Test Delivery App
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        # Version comes from package.json "packageManager" (one source of truth;
+        # specifying it here too makes the action fail).
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        # The apps resolve these through their compiled dist/ (package "main"),
+        # so they must be built first. Order: auth-core and api-client both
+        # need @hawaleak/types.
+        run: >-
+          pnpm --filter @hawaleak/types build
+          && pnpm --filter @hawaleak/tokens build
+          && pnpm --filter @hawaleak/auth-core build
+          && pnpm --filter @hawaleak/api-client build
+
+      - name: Run Delivery App Tests
+        run: pnpm --filter @hawaleak/mobile-delivery test --passWithNoTests
+
+  typecheck-mobile-ecosystem:
+    name: Typecheck Business, Delivery and shared client packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        # Version comes from package.json "packageManager" (one source of truth;
+        # specifying it here too makes the action fail).
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        # The apps resolve these through their compiled dist/ (package "main"),
+        # so they must be built first. Order: auth-core and api-client both
+        # need @hawaleak/types.
+        run: >-
+          pnpm --filter @hawaleak/types build
+          && pnpm --filter @hawaleak/tokens build
+          && pnpm --filter @hawaleak/auth-core build
+          && pnpm --filter @hawaleak/api-client build
+
+      - name: Typecheck api-client and auth-core
+        run: pnpm --filter @hawaleak/api-client typecheck && pnpm --filter @hawaleak/auth-core typecheck
+
+      - name: Typecheck Business App
+        run: pnpm --filter @hawaleak/mobile-business typecheck
+
+      - name: Typecheck Delivery App
+        run: pnpm --filter @hawaleak/mobile-delivery typecheck
+
   docker-build:
     name: Validate Docker Build
     runs-on: ubuntu-latest
