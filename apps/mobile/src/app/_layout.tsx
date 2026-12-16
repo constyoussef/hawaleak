@@ -77,6 +77,8 @@ function ThemedStack() {
             }}
           />
           <Stack.Screen name="privacy/usage" options={{ headerShown: false }} />
+          <Stack.Screen name="privacy/password" options={{ headerShown: false }} />
+          <Stack.Screen name="privacy/delete-account" options={{ headerShown: false }} />
           <Stack.Screen name="staff" options={{ headerShown: false }} />
           <Stack.Screen name="owner" options={{ headerShown: false }} />
           {/* Dev-only primitives gallery; redirects home in production. */}

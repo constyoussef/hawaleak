@@ -125,6 +125,37 @@ describe('PrivacySection', () => {
     fireEvent.press(screen.getByText('منطقتي'))
     expect(mockPush).toHaveBeenCalledWith('/areas')
   })
+
+  it('hides change password and delete account for guests and staff', () => {
+    withQuery(<PrivacySection />)
+    expect(screen.queryByText(ar.privacy.changePassword)).toBeNull()
+    expect(screen.queryByText(ar.privacy.deleteAccount)).toBeNull()
+
+    setUser(UserRole.DATA_ENTRY)
+    withQuery(<PrivacySection />)
+    expect(screen.queryByText(ar.privacy.changePassword)).toBeNull()
+    expect(screen.queryByText(ar.privacy.deleteAccount)).toBeNull()
+
+    setUser(UserRole.ADMIN)
+    withQuery(<PrivacySection />)
+    expect(screen.queryByText(ar.privacy.changePassword)).toBeNull()
+    expect(screen.queryByText(ar.privacy.deleteAccount)).toBeNull()
+  })
+
+  it('shows change password and delete account for consumer and owner accounts', () => {
+    setUser(UserRole.USER)
+    withQuery(<PrivacySection />)
+    fireEvent.press(screen.getByText(ar.privacy.changePassword))
+    expect(mockPush).toHaveBeenCalledWith('/privacy/password')
+    fireEvent.press(screen.getByText(ar.privacy.deleteAccount))
+    expect(mockPush).toHaveBeenCalledWith('/privacy/delete-account')
+
+    mockPush.mockClear()
+    setUser(UserRole.PLACE_OWNER)
+    withQuery(<PrivacySection />)
+    expect(screen.getByText(ar.privacy.changePassword)).toBeTruthy()
+    expect(screen.getByText(ar.privacy.deleteAccount)).toBeTruthy()
+  })
 })
 
 describe('account strings', () => {

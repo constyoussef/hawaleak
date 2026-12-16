@@ -11,6 +11,7 @@ export function NavRow({
   value,
   onPress,
   external = false,
+  destructive = false,
 }: {
   icon: keyof typeof Ionicons.glyphMap
   title: string
@@ -19,14 +20,16 @@ export function NavRow({
   onPress: () => void
   /** Opens another app or the browser: shows an arrow-out glyph instead of a chevron. */
   external?: boolean
+  destructive?: boolean
 }) {
   const { colors } = useTheme()
   return (
     <ListRow
-      leading={<RowIcon name={icon} />}
+      leading={<RowIcon name={icon} tone={destructive ? 'danger' : 'brand'} />}
       title={title}
       subtitle={subtitle}
       value={value}
+      destructive={destructive}
       chevron={!external}
       trailing={external ? <Ionicons name="open-outline" size={16} color={colors.ink3} /> : undefined}
       onPress={onPress}

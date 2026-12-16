@@ -58,6 +58,8 @@ export const ar = defineSource({
     area: 'منطقتي',
     areaNote: 'المنطقة اللي بتتصفحها',
     areaNone: 'لسه ما اخترتش',
+    changePassword: 'تغيير كلمة المرور',
+    deleteAccount: 'حذف الحساب',
   },
   support: {
     title: 'المساعدة',
@@ -135,6 +137,8 @@ export const en = defineLocale<typeof ar, 'en'>()({
     area: 'My area',
     areaNote: 'The area you are browsing',
     areaNone: 'Not chosen yet',
+    changePassword: 'Change password',
+    deleteAccount: 'Delete account',
   },
   support: {
     title: 'Help',
