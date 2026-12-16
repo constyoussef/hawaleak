@@ -26,7 +26,7 @@ export function SwitchField({
           value={value}
           onValueChange={onChange}
           trackColor={{ true: colors.open, false: colors.surface3 }}
-          thumbColor={colors.onBrand}
+          thumbColor={colors.knob}
         />
       }
     />

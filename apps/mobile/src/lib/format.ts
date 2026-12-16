@@ -7,10 +7,16 @@ import { attributeChips } from './categories'
  * not set up yet.
  */
 
+/** 0.25 → { value: "250", unit: "م" }, 1.24 → { value: "1.2", unit: "كم" }. */
+export function distanceParts(km: number): { value: string; unit: string } {
+  if (km < 1) return { value: String(Math.max(10, Math.round((km * 1000) / 10) * 10)), unit: 'م' }
+  return { value: km < 10 ? km.toFixed(1) : String(Math.round(km)), unit: 'كم' }
+}
+
 /** 0.25 → "250 م", 1.24 → "1.2 كم". */
 export function formatDistance(km: number): string {
-  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} م`
-  return `${km < 10 ? km.toFixed(1) : Math.round(km)} كم`
+  const { value, unit } = distanceParts(km)
+  return `${value} ${unit}`
 }
 
 const CROWD_LABELS: Record<'LOW' | 'MODERATE' | 'HIGH', string> = {
@@ -58,6 +64,12 @@ const dateFmt = new Intl.DateTimeFormat('en-US', {
   day: '2-digit',
   weekday: 'short',
 })
+const timeFmt24 = new Intl.DateTimeFormat('en-US', {
+  timeZone: CAIRO,
+  hour: 'numeric',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 const hourFmt = new Intl.DateTimeFormat('en-US', {
   timeZone: CAIRO,
   hour: 'numeric',
@@ -88,6 +100,13 @@ export function cairoHour(date: Date): number {
     hourFmt.formatToParts(date).find((p) => p.type === 'hour')?.value ?? 0,
   )
   return h === 24 ? 0 : h
+}
+
+/** Minutes since local midnight in Cairo. */
+export function cairoMinutes(date: Date): number {
+  const parts = timeFmt24.formatToParts(date)
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0)
+  return (get('hour') % 24) * 60 + get('minute')
 }
 
 /** 22:00–06:00 in Cairo: the "on duty tonight" window. */
