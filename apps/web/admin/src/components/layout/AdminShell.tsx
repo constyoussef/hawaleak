@@ -15,6 +15,7 @@ import { Link, usePathname } from "@/i18n/navigation"
 import { logout } from "@/lib/actions/auth"
 import type { StaffRole } from "@/lib/auth/roles"
 import { NAV_GROUPS, isActive } from "./nav"
+import { ThemeToggle } from "./ThemeToggle"
 
 const ShellLink: ShellLinkComponent = ({ href, children, ...props }) => (
   <Link href={href} {...props}>
@@ -98,14 +99,17 @@ export function AdminShell({ email, role, reviewsOpen = 0, transfersOpen = 0, ri
           skipToContent: t("skipToContent"),
         }}
         actions={
-          <Link
-            href={pathname}
-            locale={otherLocale}
-            className="inline-flex h-9 items-center gap-2 rounded-pill border border-separator px-3.5 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
-          >
-            <Languages className="size-4" aria-hidden />
-            <span lang={otherLocale}>{t("switchLocale")}</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href={pathname}
+              locale={otherLocale}
+              className="inline-flex h-9 items-center gap-2 rounded-pill border border-separator px-3.5 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
+            >
+              <Languages className="size-4" aria-hidden />
+              <span lang={otherLocale}>{t("switchLocale")}</span>
+            </Link>
+          </div>
         }
         account={
           <div className="flex items-center gap-3 rounded-sm px-1 py-1">
