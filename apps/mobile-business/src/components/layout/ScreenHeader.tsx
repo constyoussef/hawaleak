@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { radius, space, useTheme } from '@/theme'
 import { AppText } from '@/components/ui'
+import { Scrim } from '@/components/shop/Scrim'
 
 type IconName = React.ComponentProps<typeof Ionicons>['name']
 
@@ -25,6 +26,9 @@ export function ScreenHeader({ title, subtitle, icon }: { title: string; subtitl
             backgroundColor: colors.glowBlue,
           }}
         />
+        <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
+          <Scrim color={colors.canvas} height={40} />
+        </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
         <View
