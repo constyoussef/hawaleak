@@ -25,7 +25,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
    * as before until they expire.
    */
   async validate(payload: JwtPayload): Promise<JwtPayload> {
-    if (!payload.sid) return payload;
+    if (!payload.sid) {
+      // Pre-P1.1 tokens have no session to revoke; a deleted account still ends them.
+      if (!(await this.sessions.accountActive(payload.sub))) throw new UnauthorizedException('Session ended');
+      return payload;
+    }
     const live = await this.sessions.check(payload.sid);
     if (!live) throw new UnauthorizedException('Session ended');
     return { ...payload, role: live.role };

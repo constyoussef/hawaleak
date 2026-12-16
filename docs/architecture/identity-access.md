@@ -42,6 +42,11 @@ Related: [business platform](./business-platform.md) ·
     a short access token plus a refresh token. `X-Client-App: admin` sets
     the audience to `admin`, `X-Client-App: business` to `business`
     (otherwise `app`).
+  - `POST /account/password` and `POST /account/delete` (ADR-061, proposed):
+    the person's own change of password (other sessions end, this one stays)
+    and real deletion (the `User` row becomes an anonymised tombstone, memberships
+    are removed, sessions revoked, the phone can register again). Refused
+    for the Owner of a business that is not archived.
   - `POST /auth/refresh` rotates the refresh token, `POST /auth/logout`
     revokes the current session and `POST /auth/logout-all` every session
     of the account.

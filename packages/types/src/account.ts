@@ -1,0 +1,51 @@
+/** POST /account/password (ADR-061). */
+export interface ChangePasswordInput {
+  currentPassword: string
+  /** 8 to 72 characters, different from the current one. */
+  newPassword: string
+}
+
+/** Response of POST /account/password: `{ data }`. */
+export interface PasswordChanged {
+  /** Other sessions that were signed out. This device stays signed in. */
+  sessionsRevoked: number
+}
+
+/** POST /account/delete (ADR-061). */
+export interface DeleteAccountInput {
+  password: string
+  /** Must be literally `true`: the person chose to delete. */
+  confirm: true
+}
+
+/** Response of POST /account/delete: `{ data }`. The tokens no longer work. */
+export interface AccountDeleted {
+  deleted: true
+  membershipsRemoved: number
+  claimsWithdrawn: number
+  transfersCancelled: number
+  sessionsRevoked: number
+}
+
+/**
+ * Error `code` values of the account routes, in the body
+ * `{ statusCode, code, message }`.
+ * - 400 `INVALID_PASSWORD`: the password is wrong (never 401).
+ * - 400 `PASSWORD_UNCHANGED`: the new password equals the current one.
+ * - 403 `INTERNAL_ACCOUNT`: a staff account.
+ * - 409 `SOLE_OWNER`: owner of a business that is not archived; the body also
+ *   has `businesses: SoleOwnerBusiness[]`.
+ * - 409 `RIDER_ACCOUNT`: a delivery rider; closed through support for now.
+ */
+export type AccountErrorCode =
+  | "INVALID_PASSWORD"
+  | "PASSWORD_UNCHANGED"
+  | "INTERNAL_ACCOUNT"
+  | "SOLE_OWNER"
+  | "RIDER_ACCOUNT"
+
+export interface SoleOwnerBusiness {
+  id: string
+  name: string
+  status: "DRAFT" | "ACTIVE" | "SUSPENDED" | "ARCHIVED"
+}
