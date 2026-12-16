@@ -14,6 +14,7 @@ import {
 } from '@/lib/auth'
 import { useSessionStore } from '@/store/useSessionStore'
 import { currentVersionLabel } from '@/lib/appVersion'
+import { accountSecurity } from '@/i18n/accountSecurity'
 
 export const FORGOT_PASSWORD_MESSAGE =
   'مفيش استعادة لكلمة السر من التطبيق دلوقتي. كلّم الدعم على واتساب وهنساعدك.'
@@ -52,7 +53,9 @@ export default function SignIn() {
       ? NO_BUSINESS_MESSAGE
       : notice === 'expired'
         ? EXPIRED_MESSAGE
-        : null
+        : notice === 'deleted'
+          ? accountSecurity.signIn.accountDeleted
+          : null
 
   return (
     <ScrollView

@@ -8,6 +8,7 @@ import { AccountRow } from '@/components/account/AccountRow'
 import { ProfileHeader } from '@/components/account/ProfileHeader'
 import { SwitchBusinessSheet } from '@/components/account/SwitchBusinessSheet'
 import { BusinessProfile } from '@/components/profile/BusinessProfile'
+import { accountSecurity } from '@/i18n/accountSecurity'
 import {
   ABOUT_URL,
   ACCOUNT_TEXT,
@@ -131,7 +132,20 @@ export default function Account() {
       </AccountGroup>
 
       <AccountGroup title={ACCOUNT_TEXT.security}>
+        <AccountRow
+          icon="key-outline"
+          title={accountSecurity.rows.changePassword}
+          chevron
+          onPress={() => router.push('/change-password')}
+        />
         <AccountRow icon="phone-portrait-outline" title={ACCOUNT_TEXT.logoutAll} chevron onPress={() => ask('logoutAll')} />
+        <AccountRow
+          icon="trash-outline"
+          title={accountSecurity.rows.deleteAccount}
+          destructive
+          chevron
+          onPress={() => router.push('/delete-account')}
+        />
       </AccountGroup>
 
       <AccountGroup title={ACCOUNT_TEXT.help}>

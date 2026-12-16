@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { typeScale, useTheme } from '@/theme'
 import { loadBusinesses } from '@/lib/businessData'
 import { AppHeader } from '@/components/layout/AppHeader'
+import { accountSecurity } from '@/i18n/accountSecurity'
 
 type IconName = React.ComponentProps<typeof Ionicons>['name']
 
@@ -64,6 +65,9 @@ export default function AppLayout() {
       ))}
       {/* Reached from a branch card, not a tab. */}
       <Tabs.Screen name="branch/[id]" options={{ href: null, title: 'الفرع' }} />
+      {/* Reached from the account security group, not tabs. */}
+      <Tabs.Screen name="change-password" options={{ href: null, title: accountSecurity.password.title }} />
+      <Tabs.Screen name="delete-account" options={{ href: null, title: accountSecurity.delete.title }} />
     </Tabs>
   )
 }
