@@ -18,7 +18,8 @@ import { CardClaimService } from '../claims/card-claim.service'
 import { generateClaimCode, hashClaimCode } from '../claims/claim-code'
 import { ClaimantClaimsService } from '../claims/claimant-claims.service'
 import type { EvidenceService } from '../claims/evidence.service'
-import { addDays, dateToDay } from '../usage/cairo-day'
+import { addDays, dateToDay, dayToDate } from '../usage/cairo-day'
+import { lockUsageTables } from '../usage/usage-db-lock'
 import { rollUpDay } from '../usage/usage-rollup'
 import { BusinessAccess } from './business-access.service'
 import { BusinessesService } from './businesses.service'
@@ -33,8 +34,9 @@ import { InsightsService } from './insights.service'
  *
  * Runs only when `TEST_DATABASE_URL` is set (CI sets it). A local throwaway
  * database only (host `localhost` or `127.0.0.1`, name containing `test`,
- * never `DATABASE_URL`); never reads `.env`. It wipes the usage tables, like
- * usage.integration.spec.ts, and creates and deletes only its own other rows.
+ * never `DATABASE_URL`); never reads `.env`. It creates and deletes only its
+ * own rows. It shares the usage tables with usage.integration.spec.ts, which
+ * needs them otherwise empty, so both hold `lockUsageTables` while they run.
  */
 
 const TEST_URL = process.env.TEST_DATABASE_URL
@@ -79,6 +81,7 @@ suite('business insights and registration on a real Postgres', () => {
 
   const suffix = randomUUID().slice(0, 8)
   let prisma: PrismaClient
+  let unlockUsage: (() => Promise<void>) | undefined
   let insights: InsightsService
   let businesses: BusinessesService
   let cards: CardClaimService
@@ -125,16 +128,20 @@ suite('business insights and registration on a real Postgres', () => {
     })
   const event = (at: string, kind: UsageKind, install: string, placeId: string) =>
     prisma.usageEvent.create({ data: { kind, installId: install, placeId, areaId: AREA, createdAt: new Date(at) } })
+  // Only this spec's own rows: its places, its installs, its days. The usage
+  // integration spec reads whole-table totals, so the two never run at once
+  // (lockUsageTables), and neither deletes the other's rows.
+  const FIXTURE_DAYS = Array.from({ length: 8 }, (_, i) => addDays('2027-03-03', i)).map(dayToDate)
   const wipeUsage = async () => {
-    await prisma.usageEvent.deleteMany()
-    await prisma.usageSearch.deleteMany()
-    await prisma.usageDaily.deleteMany()
-    await prisma.usageSearchDaily.deleteMany()
-    await prisma.usageRollup.deleteMany()
+    const mine = { OR: [{ placeId: { in: placeIds } }, { installId: { in: [I(6)] } }] }
+    await prisma.usageEvent.deleteMany({ where: mine })
+    await prisma.usageDaily.deleteMany({ where: { placeId: { in: placeIds } } })
+    await prisma.usageRollup.deleteMany({ where: { day: { in: FIXTURE_DAYS } } })
   }
 
   beforeAll(async () => {
     const url = assertSafeTestDatabaseUrl(TEST_URL)
+    unlockUsage = await lockUsageTables(url)
     prisma = new PrismaClient({ adapter: new PrismaPg(new Pool({ connectionString: url, max: 4 })) })
     const db = prisma as unknown as PrismaService
     const access = new BusinessAccess(db)
@@ -183,6 +190,7 @@ suite('business insights and registration on a real Postgres', () => {
       if (AREA) await prisma.area.deleteMany({ where: { id: AREA } })
     } finally {
       await prisma.$disconnect()
+      await unlockUsage?.()
     }
   })
 
