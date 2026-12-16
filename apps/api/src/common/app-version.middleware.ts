@@ -4,6 +4,11 @@ import type { NextFunction, Request, Response } from 'express';
 /** Header the app sends on every request: `<native version>+<js build>`, e.g. `1.0.0+7`. */
 export const APP_VERSION_HEADER = 'x-app-version';
 
+/** Header naming the calling app (`business`, `delivery`); absent or unknown means the consumer app. */
+export const CLIENT_APP_HEADER = 'x-client-app';
+
+export type VersionedApp = 'consumer' | 'business' | 'delivery';
+
 /** 426 Upgrade Required (not in Nest's HttpStatus enum). */
 export const UPGRADE_REQUIRED = 426;
 
@@ -18,10 +23,33 @@ export function parseJsBuild(value: string | string[] | undefined): number | nul
   return match ? Number(match[1]) : null;
 }
 
-/** `MIN_APP_JS_BUILD` as a non-negative integer; anything else means "no minimum". */
+/** An env value as a non-negative integer; anything else means "no minimum". */
 export function minJsBuild(raw: string | undefined): number {
   const n = Number(raw);
   return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+/**
+ * Which app is calling, from `X-Client-App`. Anything but `business` or
+ * `delivery` (no header, `admin`, a typo) is the consumer app, so the
+ * consumer minimum is the default (ADR-034, additive).
+ */
+export function appOf(value: string | string[] | undefined): VersionedApp {
+  const v = (Array.isArray(value) ? value[0] : value)?.trim().toLowerCase();
+  return v === 'business' || v === 'delivery' ? v : 'consumer';
+}
+
+/**
+ * The minimum JS build for one app. `MIN_APP_JS_BUILD_<APP>` wins; the old
+ * `MIN_APP_JS_BUILD` is the consumer minimum when `_CONSUMER` is unset. It
+ * never applies to Business or Delivery, so raising a consumer fix cannot
+ * lock them out.
+ */
+export function minJsBuildFor(app: VersionedApp, env: NodeJS.ProcessEnv): number {
+  if (app === 'business') return minJsBuild(env.MIN_APP_JS_BUILD_BUSINESS);
+  if (app === 'delivery') return minJsBuild(env.MIN_APP_JS_BUILD_DELIVERY);
+  const specific = env.MIN_APP_JS_BUILD_CONSUMER;
+  return minJsBuild(specific !== undefined && specific !== '' ? specific : env.MIN_APP_JS_BUILD);
 }
 
 /** True when the request must be refused with 426 (ADR-034). */
@@ -35,8 +63,9 @@ export function needsUpdate(path: string, header: string | string[] | undefined,
 }
 
 /**
- * Minimum-version gate (M1.1, ADR-034). Reads MIN_APP_JS_BUILD on every
- * request so changing the env and restarting is the only step.
+ * Minimum-version gate (M1.1, ADR-034). Reads the per-app minimum
+ * (MIN_APP_JS_BUILD_CONSUMER/_BUSINESS/_DELIVERY, or the old
+ * MIN_APP_JS_BUILD for the consumer) on every request so changing the env and restarting is the only step.
  */
 @Injectable()
 export class AppVersionMiddleware implements NestMiddleware {
@@ -44,7 +73,11 @@ export class AppVersionMiddleware implements NestMiddleware {
     // originalUrl, not req.path: Nest mounts middleware so req.path is the
     // remainder after the mount point ('/' for every route).
     const path = (req.originalUrl ?? req.url).split('?')[0];
-    if (needsUpdate(path, req.headers[APP_VERSION_HEADER], minJsBuild(process.env.MIN_APP_JS_BUILD))) {
+    if (needsUpdate(
+        path,
+        req.headers[APP_VERSION_HEADER],
+        minJsBuildFor(appOf(req.headers[CLIENT_APP_HEADER]), process.env),
+      )) {
       res.status(UPGRADE_REQUIRED).json({
         statusCode: UPGRADE_REQUIRED,
         code: 'UPDATE_REQUIRED',

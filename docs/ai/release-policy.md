@@ -124,8 +124,12 @@ Until there's revenue for the VPS:
     than the one recorded for the channel in `apps/mobile/ota-builds.json`,
     and records the new value after publishing: commit that file.
 - **Minimum-version gate (ADR-034):** the API answers 426
-  `UPDATE_REQUIRED` to apps whose `JS_BUILD` is below `MIN_APP_JS_BUILD`
-  (`apps/api/.env`, unset/0 = off; restart the API to apply). Raise it only
+  `UPDATE_REQUIRED` to apps whose `JS_BUILD` is below their app's minimum
+  (`apps/api/.env`, unset/0 = off; restart the API to apply). The minimum
+  is per app, chosen by the `X-Client-App` header: `MIN_APP_JS_BUILD_BUSINESS`,
+  `MIN_APP_JS_BUILD_DELIVERY`, and `MIN_APP_JS_BUILD_CONSUMER` for everything
+  else. The old `MIN_APP_JS_BUILD` is the consumer minimum when `_CONSUMER`
+  is unset and never applies to Business or Delivery. Raise it only
   after the build that fixes the problem is published and `ota-builds.json`
   shows it; to undo, set it back to 0. Requests without `X-App-Version`
   (builds from before the gate, admin, website) and `/health` always pass,
