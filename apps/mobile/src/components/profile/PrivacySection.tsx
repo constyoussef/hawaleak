@@ -1,6 +1,6 @@
 import { Linking } from 'react-native'
 import { useRouter } from 'expo-router'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { useAreas } from '@/hooks/useArea'
 import { useAreaStore } from '@/store/useAreaStore'
 import { canClaim, useAuthStore } from '@/store/useAuthStore'
@@ -8,7 +8,6 @@ import { NavRow } from './NavRow'
 import { ProfileGroup } from './ProfileGroup'
 import { useUsageStore } from '@/store/useUsageStore'
 
-const s = account.privacy
 
 /**
  * Privacy and security: usage-data row, device location permission, chosen
@@ -16,6 +15,7 @@ const s = account.privacy
  * and account deletion (ADR-062).
  */
 export function PrivacySection() {
+  const s = useAccountStrings().privacy
   const router = useRouter()
   const user = useAuthStore((st) => st.user)
   const slug = useAreaStore((st) => st.slug)

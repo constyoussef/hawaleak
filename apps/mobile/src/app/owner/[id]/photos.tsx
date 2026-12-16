@@ -7,10 +7,10 @@ import { placeCategory } from '@/lib/categories'
 import { Banner, Button, ErrorState, SectionHeader, Text, useToast } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
-import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
 import { buildPhotosUpdate } from '@/lib/ownerPayload'
 import { captureStorefront, uploadPlacePhoto } from '@/lib/photos'
 import { useOwnerStrings } from '@/i18n/owner'
+import { useUiStrings } from '@/i18n/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 export default function OwnerPhotosScreen() {
@@ -34,6 +34,7 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
   const styles = useThemedStyles(makeStyles)
   const toast = useToast()
   const t = useOwnerStrings()
+  const ui = useUiStrings()
   const save = useUpdateOwnerPlace(place.id)
   const [busy, setBusy] = useState<Slot | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +48,7 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
       if (!uri) return
       const url = await uploadPlacePhoto(uri)
       await save.mutateAsync(buildPhotosUpdate({ [slot]: url }))
-      toast.show(SAVED_MESSAGE)
+      toast.show(ui.savedToast)
     } catch {
       setError(t.photos.uploadFailed)
     } finally {

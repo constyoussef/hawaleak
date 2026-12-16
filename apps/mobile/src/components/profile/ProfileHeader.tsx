@@ -1,7 +1,8 @@
+import { useLocale, type LocaleCode } from '@hawaleak/i18n'
 import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { AppText } from '@/components/ui'
-import { account } from '@/i18n/account'
+import { accountIn } from '@/i18n/account'
 import { useUiStrings } from '@/i18n/ui'
 import { ltr } from '@/lib/buildInfo'
 import {
@@ -25,8 +26,8 @@ interface Identity {
 }
 
 /** What the header shows for each kind of session (no invented data). Exported for tests. */
-export function identityFor(user: AuthUser | null): Identity {
-  const s = account.header
+export function identityFor(user: AuthUser | null, locale: LocaleCode = 'ar'): Identity {
+  const s = accountIn(locale).header
   if (isStaff(user)) {
     const email = user!.email ?? ''
     return {
@@ -53,9 +54,10 @@ export function identityFor(user: AuthUser | null): Identity {
 export function ProfileHeader() {
   const user = useAuthStore((s) => s.user)
   const ui = useUiStrings()
+  const { locale } = useLocale()
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const id = identityFor(user)
+  const id = identityFor(user, locale)
   const signedIn = !!user
   const label = [id.title, id.chip, id.note].filter(Boolean).join(ui.commaSeparator)
 

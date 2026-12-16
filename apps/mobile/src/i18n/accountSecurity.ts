@@ -1,4 +1,4 @@
-import { createCatalogue, defineLocale, defineSource } from '@hawaleak/i18n'
+import { createCatalogue, defineLocale, defineSource, useLocale } from '@hawaleak/i18n'
 
 /**
  * Bilingual strings for Consumer app account security screens (ADR-062 / ADR-063):
@@ -127,3 +127,9 @@ export const en = defineLocale<typeof ar, 'en'>()({
 export const accountSecurityCatalogue = createCatalogue(ar, { en })
 
 export const accountSecurity = accountSecurityCatalogue.bind('ar')
+
+/** The account-security strings in the active language. */
+export function useAccountSecurityStrings() {
+  const { locale } = useLocale()
+  return accountSecurityCatalogue.bind(locale)
+}

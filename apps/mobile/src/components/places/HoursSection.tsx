@@ -47,7 +47,8 @@ export function HoursSection({ place }: { place: PublicPlace }) {
     <View>
       {ordered.map(({ day, label }, i) => {
         const hours = dayHoursLabel(place.hours, day)
-        const closed = hours === t.hoursClosedValue
+        // Closed is a day with no opening rows; the label's wording never decides it.
+        const closed = !place.hours.some((r) => r.weekday === day)
         return (
           <View key={day} style={[styles.hour, i > 0 && styles.rule]}>
             <AppText

@@ -8,7 +8,6 @@ import { Banner, Button, ErrorState, Sheet, Text, useToast } from '@/components/
 import { NavRow } from '@/components/owner/NavRow'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useSetStatus } from '@/hooks/useOwner'
-import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
 import { saveErrorMessage } from '@/lib/saveError'
 import { displayName, relativeUpdateLabel } from '@/lib/format'
 import { haptics } from '@/lib/haptics'
@@ -21,6 +20,7 @@ import {
 } from '@/lib/ownerStatus'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useOwnerStrings } from '@/i18n/owner'
+import { useUiStrings } from '@/i18n/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** "My place": the big open/closed toggle first, then what the owner can change. */
@@ -45,6 +45,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
   const router = useRouter()
   const toast = useToast()
   const t = useOwnerStrings()
+  const ui = useUiStrings()
   const phone = useAuthStore((s) => s.user?.phone)
   const setStatus = useSetStatus(place.id)
   const [sheet, setSheet] = useState(false)
@@ -62,7 +63,7 @@ function PlaceBody({ place }: { place: OwnerPlace }) {
       onSuccess: () => {
         haptics.success()
         setSheet(false)
-        toast.show(SAVED_MESSAGE)
+        toast.show(ui.savedToast)
       },
       onError: (e) => {
         haptics.error()

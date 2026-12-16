@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog, ListRow } from '@/components/ui'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { logout } from '@/lib/api'
 import { canClaim, useAuthStore } from '@/store/useAuthStore'
 import { radius, useThemedStyles, type Theme } from '@/theme'
@@ -14,10 +14,10 @@ export function LogoutRow() {
   const qc = useQueryClient()
   const styles = useThemedStyles(makeStyles)
   const [confirming, setConfirming] = useState(false)
+  const t = useAccountStrings().signOut
 
   if (!user) return null
 
-  const t = account.signOut
   const signOut = async () => {
     setConfirming(false)
     await logout()

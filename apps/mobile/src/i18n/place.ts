@@ -37,7 +37,6 @@ export const ar = defineSource({
   hoursUnavailable: 'المواعيد غير متاحة',
   todayWithDay: 'النهارده ({day})',
   tomorrowWithDay: 'بكره ({day})',
-  hoursClosedValue: '\u0645\u0642\u0641\u0648\u0644',
   hideHours: 'إخفاء',
   allWeekDays: 'كل أيام الأسبوع',
 
@@ -83,7 +82,6 @@ export const en = defineLocale<typeof ar, 'en'>()({
   hoursUnavailable: 'Hours unavailable',
   todayWithDay: 'Today ({day})',
   tomorrowWithDay: 'Tomorrow ({day})',
-  hoursClosedValue: '\u0645\u0642\u0641\u0648\u0644',
   hideHours: 'Hide',
   allWeekDays: 'All week days',
 
