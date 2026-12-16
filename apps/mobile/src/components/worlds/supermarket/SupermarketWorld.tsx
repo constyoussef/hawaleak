@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Chip, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useCategories } from '@/hooks/useCategories'
@@ -18,6 +19,7 @@ import { useTint, type Tint } from '../shared/tint'
 import { useWorldFilters, useWorldList } from '../shared/useWorldFilters'
 import { WorldFlatList } from '../shared/WorldFlatList'
 import { WorldTopBar } from '../shared/WorldTopBar'
+import { useWorldsStrings } from '@/i18n/worlds'
 
 type Icon = keyof typeof Ionicons.glyphMap
 
@@ -33,12 +35,14 @@ const SECTION_ICON: Record<string, Icon> = {
 }
 
 /**
- * "ناقصك إيه في البيت؟": shelves. The sections are drawn as a shelf you scroll
+ * "Need groceries at home?": shelves. The sections are drawn as a shelf you scroll
  * along, delivery and open-now are the two big switches, and the places are
  * dense practical rows with the distance first. Fast, bright, everyday.
  */
 export function SupermarketWorld({ category, openNowParam }: WorldListProps) {
   const styles = useThemedStyles(makeStyles)
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const tint = useTint(category.colorKey)
   const count = useCategoryCount(category.slug)
   const filters = useWorldFilters({ openNowParam, openNowDefault: false })
@@ -52,8 +56,8 @@ export function SupermarketWorld({ category, openNowParam }: WorldListProps) {
     <View style={styles.header}>
       <WorldTopBar solid />
       <View style={styles.pad}>
-        <View accessible accessibilityRole="header" accessibilityLabel="ناقصك إيه في البيت؟">
-          <Text variant="largeHeading">ناقصك إيه في البيت؟</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={t.supermarket.headerA11y}>
+          <Text variant="largeHeading">{t.supermarket.headline}</Text>
         </View>
       </View>
       {collecting ? null : (
@@ -64,7 +68,7 @@ export function SupermarketWorld({ category, openNowParam }: WorldListProps) {
                 {sections.options.map((o) => (
                   <Shelf
                     key={o.value}
-                    label={o.labelAr}
+                    label={locale === 'en' ? o.labelEn || o.labelAr : o.labelAr}
                     icon={SECTION_ICON[o.value] ?? 'basket'}
                     on={attrs.sections === o.value}
                     tint={tint}
@@ -78,14 +82,14 @@ export function SupermarketWorld({ category, openNowParam }: WorldListProps) {
           <View style={[styles.pad, styles.switches]}>
             <Switch
               icon="bicycle"
-              label="بيوصّل"
+              label={t.common.delivers}
               on={flags.delivery}
               tint={tint}
               onPress={() => toggleFlag('delivery')}
             />
             <Switch
               icon="flash"
-              label="فاتح دلوقتي"
+              label={t.common.openNow}
               on={flags.openNow}
               tint={tint}
               onPress={() => toggleFlag('openNow')}
@@ -94,7 +98,7 @@ export function SupermarketWorld({ category, openNowParam }: WorldListProps) {
           {cards ? (
             <View style={styles.pad}>
               <Chip
-                label={cards.labelAr}
+                label={locale === 'en' ? cards.labelEn || cards.labelAr : cards.labelAr}
                 selected={attrs.cards === 'true'}
                 onPress={() => setAttr('cards', attrs.cards === 'true' ? null : 'true')}
               />
@@ -122,9 +126,9 @@ export function SupermarketWorld({ category, openNowParam }: WorldListProps) {
         </View>
       )}
       empty={{
-        title: 'مفيش سوبر ماركت مطابق',
-        helper: 'جرّب تدوّر باسم السوبر ماركت.',
-        helperFiltered: 'جرّب تشيل فلتر علشان تشوف أكتر.',
+        title: t.supermarket.emptyTitle,
+        helper: t.supermarket.emptyHelper,
+        helperFiltered: t.supermarket.emptyFilteredHelper,
       }}
     />
   )
@@ -189,18 +193,19 @@ function Switch({ icon, label, on, tint, onPress }: { icon: Icon; label: string;
 function MarketRow({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useWorldsStrings()
   const defs = definitionsFor(useCategories(), placeCategory(place).id)
   const name = displayName(place)
   const distance = place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
   const parts = place.distanceKm !== undefined ? distanceParts(place.distanceKm) : null
   const { headline, caption, tone } = statusHeadline(place.openStatus)
   const facts = trueLabels(place, defs, ['cards']).map((f) => f.label)
-  if (place.hasDelivery) facts.unshift('بيوصّل')
+  if (place.hasDelivery) facts.unshift(t.common.delivers)
   return (
     <View style={styles.row}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, parts ? `حوالي ${distance}` : null, headline, caption, facts.join('، ')].filter(Boolean).join('، ')}
+        accessibilityLabel={[name, distance ? t.common.approxDistance({ distance }) : null, headline, caption, facts.join(t.common.commaSeparator)].filter(Boolean).join(t.common.commaSeparator)}
         onPress={() => router.push(`/place/${place.id}`)}
         style={styles.rowBody}
       >

@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { AttributeDefinition } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Text } from '@/components/ui'
+import { useWorldsStrings } from '@/i18n/worlds'
 import { useArea } from '@/hooks/useArea'
 import { attributeFilterChips } from '@/lib/categories'
 import { isNightInCairo } from '@/lib/format'
@@ -30,7 +32,10 @@ const SERVICE_ICON: Record<string, Icon> = {
 }
 
 /** Service filters from the category's own definitions, plus the three shared columns. */
-function serviceChecks(defs: AttributeDefinition[]): ServiceCheck[] {
+function serviceChecks(
+  defs: AttributeDefinition[],
+  t: ReturnType<typeof useWorldsStrings>,
+): ServiceCheck[] {
   const boolKeys = new Set(defs.filter((d) => d.type === 'BOOL').map((d) => d.key))
   const fields = attributeFilterChips(defs).map(
     (c): ServiceCheck => ({
@@ -41,15 +46,15 @@ function serviceChecks(defs: AttributeDefinition[]): ServiceCheck[] {
     }),
   )
   return [
-    { id: 'openNow', label: 'فاتحة دلوقتي', icon: 'flash-outline', flag: 'openNow' },
-    { id: 'open24h', label: '24 ساعة', icon: 'moon-outline', flag: 'open24h' },
-    { id: 'delivery', label: 'بيوصّل', icon: 'bicycle-outline', flag: 'delivery' },
+    { id: 'openNow', label: t.pharmacy.serviceOpenNow, icon: 'flash-outline', flag: 'openNow' },
+    { id: 'open24h', label: t.pharmacy.service24h, icon: 'moon-outline', flag: 'open24h' },
+    { id: 'delivery', label: t.common.delivers, icon: 'bicycle-outline', flag: 'delivery' },
     ...fields,
   ]
 }
 
 /**
- * "محتاج دوا؟": speed and calm. It follows the user's light or dark scheme.
+ * "Need medicine?": speed and calm. It follows the user's light or dark scheme.
  * The first thing is the answer (an open pharmacy, its distance the biggest
  * thing on the screen when we know where the user is, one wide call button),
  * then the service checks, then a dense text-only list. Only "call to ask":
@@ -58,15 +63,17 @@ function serviceChecks(defs: AttributeDefinition[]): ServiceCheck[] {
 export function PharmacyWorld({ category, openNowParam }: WorldListProps) {
   const styles = useThemedStyles(makeStyles)
   const area = useArea()
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const tint = useTint(category.colorKey)
   const count = useCategoryCount(category.slug)
   const night = isNightInCairo()
-  // The list shows every pharmacy, open first; "فاتحة دلوقتي" starts on only from the night card's link.
+  // The list shows every pharmacy, open first; "Open now" starts on only from the night card's link.
   const filters = useWorldFilters({ openNowParam, openNowDefault: false })
   const { flags, attrs, toggleFlag, toggleAttr, clear, anyFilter } = filters
   const list = useWorldList(category, filters)
   const { query, items, pages, usedLocation, total } = list
-  const checks = useMemo(() => serviceChecks(category.attributes), [category])
+  const checks = useMemo(() => serviceChecks(category.attributes, t), [category.attributes, t])
   // The answer comes from the first page only, and night ordering is per page,
   // so loading page 2 never swaps the place whose call button is on screen.
   const answer = useMemo(() => pickAnswer(pages[0] ?? [], night), [pages, night])
@@ -86,24 +93,26 @@ export function PharmacyWorld({ category, openNowParam }: WorldListProps) {
     ? answerKicker(
         { state: answer.state, is24h: answer.place.isOpen24Hours },
         { night, usedLocation, filtered: anyFilter },
+        locale,
       )
     : ''
+  const areaName = area.data ? (locale === 'en' ? area.data.nameEn || area.data.nameAr : area.data.nameAr) : null
 
   const header = (
     <View style={styles.header}>
       <WorldTopBar solid />
       <View style={styles.pad}>
-        <View accessible accessibilityRole="header" accessibilityLabel={night ? 'صيدلية فاتحة دلوقتي' : 'محتاج دوا؟'}>
-          <Text variant="display">{night ? 'صيدلية فاتحة' : 'محتاج دوا؟'}</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={night ? t.pharmacy.headerNightA11y : t.pharmacy.headerDayA11y}>
+          <Text variant="display">{night ? t.pharmacy.headlineNight1 : t.pharmacy.headlineDay}</Text>
           {night ? (
             <Text variant="display" style={{ color: tint.fg }}>
-              دلوقتي
+              {t.pharmacy.headlineNight2}
             </Text>
           ) : null}
         </View>
-        {area.data ? (
+        {areaName ? (
           <Text variant="body" color="ink2">
-            {`في ${area.data.nameAr}`}
+            {t.common.inArea({ area: areaName })}
           </Text>
         ) : null}
       </View>
@@ -123,7 +132,7 @@ export function PharmacyWorld({ category, openNowParam }: WorldListProps) {
       {collecting ? null : (
         <View style={styles.pad}>
           <Text variant="sectionHeading" accessibilityRole="header" style={styles.sectionTitle}>
-            إيه اللي محتاجه؟
+            {t.pharmacy.whatNeedHeading}
           </Text>
           <ServiceChecks checks={checks} selected={selected} onToggle={toggle} tint={tint} />
         </View>
@@ -132,7 +141,7 @@ export function PharmacyWorld({ category, openNowParam }: WorldListProps) {
       {collecting || rows.length === 0 ? null : (
         <View style={[styles.pad, styles.listHead]}>
           <Text variant="sectionHeading" accessibilityRole="header">
-            كل الصيدليات
+            {t.pharmacy.allPharmaciesHeading}
           </Text>
           {total > 0 ? (
             <Text variant="caption" color="ink2">
@@ -162,9 +171,9 @@ export function PharmacyWorld({ category, openNowParam }: WorldListProps) {
         </View>
       )}
       empty={{
-        title: 'مفيش صيدليات مطابقة',
-        helper: 'جرّب تدوّر باسم الصيدلية.',
-        helperFiltered: 'جرّب تشيل فلتر علشان تشوف صيدليات أكتر.',
+        title: t.pharmacy.emptyTitle,
+        helper: t.pharmacy.emptyHelper,
+        helperFiltered: t.pharmacy.emptyFilteredHelper,
       }}
     />
   )

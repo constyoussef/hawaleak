@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Chip, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useArea } from '@/hooks/useArea'
@@ -20,12 +21,13 @@ import { useTint, type Tint } from '../shared/tint'
 import { useWorldFilters, useWorldList } from '../shared/useWorldFilters'
 import { WorldFlatList } from '../shared/WorldFlatList'
 import { WorldTopBar } from '../shared/WorldTopBar'
+import { useWorldsStrings } from '@/i18n/worlds'
 
 /** The yes/no facts a lab row shows when true (labels come from the definitions). */
 const ROW_FACTS = ['homeVisit', 'insurance', 'resultsOnline']
 
 /**
- * "محتاج تحليل؟": precise and trustworthy. First the question people ask
+ * "Need a lab test?": precise and trustworthy. First the question people ask
  * first (a home visit or going to the lab), then the test groups as a clean
  * request sheet with tick lines, then labs as rows led by "open until". No
  * medical claims, prices or preparation advice: only "ask the lab".
@@ -34,13 +36,15 @@ export function LabWorld({ category, openNowParam }: WorldListProps) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const area = useArea()
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const tint = useTint(category.colorKey)
   const count = useCategoryCount(category.slug)
   const filters = useWorldFilters({ openNowParam, openNowDefault: false })
   const { flags, attrs, toggleFlag, setAttr, clear, anyFilter } = filters
   const list = useWorldList(category, filters)
   const collecting = isCollecting({ count, pending: list.query.isPending, loaded: list.items.length })
-  // "أروح المعمل" is every lab (the API has no "not a home visit" filter); only the home visit narrows the list.
+  // "Visit the lab" is every lab (the API has no "not a home visit" filter); only the home visit narrows the list.
   const [mode, setMode] = useState<'home' | 'visit' | null>(null)
   const pick = (m: 'home' | 'visit' | null) => {
     setMode(m)
@@ -49,16 +53,17 @@ export function LabWorld({ category, openNowParam }: WorldListProps) {
   const home = filterDefinition(category.attributes, 'homeVisit')
   const tests = filterDefinition(category.attributes, 'tests')
   const callable = list.items.find((p) => p.phone && p.openStatus?.openNow) ?? list.items.find((p) => p.phone)
+  const areaName = area.data ? (locale === 'en' ? area.data.nameEn || area.data.nameAr : area.data.nameAr) : null
 
   const header = (
     <View style={styles.header}>
       <WorldTopBar solid />
       <View style={styles.pad}>
-        <View accessible accessibilityRole="header" accessibilityLabel="محتاج تحليل؟">
-          <Text variant="display">محتاج تحليل؟</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={t.lab.headerA11y}>
+          <Text variant="display">{t.lab.headline}</Text>
         </View>
-        {area.data ? (
-          <Text variant="body" color="ink2">{`في ${area.data.nameAr}`}</Text>
+        {areaName ? (
+          <Text variant="body" color="ink2">{t.common.inArea({ area: areaName })}</Text>
         ) : null}
       </View>
 
@@ -68,14 +73,14 @@ export function LabWorld({ category, openNowParam }: WorldListProps) {
             <View style={[styles.pad, styles.choices]}>
               <Choice
                 icon="home"
-                label={home.labelAr}
+                label={locale === 'en' ? home.labelEn || home.labelAr : home.labelAr}
                 on={mode === 'home'}
                 tint={tint}
                 onPress={() => pick(mode === 'home' ? null : 'home')}
               />
               <Choice
                 icon="walk"
-                label="أروح المعمل"
+                label={t.lab.visitLab}
                 on={mode === 'visit'}
                 tint={tint}
                 onPress={() => pick(mode === 'visit' ? null : 'visit')}
@@ -98,7 +103,7 @@ export function LabWorld({ category, openNowParam }: WorldListProps) {
             <Ionicons name="information-circle-outline" size={22} color={tint.fg} />
             <View style={styles.flex}>
               <Text variant="bodySmall" color="ink2">
-                اسأل المعمل على التجهيز قبل ما تروح
+                {t.lab.askPrepNote}
               </Text>
               {callable ? (
                 <Text variant="label" numberOfLines={1}>
@@ -118,9 +123,9 @@ export function LabWorld({ category, openNowParam }: WorldListProps) {
 
           <View style={[styles.pad, styles.listHead]}>
             <Text variant="sectionHeading" accessibilityRole="header" style={styles.flex}>
-              المعامل
+              {t.lab.labsHeading}
             </Text>
-            <Chip label="فاتح دلوقتي" selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
+            <Chip label={t.common.openNow} selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
           </View>
         </>
       )}
@@ -147,9 +152,9 @@ export function LabWorld({ category, openNowParam }: WorldListProps) {
         </View>
       )}
       empty={{
-        title: 'مفيش معامل مطابقة',
-        helper: 'جرّب تدوّر باسم المعمل.',
-        helperFiltered: 'جرّب تشيل فلتر علشان تشوف معامل أكتر.',
+        title: t.lab.emptyTitle,
+        helper: t.lab.emptyHelper,
+        helperFiltered: t.lab.emptyFilteredHelper,
       }}
     />
   )
@@ -248,6 +253,7 @@ function LabRow({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
   const router = useRouter()
+  const t = useWorldsStrings()
   const defs = definitionsFor(useCategories(), placeCategory(place).id)
   const { headline, tone } = statusHeadline(place.openStatus)
   const toneColor = statusColor(tone)
@@ -256,12 +262,16 @@ function LabRow({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const open = place.openStatus?.openNow === true
   const facts = trueLabels(place, defs, ROW_FACTS)
   const distance = place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
-  const lead = open ? (closesAt ? `لحد ${cairoTimeLabel(new Date(closesAt)).replace(':00', '')}` : '24 ساعة') : headline
+  const lead = open
+    ? closesAt
+      ? t.lab.untilTime({ time: cairoTimeLabel(new Date(closesAt)).replace(':00', '') })
+      : t.lab.open24Hours
+    : headline
   return (
     <View style={styles.row}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, headline, facts.map((f) => f.label).join('، ')].filter(Boolean).join('، ')}
+        accessibilityLabel={[name, headline, facts.map((f) => f.label).join(t.common.commaSeparator)].filter(Boolean).join(t.common.commaSeparator)}
         onPress={() => router.push(`/place/${place.id}`)}
         style={styles.rowBody}
       >

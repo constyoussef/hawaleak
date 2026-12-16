@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Chip, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useArea } from '@/hooks/useArea'
@@ -19,6 +20,7 @@ import { tintFrom, type Tint } from '../shared/tint'
 import { useWorldFilters, useWorldList } from '../shared/useWorldFilters'
 import { WorldFlatList } from '../shared/WorldFlatList'
 import { WorldTopBar } from '../shared/WorldTopBar'
+import { useWorldsStrings } from '@/i18n/worlds'
 import { GymScreen } from './GymScreen'
 
 type Icon = keyof typeof Ionicons.glyphMap
@@ -51,7 +53,7 @@ export const FACILITIES: { key: string; icon: Icon }[] = [
 const LADIES = 'ladies'
 
 /**
- * "جاهز تتمرن؟": bold. Always dark, in its own olive-lime theme: poster type,
+ * "Ready to work out?": bold. Always dark, in its own olive-lime theme: poster type,
  * flat blocks with square corners, no photos and no glass. The activity grid
  * comes from `activities`, "ladies only" is a full-width block you cannot
  * miss, and each gym is a block led by the monthly price band with a row of
@@ -68,6 +70,8 @@ export function GymWorld(props: WorldListProps) {
 function GymList({ category, openNowParam }: WorldListProps) {
   const styles = useThemedStyles(makeStyles)
   const area = useArea()
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const tint = useGymTint()
   const count = useCategoryCount(category.slug)
   const filters = useWorldFilters({ openNowParam, openNowDefault: false })
@@ -77,18 +81,19 @@ function GymList({ category, openNowParam }: WorldListProps) {
   const activities = filterDefinition(category.attributes, 'activities')
   const type = filterDefinition(category.attributes, 'gymType')
   const ladies = type?.options.find((o) => o.value === LADIES)
+  const areaName = area.data ? (locale === 'en' ? area.data.nameEn || area.data.nameAr : area.data.nameAr) : null
 
   const header = (
     <View style={styles.header}>
       <WorldTopBar solid />
       <View style={styles.pad}>
-        <View accessible accessibilityRole="header" accessibilityLabel="جاهز تتمرن؟">
-          <Text variant="poster">جاهز</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={t.gym.headerA11y}>
+          <Text variant="poster">{t.gym.headlineLine1}</Text>
           <Text variant="poster" color="brandText">
-            تتمرن؟
+            {t.gym.headlineLine2}
           </Text>
         </View>
-        {area.data ? <Text variant="body" color="ink2">{`في ${area.data.nameAr}`}</Text> : null}
+        {areaName ? <Text variant="body" color="ink2">{t.common.inArea({ area: areaName })}</Text> : null}
       </View>
       {collecting ? null : (
         <>
@@ -97,7 +102,7 @@ function GymList({ category, openNowParam }: WorldListProps) {
               <Block
                 on={attrs.gymType === ladies.value}
                 icon="woman"
-                label={ladies.labelAr}
+                label={locale === 'en' ? ladies.labelEn || ladies.labelAr : ladies.labelAr}
                 tint={tint}
                 onPress={() => setAttr('gymType', attrs.gymType === ladies.value ? null : ladies.value)}
               />
@@ -105,14 +110,14 @@ function GymList({ category, openNowParam }: WorldListProps) {
           ) : null}
           {activities ? <ActivityGrid def={activities} value={attrs.activities} onChange={(v) => setAttr('activities', v)} tint={tint} /> : null}
           <View style={[styles.pad, styles.chipRow]}>
-            <Chip label="فاتح دلوقتي" selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
+            <Chip label={t.common.openNow} selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
             {type
               ? type.options
                   .filter((o) => o.value !== LADIES)
                   .map((o) => (
                     <Chip
                       key={o.value}
-                      label={o.labelAr}
+                      label={locale === 'en' ? o.labelEn || o.labelAr : o.labelAr}
                       selected={attrs.gymType === o.value}
                       onPress={() => setAttr('gymType', attrs.gymType === o.value ? null : o.value)}
                     />
@@ -136,9 +141,9 @@ function GymList({ category, openNowParam }: WorldListProps) {
       onClear={clear}
       renderItem={(p) => <GymCard place={p} tint={tint} />}
       empty={{
-        title: 'مفيش جيمات مطابقة',
-        helper: 'جرّب تدوّر باسم الجيم.',
-        helperFiltered: 'جرّب تشيل فلتر علشان تشوف جيمات أكتر.',
+        title: t.gym.emptyTitle,
+        helper: t.gym.emptyHelper,
+        helperFiltered: t.gym.emptyFilteredHelper,
       }}
     />
   )
@@ -231,6 +236,7 @@ function GymCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
   const router = useRouter()
+  const t = useWorldsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   const defs = definitionsFor(useCategories(), placeCategory(place).id)
   const name = displayName(place)
@@ -243,9 +249,9 @@ function GymCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.separator }]}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, type, price ? `الاشتراك ${price}` : null, ...present.map((f) => f.label), headline, caption]
+        accessibilityLabel={[name, type, price ? t.gym.subscriptionA11y({ price }) : null, ...present.map((f) => f.label), headline, caption]
           .filter(Boolean)
-          .join('، ')}
+          .join(t.common.commaSeparator)}
         onPress={() => router.push(`/place/${place.id}?from=gym`)}
         {...handlers}
         style={[styles.cardBody, animatedStyle]}
@@ -259,7 +265,7 @@ function GymCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
         {price ? (
           <View style={[styles.slab, { backgroundColor: colors.brand }]}>
             <Text variant="micro" style={{ color: colors.onBrand }}>
-              الاشتراك الشهري
+              {t.gym.monthlyPriceLabel}
             </Text>
             <Text variant="heading" style={{ color: colors.onBrand }}>
               {price}

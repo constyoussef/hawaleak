@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { I18nManager, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
+import { useLocale } from '@hawaleak/i18n'
 import { Chip, SegmentedControl, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useArea } from '@/hooks/useArea'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { SPECIALTIES, SPECIALTY_META } from '@/lib/doctors'
 import { doctorsCount } from '@/lib/plurals'
+import { useWorldsStrings } from '@/i18n/worlds'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 import type { Tint } from '../shared/tint'
 import { WorldTopBar } from '../shared/WorldTopBar'
@@ -15,7 +17,7 @@ import { TodayStrip } from './TodayStrip'
 
 export type ClinicsTab = 'clinics' | 'doctors'
 
-/** Specialties shown before "كل التخصصات". */
+/** Specialties shown before "All specialties". */
 const FIRST_SPECIALTIES = 9
 
 /** The hero of the clinics world: headline, the specialty grid, who is seeing patients today, and the tab control. */
@@ -33,32 +35,35 @@ export function ClinicsHeader({
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const area = useArea()
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const { data } = useDoctors({ pageSize: 1 })
   const doctorTotal = flattenDoctors(data).total
   const [all, setAll] = useState(false)
   const shown = all ? SPECIALTIES : SPECIALTIES.slice(0, FIRST_SPECIALTIES)
+  const areaName = area.data ? (locale === 'en' ? area.data.nameEn || area.data.nameAr : area.data.nameAr) : null
   return (
     <View style={styles.header}>
       <WorldTopBar solid />
       <View style={styles.pad}>
-        <View accessible accessibilityRole="header" accessibilityLabel="عايز تكشف؟">
-          <Text variant="display">عايز تكشف</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={t.clinics.headerA11y}>
+          <Text variant="display">{t.clinics.headlineLine1}</Text>
           <Text variant="display" style={{ color: tint.fg }}>
-            عند مين؟
+            {t.clinics.headlineLine2}
           </Text>
         </View>
-        {area.data ? <Text variant="body" color="ink2">{`في ${area.data.nameAr}`}</Text> : null}
+        {areaName ? <Text variant="body" color="ink2">{t.common.inArea({ area: areaName })}</Text> : null}
       </View>
 
       {collecting ? null : (
         <>
           <View style={styles.pad}>
             <Text variant="sectionHeading" accessibilityRole="header" style={styles.sectionTitle}>
-              تكشف على إيه؟
+              {t.clinics.specialtyHeading}
             </Text>
             <Lead
               tint={tint}
-              label="كل الدكاترة"
+              label={t.clinics.allDoctors}
               caption={doctorTotal > 0 ? doctorsCount(doctorTotal) : undefined}
               onPress={() => router.push('/doctors/list')}
             />
@@ -74,7 +79,7 @@ export function ClinicsHeader({
               ))}
             </View>
             {!all && SPECIALTIES.length > FIRST_SPECIALTIES ? (
-              <Chip label="كل التخصصات" icon="chevron-down" onPress={() => setAll(true)} style={styles.more} />
+              <Chip label={t.clinics.allSpecialties} icon="chevron-down" onPress={() => setAll(true)} style={styles.more} />
             ) : null}
           </View>
 
@@ -83,8 +88,8 @@ export function ClinicsHeader({
           <View style={styles.pad}>
             <SegmentedControl
               options={[
-                { value: 'clinics', label: 'العيادات' },
-                { value: 'doctors', label: 'الدكاترة' },
+                { value: 'clinics', label: t.clinics.clinicsTab },
+                { value: 'doctors', label: t.clinics.doctorsTab },
               ]}
               value={tab}
               onChange={onTab}
@@ -98,11 +103,13 @@ export function ClinicsHeader({
 
 function Lead({ tint, label, caption, onPress }: { tint: Tint; label: string; caption?: string; onPress: () => void }) {
   const styles = useThemedStyles(makeStyles)
+  const { isRTL } = useLocale()
+  const t = useWorldsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={[label, caption].filter(Boolean).join('، ')}
+      accessibilityLabel={[label, caption].filter(Boolean).join(t.common.commaSeparator)}
       onPress={onPress}
       {...handlers}
       style={[styles.lead, { backgroundColor: tint.solid }, animatedStyle]}
@@ -118,7 +125,7 @@ function Lead({ tint, label, caption, onPress }: { tint: Tint; label: string; ca
           </Text>
         ) : null}
       </View>
-      <Ionicons name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'} size={22} color={tint.onSolid} />
+      <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={22} color={tint.onSolid} />
     </AnimatedPressable>
   )
 }
