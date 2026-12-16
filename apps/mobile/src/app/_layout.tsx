@@ -16,9 +16,10 @@ import {
   Alexandria_700Bold,
   Alexandria_800ExtraBold,
 } from '@expo-google-fonts/alexandria'
-import { I18nManager, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { I18nProvider } from '@hawaleak/i18n'
 import { ThemeProvider, useMotion, useTheme } from '@/theme'
+import { reconcileStartupDirection } from '@/i18n/direction'
 import { useLanguageStore } from '@/store/useLanguageStore'
 import { useAuthStore } from '@/store/useAuthStore'
 import { ToastProvider } from '@/components/ui'
@@ -28,12 +29,6 @@ import { useUpdateGate } from '@/store/useUpdateGate'
 import { useUsageLifecycle } from '@/hooks/useUsageLifecycle'
 import { useStartupUpdate } from '@/hooks/useStartupUpdate'
 import { StartupUpdateScreen } from '@/components/layout/StartupUpdateScreen'
-
-// Native startup (AppDelegate / MainApplication) makes the first launch RTL; this is only a fallback for Expo Go or a stale native build.
-if (!I18nManager.isRTL) {
-  I18nManager.allowRTL(true)
-  I18nManager.forceRTL(true)
-}
 
 SplashScreen.preventAutoHideAsync().catch(() => {})
 
@@ -111,18 +106,29 @@ export default function RootLayout() {
     Alexandria_800ExtraBold,
   })
   const fontsReady = fontsLoaded || !!fontError
+  const [langReady, setLangReady] = useState(() => useLanguageStore.persist.hasHydrated())
   // Cold-start OTA check (at most ~6 s while the splash stays up). 'done' = open the app.
   const updatePhase = useStartupUpdate()
   const updating = updatePhase === 'downloading' || updatePhase === 'applying'
   useEffect(() => {
-    if (fontsReady && updatePhase !== 'checking') SplashScreen.hideAsync().catch(() => {})
-  }, [fontsReady, updatePhase])
+    if (useLanguageStore.persist.hasHydrated()) {
+      setLangReady(true)
+      return
+    }
+    return useLanguageStore.persist.onFinishHydration(() => setLangReady(true))
+  }, [])
+  useEffect(() => {
+    if (langReady) reconcileStartupDirection(useLanguageStore.getState().language)
+  }, [langReady])
+  useEffect(() => {
+    if (fontsReady && langReady && updatePhase !== 'checking') SplashScreen.hideAsync().catch(() => {})
+  }, [fontsReady, langReady, updatePhase])
   // Restore a signed-in session (token from the secure store) once on launch.
   useEffect(() => {
     useAuthStore.getState().hydrate()
   }, [])
 
-  if (!fontsReady || updatePhase === 'checking') return null
+  if (!fontsReady || !langReady || updatePhase === 'checking') return null
 
   return (
     <SafeAreaProvider>

@@ -18,7 +18,8 @@
     "./guards": {
       "types": "./dist/guards.d.ts",
       "default": "./dist/guards.js"
-    }
+    },
+    "./expo-rtl-plugin": "./expo-rtl-plugin.js"
   },
   "typesVersions": {
     "*": {
