@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useTranslations } from "next-intl"
 import { ExternalLink } from "lucide-react"
+import { adminMap } from "@hawaleak/tokens"
 
 type Circle = { lat: number; lng: number; radiusKm: number }
 
@@ -23,8 +24,8 @@ function ring({ lat, lng, radiusKm }: Circle): [number, number][] {
 const feature = (c: Circle, current: boolean) => ({
   type: "Feature",
   properties: current
-    ? { stroke: "#0f766e", "stroke-width": 3, fill: "#14b8a6", "fill-opacity": 0.18 }
-    : { stroke: "#6b7280", "stroke-width": 2, fill: "#9ca3af", "fill-opacity": 0.12 },
+    ? { stroke: adminMap.pin, "stroke-width": 3, fill: adminMap.pinFill, "fill-opacity": 0.18 }
+    : { stroke: adminMap.reference, "stroke-width": 2, fill: adminMap.referenceFill, "fill-opacity": 0.12 },
   geometry: { type: "Polygon", coordinates: [ring(c)] },
 })
 

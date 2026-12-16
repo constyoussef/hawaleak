@@ -6,6 +6,18 @@ Recorded in [ADR-048](../decisions/ADR-048.md). Builds on
 Radius", renamed **Mada**, المدى, "the reach", to avoid clashing with the
 `radius` token scale).
 
+> **Amended 2026-12-16 ([ADR-057](../decisions/ADR-057.md)).** Each mobile
+> app now takes its action colour and palette from its own logo (Consumer
+> orange `#FA661C` with dark text, Business blue `#1A5EE6`, Delivery lime
+> with navy text). Indigo is no longer the action colour, and the "Paper"
+> canvas and the "no glass" rule no longer apply to Consumer. Restaurants
+> keep the "Ember" glass look inside their category world
+> ([ADR-058](../decisions/ADR-058.md)). Fonts, type scale, Arabic-only,
+> Western digits, status colours and meanings, and the AA rules below stay.
+> The Consumer palette is in section 12 and the category worlds in section
+> 13. The colour sections (2.x) still describe Mada for Business and
+> Delivery until their palettes land.
+
 Scope: **the mobile app.** The web apps (landing, admin, `@hawaleak/ui`)
 stay on "Quiet Heritage" ([`docs/design/README.md`](../design/README.md))
 until their own pass. Both palettes live side by side in `@hawaleak/tokens`.
@@ -23,7 +35,7 @@ Every contrast figure below was computed (WCAG 2.x) and is enforced by
    contextual card, one card pattern).
 2. **The answer is the headline.** Open/closed, closes-at, distance and fee are
    the biggest things in a row, after the name.
-3. **Indigo means "act" or "you are here in the app".** Primary action,
+3. **Indigo means "act" or "you are here in the app"** (Mada values; the Consumer app's action colour is orange since ADR-057, see §12). Primary action,
    selection, focus and links. It never means status.
 4. **Peach means "you".** User location, "near you", the time-of-day band.
    It's a fill only and never carries text by itself.
@@ -32,7 +44,7 @@ Every contrast figure below was computed (WCAG 2.x) and is enforced by
 6. **Fewer boxes.** Lists are rows on the canvas separated by hairlines.
    Surfaces are for things that float (sheets, the map card, the search
    field) or that are tappable as a whole (category tiles).
-7. **No invented data, no glass.** Unchanged from Quiet Heritage.
+7. **No invented data. No glass on regular screens.** Glass is allowed only in worlds that choose it (§11, §13, ADR-057/058).
 
 ## 2. Colour
 
@@ -341,3 +353,101 @@ screens (Phase 5), change the web, or touch icon/splash (native, M5).
 After it, the app already shows the new colours and heading fonts through
 the existing components. That's expected on the branch, and it's the
 baseline for Phase 3's previews.
+
+## 11. Ember: restaurants
+
+A purpose-built dark look for the restaurant list and the restaurant page
+(from 2026-12-16, founder), a category world ([ADR-058](../decisions/ADR-058.md)).
+The concept comes from a food-app reference (glass panels, a warm glow, big
+photos, a floating action bar); the content never does: no cart, price per
+dish, offers, discounts, rating or popularity, and no stock photos. Every
+fact is a `PublicPlace` field.
+
+**Palette.** Ember is the app's own night: `consumerEmber`
+(`packages/tokens/src/consumer.ts`) is `consumerPalettes.dark` unchanged
+(ADR-057), so a move from home into restaurants stays in one family. Canvas,
+surfaces, separator and ink are the near-black purple; the action colour is the
+logo orange `#FA661C` with dark text `#1A0A12` (the call button, selected
+tiles); `brandText` is `#FF8F57`; `closed` is ink3 (grey, never red). Pink and
+violet appear only as small accents, and the logo gradient at most once per
+screen.
+
+**Glass.** `emberGlass` (`GLASS` in the app): `fill` a lavender rgba(236,226,255,.07),
+`fillStrong` .12, a 1px `border`, an orange `borderActive`, `bar` (the surface
+colour at 94%, for panels over photos and the floating action bar),
+`glow`/`glowSoft` for the radial orange glows, `tileTop`/`tileBottom`
+(`#FF7A2E` to `#FA661C`) for the selected tile and the primary button, and
+canvas-alpha `scrim` stops (`#0D0816`) that end on the exact canvas colour. A
+panel is one `<Glass>`: fill, edge and a faint top sheen (a linear gradient
+through `experimental_backgroundImage`). Translucent views never get an
+Android `elevation` (it draws a grey box).
+
+**Why no blur.** Real blur needs a native module (`expo-blur`), which would
+turn an over-the-air update into a store release. The glass look is carried by
+fill, edge and sheen; the page backdrop uses `Image` `blurRadius` (built in).
+Text that sits over a photo always sits on a canvas scrim or on `GLASS.bar`,
+so AA holds whatever the photo is.
+
+**Where it applies.** `EmberScreen` wraps the restaurant list
+(`RestaurantsScreen`) and the restaurant page (`RestaurantProfile`), and the
+place route's loading and error states when the page is opened from the list
+(`?from=restaurant`). It is always dark: `ThemeProvider` takes a `theme` prop
+that replaces the theme for a subtree, so the user's light/dark choice does
+not change it. The primary action is one `BrandButton` per screen. Other categories have their own worlds (section 13).
+
+**Rules inside Ember.** No colour literals or raw font sizes (the same tests
+apply); logical `start`/`end` only; touch targets >= 44; animation through
+`useMotion`; content never waits for an animation.
+
+## 12. Consumer palette: from the logo (ADR-057)
+
+The Consumer app no longer uses the Mada palette. `consumerPalettes`
+(`packages/tokens/src/consumer.ts`, same keys as Mada, AA-tested in
+`tokens.spec.ts`) comes from the measured logo; Business and Delivery keep
+`madaPalettes` until their own palettes. `apps/mobile/src/theme/tokens.ts`
+is the one place that switches.
+
+| Role | Night | Day |
+| :--- | :--- | :--- |
+| canvas | `#0D0816` near-black purple | `#F7F4FC` cool violet-white |
+| brand (action) | `#FA661C` orange, `onBrand` `#1A0A12` | same |
+| brandText | `#FF8F57` | `#B03F00` |
+| warm | `#F78E2E` gold | same |
+| danger | `#FF6E86` crimson-rose, always with an icon and words | `#C4123F` |
+
+- Pink `#E2448B` and violet `#AC49D5` are accents only (the active-tab dot,
+  motifs, makeup's rose), never actions or body text. `ACCENT` exports them.
+- The logo gradient (`LOGO_GRADIENT`) appears at most once per screen, on
+  something meaningful (the home slogan's arch).
+- Category tints (`colorKeys`) are unchanged. Text on a solid tint is
+  `onSolidFor(fill)`: whichever of the light surface or the dark canvas
+  contrasts better (>= 4.5:1, tested for every key in both schemes).
+  `onBrand` is dark, so a white switch knob uses the `knob` token.
+
+## 13. Worlds (ADR-058)
+
+Each category opens a world: its own list layout, an optional place page,
+and a motif on its home tile. A world decides **layout**, not data. Two
+worlds that look like recolours of each other are a bug.
+
+| World | Character | Layout |
+| :--- | :--- | :--- |
+| Restaurants | Ember: dark, amber, glass | photo grid, cuisine tiles (section 11) |
+| Pharmacy | follows the scheme, teal, calm | the answer first: nearest open pharmacy, huge distance, wide call button; services as check blocks; text rows. At night "صيدلية فاتحة دلوقتي" and 24-hour places lead |
+| Clinics / doctors | berry, light, generous | specialty grid as the hero, "بيكشفوا النهارده" time-led strip, clinics or doctors tab on one list. `/doctors` and `/category/clinic` are two entries |
+| Cafe | brown and cream, relaxed | mood cards, full-width photo cards, a drawn noise meter, price band, sockets |
+| Barbershop | violet, graphic | who (segmented), what (service chips), cards led by the wait and walk-in or booking; the barber-pole stripe is the one motif |
+| Gym | always dark, a deeper night with the logo pink as its action colour (`consumerGym`, `GYM` theme) | poster type, flat square blocks, ladies-only block, activity grid, price slab and facility icons |
+| Lab | cyan, precise | home visit or go there, a test request sheet with tick lines, rows led by "open until"; no prices or advice |
+| Supermarket | blue, bright | a shelf of sections, delivery and open-now switches, distance-first rows |
+| Makeup | rose (world accent from tokens) | swatch strip, product pills, large soft cards with artist and try-on badges |
+| Generic | the category's own tint | headline from the name, filters from its definitions, photo cards or glyph rows |
+
+**Rules.** The registry (`components/worlds/registry.ts`) picks a world by
+slug, falls back to the clinics world for `supportsDoctors`, then to the
+generic world. Only `filterable` fields filter (`filterDefinition`); option
+lists come from the category definitions; an empty category says it is being
+collected (`جاي قريب` on home, "لسه بنجمع ..." in its world); no ratings, no
+invented data, no medicine sales. Panels in a world are `Glass` (`solid`
+variant inside light worlds). Closed places read grey through their status,
+not through opacity. Place pages use `ProfileShell` with the world's opening.

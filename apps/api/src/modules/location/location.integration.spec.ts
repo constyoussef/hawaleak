@@ -208,6 +208,7 @@ suite('BL2a location evidence on a real Postgres with PostGIS', () => {
       areas as unknown as AreaService,
       {} as PlaceCategoryService,
       changes,
+      service,
     )
   })
 

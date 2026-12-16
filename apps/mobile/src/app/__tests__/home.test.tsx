@@ -7,7 +7,6 @@ const mockArea = jest.fn()
 const mockBrowse = jest.fn()
 
 const mockPush = jest.fn()
-const mockTiles = jest.fn()
 const mockDaytime = jest.fn(() => true)
 const mockDoctors = { on: true }
 const mockChoose = jest.fn()
@@ -44,11 +43,9 @@ jest.mock('@/lib/doctors', () => ({
   ...jest.requireActual('@/lib/doctors'),
   isDoctorsCardHours: () => mockDaytime(),
 }))
-jest.mock('@/components/places/CategoryTiles', () => ({
-  CategoryTiles: (props: object) => {
-    mockTiles(props)
-    return null
-  },
+jest.mock('@/hooks/useDoctors', () => ({
+  ...jest.requireActual('@/hooks/useDoctors'),
+  useDoctors: () => ({ data: { pages: [{ items: [], total: 4, usedLocation: true }] }, refetch: jest.fn() }),
 }))
 jest.mock('@/components/doctors/DoctorsTodayCard', () => ({
   DoctorsTodayCard: () => null,
@@ -65,9 +62,15 @@ const FAQOUS = {
   lat: 30.7283,
   lng: 31.797,
   radiusKm: 12,
-  categories: [{ slug: 'pharmacy', count: 3 }],
+  categories: [
+    { slug: 'pharmacy', count: 3 },
+    { slug: 'restaurant', count: 11 },
+    { slug: 'clinic', count: 1 },
+  ],
 }
 const areaState = (over: object) => ({ ...pending, start: null, areas: [FAQOUS], ...over })
+
+const SLOGAN = 'محتاج حاجة؟ هتلاقيها حواليك.'
 
 describe('HomeScreen', () => {
   it('keeps the body visible when the entrance animation never advances', () => {
@@ -90,7 +93,7 @@ describe('HomeScreen', () => {
     mockBrowse.mockReturnValue(pending)
     renderUi(<HomeScreen />)
     expect(screen.getByTestId('home-tiles-skeleton')).toBeTruthy()
-    expect(screen.getByText('محتاج إيه؟')).toBeTruthy()
+    expect(screen.getByRole('header', { name: SLOGAN })).toBeTruthy()
   })
 
   it('shows open-now skeleton rows once the area is known', () => {
@@ -121,7 +124,7 @@ describe('HomeScreen', () => {
     renderUi(<HomeScreen />)
     expect(screen.getByText('حواليك لسه مش في منطقتك')).toBeTruthy()
     expect(screen.getByText(/أقرب منطقة ليك فاقوس، على بعد حوالي 40 كم/)).toBeTruthy()
-    expect(screen.queryByText('محتاج إيه؟')).toBeNull()
+    expect(screen.queryByRole('header', { name: SLOGAN })).toBeNull()
     fireEvent.press(screen.getByText('فاقوس'))
     expect(mockChoose).toHaveBeenCalledWith('faqous')
   })
@@ -140,49 +143,65 @@ describe('HomeScreen', () => {
     expect(screen.getByText('الزقازيق')).toBeTruthy()
   })
 
-  describe('featured tile and tab inset', () => {
+  describe('all categories', () => {
     beforeEach(() => {
-      mockTiles.mockClear()
-      mockArea.mockReturnValue(
-        areaState({
-          isPending: false,
-          data: {
-            ...FAQOUS,
-            categories: [
-              { slug: 'pharmacy', count: 3 },
-              { slug: 'clinic', count: 2 },
-            ],
-          },
-        }),
-      )
+      mockArea.mockReturnValue(areaState({ isPending: false, data: FAQOUS }))
       mockBrowse.mockReturnValue(pending)
-    })
-
-    it('features doctors by day (the doctors-card hour rule)', () => {
       mockDaytime.mockReturnValue(true)
-      renderUi(<HomeScreen />)
-      expect(mockTiles.mock.calls[0][0].featured).toBe('doctors')
     })
 
-    it('features nothing by day when no category has doctors', () => {
-      mockDaytime.mockReturnValue(true)
-      mockDoctors.on = false
+    it('the slogan is the one header, the old question is gone, search has the new hint', () => {
       renderUi(<HomeScreen />)
-      mockDoctors.on = true
-      expect(mockTiles.mock.calls[0][0].featured).toBeUndefined()
+      expect(screen.getAllByRole('header', { name: SLOGAN })).toHaveLength(1)
+      expect(screen.queryByText('محتاج إيه؟')).toBeNull()
+      expect(screen.getByLabelText('ابحث').props.accessibilityHint).toBe('دوا، أكل، دكتور، حلاق…')
     })
 
-    it('features pharmacies at night', () => {
+    it('shows every active category with its real count, plural-correct', () => {
+      renderUi(<HomeScreen />)
+      expect(screen.getByLabelText('صيدليات، 3 أماكن')).toBeTruthy()
+      expect(screen.getByLabelText('مطاعم، 11 مكان')).toBeTruthy()
+      expect(screen.getByLabelText('عيادات، مكان واحد')).toBeTruthy()
+      expect(screen.getByLabelText('دكاترة، 4 دكاترة')).toBeTruthy()
+    })
+
+    it('keeps categories with no places, calmer, saying they are coming', () => {
+      renderUi(<HomeScreen />)
+      for (const label of ['كافيهات', 'حلاقين', 'جيم']) {
+        expect(screen.getByLabelText(`${label}، جاي قريب`)).toBeTruthy()
+      }
+    })
+
+    it('an empty category still opens its world', () => {
+      renderUi(<HomeScreen />)
+      fireEvent.press(screen.getByLabelText('كافيهات، جاي قريب'))
+      expect(mockPush).toHaveBeenCalledWith('/category/cafe')
+      fireEvent.press(screen.getByLabelText('دكاترة، 4 دكاترة'))
+      expect(mockPush).toHaveBeenCalledWith('/doctors')
+    })
+
+    it('leads with doctors by day and pharmacies at night, both of which have places here', () => {
+      const { unmount } = renderUi(<HomeScreen />)
+      expect(screen.getByText('الأنسب دلوقتي، بالنهار')).toBeTruthy()
+      unmount()
       mockDaytime.mockReturnValue(false)
       renderUi(<HomeScreen />)
-      expect(mockTiles.mock.calls[0][0].featured).toBe('pharmacy')
+      expect(screen.getByText('الأنسب دلوقتي، بالليل')).toBeTruthy()
+    })
+
+    it('never leads with a category that has no places, and groups the empty ones under a quiet heading', () => {
+      mockDaytime.mockReturnValue(false)
+      mockArea.mockReturnValue(
+        areaState({ isPending: false, data: { ...FAQOUS, categories: [{ slug: 'restaurant', count: 3 }] } }),
+      )
+      renderUi(<HomeScreen />)
+      expect(screen.queryByText('الأنسب دلوقتي، بالليل')).toBeNull()
+      expect(screen.getByText('جاي قريب في منطقتك')).toBeTruthy()
     })
 
     it('pads the content bottom for the floating tab bar', () => {
       renderUi(<HomeScreen />)
-      const style = StyleSheet.flatten(
-        screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle,
-      )
+      const style = StyleSheet.flatten(screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle)
       expect(style.paddingBottom).toBeGreaterThan(60)
     })
   })

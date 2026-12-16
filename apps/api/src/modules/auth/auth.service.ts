@@ -10,8 +10,8 @@ import type { AuthResponse, AuthUser, MfaBackupCodes, MfaChallengeResponse, MfaS
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../prisma.service';
 import { AcceptInviteDto } from '../business/dto/business.dto';
-import { markVerified } from '../business/lifecycle';
-import { CARD_SOURCES, audit, isMember, joinBusiness, lockBusiness, lockPlaceBusiness } from '../business/memberships';
+import { audit, isMember, joinBusiness, lockBusiness } from '../business/memberships';
+import { MAX_PLACE_OWNERS, redeemClaimCard } from '../claims/card-redeem';
 import { hashClaimCode, normalizeClaimCode } from '../claims/claim-code';
 import { ClaimDto } from './dto/claim.dto';
 import { LoginDto } from './dto/login.dto';
@@ -27,10 +27,8 @@ import { SessionsService, type IssuedTokens, type SessionKind, type SessionUser 
 /** Compared against when the account is missing, so timing doesn't reveal it. */
 const DUMMY_HASH = bcrypt.hashSync('hawaleak-dummy-password', 10);
 
-/** Card-created members per business (ADR-012; P1.4 counts memberships). */
-export const MAX_PLACE_OWNERS = 3;
+export { MAX_PLACE_OWNERS };
 
-const ALREADY_OWNER = 'Already an owner of this place';
 const ALREADY_MEMBER = 'Already a member of this business';
 
 type AccountRow = SessionUser;
@@ -230,55 +228,7 @@ export class AuthService {
     if (!claimCode || claimCode.usedAt || claimCode.revokedAt || claimCode.expiresAt <= now) throw invalid();
 
     const user = await this.redeem(await this.redeemer(phone, dto.password), async (tx, owner) => {
-      // Locks the place and its business (creating one if the place has
-      // none), so concurrent claims can't interleave the checks below.
-      const businessId = await lockPlaceBusiness(tx, claimCode.placeId);
-      if (!businessId) throw invalid();
-      // Both refusals happen before the code is consumed.
-      if (await isMember(tx, businessId, owner.id)) throw new ConflictException(ALREADY_OWNER);
-      const count = await tx.businessMembership.count({
-        where: { businessId, status: MembershipStatus.ACTIVE, source: { in: CARD_SOURCES } },
-      });
-      if (count >= MAX_PLACE_OWNERS) {
-        throw new ConflictException('This place already has the maximum number of owners');
-      }
-      // Race-safe single use: only one concurrent redeemer gets count === 1.
-      const claimed = await tx.claimCode.updateMany({
-        where: { id: claimCode.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
-        data: { usedAt: now, usedById: owner.id },
-      });
-      if (claimed.count !== 1) throw invalid();
-      const hasOwner = await tx.businessMembership.count({
-        where: { businessId, status: MembershipStatus.ACTIVE, role: BusinessRole.OWNER },
-      });
-      await joinBusiness(tx, {
-        businessId,
-        userId: owner.id,
-        role: hasOwner ? BusinessRole.ADMIN : BusinessRole.OWNER,
-        source: 'CARD',
-        placeIds: [],
-        actor: { id: owner.id, domain: 'business' },
-        reason: `Claim card for place ${claimCode.placeId}`,
-        conflictMessage: ALREADY_OWNER,
-      });
-      // The card is the proof: an APPROVED claim request (no decider) and a
-      // verified business.
-      await tx.claimRequest.create({
-        data: {
-          businessId,
-          placeId: claimCode.placeId,
-          claimantId: owner.id,
-          channel: ClaimChannel.CARD,
-          status: ClaimStatus.APPROVED,
-          claimCodeId: claimCode.id,
-          decidedAt: now,
-        },
-      });
-      await markVerified(tx, {
-        businessId,
-        actor: { id: owner.id, domain: 'business' },
-        reason: `Claim card for place ${claimCode.placeId}`,
-      });
+      await redeemClaimCard(tx, owner, claimCode, now, invalid);
     });
     return this.respond(user, 'owner', client);
   }

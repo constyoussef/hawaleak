@@ -33,8 +33,9 @@ export function SwitchRow({
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.open, false: colors.surface3 }}
-        thumbColor={colors.onBrand}
+        trackColor={{ true: colors.live, false: colors.surface3 }}
+        thumbColor={value ? colors.sign : colors.ink3}
+        ios_backgroundColor={colors.surface3}
       />
     </Pressable>
   )

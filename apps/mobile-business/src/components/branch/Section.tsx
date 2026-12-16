@@ -19,7 +19,7 @@ export function Section({
   return (
     <Surface style={{ gap: space.md }}>
       <View style={{ gap: 2 }}>
-        <AppText variant="headline" accessibilityRole="header">
+        <AppText variant="sectionHeading" accessibilityRole="header">
           {title}
         </AppText>
         {hint ? (

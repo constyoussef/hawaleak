@@ -51,7 +51,10 @@ export function Button({
   const styles = useThemedStyles(makeStyles)
   const { pressed, handlers, animatedStyle } = useAnimatedPress()
   const inactive = disabled || loading
-  const fg = colors[LABEL_COLOR[variant]]
+  // A disabled primary is a quiet grey block, not a faded orange one (dark text on dim orange cannot be read).
+  const flat = disabled && variant === 'primary'
+  const labelColor: TextColor = flat ? 'ink3' : LABEL_COLOR[variant]
+  const fg = colors[labelColor]
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -66,7 +69,8 @@ export function Button({
         styles[variant],
         pressed && !inactive && styles[`${variant}Pressed`],
         fullWidth && styles.full,
-        disabled && styles.disabled,
+        disabled && !flat && styles.disabled,
+        flat && styles.flat,
         !inactive && animatedStyle,
         style,
       ]}
@@ -81,7 +85,7 @@ export function Button({
         ) : icon ? (
           <Ionicons name={icon} size={20} color={fg} />
         ) : null}
-        <Text variant="label" color={LABEL_COLOR[variant]} dense>
+        <Text variant="label" color={labelColor} dense>
           {label}
         </Text>
       </View>
@@ -102,6 +106,7 @@ const makeStyles = (t: Theme) =>
     full: { alignSelf: 'stretch' },
     content: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     disabled: { opacity: 0.45 },
+    flat: { backgroundColor: t.colors.surface3 },
     primary: { backgroundColor: t.colors.brand },
     primaryPressed: { backgroundColor: t.colors.brandPressed },
     secondary: {

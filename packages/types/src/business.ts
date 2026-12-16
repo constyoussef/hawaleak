@@ -62,7 +62,27 @@ export interface BusinessDetail {
   }
 }
 
-/** GET /me/businesses: one entry per active membership. */
+/**
+ * Where a business registration stands, for the Business app's "my shops"
+ * list (business plan M2). `DRAFT`: created, not yet sent. `UNDER_REVIEW`:
+ * sent, waiting for an officer. `MORE_INFO_REQUIRED`: the officer asked for
+ * a note or photo (`infoRequest`). `REJECTED`: refused (`reason`), can be
+ * sent again with other proof. A business that is no longer a draft has no
+ * registration state (`null`).
+ */
+export type RegistrationState = 'DRAFT' | 'UNDER_REVIEW' | 'MORE_INFO_REQUIRED' | 'REJECTED'
+
+export interface MyBusinessRegistration {
+  state: RegistrationState
+  /** The claim that carries the review, when one was sent. */
+  claimId: string | null
+  /** What the officer asked for (state MORE_INFO_REQUIRED). */
+  infoRequest: string | null
+  /** Why it was refused (state REJECTED). */
+  reason: string | null
+}
+
+/** GET /me/businesses: one entry per active membership (drafts included). */
 export interface MyBusiness {
   membershipId: string
   role: BusinessRole
@@ -79,8 +99,17 @@ export interface MyBusiness {
     hiddenBy: string | null
     /** The business's version (`version` above is the membership's). */
     businessVersion: number
+    /** Slug of the business's primary category, so apps need not guess it. */
+    categorySlug: string
     branches: BusinessBranch[]
+    /** Review state of a DRAFT business; null once it is live. Every M2 API sends it. */
+    registration?: MyBusinessRegistration | null
   }
+}
+
+/** POST /me/claim-card: a signed-in account redeems a claim card. */
+export interface ClaimCardResult {
+  data: { businessId: string; placeId: string; claimId: string; status: 'APPROVED' }
 }
 
 /** The platform's view of a business (GET /platform/businesses/:id and its actions). */

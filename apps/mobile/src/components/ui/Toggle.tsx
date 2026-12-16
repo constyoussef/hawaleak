@@ -14,7 +14,7 @@ export interface ToggleProps {
   accessibilityLabel?: string
 }
 
-/** The big owner open/closed card: openSoft when on, a 52x32 track (open / surface3) with a 24 onBrand knob. */
+/** The big owner open/closed card: openSoft when on, a 52x32 track (open / surface3) with a 24 knob. */
 export function Toggle({
   value,
   onChange,
@@ -88,7 +88,7 @@ const makeStyles = (t: Theme) =>
       width: 24,
       height: 24,
       borderRadius: 12,
-      backgroundColor: t.colors.onBrand,
+      backgroundColor: t.colors.knob,
       alignItems: 'center',
       justifyContent: 'center',
       ...t.elevation.card,

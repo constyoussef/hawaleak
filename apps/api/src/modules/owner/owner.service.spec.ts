@@ -143,7 +143,7 @@ describe('OwnerService', () => {
       expect(doctors.upsertPractice).not.toHaveBeenCalled()
     })
 
-    it("lists only the places the caller's memberships may edit", async () => {
+    it("lists the places the caller's memberships may see, STAFF and VIEWER included", async () => {
       prisma.businessMembership.findMany.mockResolvedValue([
         { businessId: 'b1', role: 'OWNER', status: 'ACTIVE', branches: [], business: { status: 'ACTIVE' } },
         { businessId: 'b2', role: 'EDITOR', status: 'ACTIVE', branches: [{ placeId: 'p7' }], business: { status: 'ACTIVE' } },
@@ -156,7 +156,7 @@ describe('OwnerService', () => {
         status: 'ACTIVE',
       })
       expect(prisma.place.findMany.mock.calls[0][0].where).toEqual({
-        OR: [{ businessId: 'b1' }, { businessId: 'b2', id: { in: ['p7'] } }],
+        OR: [{ businessId: 'b1' }, { businessId: 'b2', id: { in: ['p7'] } }, { businessId: 'b3' }],
       })
       expect(res.items[0]).toMatchObject({
         id: 'p1',
@@ -178,12 +178,38 @@ describe('OwnerService', () => {
       expect(res.items[0]).toMatchObject({ id: 'p1', businessId: 'b1' })
     })
 
-    it('lists nothing, without a place query, for a user with no editing membership', async () => {
+    it.each(['STAFF', 'VIEWER'])('a %s sees their branches, limited to the ones they are on', async (role) => {
       prisma.businessMembership.findMany.mockResolvedValue([
-        { businessId: 'b3', role: 'VIEWER', status: 'ACTIVE', branches: [], business: { status: 'ACTIVE' } },
+        { businessId: 'b3', role, status: 'ACTIVE', branches: [{ placeId: 'p1' }], business: { status: 'ACTIVE' } },
       ])
+      prisma.place.findMany.mockResolvedValue([row])
+      const res = await service.list('me')
+      expect(prisma.place.findMany.mock.calls[0][0].where).toEqual({
+        OR: [{ businessId: 'b3', id: { in: ['p1'] } }],
+      })
+      expect(res.items).toHaveLength(1)
+    })
+
+    it('lists nothing, without a place query, for a user with no active membership', async () => {
+      prisma.businessMembership.findMany.mockResolvedValue([])
       await expect(service.list('me')).resolves.toEqual({ items: [] })
       expect(prisma.place.findMany).not.toHaveBeenCalled()
+    })
+
+    it.each(['STAFF', 'VIEWER'])('a %s can open a branch but every write 404s and writes nothing', async (role) => {
+      member(role)
+      await expect(service.findOne('p1', 'me')).resolves.toMatchObject({ id: 'p1' })
+      member(role)
+      await expect(service.update('p1', 'me', { phone: '1' })).rejects.toBeInstanceOf(NotFoundException)
+      member(role)
+      await expect(service.setHours('p1', 'me', { weekly: [] })).rejects.toBeInstanceOf(NotFoundException)
+      member(role)
+      await expect(service.setStatus('p1', 'me', { status: null })).rejects.toBeInstanceOf(NotFoundException)
+      member(role)
+      await expect(service.setPractice('p1', 'd1', 'me', {})).rejects.toBeInstanceOf(NotFoundException)
+      expect(prisma.place.update).not.toHaveBeenCalled()
+      expect(places.setHours).not.toHaveBeenCalled()
+      expect(doctors.upsertPractice).not.toHaveBeenCalled()
     })
   })
 

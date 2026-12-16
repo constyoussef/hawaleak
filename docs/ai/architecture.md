@@ -232,8 +232,10 @@ schema, navigation structure, state management, or adds a new dependency.
   (`src/common/app-version.middleware.ts`, applied to every route in
   `AppModule`) reads `X-App-Version: <native>+<JS_BUILD>` and answers
   **426** `{ code: 'UPDATE_REQUIRED' }` when the JS build is below
-  `MIN_APP_JS_BUILD` (env, read per request; unset or invalid = no
-  minimum). Requests without the header (web, admin, old installs) and
+  the app's minimum (env, read per request; unset or invalid = no
+  minimum): `MIN_APP_JS_BUILD_BUSINESS` / `_DELIVERY` for `X-Client-App:
+  business` / `delivery`, otherwise `MIN_APP_JS_BUILD_CONSUMER`, falling
+  back to the old `MIN_APP_JS_BUILD`. Requests without the header (web, admin, old installs) and
   `/health*` always pass. `X-Client-Supports: categories`
   (`src/common/client-supports.ts`) lets clients opt in to places of
   data-only categories; others never receive `type: null`.
@@ -322,9 +324,9 @@ schema, navigation structure, state management, or adds a new dependency.
 - **Consumer app (Sprint 2)**: 4 tabs, الرئيسية · الخريطة · المحفوظات ·
   حسابي (`app/(tabs)`). Reels is no longer a tab; `app/reels.tsx` is a
   plain stack route kept for later.
-  - Routes: `app/(tabs)/index.tsx` (home: area name, search button,
-    category tiles from `useArea`, a night pharmacy card, "open now"
-    list), `app/category/[type].tsx` (chips + infinite list),
+  - Routes: `app/(tabs)/index.tsx` (home: slogan, search, every category
+    as tiles from `useArea` counts, a time-aware card, "open now"
+    list), `app/category/[type].tsx` (the category's world),
     `app/search.tsx` (search v1: results grouped by `match`, open-now and delivery chips), `app/place/[id].tsx`
     (actions-first themed profile).
   - **One list pattern**: `components/places/PlaceCard` (name,
@@ -335,6 +337,40 @@ schema, navigation structure, state management, or adds a new dependency.
   - Data: `useArea()` (`GET /area`) and `useBrowse(params)` (infinite
     `GET /places/browse`, waits for the location decision, sends booleans
     only when on). Category accents live in `colors.category` tokens.
+- **Category worlds (ADR-058)**: each category opens its own layout.
+  `components/worlds/registry.ts` maps a category slug to a `World`
+  (`List`, optional `Profile`, optional `Frame`, optional `accent`, and
+  the home `tile` motif). `worldFor(category)` returns the world: a known
+  slug, else the clinics world for a category with `supportsDoctors`, else
+  the data-driven generic world, so a category added in the admin works on
+  day one. `app/category/[type].tsx` and `app/place/[id].tsx` read the
+  registry and name no category; a list opens a place with
+  `?from=<slug>` so the loading and error states render inside that
+  world's `Frame` (Ember, the gym theme). Worlds: restaurants (Ember),
+  pharmacy, clinics and doctors (one world, two entries), cafe,
+  barbershop, gym (always dark, its own theme), lab, supermarket, makeup,
+  generic. A world decides layout only; capabilities still decide
+  features, and the data rules do not change (real data only, only
+  `filterable` fields filter, via `filterDefinition`; options come from
+  the category definitions).
+  - `components/worlds/shared/` knows no category: `Glass` (panel),
+    `CallButton`, `StatusText`, `PlaceActionBar`, `PlaceRow`, `tint`
+    (`useTint`, `useAccentTint`, text-on-solid chosen by contrast),
+    `useWorldFilters` and `useWorldList` (filter state, paged browse),
+    `WorldFlatList` (canvas, paging, refresh, skeleton, collecting, empty
+    and error states), `Collecting` (`isCollecting`), `facts`.
+  - Place pages: `worlds/profile/ProfileShell` is the one shared page
+    (tracking, collapsing bar via `places/useCollapsingHeader`, action bar,
+    hours, access, address, claim); a world supplies its opening
+    (`openings.tsx`). Restaurants keep their own page (`restaurants/`).
+  - Home (`components/home/`): the slogan hero, large search, and
+    `CategoryGrid` over every active category (real counts, `layout.ts`
+    rows that always close, `pickLead` leads only with a category that has
+    places, empty categories grouped as "جاي قريب"). Plurals go through
+    `lib/plurals.ts`; distance through `distanceParts` in `lib/format.ts`.
+  - Colour: the Consumer app uses `consumerPalettes`
+    (`packages/tokens/src/consumer.ts`, ADR-057); Business and Delivery
+    keep `madaPalettes`. `theme/gradients.ts` holds the gradient helpers.
 - **Doctors (Sprint 4)**: a "دكاترة" tile (shown when the area has
   clinics) → `app/doctors/index.tsx` (specialty grid) →
   `app/doctors/list.tsx?specialty&today&q` ("بيكشف النهارده" on by default
@@ -458,6 +494,13 @@ schema, navigation structure, state management, or adds a new dependency.
     only for clients sending `X-Client-Supports: categories`
     (`common/client-supports.ts`). The admin and app versions built for
     categories must send it; nothing else should.
+  - `X-Client-Supports: place-duplicates` (BL2b) on `POST /places`: the
+    server runs the duplicate check and answers 409
+    `{ code: 'POSSIBLE_DUPLICATE', candidates }` unless the body has
+    `confirmNotDuplicate: true`; the staff app also sends `gpsFix`
+    (`{ lat, lng, accuracyM, at }`), which is evidence only. Older apps
+    save as before; their candidates are only recorded in the evidence
+    `checks` (`places/collector-checks.ts`).
 - Browse filters: `category=<slug>` and `attr.<key>=<value>` (active,
   filterable definitions only). Search reads category names/keywords and
   choice labels/keywords from the data, not from code.

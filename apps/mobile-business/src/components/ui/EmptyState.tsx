@@ -27,15 +27,22 @@ export function EmptyState({ icon, title, description, badge, children }: Props)
     >
       <View
         style={{
-          width: 72,
-          height: 72,
+          width: 96,
+          height: 96,
           borderRadius: radius.xl,
-          backgroundColor: colors.brandSoft,
+          backgroundColor: colors.panel,
+          borderWidth: 1,
+          borderColor: colors.panelBorder,
           alignItems: 'center',
           justifyContent: 'center',
+          shadowColor: colors.brand,
+          shadowOpacity: 0.5,
+          shadowRadius: 24,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 6,
         }}
       >
-        <Ionicons name={icon} size={32} color={colors.brandText} />
+        <Ionicons name={icon} size={40} color={colors.brandText} />
       </View>
       <AppText variant="heading" center>
         {title}
@@ -46,13 +53,13 @@ export function EmptyState({ icon, title, description, badge, children }: Props)
       {badge ? (
         <View
           style={{
-            backgroundColor: colors.surface2,
+            backgroundColor: colors.brandSoft,
             borderRadius: radius.pill,
             paddingHorizontal: space.lg,
             paddingVertical: space.xs,
           }}
         >
-          <AppText variant="label" tone="ink2">
+          <AppText variant="label" tone="brand">
             {badge}
           </AppText>
         </View>

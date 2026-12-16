@@ -112,7 +112,7 @@ export default function BranchHub() {
     >
       <BackBar onBack={goBack} />
       <View style={{ gap: space.xs }}>
-        <AppText variant="heading" accessibilityRole="header">
+        <AppText variant="largeHeading" accessibilityRole="header">
           {place.nameAr || place.name}
         </AppText>
         {role ? (

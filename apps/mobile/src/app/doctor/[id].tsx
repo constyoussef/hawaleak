@@ -4,6 +4,7 @@ import { I18nManager } from 'react-native'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
+  Arc,
   Button,
   EmptyState,
   ErrorState,
@@ -32,6 +33,7 @@ import {
 } from '@/lib/doctors'
 import { cairoDay, displayName, formatDistance } from '@/lib/format'
 import { WEEK, dayHoursLabel } from '@/lib/hoursForm'
+import { useTint } from '@/components/worlds/shared/tint'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 const CLINIC_COLOR = builtinCategory(PlaceType.CLINIC).colorKey
@@ -91,6 +93,7 @@ function DoctorProfile({ doctor }: { doctor: PublicDoctor }) {
   const name = doctorName(doctor)
   const meta = SPECIALTY_META[doctor.specialty]
   const single = doctor.practices.length === 1 ? doctor.practices[0] : null
+  const tint = useTint(CLINIC_COLOR)
 
   return (
     <View style={styles.screen}>
@@ -108,16 +111,19 @@ function DoctorProfile({ doctor }: { doctor: PublicDoctor }) {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.head}>
+          <View style={[styles.head, { backgroundColor: tint.soft }]}>
+            <View pointerEvents="none" style={styles.arc}>
+              <Arc size={150} thickness={5} tint={tint.fg} opacity={0.28} rotate={-30} />
+            </View>
             <DoctorAvatar name={name} size={72} />
-            <Text variant="largeHeading" accessibilityRole="header">
-              {name}
-            </Text>
-            <Text variant="body" color="ink2">
-              {[TITLE_LABEL[doctor.title], meta?.label]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
+            <View style={styles.headTexts}>
+              <Text variant="largeHeading" accessibilityRole="header">
+                {name}
+              </Text>
+              <Text variant="body" color="ink2">
+                {[TITLE_LABEL[doctor.title], meta?.label].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
           </View>
 
           {doctor.practices.length === 0 ? (
@@ -291,11 +297,20 @@ const makeStyles = (t: Theme) =>
     statePad: { paddingHorizontal: space.lg },
     skeleton: { padding: space.lg, gap: space.lg },
     content: {
-      padding: space.xl,
+      padding: space.lg,
       gap: space.xxxl,
       paddingBottom: space.huge,
     },
-    head: { alignItems: 'center', gap: space.sm },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.lg,
+      padding: space.xl,
+      borderRadius: radius.xl,
+      overflow: 'hidden',
+    },
+    arc: { position: 'absolute', top: -50, end: -40 },
+    headTexts: { flex: 1, gap: space.xs },
     section: { gap: space.md },
     practice: { padding: space.lg, gap: space.md },
     hero: {

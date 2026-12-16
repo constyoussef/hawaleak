@@ -10,6 +10,9 @@ export type BusinessPermission =
   | 'branch.edit' // edit branch info, hours, open/closed
   | 'catalog.edit' // edit catalog, prices, offers
   | 'orders.handle' // accept, prepare, hand over
+  | 'deliveries.view' // see the branch's delivery requests (ADR-056)
+  | 'deliveries.request' // ask for a rider
+  | 'deliveries.cancel' // cancel a request before pickup
   | 'branches.add'
   | 'members.manage' // invite or remove members (never the Owner)
   | 'roles.change' // never to or from Owner
@@ -23,6 +26,9 @@ const ALL: readonly BusinessPermission[] = [
   'branch.edit',
   'catalog.edit',
   'orders.handle',
+  'deliveries.view',
+  'deliveries.request',
+  'deliveries.cancel',
   'branches.add',
   'members.manage',
   'roles.change',
@@ -49,10 +55,13 @@ export const ROLE_PERMISSIONS: Record<
     'branch.edit',
     'catalog.edit',
     'orders.handle',
+    'deliveries.view',
+    'deliveries.request',
+    'deliveries.cancel',
   ]),
-  EDITOR: new Set(['business.view', 'branch.edit', 'catalog.edit']),
-  STAFF: new Set(['business.view', 'orders.handle']),
-  VIEWER: new Set(['business.view']),
+  EDITOR: new Set(['business.view', 'branch.edit', 'catalog.edit', 'deliveries.view']),
+  STAFF: new Set(['business.view', 'orders.handle', 'deliveries.view', 'deliveries.request', 'deliveries.cancel']),
+  VIEWER: new Set(['business.view', 'deliveries.view']),
 }
 
 /** Roles that can be limited to some branches; the others always cover all. */

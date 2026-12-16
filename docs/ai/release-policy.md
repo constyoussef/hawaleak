@@ -114,6 +114,11 @@ Until there's revenue for the VPS:
   warrants a user-facing or native runtime version change.
 - **OTA updates (EAS Update):** Publish JS/asset-only production updates via:
   - `pnpm --filter @hawaleak/mobile ota:production -- --message "..."`
+  - The Business and Delivery apps have the same script and
+    `ota-builds.json` (`pnpm --filter @hawaleak/mobile-business ota:production`,
+    `pnpm --filter @hawaleak/mobile-delivery ota:production`). Each bumps its
+    own `JS_BUILD`; the baseline in `ota-builds.json` is the build already in
+    the stores. They additionally build `auth-core` and `api-client` first.
   - Add `--dry-run` to export locally and verify the bundle contains
     `https://api.hawaleak.com` with no `localhost:4700` leak before publishing.
   - `apps/mobile/scripts/ota-publish.mjs` builds `@hawaleak/types` first,
@@ -124,8 +129,12 @@ Until there's revenue for the VPS:
     than the one recorded for the channel in `apps/mobile/ota-builds.json`,
     and records the new value after publishing: commit that file.
 - **Minimum-version gate (ADR-034):** the API answers 426
-  `UPDATE_REQUIRED` to apps whose `JS_BUILD` is below `MIN_APP_JS_BUILD`
-  (`apps/api/.env`, unset/0 = off; restart the API to apply). Raise it only
+  `UPDATE_REQUIRED` to apps whose `JS_BUILD` is below their app's minimum
+  (`apps/api/.env`, unset/0 = off; restart the API to apply). The minimum
+  is per app, chosen by the `X-Client-App` header: `MIN_APP_JS_BUILD_BUSINESS`,
+  `MIN_APP_JS_BUILD_DELIVERY`, and `MIN_APP_JS_BUILD_CONSUMER` for everything
+  else. The old `MIN_APP_JS_BUILD` is the consumer minimum when `_CONSUMER`
+  is unset and never applies to Business or Delivery. Raise it only
   after the build that fixes the problem is published and `ota-builds.json`
   shows it; to undo, set it back to 0. Requests without `X-App-Version`
   (builds from before the gate, admin, website) and `/health` always pass,
@@ -137,3 +146,4 @@ Until there's revenue for the VPS:
   / `versionName`) and `EXUpdatesRuntimeVersion` (`Expo.plist`) /
   `EXPO_RUNTIME_VERSION` (`AndroidManifest.xml`), then run a new
   `eas build`.
+- **Native changes waiting for the next build:** the splash screen of all three apps (own logo on its night canvas; Consumer also changed in the committed `ios/` and `android/` folders). Remove this line when that build is out.

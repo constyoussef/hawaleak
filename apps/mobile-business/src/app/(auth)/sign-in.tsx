@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, useTheme } from '@/theme'
 import { AppText, Button, TextField } from '@/components/ui'
+import { ShopSign } from '@/components/shop/ShopSign'
+import { Stage } from '@/components/shop/Stage'
 import {
   NO_BUSINESS_MESSAGE,
   SIGN_IN_ERRORS,
@@ -57,17 +59,17 @@ export default function SignIn() {
       style={{ flex: 1, backgroundColor: colors.canvas }}
       contentContainerStyle={{
         flexGrow: 1,
-        justifyContent: 'center',
         gap: space.lg,
-        padding: space.xxl,
-        paddingTop: insets.top + space.xxl,
         paddingBottom: insets.bottom + space.xxl,
       }}
       keyboardShouldPersistTaps="handled"
     >
-      <AppText variant="largeHeading" center>
-        حواليك بيزنس
-      </AppText>
+      <View style={{ paddingTop: insets.top, gap: space.sm }}>
+        <Stage lit>
+          <ShopSign name="حواليك بيزنس" subtitle="محلك قدام الناس" lit />
+        </Stage>
+      </View>
+      <View style={{ paddingHorizontal: space.xxl, gap: space.lg }}>
       {noticeText ? (
         <View
           accessibilityRole="alert"
@@ -129,6 +131,7 @@ export default function SignIn() {
       <AppText variant="caption" tone="ink3" center>
         {currentVersionLabel()}
       </AppText>
+      </View>
     </ScrollView>
   )
 }

@@ -68,6 +68,7 @@ describe('ClaimantClaimsService', () => {
       updateMany: jest.fn(),
       findUniqueOrThrow: jest.fn(),
     },
+    business: { updateMany: jest.fn() },
     auditEvent: { create: jest.fn() },
     $executeRaw: jest.fn(),
     $transaction: jest.fn(),
@@ -318,11 +319,16 @@ describe('ClaimantClaimsService', () => {
     })
 
     it.each(OPEN_CLAIM_STATUSES)('withdraws from %s with reason claimant and audits it', async (status) => {
-      prisma.claimRequest.findFirst.mockResolvedValue({ status })
+      prisma.claimRequest.findFirst.mockResolvedValue({ status, businessId: 'b1' })
       prisma.claimRequest.updateMany.mockResolvedValue({ count: 1 })
       prisma.claimRequest.findUniqueOrThrow.mockResolvedValue(row({ status: 'WITHDRAWN', reason: 'claimant' }))
       const res = await service.withdraw(USER, 'c1', NOW)
       expect(res.data.status).toBe('WITHDRAWN')
+      // A draft with no other open claim goes back to UNVERIFIED so it can be sent again.
+      expect(prisma.business.updateMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({ id: 'b1', status: 'DRAFT', verification: 'PENDING' }),
+        data: { verification: 'UNVERIFIED', version: { increment: 1 } },
+      })
       const u = prisma.claimRequest.updateMany.mock.calls[0][0]
       expect(u.where).toEqual({ id: 'c1', claimantId: USER, status: { in: OPEN_CLAIM_STATUSES } })
       expect(u.data).toEqual({ status: 'WITHDRAWN', reason: 'claimant', decidedAt: NOW })

@@ -14,6 +14,7 @@ import { PlaceCategoryService } from '../places/place-category.service'
 import { buildingDetail, withOpenStatus } from '../places/place-response'
 import { CreatePlaceDto } from '../places/dto/create-place.dto'
 import { UpdatePlaceDto } from '../places/dto/update-place.dto'
+import { LocationService } from '../location/location.service'
 import { PlacesService } from '../places/places.service'
 import { OwnerUpdatePlaceDto } from '../owner/dto/owner.dto'
 import { roleHas } from '../auth/permissions'
@@ -573,6 +574,7 @@ describe('Buildings (BL1.5a)', () => {
           { provide: PrismaService, useValue: prisma },
           { provide: ChangesService, useValue: changes },
           { provide: AreaService, useValue: fakeAreaService() },
+          { provide: LocationService, useValue: { submitEvidence: jest.fn() } },
           { provide: CategoriesService, useValue: fakeCategoriesService() },
         ],
       }).compile()

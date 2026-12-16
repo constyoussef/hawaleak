@@ -34,8 +34,11 @@ Related: [ecosystem overview](../product/ecosystem-overview.md) ·
   - `runtimeVersion` is the native app version.
 - **Version gate:** every request sends
   `X-App-Version: <native>+<JS_BUILD>`. The API answers 426 below
-  `MIN_APP_JS_BUILD` (M1.1, ADR-034). The gate is **global**: there is
-  one minimum for one app.
+  `MIN_APP_JS_BUILD` (M1.1, ADR-034). Since phase 0 the minimum is per
+  app, chosen by the `X-Client-App` header (`business`, `delivery`,
+  otherwise consumer): `MIN_APP_JS_BUILD_CONSUMER`, `_BUSINESS`,
+  `_DELIVERY`. The old `MIN_APP_JS_BUILD` is the consumer minimum when
+  `_CONSUMER` is unset.
 - **Tokens:** the OS secure store (`expo-secure-store`).
 - **Shared packages used:** `@hawaleak/types` (types + zod) and
   `@hawaleak/tokens`. `@hawaleak/ui` is web-only.
@@ -122,10 +125,11 @@ today.
   business is part of each request URL.
 - **Delivery:** phone + OTP sign-in. The app works only for an `ACTIVE`
   rider.
-- **The version gate becomes per app (PROPOSED).** The header grows to
-  `X-App-Version: <app>/<native>+<JS_BUILD>`, and the minimum is set per
-  app (`MIN_APP_JS_BUILD_CONSUMER`, `…_BUSINESS`, `…_DELIVERY`). Today's
-  header format without an app id keeps meaning "consumer" (ADR-034).
+- **The version gate is per app (built in phase 0).** The API picks the
+  app from the existing `X-Client-App` header (no client change; the
+  `X-App-Version` format is unchanged), and the minimum is set per app
+  (`MIN_APP_JS_BUILD_CONSUMER`, `…_BUSINESS`, `…_DELIVERY`). No header
+  means "consumer" (ADR-034).
 
 ## 6. Moving owners from owner mode (PROPOSED)
 

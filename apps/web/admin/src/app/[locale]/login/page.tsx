@@ -22,7 +22,7 @@ export default function LoginPage() {
           <p className="mt-1 text-[15px] text-ink-2">{step === "password" ? t("subtitle") : t(`mfa.${step}.subtitle`)}</p>
         </div>
 
-        <form action={action} className="space-y-5 rounded-lg border border-separator bg-surface p-6 shadow-raised sm:p-7">
+        <form action={action} className="relative space-y-5 overflow-hidden rounded-lg border before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[linear-gradient(90deg,var(--hk-accent-pink),var(--hk-accent-violet))] before:content-[''] border-separator bg-surface p-6 shadow-raised sm:p-7">
           <input type="hidden" name="step" value={step} />
 
           {step === "password" ? (

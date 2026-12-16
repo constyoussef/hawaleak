@@ -1,4 +1,5 @@
 import type { AreaResolution, AreaStatus, AreaWithCounts } from '@hawaleak/types'
+import { placesCount } from './plurals'
 
 /**
  * An area from GET /areas. Anonymous callers only get LIVE areas, without
@@ -75,10 +76,7 @@ export function distanceToAreaKm(
   return Math.max(0, centreKm - area.radiusKm)
 }
 
-/** "مكان واحد", "مكانين", "5 أماكن", "40 مكان". */
+/** "مكان واحد", "مكانين", "5 أماكن", "40 مكان"; nothing yet says so. */
 export function placesLabel(n: number): string {
-  if (n === 0) return 'لسه مفيش أماكن'
-  if (n === 1) return 'مكان واحد'
-  if (n === 2) return 'مكانين'
-  return `${n} ${n <= 10 ? 'أماكن' : 'مكان'}`
+  return n === 0 ? 'لسه مفيش أماكن' : placesCount(n)
 }

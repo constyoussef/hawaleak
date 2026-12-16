@@ -28,6 +28,7 @@ export const FINISHED_STATUSES: DeliveryTaskStatus[] = [
   DeliveryTaskStatus.FAILED,
   DeliveryTaskStatus.RETURNED,
   DeliveryTaskStatus.CANCELLED,
+  DeliveryTaskStatus.RELEASED,
 ]
 
 export const allowedNext = (status: DeliveryTaskStatus): RiderEventType[] => [

@@ -30,7 +30,10 @@ export function Sheet({ visible, onClose, title, children }: Props) {
             gap: space.md,
           }}
         >
-          <AppText variant="headline" accessibilityRole="header">
+          <View
+            style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: radius.pill, backgroundColor: colors.separator }}
+          />
+          <AppText variant="sectionHeading" accessibilityRole="header">
             {title}
           </AppText>
           {children}

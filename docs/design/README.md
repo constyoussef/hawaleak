@@ -5,6 +5,22 @@
 > and [ADR-048](../decisions/ADR-048.md). This page stays the reference for the
 > web (landing, admin, `@hawaleak/ui`) until its own pass.
 
+> **2026-12-16:** the three mobile apps each take their palette from their own
+> logo, see [ADR-057](../decisions/ADR-057.md). This page stays the reference for
+> the web.
+
+> **Super admin (2026-12-16):** the admin (`apps/web/admin`) now uses the
+> Hawaleak logo palette from [ADR-057](../decisions/ADR-057.md), exported as
+> `adminPalettes` in `packages/tokens/src/admin.ts` and built to
+> `@hawaleak/tokens/dist/admin.css` (same `--hk-*` variable names, so the
+> classes are unchanged). Day (light) is the default; Night is the `.dark`
+> class, set by the Day/Night button in the top bar and remembered in the
+> browser. Orange fill with dark text is the action colour; pink and violet are
+> small accents (the sign-in card stripe). Map pin colours come from
+> `adminMap`. The landing site and `@hawaleak/ui` keep Quiet Heritage
+> (`tokens.css`) until their own pass. A new admin page needs no colour work:
+> use the token classes.
+
 One visual identity for the app, the admin and the website. Calm, warm
 neutrals carry the content. The brand red is kept for the one main action
 on a screen. Colour is used for **status**, not decoration. Arabic and RTL

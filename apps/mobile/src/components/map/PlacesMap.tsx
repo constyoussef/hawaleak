@@ -155,7 +155,11 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
     )
 
     return (
+      // Keyed by scheme: switching Day/Night swaps the style while the layers are
+      // updated for the new colours, and Mapbox logs "Layer 'place-pins' is not in
+      // style". A fresh map per scheme loads each style with its own layers.
       <Mapbox.MapView
+        key={theme.scheme}
         testID="places-map"
         style={StyleSheet.absoluteFill}
         styleURL={MAP_STYLE[theme.scheme]}

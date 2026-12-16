@@ -2,6 +2,8 @@
   "nav": {
     "brand": "Hawaleak Admin",
     "brandSub": "Super Admin",
+    "themeDay": "Switch to Day",
+    "themeNight": "Switch to Night",
     "groupAdmin": "Administration",
     "groupEntry": "Data entry",
     "dashboard": "Overview",
@@ -1666,11 +1668,13 @@
       "DELIVERED": "Delivered",
       "FAILED": "Failed",
       "RETURNED": "Returned",
-      "CANCELLED": "Cancelled"
+      "CANCELLED": "Cancelled",
+      "RELEASED": "Released"
     },
     "source": {
       "ADMIN": "Test task",
-      "ORDER": "Order"
+      "ORDER": "Order",
+      "BUSINESS": "Shop request"
     },
     "empty": "No tasks match these filters",
     "table": {

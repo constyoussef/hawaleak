@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common'
 import { AuthModule } from '../auth/auth.module'
+import { BusinessModule } from '../business/business.module'
+import { AdminDeliveryRequestsController } from './admin-delivery-requests.controller'
+import { BusinessDeliveriesController } from './business-deliveries.controller'
+import { DeliveryDispatchService } from './delivery-dispatch.service'
+import { DeliveryRequestsService } from './delivery-requests.service'
+import { RiderOffersController } from './rider-offers.controller'
 import { AdminDeliveryController } from './admin-delivery.controller'
 import { AdminDeliveryService } from './admin-delivery.service'
 import { AdminRidersController } from './admin-riders.controller'
@@ -12,9 +18,26 @@ import { RidersEnabledGuard } from './riders-enabled.guard'
 import { RidersService } from './riders.service'
 
 @Module({
-  imports: [AuthModule],
-  controllers: [RidersAuthController, RiderTasksController, AdminRidersController, AdminDeliveryController],
-  providers: [RidersService, RiderTasksService, AdminRidersService, AdminDeliveryService, RiderGuard, RidersEnabledGuard],
-  exports: [RidersService, RiderGuard],
+  imports: [AuthModule, BusinessModule],
+  controllers: [
+    RidersAuthController,
+    RiderTasksController,
+    RiderOffersController,
+    AdminRidersController,
+    AdminDeliveryController,
+    AdminDeliveryRequestsController,
+    BusinessDeliveriesController,
+  ],
+  providers: [
+    RidersService,
+    RiderTasksService,
+    AdminRidersService,
+    AdminDeliveryService,
+    DeliveryRequestsService,
+    DeliveryDispatchService,
+    RiderGuard,
+    RidersEnabledGuard,
+  ],
+  exports: [RidersService, RiderGuard, DeliveryDispatchService],
 })
 export class RidersModule {}
