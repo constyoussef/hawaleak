@@ -1,7 +1,7 @@
 # Decisions (ADRs)
 
 Approved decisions for Hawaleak's next stage (after the Faqous pilot),
-made in the product-strategy discovery of Dec 2026 (ADR-001–013: strategy; ADR-014–025: applications; ADR-026–034: technical architecture; ADR-035–060: ecosystem, Business & Location and the 2026-12-16 decisions). Each file records the
+made in the product-strategy discovery of Dec 2026 (ADR-001–013: strategy; ADR-014–025: applications; ADR-026–034: technical architecture; ADR-035–062: ecosystem, Business & Location and the 2026-12-16 decisions; ADR-064–074: Hawaleak AI). Each file records the
 context, alternatives, decision and consequences. A decision changes only
 through a new ADR that supersedes it — never by silent edits.
 
@@ -50,7 +50,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-041](./ADR-041.md) | Platform roles: permission-based, added when needed | Approved |
 | [ADR-042](./ADR-042.md) | In-app ordering with cash on delivery, delivered by Hawaleak riders | Superseded in part by [ADR-056](./ADR-056.md) |
 | [ADR-043](./ADR-043.md) | Online business claims: card, shop photo or phone check | Approved |
-| [ADR-044](./ADR-044.md) | The backend stays a modular monolith, with new domain modules | Approved |
+| [ADR-044](./ADR-044.md) | The backend stays a modular monolith, with new domain modules | Superseded in part by [ADR-065](./ADR-065.md) (AI only) |
 | [ADR-045](./ADR-045.md) | Sessions: refresh tokens, revocation and per-app audiences | Approved |
 | [ADR-046](./ADR-046.md) | Business capabilities from category definitions | Amended by [ADR-058](./ADR-058.md) |
 | [ADR-047](./ADR-047.md) | Independent mobile apps with a small set of shared packages | Approved |
@@ -69,6 +69,17 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-060](./ADR-060.md) | Plan of record: Delivery, Business and the consumer redesign in one order | Approved |
 | [ADR-061](./ADR-061.md) | Multi-language support (Arabic and English) in every app, with a shared typed i18n package | Approved |
 | [ADR-062](./ADR-062.md) | Account management: change password, account deletion, notification preferences | Approved |
+| [ADR-064](./ADR-064.md) | NestJS is the only backend the mobile apps talk to (AI included) | Approved |
+| [ADR-065](./ADR-065.md) | A dedicated FastAPI service runs the AI agent | Approved; supersedes [ADR-044](./ADR-044.md) in part |
+| [ADR-066](./ADR-066.md) | The AI service owns conversation data; NestJS owns identity | Approved |
+| [ADR-067](./ADR-067.md) | One Postgres (Neon), a separate `ai` schema, roles, migrations and pools | Approved |
+| [ADR-068](./ADR-068.md) | A dynamic multi-step agent with bounded autonomy | Approved |
+| [ADR-069](./ADR-069.md) | The agent reaches app data only through tools | Approved |
+| [ADR-070](./ADR-070.md) | Responses stream as SSE through NestJS | Approved |
+| [ADR-071](./ADR-071.md) | Foreground-only location for the AI | Approved |
+| [ADR-072](./ADR-072.md) | Docker Compose on the existing VPS, with new `ai` and `redis` services | Approved |
+| [ADR-073](./ADR-073.md) | A native Python agent runtime first | Approved |
+| [ADR-074](./ADR-074.md) | AI access, retention and the medicine rule | Approved; deliberate exception to [ADR-049](./ADR-049.md) |
 
 > **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (all approved on 2026-12-10); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 
@@ -79,6 +90,8 @@ through a new ADR that supersedes it — never by silent edits.
 > **2026-12-15:** ADR-050–055 record the Business & Location track ([plan](../plans/bl-business-location.md), [audit](../architecture/business-location-audit.md)). **Approved 2026-12-15 (founder).** ADR-050 supersedes ADR-032 (PostGIS) and ADR-051 supersedes ADR-027 (search); ADR-052 adds buildings and indoor locations; ADR-053 implements and extends ADR-017/019; ADR-054 amends ADR-026; ADR-055 rules out external map-provider data.
 
 > **2026-12-16:** ADR-056–060 record the founder's decisions of that day: delivery from businesses with independent riders (056), a palette per app from its logo (057), category worlds (058), catalog for restaurants and cafés (059) and the order of work (060). They supersede or amend ADR-042, 046 and 048 and the BL4 catalog answer; see each file.
+
+> **2026-12-16:** ADR-064–074 record the Hawaleak AI architecture ([specification](../architecture/hawaleak-ai/README.md)): NestJS stays the only backend the apps call (064); AI runs in its own FastAPI service (065, supersedes ADR-044 in part); AI owns its conversation data in an isolated `ai` schema on the same Neon Postgres (066, 067); a bounded multi-step agent that reaches app data only through tools (068, 069); SSE through NestJS (070); foreground-only location (071); Docker Compose with new `ai` and `redis` services (072); a native Python runtime (073); and signed-in-only access with conversations kept until the user deletes them, a deliberate exception to ADR-049 (074). **Approved 2026-12-16 (founder).** Implementation waits for approval of the specification and a step in the ADR-060 order.
 
 Summary, open questions, recommendations and deferred features:
 [`docs/product/strategy-next-stage.md`](../product/strategy-next-stage.md).
