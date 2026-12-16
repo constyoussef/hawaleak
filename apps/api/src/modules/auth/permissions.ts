@@ -36,6 +36,8 @@ export const PLATFORM_PERMISSIONS = [
   'transfers.decide', // open, decide and cancel ownership transfers (P2.9)
   'riders.manage', // create, activate, suspend and reset delivery riders (P7.0.4)
   'delivery.manage', // create, assign, cancel and close delivery tasks (P7.0.4)
+  'delivery.dispatch', // delivery requests: create, offer, assign, unassign, reassign (ADR-056)
+  'delivery.cancel', // cancel a delivery request at any time, with a reason (ADR-056)
   'location.review', // location evidence: accept, reject, dispute, history (BL2a, ADR-053)
   'corrections.review', // public correction reports (BL2, ADR-017); ADMIN only for now
   // Claimants: the app's online claim flow (P2.5). Staff never claim.
@@ -97,6 +99,8 @@ export const ADMIN_AUDIENCE_ONLY: ReadonlySet<PlatformPermission> = new Set([
   'transfers.decide',
   'riders.manage',
   'delivery.manage',
+  'delivery.dispatch',
+  'delivery.cancel',
   'location.review',
   'corrections.review',
 ])
