@@ -90,6 +90,7 @@ export class BusinessesService {
             hiddenAt: true,
             hiddenBy: true,
             version: true,
+            primaryCategory: { select: { slug: true } },
             places: { select: branchSelect, orderBy: branchOrder },
           },
         },
@@ -111,6 +112,7 @@ export class BusinessesService {
           hiddenBy: r.business.hiddenBy,
           // Not `version`: that one is the membership's.
           businessVersion: r.business.version,
+          categorySlug: r.business.primaryCategory.slug,
           branches: r.business.places.map(branchOut),
         },
       })),
