@@ -39,7 +39,7 @@ export default function Branches() {
       contentContainerStyle={{ padding: space.lg, gap: space.lg }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
     >
-      <AppText variant="heading">{BRANCHES_TEXT.title}</AppText>
+      <AppText variant="largeHeading" accessibilityRole="header">{BRANCHES_TEXT.title}</AppText>
       {loading ? (
         <AppText variant="body" tone="ink2">
           جاري التحميل…

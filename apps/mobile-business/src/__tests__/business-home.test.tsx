@@ -125,44 +125,117 @@ describe('business switcher', () => {
   })
 })
 
-describe('home', () => {
-  it('shows the business name and the role in Arabic', async () => {
+describe('home (the shop front)', () => {
+  it('empty business: shows the name, the role in Arabic and the empty state', async () => {
     setBusinesses([biz('b1', 'Pharma', 'صيدلية النور', 'BRANCH_MANAGER')])
     wrap(<Home />)
+    expect(await screen.findByText(HOME_TEXT.noBranches)).toBeTruthy()
     expect(screen.getByText('صيدلية النور')).toBeTruthy()
     expect(screen.getByText('مدير فرع')).toBeTruthy()
     expect(roleLabel('OWNER')).toBe('صاحب النشاط')
-    expect(await screen.findByText(HOME_TEXT.noBranches)).toBeTruthy()
   })
 
-  it('lists only this business branches with open/closed from openStatus', async () => {
+  it('shows the first branch of this business as the shop, open', async () => {
     places = [
-      place({ id: 'p1', name: 'Open one', openStatus: { openNow: true } }),
-      place({ id: 'p2', name: 'Closed one', nameAr: 'فرع مقفول', openStatus: { openNow: false } }),
-      place({ id: 'p3', name: 'No status', openStatus: null }),
       place({ id: 'p4', name: 'Other business', businessId: 'b2', openStatus: { openNow: true } }),
+      place({ id: 'p1', name: 'Open one', nameAr: 'فرع مفتوح', openStatus: { openNow: true } }),
     ]
     setBusinesses([biz('b1', 'A', 'أ'), biz('b2', 'B', 'ب')], 'b1')
     wrap(<Home />)
-    expect(await screen.findByText('Open one')).toBeTruthy()
-    expect(screen.getByText('فرع مقفول')).toBeTruthy()
-    expect(screen.getByText('No status')).toBeTruthy()
+    expect((await screen.findAllByText('فرع مفتوح')).length).toBeGreaterThan(0)
+    expect(screen.getByText(HOME_TEXT.open)).toBeTruthy()
+    expect(screen.getByRole('switch', { name: 'اقفل المحل' }).props.accessibilityState.checked).toBe(true)
     expect(screen.queryByText('Other business')).toBeNull()
-    expect(screen.getAllByText(HOME_TEXT.open)).toHaveLength(1)
-    expect(screen.getAllByText(HOME_TEXT.closed)).toHaveLength(1) // p3 shows no status
   })
 
-  it('shows an active override and ignores an ended one', async () => {
+  it('closed shop says so in words and the switch is off', async () => {
+    places = [place({ id: 'p1', name: 'Closed one', openStatus: { openNow: false } })]
+    setBusinesses([biz('b1', 'A', 'أ')], 'b1')
+    wrap(<Home />)
+    expect(await screen.findByText(HOME_TEXT.closed)).toBeTruthy()
+    expect(screen.getByRole('switch', { name: 'افتح المحل' }).props.accessibilityState.checked).toBe(false)
+  })
+
+  it('an active override is shown and can be cleared; an ended one is ignored', async () => {
     const future = new Date(Date.now() + 3_600_000).toISOString()
     const past = new Date(Date.now() - 3_600_000).toISOString()
     places = [
       place({ id: 'p1', name: 'Overridden', statusOverride: 'CLOSED', overrideUntil: future, openStatus: { openNow: false } }),
-      place({ id: 'p2', name: 'Ended', statusOverride: 'OPEN', overrideUntil: past, openStatus: { openNow: false } }),
     ]
     setBusinesses([biz('b1', 'A', null)], 'b1')
+    const first = wrap(<Home />)
+    expect((await screen.findAllByText(/^متسجل: مقفول لحد/)).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'رجّع للمواعيد العادية' })).toBeTruthy()
+    first.unmount()
+    places = [
+      place({ id: 'p2', name: 'Ended', statusOverride: 'OPEN', overrideUntil: past, openStatus: { openNow: false } }),
+    ]
     wrap(<Home />)
-    expect(await screen.findByText('Overridden')).toBeTruthy()
-    expect(screen.getAllByText(/^متسجل: مقفول لحد/)).toHaveLength(1)
+    expect((await screen.findAllByText('Ended')).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/^متسجل:/)).toBeNull()
+  })
+
+  it('the switch asks for how long, then sends the override and updates the shop', async () => {
+    places = [place({ id: 'p1', name: 'Shop', openStatus: { openNow: true } })]
+    setBusinesses([biz('b1', 'A', 'أ')], 'b1')
+    const future = new Date(Date.now() + 3_600_000).toISOString()
+    replies['PUT /owner/places/p1/status'] = {
+      status: 200,
+      data: place({ id: 'p1', name: 'Shop', statusOverride: 'CLOSED', overrideUntil: future, openStatus: { openNow: false } }),
+    }
+    wrap(<Home />)
+    fireEvent.press(await screen.findByRole('switch', { name: 'اقفل المحل' }))
+    fireEvent.press(screen.getByRole('button', { name: 'ساعة' }))
+    await waitFor(() => expect(screen.getByText(HOME_TEXT.closed)).toBeTruthy())
+    const put = calls.find((c) => c.method === 'put')
+    expect(put?.url).toBe('/owner/places/p1/status')
+    expect(JSON.parse(String(put?.data))).toMatchObject({ status: 'CLOSED' })
+  })
+
+  it('a viewer sees the shop but cannot flip the switch', async () => {
+    places = [place({ id: 'p1', name: 'Shop', openStatus: { openNow: true } })]
+    setBusinesses([biz('b1', 'A', 'أ', 'VIEWER')], 'b1')
+    wrap(<Home />)
+    const sw = await screen.findByRole('switch', { name: 'اقفل المحل' })
+    expect(sw.props.accessibilityState.disabled).toBe(true)
+  })
+
+  it('"needs you" lists only what is missing in the data', async () => {
+    places = [place({ id: 'p1', name: 'Bare', phone: null, coverImage: null, images: [], hours: [], isOpen24Hours: false })]
+    setBusinesses([biz('b1', 'A', 'أ')], 'b1')
+    wrap(<Home />)
+    expect(await screen.findByText('مفيش رقم تليفون')).toBeTruthy()
+    expect(screen.getByText('مفيش صورة للمحل')).toBeTruthy()
+    expect(screen.getByText('مواعيد الشغل مش مكتوبة')).toBeTruthy()
+  })
+
+  it('a complete branch has nothing that needs you', async () => {
+    places = [
+      place({
+        id: 'p1',
+        name: 'Full',
+        phone: '01000000000',
+        coverImage: 'https://x/y.jpg',
+        images: [],
+        hours: [{ day: 0 }],
+        landmark: 'جنب الجامع',
+        openStatus: { openNow: true },
+      }),
+    ]
+    setBusinesses([biz('b1', 'A', 'أ')], 'b1')
+    wrap(<Home />)
+    expect(await screen.findByText('مفيش حاجة محتاجة منك دلوقتي.')).toBeTruthy()
+  })
+
+  it('with several branches a chip picks which one is the shop', async () => {
+    places = [
+      place({ id: 'p1', name: 'First', businessId: 'b1' }),
+      place({ id: 'p2', name: 'Second', businessId: 'b1', openStatus: { openNow: true } }),
+    ]
+    setBusinesses([biz('b1', 'A', 'أ')], 'b1')
+    wrap(<Home />)
+    fireEvent.press(await screen.findByRole('button', { name: 'Second' }))
+    expect(screen.getByRole('switch', { name: 'اقفل المحل' })).toBeTruthy()
   })
 
   it('switching business changes the branches shown', async () => {
@@ -172,9 +245,9 @@ describe('home', () => {
     ]
     setBusinesses([biz('b1', 'A', 'أ'), biz('b2', 'B', 'ب')], 'b1')
     wrap(<Home />)
-    expect(await screen.findByText('First')).toBeTruthy()
+    expect((await screen.findAllByText('First')).length).toBeGreaterThan(0)
     act(() => useBusinessStore.getState().select('b2'))
-    expect(await screen.findByText('Second')).toBeTruthy()
+    expect((await screen.findAllByText('Second')).length).toBeGreaterThan(0)
     expect(screen.queryByText('First')).toBeNull()
   })
 
@@ -186,14 +259,7 @@ describe('home', () => {
     delete replies['GET /owner/places']
     places = [place({ id: 'p1', name: 'Back' })]
     fireEvent.press(screen.getByRole('button', { name: HOME_TEXT.retry }))
-    expect(await screen.findByText('Back')).toBeTruthy()
-  })
-
-  it('empty state when the business has no branches', async () => {
-    places = [place({ businessId: 'other' })]
-    setBusinesses([biz('b1', 'A', 'أ')], 'b1')
-    wrap(<Home />)
-    expect(await screen.findByText(HOME_TEXT.noBranches)).toBeTruthy()
+    expect((await screen.findAllByText('Back')).length).toBeGreaterThan(0)
   })
 
   it('businesses load error shows a retry', async () => {

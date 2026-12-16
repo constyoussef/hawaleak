@@ -1,9 +1,14 @@
+import { useEffect, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
+import { useRouter, type Href } from 'expo-router'
+import type { OwnerPlace } from '@hawaleak/types'
 import { space } from '@/theme'
-import { AppText, Button, EmptyState, Surface } from '@/components/ui'
-import { BRANCH_TEXT, BranchRow } from '@/components/branch/BranchRow'
+import { AppText, Button, EmptyState } from '@/components/ui'
+import { BRANCH_TEXT } from '@/components/branch/BranchRow'
+import { ShopFront } from '@/components/shop/ShopFront'
+import { ShopSkeleton } from '@/components/shop/ShopSkeleton'
 import { loadBusinesses, useBranches } from '@/lib/businessData'
-import { roleLabel } from '@/lib/roles'
+import { canEditBranch, roleLabel } from '@/lib/roles'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 
 export const HOME_TEXT = {
@@ -15,9 +20,12 @@ export const HOME_TEXT = {
   error: 'مقدرناش نحمّل بياناتك',
   errorHelp: 'اتأكد من الاتصال وجرّب تاني.',
   retry: 'حاول تاني',
+  loading: 'جاري التحميل…',
 } as const
 
+/** النهارده: the shop front. */
 export default function Home() {
+  const router = useRouter()
   const businessStatus = useBusinessStore((s) => s.status)
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
@@ -25,6 +33,14 @@ export default function Home() {
   const { branches, loading, error, refreshing, reload, refresh } = useBranches(
     current?.business.id ?? null,
   )
+  const [pickedId, setPickedId] = useState<string | null>(null)
+  /** A branch as the API returned it after a save, until the list refetch catches up. */
+  const [fresh, setFresh] = useState<Record<string, OwnerPlace>>({})
+
+  // The refetch after a save is the truth again.
+  useEffect(() => {
+    if (!refreshing) setFresh({})
+  }, [refreshing])
 
   if (!current) {
     if (businessStatus === 'error')
@@ -33,47 +49,48 @@ export default function Home() {
           <Button label={HOME_TEXT.retry} onPress={() => void loadBusinesses()} />
         </EmptyState>
       )
-    return (
-      <AppText variant="body" tone="ink2" center style={{ padding: space.xxl }}>
-        جاري التحميل…
-      </AppText>
-    )
+    return <ShopSkeleton />
   }
+
+  const merged = branches.map((b) => fresh[b.id] ?? b)
+  const place = merged.find((b) => b.id === pickedId) ?? merged[0] ?? null
+  const canEdit = canEditBranch(current.role)
+  const openBranch = (id: string) =>
+    router.push({ pathname: '/branch/[id]', params: { id } } as unknown as Href)
 
   return (
     <ScrollView
-      contentContainerStyle={{ padding: space.lg, gap: space.lg }}
+      contentContainerStyle={{ paddingBottom: space.xxxl, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
     >
-      <View style={{ gap: space.xs }}>
-        <AppText variant="heading">{current.business.nameAr || current.business.name}</AppText>
-        <AppText variant="bodySmall" tone="ink2">
-          {roleLabel(current.role)}
-        </AppText>
-      </View>
-
-      <AppText variant="headline">{HOME_TEXT.branchesTitle}</AppText>
       {loading ? (
-        <AppText variant="body" tone="ink2">
-          جاري التحميل…
-        </AppText>
+        <ShopSkeleton />
       ) : error ? (
-        <Surface style={{ gap: space.md }}>
-          <AppText variant="headline">{HOME_TEXT.error}</AppText>
-          <AppText variant="bodySmall" tone="ink2">
-            {HOME_TEXT.errorHelp}
-          </AppText>
+        <EmptyState icon="cloud-offline-outline" title={HOME_TEXT.error} description={HOME_TEXT.errorHelp}>
           <Button label={HOME_TEXT.retry} onPress={reload} />
-        </Surface>
-      ) : branches.length === 0 ? (
-        <Surface style={{ gap: space.xs }}>
-          <AppText variant="headline">{HOME_TEXT.noBranches}</AppText>
+        </EmptyState>
+      ) : !place ? (
+        <View style={{ padding: space.lg, gap: space.sm }}>
+          <AppText variant="heading">{current.business.nameAr || current.business.name}</AppText>
           <AppText variant="bodySmall" tone="ink2">
-            {HOME_TEXT.noBranchesHelp}
+            {roleLabel(current.role)}
           </AppText>
-        </Surface>
+          <EmptyState
+            icon="storefront-outline"
+            title={HOME_TEXT.noBranches}
+            description={HOME_TEXT.noBranchesHelp}
+          />
+        </View>
       ) : (
-        branches.map((p) => <BranchRow key={p.id} place={p} />)
+        <ShopFront
+          place={place}
+          business={current.business}
+          canEdit={canEdit}
+          branches={merged}
+          onSelect={setPickedId}
+          onPlace={(p) => setFresh((f) => ({ ...f, [p.id]: p }))}
+          onOpenBranch={() => openBranch(place.id)}
+        />
       )}
     </ScrollView>
   )

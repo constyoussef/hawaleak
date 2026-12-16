@@ -81,7 +81,7 @@ export default function Team() {
         contentContainerStyle={{ padding: space.lg, gap: space.md }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
       >
-        <AppText variant="heading">{TEAM_TEXT.title}</AppText>
+        <AppText variant="largeHeading" accessibilityRole="header">{TEAM_TEXT.title}</AppText>
         {notice ? <Banner variant="warning" message={notice} /> : null}
         <Button label={TEAM_TEXT.invite} onPress={() => setInviting(true)} />
         {members === null ? (

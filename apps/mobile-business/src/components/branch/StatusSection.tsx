@@ -1,18 +1,10 @@
-import { useState } from 'react'
-import { Pressable, View } from 'react-native'
-import { StatusOverride } from '@hawaleak/types'
-import { AppText, Banner, Button, Sheet } from '@/components/ui'
-import { setBranchStatus } from '@/lib/ownerApi'
-import {
-  UNTIL_PRESETS,
-  activeOverride,
-  overrideLabel,
-  overrideUntil,
-  type UntilPreset,
-} from '@/lib/ownerStatus'
-import { radius, space, useTheme } from '@/theme'
+import { View } from 'react-native'
+import { AppText, Banner, Button, StatusPill } from '@/components/ui'
+import { overrideLabel } from '@/lib/ownerStatus'
+import { space } from '@/theme'
 import { Section, type SectionProps } from './Section'
-import { useSaver } from './useSaver'
+import { StatusSheet } from './StatusSheet'
+import { useStatusControl } from './useStatusControl'
 
 export const STATUS_TEXT = {
   title: 'فاتح ولا مقفول دلوقتي؟',
@@ -27,86 +19,32 @@ export const STATUS_TEXT = {
 
 /** The one-tap open/closed override (PUT /owner/places/:id/status). */
 export function StatusSection({ place, onPlace, canEdit }: SectionProps) {
-  const { colors } = useTheme()
-  const saver = useSaver()
-  const [sheet, setSheet] = useState(false)
-  const override = activeOverride(place)
-  const isOpen = place.openStatus?.openNow === true
-
-  const send = async (input: { status: StatusOverride | null; until?: string }) => {
-    const next = await saver.run(() => setBranchStatus(place.id, input))
-    if (next) {
-      setSheet(false)
-      onPlace(next)
-    }
-  }
-
+  const c = useStatusControl(place, onPlace)
   return (
-    <Section title={STATUS_TEXT.title} error={saver.error && !sheet ? saver.error : null} saved={saver.saved}>
-      <AppText variant="heading" style={{ color: isOpen ? colors.open : colors.closed }}>
-        {isOpen ? STATUS_TEXT.open : STATUS_TEXT.closed}
-      </AppText>
-      {override ? <Banner message={overrideLabel(override)} /> : null}
+    <Section title={STATUS_TEXT.title} error={c.saver.error && !c.sheet ? c.saver.error : null} saved={c.saver.saved}>
+      <StatusPill open={c.isOpen} label={c.isOpen ? STATUS_TEXT.open : STATUS_TEXT.closed} />
+      {c.override ? <Banner message={overrideLabel(c.override)} /> : null}
       {canEdit ? (
         <View style={{ gap: space.sm }}>
-          <Button
-            label={isOpen ? STATUS_TEXT.closeIt : STATUS_TEXT.openIt}
-            onPress={() => {
-              saver.clear()
-              setSheet(true)
-            }}
-          />
-          {override ? (
+          <Button label={c.isOpen ? STATUS_TEXT.closeIt : STATUS_TEXT.openIt} onPress={c.ask} />
+          {c.override ? (
             <Button
               variant="secondary"
               label={STATUS_TEXT.clear}
-              loading={saver.saving && !sheet}
-              onPress={() => void send({ status: null })}
+              loading={c.saver.saving && !c.sheet}
+              onPress={() => void c.clear()}
             />
           ) : null}
         </View>
       ) : null}
-      <Sheet visible={sheet} onClose={() => setSheet(false)} title={isOpen ? STATUS_TEXT.closeUntil : STATUS_TEXT.openUntil}>
-        <PresetList
-          disabled={saver.saving}
-          onPick={(key) =>
-            void send({
-              status: isOpen ? StatusOverride.CLOSED : StatusOverride.OPEN,
-              until: overrideUntil(key),
-            })
-          }
-        />
-        {saver.error ? <Banner variant="warning" message={saver.error} /> : null}
-      </Sheet>
+      <StatusSheet
+        visible={c.sheet}
+        isOpen={c.isOpen}
+        saving={c.saver.saving}
+        error={c.saver.error}
+        onClose={() => c.setSheet(false)}
+        onPick={(k) => void c.flipUntil(k)}
+      />
     </Section>
-  )
-}
-
-function PresetList({ onPick, disabled }: { onPick: (k: UntilPreset) => void; disabled: boolean }) {
-  const { colors } = useTheme()
-  return (
-    <View style={{ gap: space.sm }}>
-      {UNTIL_PRESETS.map((p) => (
-        <Pressable
-          key={p.key}
-          accessibilityRole="button"
-          accessibilityLabel={p.label}
-          disabled={disabled}
-          onPress={() => onPick(p.key)}
-          style={{
-            minHeight: 56,
-            justifyContent: 'center',
-            paddingHorizontal: space.lg,
-            borderRadius: radius.md,
-            borderWidth: 1,
-            borderColor: colors.separator,
-            backgroundColor: colors.surface,
-            opacity: disabled ? 0.5 : 1,
-          }}
-        >
-          <AppText variant="body">{p.label}</AppText>
-        </Pressable>
-      ))}
-    </View>
   )
 }

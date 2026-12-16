@@ -6,7 +6,7 @@ interface Props extends ViewProps {
   padded?: boolean
 }
 
-/** A card-like block on the canvas. */
+/** A quiet block on the canvas: a hairline, never a shadow, so Night keeps its structure. */
 export function Surface({ padded = true, style, ...rest }: Props) {
   const { colors } = useTheme()
   return (
@@ -19,6 +19,7 @@ export function Surface({ padded = true, style, ...rest }: Props) {
           borderWidth: 1,
           borderColor: colors.separator,
           padding: padded ? space.lg : 0,
+          overflow: 'hidden',
         },
         style,
       ]}

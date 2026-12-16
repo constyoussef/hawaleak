@@ -1,15 +1,15 @@
 /**
- * Mada theme for the Business app (ADR-048). Colour, space, radius and the
- * type scale come from `@hawaleak/tokens`; this file adds the React Native
+ * Theme for the Business app: its own palette grown from its logo (ADR-057).
+ * Colour, space, radius and the type scale come from `@hawaleak/tokens`; this file adds the React Native
  * shape (font families). Own copy on purpose: ADR-047 shares no screens or
  * components between apps.
  */
 import {
-  madaPalettes,
+  businessPalettes,
   madaTypeScale,
   radius,
   space,
-  type MadaPaletteTokens,
+  type BusinessPaletteTokens,
   type MadaTypeVariantName,
   type SchemeName,
 } from '@hawaleak/tokens'
@@ -67,15 +67,18 @@ export const typeScale = {
   bodySmall: rn('bodySmall'),
   label: rn('label'),
   caption: rn('caption'),
+  micro: rn('micro'),
+  numeral: { ...rn('numeral'), fontVariant: ['tabular-nums'] as ['tabular-nums'] },
+  numeralLarge: { ...rn('numeralLarge'), fontVariant: ['tabular-nums'] as ['tabular-nums'] },
 } as const
 export type TypeVariant = keyof typeof typeScale
 
 export interface Theme {
   scheme: SchemeName
-  colors: MadaPaletteTokens
+  colors: BusinessPaletteTokens
 }
 
 export const THEMES: Record<SchemeName, Theme> = {
-  light: { scheme: 'light', colors: madaPalettes.light },
-  dark: { scheme: 'dark', colors: madaPalettes.dark },
+  light: { scheme: 'light', colors: businessPalettes.light },
+  dark: { scheme: 'dark', colors: businessPalettes.dark },
 }

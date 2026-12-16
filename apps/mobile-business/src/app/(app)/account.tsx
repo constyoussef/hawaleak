@@ -23,13 +23,13 @@ export default function Account() {
   return (
     <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
       <View style={{ gap: space.xs }}>
-        <AppText variant="heading">حساب نشاطك</AppText>
+        <AppText variant="largeHeading" accessibilityRole="header">حساب نشاطك</AppText>
       </View>
 
       {current ? <BusinessProfile current={current} /> : null}
 
       <Surface style={{ gap: space.md }}>
-        <AppText variant="headline">المظهر</AppText>
+        <AppText variant="sectionHeading">المظهر</AppText>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           {OPTIONS.map((o) => {
             const selected = preference === o.value
@@ -44,6 +44,8 @@ export default function Account() {
                   alignItems: 'center',
                   paddingVertical: space.md,
                   borderRadius: radius.md,
+                  minHeight: 48,
+                  justifyContent: 'center',
                   backgroundColor: selected ? colors.brand : colors.surface2,
                 }}
               >

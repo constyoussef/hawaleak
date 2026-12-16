@@ -9,9 +9,11 @@ interface Props extends Omit<PressableProps, 'children' | 'style'> {
   loading?: boolean
 }
 
+/** Primary buttons are 52 high (plan section 6); every button is at least 48. */
 export function Button({ label, variant = 'primary', disabled, loading, ...rest }: Props) {
   const { colors } = useTheme()
   const primary = variant === 'primary'
+  const danger = variant === 'danger'
   return (
     <Pressable
       accessibilityRole="button"
@@ -19,7 +21,7 @@ export function Button({ label, variant = 'primary', disabled, loading, ...rest 
       disabled={disabled || loading}
       {...rest}
       style={({ pressed }) => ({
-        minHeight: 48,
+        minHeight: primary ? 52 : 48,
         borderRadius: radius.md,
         paddingHorizontal: space.xl,
         alignItems: 'center',
@@ -28,9 +30,15 @@ export function Button({ label, variant = 'primary', disabled, loading, ...rest 
           ? pressed
             ? colors.brandPressed
             : colors.brand
-          : variant === 'danger'
-            ? colors.dangerSoft
-            : colors.surface2,
+          : danger
+            ? pressed
+              ? colors.surface2
+              : colors.dangerSoft
+            : pressed
+              ? colors.surface3
+              : colors.surface,
+        borderWidth: primary || danger ? 0 : 1,
+        borderColor: colors.separator,
         opacity: disabled ? 0.45 : 1,
         flexDirection: 'row',
         gap: space.sm,
@@ -39,7 +47,7 @@ export function Button({ label, variant = 'primary', disabled, loading, ...rest 
       {loading ? <ActivityIndicator color={primary ? colors.onBrand : colors.ink} /> : null}
       <AppText
         variant="headline"
-        style={{ color: primary ? colors.onBrand : variant === 'danger' ? colors.danger : colors.ink }}
+        style={{ color: primary ? colors.onBrand : danger ? colors.danger : colors.brandText }}
       >
         {label}
       </AppText>
