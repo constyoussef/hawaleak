@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useToast } from '@/components/ui'
 import { ai } from '@/i18n/ai'
 import { haptics } from '@/lib/haptics'
@@ -13,11 +14,13 @@ import { AiFollowUps, type FollowUp } from './AiFollowUps'
 import { AiMessage } from './AiMessage'
 import { AiRadar } from './AiRadar'
 import { AiStatusLine } from './AiStatusLine'
+import { useAiMotion } from './motion'
 
 /** The screen body: the conversation, the live trace and radar while a run streams, the follow-up chips after it. */
 export function AiWorkspace() {
   const toast = useToast()
   const { reduced } = useMotion()
+  const { layout } = useAiMotion()
   const scroll = useRef<ScrollView>(null)
   /** Top edge of each message inside the scroll content, from onLayout. */
   const tops = useRef(new Map<string, number>())
@@ -28,8 +31,12 @@ export function AiWorkspace() {
   const setView = useAiWorkspaceStore((s) => s.setView)
 
   const streaming = workspace.status === 'streaming'
-  const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant')
-  const lastUserText = [...messages].reverse().find((m) => m.role === 'user')?.text
+  const lastAssistant = [...messages]
+    .reverse()
+    .find((m) => m.role === 'assistant')
+  const lastUserText = [...messages]
+    .reverse()
+    .find((m) => m.role === 'user')?.text
 
   const partsByMessage = useMemo(() => {
     const map = new Map<string, Array<UserPart | UnknownPart>>()
@@ -42,22 +49,34 @@ export function AiWorkspace() {
   }, [workspace.order, workspace.parts])
 
   const live = useMemo(
-    () => Object.values(workspace.textBuffers).map((b) => b.text),
+    () =>
+      Object.entries(workspace.textBuffers).map(([partId, b]) => ({
+        partId,
+        text: b.text,
+      })),
     [workspace.textBuffers],
   )
 
   const lastId = lastAssistant?.id
   const lastParts = (lastId && partsByMessage.get(lastId)) || []
   const cardCount = lastParts.reduce(
-    (n, p) => (p.type === 'place_cards' ? n + (p as Extract<UserPart, { type: 'place_cards' }>).payload.items.length : n),
+    (n, p) =>
+      p.type === 'place_cards'
+        ? n +
+          (p as Extract<UserPart, { type: 'place_cards' }>).payload.items.length
+        : n,
     0,
   )
   const hasMap = lastParts.some((p) => p.type === 'map')
   const nothingFound = lastParts.some(
-    (p) => p.type === 'notice' && (p as Extract<UserPart, { type: 'notice' }>).payload.noticeKey === 'nothingFound',
+    (p) =>
+      p.type === 'notice' &&
+      (p as Extract<UserPart, { type: 'notice' }>).payload.noticeKey ===
+        'nothingFound',
   )
   // Rule 5 of the layout table: map by default for 3 or more results, unless the user (or a chip) chose.
-  const defaultView = workspace.layout === 'map' && cardCount >= 3 ? 'map' : 'list'
+  const defaultView =
+    workspace.layout === 'map' && cardCount >= 3 ? 'map' : 'list'
   const view = viewOverride ?? defaultView
 
   const lastIsUser = messages[messages.length - 1]?.role === 'user'
@@ -68,40 +87,86 @@ export function AiWorkspace() {
   useEffect(() => {
     if (streaming || workspace.status === 'idle' || !lastId) return
     const top = tops.current.get(lastId)
-    if (top !== undefined) scroll.current?.scrollTo({ y: Math.max(0, top - space.sm), animated: !reduced })
+    if (top !== undefined)
+      scroll.current?.scrollTo({
+        y: Math.max(0, top - space.sm),
+        animated: !reduced,
+      })
   }, [workspace.status, streaming, lastId, reduced])
 
   // Felt, not seen: a success tap when a run completes.
   const was = useRef(workspace.status)
   useEffect(() => {
-    if (was.current === 'streaming' && workspace.status === 'completed') haptics.success()
+    if (was.current === 'streaming' && workspace.status === 'completed')
+      haptics.success()
     was.current = workspace.status
   }, [workspace.status])
 
-  const prototype = () => toast.show(ai.prototypeToast)
-  const choose = (option: ClarificationOption, label: string) => {
-    if (option.id === 'use_location') send(label, { useLocation: true })
-    else if (option.id === 'choose_area') prototype()
-    else send(label)
+  // Stable callbacks keep the memoised message and cards from re-rendering on every streamed word.
+  const prototype = useCallback(() => toast.show(ai.prototypeToast), [toast])
+  const choose = useCallback(
+    (option: ClarificationOption, label: string) => {
+      if (option.id === 'use_location') send(label, { useLocation: true })
+      else if (option.id === 'choose_area') prototype()
+      else send(label)
+    },
+    [send, prototype],
+  )
+
+  // While streaming, follow the bottom at most every 120 ms (one smooth scroll per burst of layout changes).
+  const followTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const follow = () => {
+    if (!following || followTimer.current) return
+    followTimer.current = setTimeout(() => {
+      followTimer.current = null
+      scroll.current?.scrollToEnd({ animated: !reduced })
+    }, 120)
   }
+  useEffect(
+    () => () => {
+      if (followTimer.current) clearTimeout(followTimer.current)
+    },
+    [],
+  )
 
   const followUps: FollowUp[] = []
   if (workspace.status === 'completed') {
     if (cardCount > 1) {
       followUps.push(
-        { id: 'open', label: ai.followup.openNow, icon: 'time-outline', onPress: () => send(ai.followup.openNow) },
-        { id: 'nearest', label: ai.followup.nearest, icon: 'navigate-outline', onPress: () => send(ai.followup.nearest) },
+        {
+          id: 'open',
+          label: ai.followup.openNow,
+          icon: 'time-outline',
+          onPress: () => send(ai.followup.openNow),
+        },
+        {
+          id: 'nearest',
+          label: ai.followup.nearest,
+          icon: 'navigate-outline',
+          onPress: () => send(ai.followup.nearest),
+        },
       )
     }
     if (cardCount > 0 && hasMap && view !== 'map')
-      followUps.push({ id: 'map', label: ai.followup.map, icon: 'map-outline', onPress: () => setView('map') })
+      followUps.push({
+        id: 'map',
+        label: ai.followup.map,
+        icon: 'map-outline',
+        onPress: () => setView('map'),
+      })
     if (cardCount > 0 || nothingFound)
-      followUps.push({ id: 'area', label: ai.followup.area, icon: 'compass-outline', onPress: prototype })
+      followUps.push({
+        id: 'area',
+        label: ai.followup.area,
+        icon: 'compass-outline',
+        onPress: prototype,
+      })
   }
 
   const terminal = workspace.terminal
   const failed = terminal !== null && 'errorKey' in terminal ? terminal : null
-  const radarOn = streaming && workspace.searchRadiusKm !== null && cardCount === 0
+  const radarOn =
+    streaming && workspace.searchRadiusKm !== null && cardCount === 0
 
   return (
     <ScrollView
@@ -109,23 +174,32 @@ export function AiWorkspace() {
       style={styles.fill}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      onContentSizeChange={() => {
-        if (following) scroll.current?.scrollToEnd({ animated: !reduced })
-      }}
+      onContentSizeChange={follow}
     >
-      {messages.length === 0 ? <AiEmptyState onSuggest={(text) => send(text)} /> : null}
+      {messages.length === 0 ? (
+        <AiEmptyState onSuggest={(text) => send(text)} />
+      ) : null}
       {messages.map((message) => {
         const isLast = message.id === lastAssistant?.id
         return (
-          <View
+          <Animated.View
             key={message.id}
+            layout={layout}
             collapsable={false}
-            onLayout={(e) => tops.current.set(message.id, e.nativeEvent.layout.y)}
+            onLayout={(e) =>
+              tops.current.set(message.id, e.nativeEvent.layout.y)
+            }
             style={styles.message}
           >
-            {isLast && radarOn ? <AiRadar radiusKm={workspace.searchRadiusKm} /> : null}
+            {isLast && radarOn ? (
+              <AiRadar radiusKm={workspace.searchRadiusKm} />
+            ) : null}
             {isLast ? (
-              <AiAgentTrace steps={workspace.trace} running={streaming} durationMs={workspace.traceDurationMs} />
+              <AiAgentTrace
+                steps={workspace.trace}
+                running={streaming}
+                durationMs={workspace.traceDurationMs}
+              />
             ) : null}
             <AiMessage
               role={message.role}
@@ -139,7 +213,7 @@ export function AiWorkspace() {
               onChoose={choose}
             />
             {isLast ? <AiFollowUps items={followUps} /> : null}
-          </View>
+          </Animated.View>
         )
       })}
       {streaming && workspace.statusKey && workspace.trace.length === 0 ? (
@@ -159,7 +233,12 @@ export function AiWorkspace() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { flexGrow: 1, gap: space.xl, paddingHorizontal: space.lg, paddingTop: space.lg },
+  content: {
+    flexGrow: 1,
+    gap: space.xl,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+  },
   message: { gap: space.lg },
   end: { height: space.md },
 })

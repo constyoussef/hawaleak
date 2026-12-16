@@ -1,12 +1,31 @@
 import { aiKey } from '@/i18n/ai'
-import { createMockStreamClient, normalise, selectScenario } from '../mockStream'
+import {
+  createMockStreamClient,
+  normalise,
+  selectScenario,
+} from '../mockStream'
 import { initialWorkspaceState, reduceWorkspace } from '../reduceWorkspace'
-import type { AiStreamEvent, OpenStreamParams, PlaceCardItem, StreamEnd, UserPart } from '../types'
+import type {
+  AiStreamEvent,
+  OpenStreamParams,
+  PlaceCardItem,
+  StreamEnd,
+  UserPart,
+} from '../types'
 
 const NONE = { mode: 'none' } as const
-const GPS = { mode: 'gps', lat: 1, lng: 1, accuracyM: 30, capturedAt: '' } as const
+const GPS = {
+  mode: 'gps',
+  lat: 1,
+  lng: 1,
+  accuracyM: 30,
+  capturedAt: '',
+} as const
 
-const params = (text: string, location: OpenStreamParams['location'] = GPS): OpenStreamParams => ({
+const params = (
+  text: string,
+  location: OpenStreamParams['location'] = GPS,
+): OpenStreamParams => ({
   conversationId: 'c',
   text,
   idempotencyKey: 'k',
@@ -22,16 +41,25 @@ function play(text: string, location: OpenStreamParams['location'] = GPS) {
   const client = createMockStreamClient()
   const events: AiStreamEvent[] = []
   let end: StreamEnd | null = null
-  client.open(params(text, location), { onEvent: (e) => events.push(e), onEnd: (e) => (end = e) })
+  client.open(params(text, location), {
+    onEvent: (e) => events.push(e),
+    onEnd: (e) => (end = e),
+  })
   jest.advanceTimersByTime(60_000)
   return { events, end: end as StreamEnd | null }
 }
 
 const upserts = (events: AiStreamEvent[]): UserPart[] =>
-  events.flatMap((e) => (e.type === 'workspace.updated' && e.payload.op === 'upsert_part' ? [e.payload.part] : []))
+  events.flatMap((e) =>
+    e.type === 'workspace.updated' && e.payload.op === 'upsert_part'
+      ? [e.payload.part]
+      : [],
+  )
 
 const cardsOf = (events: AiStreamEvent[]): PlaceCardItem[] =>
-  upserts(events).flatMap((p) => (p.type === 'place_cards' ? p.payload.items : []))
+  upserts(events).flatMap((p) =>
+    p.type === 'place_cards' ? p.payload.items : [],
+  )
 
 describe('selectScenario', () => {
   it.each([
@@ -73,7 +101,10 @@ describe('mock stream', () => {
     const { events } = play('ورق وقلم')
     const parts = upserts(events)
     const notice = parts.find((p) => p.type === 'notice')
-    expect(notice?.type === 'notice' && notice.payload).toMatchObject({ noticeKey: 'radiusWidened', params: { radiusKm: 3 } })
+    expect(notice?.type === 'notice' && notice.payload).toMatchObject({
+      noticeKey: 'radiusWidened',
+      params: { radiusKm: 3 },
+    })
     const cards = cardsOf(events)
     expect(cards.map((c) => c.confidence)).toEqual(['high', 'medium', 'low'])
     expect(cards.map((c) => c.openNow)).toEqual([true, true, false])
@@ -83,7 +114,9 @@ describe('mock stream', () => {
 
   it('no place card ever has an availability other than unknown, in any scenario', () => {
     for (const text of ['ورق', 'بنادول', 'laptop', 'مكان', 'xyz']) {
-      for (const card of cardsOf(play(text, text === 'مكان' ? NONE : GPS).events)) {
+      for (const card of cardsOf(
+        play(text, text === 'مكان' ? NONE : GPS).events,
+      )) {
         expect(card.availability).toBe('unknown')
         expect(card.availabilityCheckedAt).toBeNull()
       }
@@ -93,7 +126,9 @@ describe('mock stream', () => {
   it('medicine: medicineUnknown notice, pharmacies with open ones first', () => {
     const { events } = play('بنادول')
     const notice = upserts(events).find((p) => p.type === 'notice')
-    expect(notice?.type === 'notice' && notice.payload.noticeKey).toBe('medicineUnknown')
+    expect(notice?.type === 'notice' && notice.payload.noticeKey).toBe(
+      'medicineUnknown',
+    )
     const cards = cardsOf(events)
     expect(cards.length).toBeGreaterThanOrEqual(2)
     expect(cards.every((c) => c.categorySlug === 'pharmacy')).toBe(true)
@@ -103,15 +138,20 @@ describe('mock stream', () => {
 
   it('no scenario text claims stock or availability', () => {
     for (const text of ['ورق', 'بنادول', 'laptop', 'مكان', 'xyz']) {
-      const reply = upserts(play(text, NONE).events).find((p) => p.type === 'text')
-      if (reply?.type === 'text') expect(reply.payload.text).not.toMatch(/متوفر|in stock/)
+      const reply = upserts(play(text, NONE).events).find(
+        (p) => p.type === 'text',
+      )
+      if (reply?.type === 'text')
+        expect(reply.payload.text).not.toMatch(/متوفر|in stock/)
     }
   })
 
   it('nothing found: nothingFound notice and no cards', () => {
     const { events } = play('لابتوب')
     const notice = upserts(events).find((p) => p.type === 'notice')
-    expect(notice?.type === 'notice' && notice.payload.noticeKey).toBe('nothingFound')
+    expect(notice?.type === 'notice' && notice.payload.noticeKey).toBe(
+      'nothingFound',
+    )
     expect(cardsOf(events)).toEqual([])
   })
 
@@ -119,7 +159,9 @@ describe('mock stream', () => {
     const { events } = play('أي مكان', NONE)
     const q = upserts(events).find((p) => p.type === 'clarification')
     expect(q?.type === 'clarification' && q.payload.askFor).toBe('location')
-    expect(q?.type === 'clarification' && q.payload.options.map((o) => o.id)).toEqual(['use_location', 'choose_area'])
+    expect(
+      q?.type === 'clarification' && q.payload.options.map((o) => o.id),
+    ).toEqual(['use_location', 'choose_area'])
     expect(cardsOf(events)).toEqual([])
   })
 
@@ -130,7 +172,9 @@ describe('mock stream', () => {
   })
 
   it('every status key it emits resolves to words', () => {
-    const keys = play('ورق').events.flatMap((e) => (e.type === 'agent.thinking' ? [e.payload.statusKey] : []))
+    const keys = play('ورق').events.flatMap((e) =>
+      e.type === 'agent.thinking' ? [e.payload.statusKey] : [],
+    )
     expect(keys.length).toBeGreaterThan(2)
     for (const key of keys) expect(aiKey(key)).not.toBe(key.split('.').pop())
   })
@@ -148,15 +192,26 @@ describe('mock stream', () => {
     const client = createMockStreamClient()
     const events: AiStreamEvent[] = []
     let end: StreamEnd | null = null
-    client.open(params('ورق'), { onEvent: (e) => events.push(e), onEnd: (e) => (end = e) })
+    client.open(params('ورق'), {
+      onEvent: (e) => events.push(e),
+      onEnd: (e) => (end = e),
+    })
     jest.advanceTimersByTime(3000)
     const runId = events[0]?.runId ?? ''
     client.cancel(runId)
     jest.advanceTimersByTime(60_000)
     const last = events[events.length - 1]
     expect(last?.type).toBe('run.failed')
-    expect(last?.type === 'run.failed' && last.payload).toMatchObject({ state: 'cancelled', reason: 'cancelled', errorKey: 'ai.error.cancelled' })
-    expect(events.filter((e) => e.type === 'run.failed' || e.type === 'run.completed')).toHaveLength(1)
+    expect(last?.type === 'run.failed' && last.payload).toMatchObject({
+      state: 'cancelled',
+      reason: 'cancelled',
+      errorKey: 'ai.error.cancelled',
+    })
+    expect(
+      events.filter(
+        (e) => e.type === 'run.failed' || e.type === 'run.completed',
+      ),
+    ).toHaveLength(1)
     expect((end as StreamEnd | null)?.kind).toBe('terminal')
     expect(events.map((e) => e.seq)).toEqual(events.map((_, i) => i + 1))
   })
@@ -165,7 +220,10 @@ describe('mock stream', () => {
     const client = createMockStreamClient()
     const events: AiStreamEvent[] = []
     const open = (text: string) =>
-      client.open(params(text), { onEvent: (e) => events.push(e), onEnd: () => {} })
+      client.open(params(text), {
+        onEvent: (e) => events.push(e),
+        onEnd: () => {},
+      })
     open('ورق')
     jest.advanceTimersByTime(60_000)
     const first = cardsOf(events)
@@ -175,15 +233,26 @@ describe('mock stream', () => {
     const second = cardsOf(events)
     expect(first.length).toBe(3)
     expect(second.length).toBe(2)
-    expect(second.every((c) => c.openNow === true && c.availability === 'unknown')).toBe(true)
-    expect(events.some((e) => e.type === 'agent.thinking' && e.payload.labelKey === 'ai.trace.filterOpen')).toBe(true)
+    expect(
+      second.every((c) => c.openNow === true && c.availability === 'unknown'),
+    ).toBe(true)
+    expect(
+      events.some(
+        (e) =>
+          e.type === 'agent.thinking' &&
+          e.payload.labelKey === 'ai.trace.filterOpen',
+      ),
+    ).toBe(true)
   })
 
   it('follow-up "closest" keeps the nearest card only', () => {
     const client = createMockStreamClient()
     const events: AiStreamEvent[] = []
     const open = (text: string) =>
-      client.open(params(text), { onEvent: (e) => events.push(e), onEnd: () => {} })
+      client.open(params(text), {
+        onEvent: (e) => events.push(e),
+        onEnd: () => {},
+      })
     open('بنادول')
     jest.advanceTimersByTime(60_000)
     events.length = 0
@@ -192,7 +261,11 @@ describe('mock stream', () => {
     const cards = cardsOf(events)
     expect(cards).toHaveLength(1)
     // Pharmacies only: the medicine note comes with them.
-    expect(upserts(events).some((p) => p.type === 'notice' && p.payload.noticeKey === 'medicineUnknown')).toBe(true)
+    expect(
+      upserts(events).some(
+        (p) => p.type === 'notice' && p.payload.noticeKey === 'medicineUnknown',
+      ),
+    ).toBe(true)
   })
 
   it('runs for about 4 to 7 seconds and shows a growing trace with a radius that widens', () => {

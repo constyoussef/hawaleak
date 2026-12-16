@@ -44,14 +44,14 @@ describe('AiAgentTrace', () => {
   it('shows one row per step and grows as steps arrive', () => {
     const one = [step({ id: 'a', labelKey: 'ai.trace.locating' })]
     const { rerender, getAllByTestId, getByText } = renderUi(<AiAgentTrace steps={one} running durationMs={null} />)
-    expect(getAllByTestId(/trace-row/)).toHaveLength(1)
+    expect(getAllByTestId(/^trace-row-/)).toHaveLength(1)
     expect(getByText(ai.trace.locating)).toBeTruthy()
     const two = [
       step({ id: 'a', labelKey: 'ai.trace.locating', state: 'done' }),
       step({ id: 'b', kind: 'tool', labelKey: 'ai.trace.searchStationery', params: { radiusKm: 1 } }),
     ]
     rerender(<AiAgentTrace steps={two} running durationMs={null} />)
-    expect(getAllByTestId(/trace-row/)).toHaveLength(2)
+    expect(getAllByTestId(/^trace-row-/)).toHaveLength(2)
     expect(getByText(ai.trace.searchStationery({ radiusKm: 1 }))).toBeTruthy()
   })
 
@@ -65,20 +65,23 @@ describe('AiAgentTrace', () => {
     expect(getAllByTestId('trace-spinner')).toHaveLength(1)
   })
 
-  it('folds into one chip when the run completes, and the chip expands it again', () => {
+  it('folds the same container into one chip when the run completes, and the chip unfolds it again', () => {
     const steps = [
       step({ id: 'a', labelKey: 'ai.trace.locating', state: 'done' }),
       step({ id: 'b', labelKey: 'ai.trace.ranking', state: 'done' }),
     ]
-    const { rerender, queryAllByTestId, getByText } = renderUi(<AiAgentTrace steps={steps} running durationMs={null} />)
-    expect(queryAllByTestId(/trace-row/)).toHaveLength(2)
-    rerender(<AiAgentTrace steps={steps} running={false} durationMs={2100} />)
-    expect(queryAllByTestId(/trace-row/)).toHaveLength(0)
-    const chip = getByText(ai.trace.chip({ steps: 2, seconds: '2.1' }))
+    const hidden = (r: ReturnType<typeof renderUi>) => r.getByTestId('trace-rows', { includeHiddenElements: true }).props.accessibilityElementsHidden
+    const view = renderUi(<AiAgentTrace steps={steps} running durationMs={null} />)
+    expect(hidden(view)).toBe(false)
+    view.rerender(<AiAgentTrace steps={steps} running={false} durationMs={2100} />)
+    // The rows stay mounted (one continuous fold), but are hidden from touch and screen readers.
+    expect(view.queryAllByTestId(/^trace-row-/, { includeHiddenElements: true })).toHaveLength(2)
+    expect(hidden(view)).toBe(true)
+    const chip = view.getByText(ai.trace.chip({ steps: 2, seconds: '2.1' }))
     fireEvent.press(chip)
-    expect(queryAllByTestId(/trace-row/)).toHaveLength(2)
+    expect(hidden(view)).toBe(false)
     fireEvent.press(chip)
-    expect(queryAllByTestId(/trace-row/)).toHaveLength(0)
+    expect(hidden(view)).toBe(true)
   })
 
   it('builds the trace from reducer events, with counters that land on the final numbers', () => {
@@ -90,11 +93,14 @@ describe('AiAgentTrace', () => {
       { ...base, id: 'r:3', seq: 3, type: 'tool.completed', payload: { toolExecutionId: 't', tool: 'places.search', ok: true, durationMs: 9, resultCount: 3, failureKind: null, summaryKey: 'ai.trace.checked', params: { checked: 14, matching: 3 } } },
     ] as AiStreamEvent[]
     const state = events.reduce(reduceWorkspace, initialWorkspaceState)
-    const { getByText } = renderUi(<AiAgentTrace steps={state.trace} running durationMs={null} />)
+    const { getByDisplayValue, getByText } = renderUi(<AiAgentTrace steps={state.trace} running durationMs={null} />)
     act(() => {
       jest.advanceTimersByTime(2000)
     })
-    expect(getByText(ai.trace.checked({ checked: 14, matching: 3 }))).toBeTruthy()
+    // The counters are UI-thread inputs; their last value is the real count.
+    expect(getByDisplayValue('14')).toBeTruthy()
+    expect(getByDisplayValue('3')).toBeTruthy()
+    expect(getByText(/فحصت/)).toBeTruthy()
   })
 
   it('renders statically under Reduce Motion: all rows and final numbers at once', () => {
@@ -102,8 +108,9 @@ describe('AiAgentTrace', () => {
     const steps = [
       step({ id: 'a', labelKey: 'ai.trace.checked', params: { checked: 14, matching: 3 }, state: 'done' }),
     ]
-    const { getByText, getAllByTestId } = renderUi(<AiAgentTrace steps={steps} running durationMs={null} />)
-    expect(getAllByTestId(/trace-row/)).toHaveLength(1)
-    expect(getByText(ai.trace.checked({ checked: 14, matching: 3 }))).toBeTruthy()
+    const { getByDisplayValue, getAllByTestId } = renderUi(<AiAgentTrace steps={steps} running durationMs={null} />)
+    expect(getAllByTestId(/^trace-row-/)).toHaveLength(1)
+    expect(getByDisplayValue('14')).toBeTruthy()
+    expect(getByDisplayValue('3')).toBeTruthy()
   })
 })

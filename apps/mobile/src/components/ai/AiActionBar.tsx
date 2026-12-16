@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
-import { Chip, Text } from '@/components/ui'
+import { Text } from '@/components/ui'
+import { AiChip } from './AiChip'
 import { aiKey } from '@/i18n/ai'
 import { displayName } from '@/lib/format'
 import { space, useThemedStyles, type Theme } from '@/theme'
@@ -43,7 +44,7 @@ export function AiActionBar({ items, places, onRun }: AiActionBarProps) {
               {items
                 .filter((i) => i.placeId === placeId)
                 .map((item) => (
-                  <Chip
+                  <AiChip
                     key={item.action}
                     label={aiKey(item.labelKey)}
                     icon={ICON[item.action]}

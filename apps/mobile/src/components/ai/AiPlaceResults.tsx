@@ -1,19 +1,20 @@
-import { useEffect } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { memo, useEffect } from 'react'
+import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import {
   CategoryIcon,
-  Chip,
   SectionHeader,
   Surface,
   Text,
   type TextColor,
 } from '@/components/ui'
+import { AiChip } from './AiChip'
 import { ai, aiKey } from '@/i18n/ai'
 import { displayName } from '@/lib/format'
 import { haptics } from '@/lib/haptics'
 import { AiOpenStatus } from './AiOpenStatus'
+import { PressScale } from './PressScale'
 import { useAiMotion } from './motion'
 import {
   radius,
@@ -123,7 +124,7 @@ export function AiPlaceResults({
   )
 }
 
-function AiPlaceCard({
+const AiPlaceCard = memo(function AiPlaceCard({
   item,
   index,
   selected,
@@ -141,7 +142,7 @@ function AiPlaceCard({
   onPress: () => void
 }) {
   const { colors } = useTheme()
-  const { rise, pop } = useAiMotion()
+  const { rise, pop, layout } = useAiMotion()
   const themed = useThemedStyles(makeStyles)
   const look = CATEGORY_LOOK[item.categorySlug]
   const category = categoryLabel(item.categorySlug)
@@ -156,8 +157,8 @@ function AiPlaceCard({
     .filter(Boolean)
     .join('. ')
   return (
-    <Animated.View entering={rise(index)}>
-    <Pressable
+    <Animated.View entering={rise(index)} layout={layout}>
+    <PressScale
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -234,7 +235,7 @@ function AiPlaceCard({
         {actions.length > 0 ? (
           <View style={styles.actions}>
             {actions.map((a) => (
-              <Chip
+              <AiChip
                 key={a.action}
                 label={aiKey(a.labelKey)}
                 icon={ACTION_ICON[a.action]}
@@ -245,10 +246,10 @@ function AiPlaceCard({
           </View>
         ) : null}
       </Surface>
-    </Pressable>
+    </PressScale>
     </Animated.View>
   )
-}
+})
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({

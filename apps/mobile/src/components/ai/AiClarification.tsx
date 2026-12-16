@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
-import { Chip, Text } from '@/components/ui'
+import { Text } from '@/components/ui'
+import { AiChip } from './AiChip'
 import { aiKey } from '@/i18n/ai'
 import { space } from '@/theme'
 import type { ClarificationOption, ClarificationPayload } from '@/lib/ai/types'
@@ -33,7 +34,7 @@ export function AiClarification({
             ? aiKey(option.labelKey)
             : (option.label ?? option.id)
           return (
-            <Chip
+            <AiChip
               key={option.id}
               label={label}
               disabled={!active}

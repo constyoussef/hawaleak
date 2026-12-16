@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -8,19 +9,30 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { Text } from '@/components/ui'
-import { space, useThemedStyles, type Theme } from '@/theme'
+import { ACCENT, space, useThemedStyles, type Theme } from '@/theme'
 import { useAiMotion } from './motion'
 
-/** A soft blinking caret at the end of the live text. */
+/** A pink caret that fades in and out smoothly while the text streams, and fades away when it ends. */
 function Caret() {
-  const { reduced } = useAiMotion()
+  const { reduced, fadeIn, fadeOut } = useAiMotion()
   const styles = useThemedStyles(makeStyles)
   const level = useSharedValue(1)
   useEffect(() => {
-    if (!reduced) level.value = withRepeat(withSequence(withTiming(0.15, { duration: 500 }), withTiming(1, { duration: 500 })), -1)
+    if (!reduced)
+      level.value = withRepeat(
+        withSequence(
+          withTiming(0.2, { duration: 520, easing: Easing.inOut(Easing.quad) }),
+          withTiming(1, { duration: 520, easing: Easing.inOut(Easing.quad) }),
+        ),
+        -1,
+      )
   }, [level, reduced])
   const blink = useAnimatedStyle(() => ({ opacity: level.value }))
-  return <Animated.View testID="stream-caret" style={[styles.caret, blink]} />
+  return (
+    <Animated.View entering={fadeIn} exiting={fadeOut}>
+      <Animated.View testID="stream-caret" style={[styles.caret, blink]} />
+    </Animated.View>
+  )
 }
 
 export interface AiStreamingTextProps {
@@ -29,18 +41,24 @@ export interface AiStreamingTextProps {
 }
 
 /**
- * The live buffer of a text part: each word fades in as its chunk arrives
- * (the last, still growing word simply extends). Hidden from screen readers
- * while it streams; the final text part is announced once.
+ * A text part as words in a wrapping row: each word fades in (150 ms) as its
+ * chunk arrives, and the same element stays when the final text replaces the
+ * buffer, so the finished block is identical to what was streaming. Screen
+ * readers skip it while it streams; the settled text is read once.
  */
-export function AiStreamingText({ text, streaming }: AiStreamingTextProps) {
+export const AiStreamingText = memo(function AiStreamingText({
+  text,
+  streaming,
+}: AiStreamingTextProps) {
   const { fadeIn } = useAiMotion()
   const styles = useThemedStyles(makeStyles)
   const words = text.split(' ').filter((w) => w.length > 0)
   return (
     <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      accessible={!streaming}
+      accessibilityLabel={streaming ? undefined : text}
+      accessibilityElementsHidden={streaming}
+      importantForAccessibility={streaming ? 'no-hide-descendants' : 'yes'}
       style={styles.flow}
     >
       {words.map((word, i) => (
@@ -51,10 +69,20 @@ export function AiStreamingText({ text, streaming }: AiStreamingTextProps) {
       {streaming ? <Caret /> : null}
     </View>
   )
-}
+})
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    flow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs },
-    caret: { width: 2, height: 20, borderRadius: 1, backgroundColor: t.colors.brandText },
+    flow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: space.xs,
+    },
+    caret: {
+      width: 2,
+      height: 20,
+      borderRadius: 1,
+      backgroundColor: ACCENT.pink,
+    },
   })

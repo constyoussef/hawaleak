@@ -9,16 +9,17 @@ jest.mock('react-native-reanimated', () => {
   // Entering / exiting / layout builders: chainable no-ops (the AI workspace uses them).
   const builder = () => {
     const b = {}
-    for (const m of ['springify', 'delay', 'duration', 'damping', 'stiffness', 'mass', 'easing', 'reduceMotion', 'build'])
+    for (const m of ['springify', 'delay', 'duration', 'damping', 'stiffness', 'mass', 'easing', 'reduceMotion', 'build', 'dampingRatio'])
       b[m] = () => b
     return b
   }
   return {
     __esModule: true,
     default: { View: AnimatedView, createAnimatedComponent: (C) => C },
-    Easing: { bezier: () => ({}), linear: () => 0 },
+    Easing: { bezier: () => ({}), linear: () => 0, cubic: () => 0, quad: () => 0, out: (f) => f, inOut: (f) => f },
     useSharedValue: (initial) => React.useRef({ value: initial }).current,
     useAnimatedStyle: (factory) => factory(),
+    useAnimatedProps: (factory) => factory(),
     useReducedMotion: jest.fn(() => false),
     withTiming: (to) => to,
     withSpring: (to) => to,

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import type { PublicPlace } from '@hawaleak/types'
-import { SegmentedControl, SectionHeader } from '@/components/ui'
+import { SectionHeader } from '@/components/ui'
+import { AiSegmented } from './AiSegmented'
 import { PlacesMap } from '@/components/map/PlacesMap'
 import { ai, aiKey } from '@/i18n/ai'
 import { haptics } from '@/lib/haptics'
@@ -59,7 +60,7 @@ export function AiResultsView({
   onSelect,
   onAction,
 }: AiResultsViewProps) {
-  const { fadeIn } = useAiMotion()
+  const { fadeIn, fadeOut, layout } = useAiMotion()
   const [mode, setMode] = useState<ResultsView>(view)
   const [picked, setPicked] = useState<string | null>(null)
   useEffect(() => setMode(view), [view])
@@ -67,7 +68,7 @@ export function AiResultsView({
   const Mapbox = map ? loadMapbox() : null
 
   return (
-    <View style={styles.box}>
+    <Animated.View layout={layout} style={styles.box}>
       {map ? (
         <View style={styles.head}>
           {headingKey ? (
@@ -75,20 +76,21 @@ export function AiResultsView({
               <SectionHeader title={aiKey(headingKey)} />
             </View>
           ) : null}
-          <SegmentedControl<ResultsView>
+          <View style={styles.segments}>
+          <AiSegmented<ResultsView>
             value={mode}
             onChange={(v) => setMode(v)}
             options={[
               { value: 'list', label: ai.view.list, icon: 'list-outline' },
               { value: 'map', label: ai.view.map, icon: 'map-outline' },
             ]}
-            style={styles.segments}
           />
+          </View>
         </View>
       ) : null}
 
       {map && mode === 'map' ? (
-        <Animated.View entering={fadeIn} style={styles.mapCard}>
+        <Animated.View entering={fadeIn} exiting={fadeOut} layout={layout} style={styles.mapCard}>
           {Mapbox ? (
             <PlacesMap
               places={mapPlaces}
@@ -116,7 +118,7 @@ export function AiResultsView({
         onAction={onAction}
         selectedPlaceId={picked}
       />
-    </View>
+    </Animated.View>
   )
 }
 

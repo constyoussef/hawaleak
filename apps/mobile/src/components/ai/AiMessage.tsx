@@ -1,7 +1,11 @@
+import { memo } from 'react'
 import { StyleSheet, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { Banner, Text } from '@/components/ui'
 import { ai, aiKey } from '@/i18n/ai'
+import { Arc } from '@/components/ui'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
+import { useAiMotion } from './motion'
 import type {
   ActionProposalItem,
   MapPayload,
@@ -24,8 +28,8 @@ export interface AiMessageProps {
   text?: string
   /** Assistant messages: the parts, already in display order. */
   parts?: ReadonlyArray<UserPart | UnknownPart>
-  /** Live text of text parts still streaming (no part yet), oldest first. */
-  liveText?: ReadonlyArray<string>
+  /** Live text of text parts still streaming (no part yet), oldest first, by partId. */
+  liveText?: ReadonlyArray<{ partId: string; text: string }>
   /** Clarification options are tappable only on the latest settled message. */
   active?: boolean
   /** Which view the results open in (list or map). */
@@ -37,7 +41,7 @@ export interface AiMessageProps {
 }
 
 /** A user bubble, or an assistant message: its parts in order, plain text on the canvas. */
-export function AiMessage({
+export const AiMessage = memo(function AiMessage({
   role,
   text,
   parts = [],
@@ -50,6 +54,7 @@ export function AiMessage({
   onRetry,
 }: AiMessageProps) {
   const styles = useThemedStyles(makeStyles)
+  const { rise, fadeIn, layout } = useAiMotion()
   if (role === 'user') {
     return (
       <View style={styles.bubble}>
@@ -84,31 +89,50 @@ export function AiMessage({
         'medicineUnknown',
   )
 
+  const liveOnly = liveText.filter((l) => !parts.some((p) => p.partId === l.partId))
+  // A text block is the same element (same key, same type) while it streams and once it is final, so nothing swaps or jumps.
   return (
     <View style={styles.assistant}>
+      {ordered.length + liveOnly.length > 0 ? (
+        <Animated.View entering={fadeIn} style={styles.voice}>
+          {/* The app's own mark (as in the wordmark): who is speaking. */}
+          <Arc size={20} thickness={2.5} rotate={-20} dot={7} />
+        </Animated.View>
+      ) : null}
       {ordered.map((part) => (
-        <PartView
+        <Animated.View
           key={part.partId}
-          part={part}
-          cards={cards}
-          places={places}
-          medicine={medicine}
-          inCards={inCards}
-          map={mapPayload}
-          view={view}
-          active={active}
-          onSelectPlace={onSelectPlace}
-          onAction={onAction}
-          onChoose={onChoose}
-          onRetry={onRetry}
-        />
+          layout={layout}
+          entering={part.type === 'place_cards' || part.type === 'text' ? undefined : rise(0)}
+        >
+          {part.type === 'text' && part.schemaVersion === 1 ? (
+            <AiStreamingText text={(part as Extract<UserPart, { type: 'text' }>).payload.text} streaming={false} />
+          ) : (
+            <PartView
+              part={part}
+              cards={cards}
+              places={places}
+              medicine={medicine}
+              inCards={inCards}
+              map={mapPayload}
+              view={view}
+              active={active}
+              onSelectPlace={onSelectPlace}
+              onAction={onAction}
+              onChoose={onChoose}
+              onRetry={onRetry}
+            />
+          )}
+        </Animated.View>
       ))}
-      {liveText.map((live, i) => (
-        <AiStreamingText key={`live-${i}`} text={live} streaming />
+      {liveOnly.map((live) => (
+        <Animated.View key={live.partId} layout={layout}>
+          <AiStreamingText text={live.text} streaming />
+        </Animated.View>
       ))}
     </View>
   )
-}
+})
 
 function PartView({
   part,
@@ -141,7 +165,7 @@ function PartView({
   if (part.schemaVersion !== 1) return <Banner message={ai.part.unsupported} />
   switch (known.type) {
     case 'text':
-      return <Text variant="body">{known.payload.text}</Text>
+      return <AiStreamingText text={known.payload.text} streaming={false} />
     case 'status':
       return (
         <Banner
@@ -205,4 +229,5 @@ const makeStyles = (t: Theme) =>
       paddingVertical: space.md,
     },
     assistant: { gap: space.lg },
+    voice: { alignSelf: 'flex-start' },
   })

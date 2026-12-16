@@ -129,6 +129,8 @@ export const ar = defineSource({
   },
   radar: {
     radius: 'نطاق البحث {radiusKm} كم',
+    searchRadius: 'نطاق البحث',
+    unit: 'كم',
   },
   followup: {
     openNow: 'مين فاتح دلوقتي بس؟',
@@ -293,6 +295,8 @@ export const en = defineLocale<typeof ar, 'en'>()({
   },
   radar: {
     radius: 'Search radius {radiusKm} km',
+    searchRadius: 'Search radius',
+    unit: 'km',
   },
   followup: {
     openNow: "What's open right now?",

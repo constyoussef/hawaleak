@@ -9,6 +9,7 @@ import { ai } from '@/i18n/ai'
 import {
   radius,
   space,
+  springs,
   typeScale,
   useTheme,
   useThemedStyles,
@@ -29,14 +30,18 @@ export function AiComposer({ running, onSend, onStop }: AiComposerProps) {
   const { handlers, animatedStyle } = useAnimatedPress()
   const { reduced } = useAiMotion()
   const [text, setText] = useState('')
-  // Send turns into stop: the icon swaps while the button springs from small and turned.
-  const morph = useSharedValue(1)
+  // Send and stop crossfade on one spring: the arrow turns away and shrinks while the square turns in and grows.
+  const morph = useSharedValue(running ? 1 : 0)
   useEffect(() => {
-    morph.value = 0.55
-    morph.value = reduced ? 1 : withSpring(1)
+    morph.value = reduced ? (running ? 1 : 0) : withSpring(running ? 1 : 0, springs.move)
   }, [running, reduced, morph])
-  const morphStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: morph.value }, { rotate: `${(1 - morph.value) * -200}deg` }],
+  const arrowStyle = useAnimatedStyle(() => ({
+    opacity: 1 - morph.value,
+    transform: [{ rotate: `${morph.value * 90}deg` }, { scale: 1 - 0.4 * morph.value }],
+  }))
+  const stopStyle = useAnimatedStyle(() => ({
+    opacity: morph.value,
+    transform: [{ rotate: `${(morph.value - 1) * 90}deg` }, { scale: 0.6 + 0.4 * morph.value }],
   }))
   const canSend = text.trim().length > 0 && !running
 
@@ -74,12 +79,11 @@ export function AiComposer({ running, onSend, onStop }: AiComposerProps) {
           animatedStyle,
         ]}
       >
-        <Animated.View style={morphStyle}>
-          <Ionicons
-            name={running ? 'stop' : 'arrow-up'}
-            size={22}
-            color={!running && !canSend ? colors.ink3 : colors.onBrand}
-          />
+        <Animated.View style={[styles.icon, arrowStyle]}>
+          <Ionicons name="arrow-up" size={22} color={!running && !canSend ? colors.ink3 : colors.onBrand} />
+        </Animated.View>
+        <Animated.View style={[styles.icon, stopStyle]}>
+          <Ionicons name="stop" size={22} color={colors.onBrand} />
         </Animated.View>
       </AnimatedPressable>
     </Surface>
@@ -112,5 +116,6 @@ const makeStyles = (t: Theme) =>
       justifyContent: 'center',
       backgroundColor: t.colors.brand,
     },
+    icon: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
     actionIdle: { backgroundColor: t.colors.surface3 },
   })
