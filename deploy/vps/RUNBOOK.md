@@ -622,6 +622,25 @@ same three lines there too (certbot copied the old block).
 curl -s -o /dev/null -w '%{http_code}\n' https://api.hawaleak.com/internal/ai-tools/places-search   # 404
 ```
 
+**Phase 4 (streams).** The same file now also has a regex location for the
+two SSE routes (`/ai/conversations/<id>/messages` and `/ai/runs/<id>/events`):
+`proxy_buffering off`, `gzip off`, `proxy_read_timeout 120s`, HTTP/1.1 with
+`Connection ""`. Without it nginx would hold the stream back until it ends.
+Re-install the file, `sudo nginx -t`, `sudo systemctl reload nginx`. If certbot
+already copied an `api.hawaleak.com` TLS server block, paste the same location
+block there too. Check with a signed-in token (the first event must arrive at
+once, not when the run ends):
+
+```bash
+curl -N -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: $(uuidgen)" -H 'Content-Type: application/json' \
+  -d '{"text":"صيدلية قريبة"}' https://api.hawaleak.com/ai/conversations/$CONV/messages
+```
+
+Account deletion calls the AI service to delete the person's conversations
+(three tries, then a daily job `ai-user-data-reconcile` repeats it for accounts
+deleted in the last 7 days). Nothing to run by hand; failures show in the API
+log as `AI data of user ... was not deleted`.
+
 ### 13.5 Check, turn off, logs
 
 ```bash

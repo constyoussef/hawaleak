@@ -120,7 +120,7 @@ suite('account deletion and password change on a real Postgres', () => {
     const db = prisma as unknown as PrismaService
     const config = { get: (_k: string, d: unknown) => d, getOrThrow: () => 'test-secret' }
     sessions = new SessionsService(db, new JwtService({ secret: 'test-secret' }), config as never)
-    account = new AccountService(db, sessions)
+    account = new AccountService(db, sessions, { deleteUserData: async () => true } as never)
     auth = new AuthService(db, sessions, {} as MfaService)
     strategy = new JwtStrategy(config as never, sessions)
     const suffix = randomUUID().slice(0, 8)

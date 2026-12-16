@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     AI_MAX_GLOBAL_DAILY_COST_MICROS: int = Field(160000, ge=0)  # $0.16
     AI_MAX_USER_DAILY_MESSAGES: int = Field(100, ge=1)
     AI_EVENT_TTL_S: int = Field(900, ge=1)
+    # Phase 4: one SSE heartbeat after this many seconds of silence (README: 15). Tests lower it.
+    AI_SSE_HEARTBEAT_S: float = Field(15.0, ge=0.05, le=60)
 
     # Observability. Sentry and OpenTelemetry are no-op hooks in Phase 1.
     AI_SENTRY_DSN: str | None = None

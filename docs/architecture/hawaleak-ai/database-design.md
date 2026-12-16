@@ -982,3 +982,7 @@ Local development and CI use the same file against the compose `postgres` or the
 | CI (`ci.yml`) | A Python job for `services/ai`; a Prisma-isolation grep; a separate database for AI tests |
 | `deploy/vps/RUNBOOK.md` and `cd.yml` | Run `roles.sql` once per branch; run `alembic upgrade head` before `up` |
 | `docs/ai/` | Add the AI privacy exception (ADR-074) next to ADR-049 |
+
+## 14. As built in Phase 4 [EXISTING] (2026-12-17)
+
+Migration `0003_conversation_tables` creates `ai.message_parts`, `ai.conversation_context` and `ai.action_approvals` exactly as 4.3, 4.6 and 4.7 (no `ordinal >= 0` check was added). The user's own message is stored as a `text` part (`{"text": ...}`) in the same transaction as the run. Assistant parts are written in the run's terminal transaction. `conversation_context` is upserted at admission (point rounded to 3 decimals) and coordinates older than 24 h are cleared by an hourly job. Grants come from `roles.sql` default privileges. `DELETE /v1/users/{userId}/data` deletes `ai.conversations` rows (cascade) and the Redis keys; with `?accountDeleted=true` it also sets the tombstone and removes the cost counters.

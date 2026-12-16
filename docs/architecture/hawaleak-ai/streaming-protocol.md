@@ -1070,7 +1070,9 @@ response** ([ADR-070](../../decisions/ADR-070.md)).
 - Upstream silent for 45 s: close upstream and end the client stream ([§ 2](#heartbeat-proposed)).
 - The throttler and the active-run limits are checked before the stream opens.
 
-### 9.2 nginx [CHANGE]
+**As built (2026-12-17).** `ai-stream.ts` `relayStream` does the list above except the `visibility` check. It sets the four headers and calls `flushHeaders()` before the first byte; it reads the upstream web stream with a reader and writes each chunk with `res.write`, waiting for `drain` when the socket is full; `res.on('close')` aborts the upstream fetch (never the run); a 45 s silence timer, re-armed on every chunk, aborts the upstream and ends the response with no event of its own. Errors before the stream (pre-flight JSON from FastAPI, or a 200 without `text/event-stream`) are thrown as the normal JSON error before any header is sent. `Last-Event-ID` is forwarded as a header, else `?after=`; a `Last-Event-ID` of another run or a bad format is 400 `AI_CURSOR_INVALID`. 410 `AI_CURSOR_EXPIRED` is passed through. See [nestjs-api-specification.md § 15](./nestjs-api-specification.md#15-as-built-nestjs-phase-4-2026-12-17).
+
+### 9.2 nginx [EXISTING] (2026-12-17, in `deploy/vps/nginx/hawaleak.com.conf`; reload needed on the VPS)
 
 `deploy/vps/nginx/hawaleak.com.conf` today has no stream-aware settings.
 Add a location for the two stream routes, in front of the general `api`
@@ -1391,3 +1393,12 @@ See [§ 13](#13-cancellation).
 | Idle timeout of 40 s and NestJS 45 s upstream silence | [OPEN] proposed values, to be tested |
 | Heartbeat takes no `seq` | [PROPOSED] decision of this document, to confirm with [fastapi-service-specification.md](./fastapi-service-specification.md) |
 | `product_cards` and `approval.required` payloads | [FUTURE] sketched only |
+
+## 17. As built in Phase 4 [EXISTING] (2026-12-17)
+
+- **Bytes.** A stream starts `retry: 3000\n: stream-open\n\n`. An event is `id: <runId>:<seq>\nevent: <type>\ndata: <one-line camelCase JSON envelope>\n\n`. A heartbeat is `event: heartbeat\ndata: {...,"seq":0,"payload":{}}\n\n` with **no `id:` line**. Headers: `Content-Type: text/event-stream; charset=utf-8`, `Cache-Control: no-store`, `X-Accel-Buffering: no`.
+- **One path.** `POST .../runs` and `GET .../events` both tail the Redis stream `ai:run:<runId>:events` (entry id `<seq>-0`). `Last-Event-ID` (`<runId>:<seq>`, another run's id is 400 `AI_CURSOR_INVALID`) wins over `?after=`. A cursor needs event `after + 1` still buffered, else 410 `AI_CURSOR_EXPIRED`; no cursor on a finished run with an empty buffer is also 410.
+- **Order at the end of a run.** Parts are committed with the terminal state, then one `workspace.updated` `upsert_part` per part, then the terminal event.
+- **Delta ordinals** are 0, 1, 2 ... per `partId`.
+- Not emitted in v1: `approval.required`, `set_layout`, `remove_part`.
+- The wire contract is exported to `services/ai/contracts/schema.json`.

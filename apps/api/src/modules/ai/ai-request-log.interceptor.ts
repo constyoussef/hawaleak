@@ -1,6 +1,14 @@
-import { CallHandler, ExecutionContext, HttpException, Injectable, Logger, NestInterceptor } from '@nestjs/common'
+import {
+  CallHandler,
+  ExecutionContext,
+  HttpException,
+  Injectable,
+  Logger,
+  NestInterceptor,
+} from '@nestjs/common'
 import { type Observable, tap } from 'rxjs'
 import type { JwtPayload } from '../auth/jwt-payload'
+import { retryAfterOf } from './ai-error'
 import { requestIdOf } from './ai-request-id'
 import type { AiCaller } from './internal/ai-tool.decorator'
 
@@ -26,7 +34,11 @@ export class AiRequestLogInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const http = context.switchToHttp()
     const req = http.getRequest<Req>()
-    const res = http.getResponse<{ setHeader(k: string, v: string): void; statusCode: number }>()
+    const res = http.getResponse<{
+      setHeader(k: string, v: string): void
+      statusCode: number
+      headersSent?: boolean
+    }>()
     const requestId = requestIdOf(req)
     res.setHeader('X-Request-Id', requestId)
     const started = Date.now()
@@ -41,8 +53,14 @@ export class AiRequestLogInterceptor implements NestInterceptor {
       tap({
         next: () => line(res.statusCode),
         error: (e: unknown) => {
+          const retryAfter = retryAfterOf(e)
+          if (retryAfter && !res.headersSent)
+            res.setHeader('Retry-After', retryAfter)
           const status = e instanceof HttpException ? e.getStatus() : 500
-          const body = e instanceof HttpException ? (e.getResponse() as { code?: string }) : {}
+          const body =
+            e instanceof HttpException
+              ? (e.getResponse() as { code?: string })
+              : {}
           line(status, typeof body === 'object' ? body.code : undefined)
         },
       }),

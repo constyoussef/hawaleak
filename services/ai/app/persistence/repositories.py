@@ -10,22 +10,36 @@ import uuid
 from datetime import datetime
 from typing import Any, cast
 
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, select, text, tuple_, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.contracts.runs import RunState
 from app.core.ids import uuid7
-from app.persistence.models import AgentRun, Conversation, Message, ToolExecution
+from app.persistence.models import (
+    AgentRun,
+    Conversation,
+    ConversationContext,
+    Message,
+    MessagePart,
+    ToolExecution,
+)
 from app.persistence.records import (
+    AssistantStatus,
+    ContextWrite,
     ConversationBusy,
     ConversationMissing,
+    ConversationRow,
     DuplicateIdempotencyKey,
     FinishData,
+    MessageRecord,
     NewRun,
+    PartRecord,
     RunRow,
     SweptRun,
 )
+from app.runtime.titles import derive_title
 from app.tools.executor import ExecStatus, ToolExecutionRecord
 
 _ACTIVE = ("queued", "running", "awaiting_approval")
@@ -59,6 +73,32 @@ def _row(r: AgentRun) -> RunRow:
     )
 
 
+def _conversation(c: Conversation) -> ConversationRow:
+    return ConversationRow(
+        id=str(c.id),
+        user_id=c.user_id,
+        title=c.title,
+        title_source=cast(Any, c.title_source),
+        status=cast(Any, c.status),
+        created_at=c.created_at,
+        updated_at=c.updated_at,
+        last_message_at=c.last_message_at,
+        message_count=c.message_count,
+    )
+
+
+def _part(p: MessagePart) -> PartRecord:
+    return PartRecord(
+        id=str(p.id),
+        ordinal=p.ordinal,
+        part_type=p.part_type,
+        schema_version=p.schema_version,
+        visibility=cast(Any, p.visibility),
+        payload=p.payload,
+        created_at=p.created_at,
+    )
+
+
 class SqlRunStore:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self._sessions = sessions
@@ -69,6 +109,160 @@ class SqlRunStore:
             s.add(conv)
             await s.flush()
             return str(conv.id)
+
+    async def new_conversation(self, user_id: str, title: str | None = None) -> ConversationRow:
+        async with self._sessions() as s, s.begin():
+            conv = Conversation(
+                user_id=user_id, title=title, title_source="user" if title else "auto"
+            )
+            s.add(conv)
+            await s.flush()
+            await s.refresh(conv)
+            return _conversation(conv)
+
+    async def get_conversation(self, user_id: str, conversation_id: str) -> ConversationRow | None:
+        async with self._sessions() as s:
+            conv = await s.scalar(
+                select(Conversation).where(
+                    Conversation.id == uuid.UUID(conversation_id), Conversation.user_id == user_id
+                )
+            )
+            return _conversation(conv) if conv else None
+
+    async def list_conversations(
+        self, user_id: str, status: str, after: tuple[datetime, str] | None, limit: int
+    ) -> list[ConversationRow]:
+        query = select(Conversation).where(
+            Conversation.user_id == user_id, Conversation.status == status
+        )
+        if after is not None:
+            query = query.where(
+                tuple_(Conversation.last_message_at, Conversation.id)
+                < tuple_(after[0], uuid.UUID(after[1]))
+            )
+        query = query.order_by(Conversation.last_message_at.desc(), Conversation.id.desc()).limit(
+            limit
+        )
+        async with self._sessions() as s:
+            return [_conversation(c) for c in (await s.scalars(query)).all()]
+
+    async def update_conversation(
+        self, user_id: str, conversation_id: str, title: str | None, status: str | None
+    ) -> ConversationRow | None:
+        values: dict[str, Any] = {"updated_at": text("now()")}
+        if title is not None:
+            values.update(title=title, title_source="user")
+        if status is not None:
+            values.update(status=status)
+        async with self._sessions() as s, s.begin():
+            conv = await s.scalar(
+                update(Conversation)
+                .where(
+                    Conversation.id == uuid.UUID(conversation_id), Conversation.user_id == user_id
+                )
+                .values(**values)
+                .returning(Conversation)
+            )
+            return _conversation(conv) if conv else None
+
+    async def list_messages(
+        self, user_id: str, conversation_id: str, before_seq: int | None, limit: int
+    ) -> tuple[list[MessageRecord], bool]:
+        cid = uuid.UUID(conversation_id)
+        query = select(Message).where(Message.conversation_id == cid, Message.user_id == user_id)
+        if before_seq is not None:
+            query = query.where(Message.seq < before_seq)
+        async with self._sessions() as s:
+            found = list(
+                (await s.scalars(query.order_by(Message.seq.desc()).limit(limit + 1))).all()
+            )
+            more = len(found) > limit
+            page = list(reversed(found[:limit]))
+            parts_by_message: dict[uuid.UUID, list[PartRecord]] = {m.id: [] for m in page}
+            if page:
+                parts = await s.scalars(
+                    select(MessagePart)
+                    .where(
+                        MessagePart.message_id.in_([m.id for m in page]),
+                        MessagePart.visibility == "user",
+                    )
+                    .order_by(MessagePart.message_id, MessagePart.ordinal)
+                )
+                for p in parts:
+                    parts_by_message[p.message_id].append(_part(p))
+            records = [
+                MessageRecord(
+                    id=str(m.id),
+                    seq=m.seq,
+                    role=cast(Any, m.role),
+                    status=cast(AssistantStatus, m.status),
+                    run_id=str(m.run_id) if m.run_id else None,
+                    created_at=m.created_at,
+                    parts=parts_by_message[m.id],
+                )
+                for m in page
+            ]
+            return records, more
+
+    async def message_seq(self, user_id: str, conversation_id: str, message_id: str) -> int | None:
+        async with self._sessions() as s:
+            return await s.scalar(
+                select(Message.seq).where(
+                    Message.id == uuid.UUID(message_id),
+                    Message.conversation_id == uuid.UUID(conversation_id),
+                    Message.user_id == user_id,
+                )
+            )
+
+    async def active_run_ids(self, user_id: str, conversation_id: str | None = None) -> list[str]:
+        query = select(AgentRun.id).where(AgentRun.user_id == user_id, AgentRun.state.in_(_ACTIVE))
+        if conversation_id is not None:
+            query = query.where(AgentRun.conversation_id == uuid.UUID(conversation_id))
+        async with self._sessions() as s:
+            return [str(r) for r in (await s.scalars(query)).all()]
+
+    async def delete_conversation(self, user_id: str, conversation_id: str) -> list[str] | None:
+        cid = uuid.UUID(conversation_id)
+        async with self._sessions() as s, s.begin():
+            run_ids = [
+                str(r)
+                for r in (
+                    await s.scalars(
+                        select(AgentRun.id).where(
+                            AgentRun.conversation_id == cid, AgentRun.user_id == user_id
+                        )
+                    )
+                ).all()
+            ]
+            deleted = await s.scalar(
+                delete(Conversation)
+                .where(Conversation.id == cid, Conversation.user_id == user_id)
+                .returning(Conversation.id)
+            )
+            return run_ids if deleted is not None else None
+
+    async def delete_user_data(self, user_id: str) -> list[str]:
+        async with self._sessions() as s, s.begin():
+            run_ids = [
+                str(r)
+                for r in (
+                    await s.scalars(select(AgentRun.id).where(AgentRun.user_id == user_id))
+                ).all()
+            ]
+            await s.execute(delete(Conversation).where(Conversation.user_id == user_id))
+            return run_ids
+
+    async def clear_stale_locations(self, older_than: datetime) -> int:
+        async with self._sessions() as s, s.begin():
+            result = await s.execute(
+                update(ConversationContext)
+                .where(
+                    ConversationContext.location_mode == "gps",
+                    ConversationContext.location_updated_at < older_than,
+                )
+                .values(location_mode="none", lat=None, lng=None, location_updated_at=None)
+            )
+            return int(result.rowcount or 0)  # type: ignore[attr-defined]
 
     async def conversation_exists(self, user_id: str, conversation_id: str) -> bool:
         async with self._sessions() as s:
@@ -130,6 +324,32 @@ class SqlRunStore:
                 )
                 s.add(msg)
                 await s.flush()
+                if new.text:
+                    s.add(
+                        MessagePart(
+                            message_id=msg.id,
+                            conversation_id=conv_id,
+                            user_id=new.user_id,
+                            ordinal=0,
+                            part_type="text",
+                            schema_version=1,
+                            visibility="user",
+                            payload={"text": new.text},
+                        )
+                    )
+                    title = derive_title(new.text)
+                    if title:  # "the first words of the first message" (spec 7, step 11)
+                        await s.execute(
+                            update(Conversation)
+                            .where(
+                                Conversation.id == conv_id,
+                                Conversation.title.is_(None),
+                                Conversation.title_source == "auto",
+                            )
+                            .values(title=title)
+                        )
+                if new.context is not None:
+                    await self._write_context(s, new, new.context)
                 run = AgentRun(
                     id=uuid.UUID(new.run_id),
                     conversation_id=conv_id,
@@ -157,6 +377,27 @@ class SqlRunStore:
                     raise DuplicateIdempotencyKey from err
                 raise ConversationBusy from err
             raise
+
+    @staticmethod
+    async def _write_context(s: AsyncSession, new: NewRun, ctx: ContextWrite) -> None:
+        values: dict[str, Any] = {
+            "conversation_id": uuid.UUID(new.conversation_id),
+            "user_id": new.user_id,
+            "location_mode": ctx.location_mode,
+            "area_slug": ctx.area_slug,
+            "lat": ctx.lat,
+            "lng": ctx.lng,
+            "location_updated_at": text("now()") if ctx.location_mode != "none" else None,
+            "locale": ctx.locale,
+            "updated_at": text("now()"),
+        }
+        stmt = pg_insert(ConversationContext).values(**values)
+        await s.execute(
+            stmt.on_conflict_do_update(
+                index_elements=[ConversationContext.conversation_id],
+                set_={k: v for k, v in values.items() if k not in ("conversation_id", "user_id")},
+            )
+        )
 
     async def mark_running(self, run_id: str, started_at: datetime) -> str | None:
         rid = uuid.UUID(run_id)
@@ -210,7 +451,9 @@ class SqlRunStore:
                     model_route=data.model_route,
                     last_event_seq=data.last_event_seq,
                 )
-                .returning(AgentRun.assistant_message_id)
+                .returning(
+                    AgentRun.assistant_message_id, AgentRun.conversation_id, AgentRun.user_id
+                )
             )
             row = result.first()
             if row is None:
@@ -219,6 +462,21 @@ class SqlRunStore:
                 await s.execute(
                     update(Message).where(Message.id == row[0]).values(status=data.assistant_status)
                 )
+                for p in data.parts:
+                    s.add(
+                        MessagePart(
+                            id=uuid.UUID(p.id),
+                            message_id=row[0],
+                            conversation_id=row[1],
+                            user_id=row[2],
+                            ordinal=p.ordinal,
+                            part_type=p.part_type,
+                            schema_version=p.schema_version,
+                            visibility=p.visibility,
+                            payload=p.payload,
+                            created_at=p.created_at,
+                        )
+                    )
             return True
 
     async def get_run(self, user_id: str, run_id: str) -> RunRow | None:

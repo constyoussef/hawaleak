@@ -95,7 +95,7 @@ Repo rules this spec keeps:
 | :--- | :--- | :--- |
 | `apps/api/src/modules/ai/` | NestJS AI gateway module: public `/ai/*` routes, SSE proxy, internal tool controllers under `/internal/ai-tools/*` | [PROPOSED] |
 | `services/ai/` | FastAPI AI service (Python, `uv`, `pyproject.toml`). It sits outside the pnpm workspace globs (`apps/*`, `apps/web/*`, `packages/*`), so pnpm and turbo ignore it. Phase 1 built: settings, contracts base and error envelope, assertion verifier, `/healthz`, `/readyz`, JSON logging, Dockerfile, role SQL. Phase 2 built: `app/providers/` (adapter Protocol, `fake`, OpenAI over httpx, router, pricing), `app/runtime/` (states, planner, agent loop, policy, executor, run manager), `app/tools/` (registry, executor), `app/core/{limits,budget,cancel,circuit,events}.py`, `app/persistence/` (models, run stores, Redis store) | [EXISTING] Phase 1 (`services/ai/`); the rest [PROPOSED] |
-| `services/ai/migrations/` | Alembic migrations for the `ai` schema only. `0001_baseline` creates no tables; `0002_runtime_tables` creates `conversations`, `messages`, `agent_runs`, `tool_executions` | [EXISTING] Phase 1 and 2 (`services/ai/migrations/versions/`) |
+| `services/ai/migrations/` | Alembic migrations for the `ai` schema only. `0001_baseline` creates no tables; `0002_runtime_tables` creates `conversations`, `messages`, `agent_runs`, `tool_executions`; `0003_conversation_tables` creates `message_parts`, `conversation_context`, `action_approvals` | [EXISTING] Phase 1, 2 and 4 (`services/ai/migrations/versions/`) |
 | `packages/types/src/ai/` | TypeScript mirror of the public contracts: events, message parts, DTOs. The Pydantic models in `services/ai/app/contracts/` are the source; a CI contract test compares the JSON Schema exported by both sides | [PROPOSED] |
 | `apps/mobile/src/` (layered, like the rest of the app): `app/ai/`, `components/ai/`, `hooks/useAi*.ts`, `store/useAiWorkspaceStore.ts`, `lib/ai/`, `i18n/ai.ts` | Consumer workspace: routes, client, stores, renderers ([expo-workspace-integration.md § 2](./expo-workspace-integration.md#2-folder-layout-decision-proposed)) | [PROPOSED] |
 
@@ -344,14 +344,16 @@ available.
 | `AI_RUN_NOT_CANCELLABLE` | 409: run already terminal | FastAPI |
 | `AI_UNAVAILABLE` | 503: FastAPI unreachable or not ready | NestJS |
 | `AI_CURSOR_EXPIRED` | 410: resume cursor older than the event buffer | FastAPI |
+| `AI_CURSOR_INVALID` | 400: malformed list cursor, `beforeMessageId` or `Last-Event-ID` | FastAPI |
 | `AI_LOCATION_INVALID` | 400 | NestJS |
 | `AI_IDEMPOTENCY_KEY_INVALID` | 400: `Idempotency-Key` missing or not a uuid | NestJS |
-| `AI_NOT_IMPLEMENTED` | 501: the route exists and the guards pass, but its behaviour is built in a later phase (Phase 1 only). The five discovery tool routes no longer answer it (Phase 3, NestJS half, 2026-12-16); the public `/ai/*` routes still do until Phase 4 | NestJS |
+| `AI_CURSOR_INVALID` | 400: `cursor` or `Last-Event-ID` is malformed or belongs to another run (added Phase 4) | NestJS / FastAPI |
+| `AI_NOT_IMPLEMENTED` | 501: reserved. No route answers it any more: the discovery tool routes (Phase 3) and the public `/ai/*` routes (Phase 4, NestJS half, 2026-12-17) are built | NestJS |
 
 FastAPI-internal codes, never sent to the app (NestJS maps them):
 `AI_UNAUTHENTICATED` (bad, expired or replayed assertion → 502),
 `AI_INVALID_REQUEST` (NestJS sent a body FastAPI refuses → 502) and
-`AI_INTERNAL` (→ 503 `AI_UNAVAILABLE`).
+`AI_INTERNAL` (→ 503 `AI_UNAVAILABLE`) and `AI_USER_DELETED` (403, 24 h after an account deletion wiped the user's data).
 
 `run.failed` events carry their own `reason` values (see
 [streaming-protocol.md](./streaming-protocol.md)). They are not HTTP codes.
@@ -376,6 +378,7 @@ FastAPI-internal codes, never sent to the app (NestJS maps them):
 | `AI_MODEL_PRICES` | ai | JSON object, per model id: `input_micros_per_mtok`, `output_micros_per_mtok`, optional `cached_input_micros_per_mtok` and `as_of`. USD micro-units per 1,000,000 tokens. Every configured model needs an entry or the service will not start |
 | `AI_PROVIDER_TIMEOUT_S` | ai | Per model-call timeout (default 15), never more than the time left in the run |
 | `AI_EVENT_TTL_S` | ai | Event buffer TTL after a run ends (900) |
+| `AI_SSE_HEARTBEAT_S` | ai | Seconds of silence before an SSE heartbeat (15). Tests lower it |
 | `AI_RUN_DEADLINE_S` | api, ai | Run deadline (40). The api reads it to set the tool token lifetime |
 | `AI_MAX_GLOBAL_DAILY_COST_MICROS` | ai | Platform-wide daily cost cap (default 160000). Past it, new runs get `AI_BUDGET_EXCEEDED` before any provider call |
 | `AI_SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE` | ai | Errors |

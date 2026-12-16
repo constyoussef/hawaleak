@@ -166,7 +166,7 @@ class DiscoveryPipeline:
     async def run(
         self, ctx: RunContext, text: str, phase: PhaseFn, state: AgentState
     ) -> AgentOutcome:
-        run = _Run()
+        run = _Run(message_id=ctx.assistant_message_id) if ctx.assistant_message_id else _Run()
         try:
             return await self._run(ctx, text, phase, state, run)
         except _Stop as stop:

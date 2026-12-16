@@ -1,0 +1,2706 @@
+{
+  "$defs": {
+    "ActionProposalItem": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "open_place",
+            "directions",
+            "call",
+            "whatsapp",
+            "save_place"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "labelKey": {
+          "title": "Labelkey",
+          "type": "string"
+        },
+        "placeId": {
+          "title": "Placeid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "placeId",
+        "labelKey"
+      ],
+      "title": "ActionProposalItem",
+      "type": "object"
+    },
+    "ActionProposalPart": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "messageId": {
+          "title": "Messageid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ActionProposalPayload"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "type": {
+          "const": "action_proposal",
+          "default": "action_proposal",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "partId",
+        "messageId",
+        "ordinal",
+        "schemaVersion",
+        "createdAt",
+        "type",
+        "payload"
+      ],
+      "title": "ActionProposalPart",
+      "type": "object"
+    },
+    "ActionProposalPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ActionProposalItem"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "ActionProposalPayload",
+      "type": "object"
+    },
+    "AgentThinkingEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AgentThinkingPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "agent.thinking",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "AgentThinkingEvent",
+      "type": "object"
+    },
+    "AgentThinkingPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "iteration": {
+          "minimum": 0,
+          "title": "Iteration",
+          "type": "integer"
+        },
+        "phase": {
+          "enum": [
+            "understanding",
+            "retrieving_context",
+            "planning",
+            "executing_tools",
+            "evaluating",
+            "responding"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "statusKey": {
+          "pattern": "^ai\\.status\\.[A-Za-z]+$",
+          "title": "Statuskey",
+          "type": "string"
+        }
+      },
+      "required": [
+        "phase",
+        "statusKey",
+        "iteration"
+      ],
+      "title": "AgentThinkingPayload",
+      "type": "object"
+    },
+    "ApprovalRequiredEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ApprovalRequiredPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "approval.required",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "ApprovalRequiredEvent",
+      "type": "object"
+    },
+    "ApprovalRequiredPayload": {
+      "additionalProperties": false,
+      "description": "[FUTURE] No v1 tool needs approval; modelled so the contract is complete.",
+      "properties": {
+        "actionType": {
+          "title": "Actiontype",
+          "type": "string"
+        },
+        "approvalId": {
+          "title": "Approvalid",
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "title": "Expiresat",
+          "type": "string"
+        },
+        "summaryKey": {
+          "title": "Summarykey",
+          "type": "string"
+        },
+        "summaryParams": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "title": "Summaryparams",
+          "type": "object"
+        }
+      },
+      "required": [
+        "approvalId",
+        "actionType",
+        "summaryKey",
+        "summaryParams",
+        "expiresAt"
+      ],
+      "title": "ApprovalRequiredPayload",
+      "type": "object"
+    },
+    "AreaLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "areaSlug": {
+          "pattern": "^[a-z][a-z0-9-]{1,39}$",
+          "title": "Areaslug",
+          "type": "string"
+        },
+        "mode": {
+          "const": "area",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "areaSlug"
+      ],
+      "title": "AreaLocation",
+      "type": "object"
+    },
+    "ClarificationOption": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "labelKey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Labelkey"
+        }
+      },
+      "required": [
+        "id",
+        "labelKey",
+        "label"
+      ],
+      "title": "ClarificationOption",
+      "type": "object"
+    },
+    "ClarificationPart": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "messageId": {
+          "title": "Messageid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ClarificationPayload"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "type": {
+          "const": "clarification",
+          "default": "clarification",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "partId",
+        "messageId",
+        "ordinal",
+        "schemaVersion",
+        "createdAt",
+        "type",
+        "payload"
+      ],
+      "title": "ClarificationPart",
+      "type": "object"
+    },
+    "ClarificationPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "allowFreeText": {
+          "title": "Allowfreetext",
+          "type": "boolean"
+        },
+        "askFor": {
+          "enum": [
+            "location",
+            "item",
+            "other"
+          ],
+          "title": "Askfor",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/ClarificationOption"
+          },
+          "maxItems": 4,
+          "title": "Options",
+          "type": "array"
+        },
+        "questionKey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Questionkey"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        }
+      },
+      "required": [
+        "askFor",
+        "questionKey",
+        "text",
+        "options",
+        "allowFreeText"
+      ],
+      "title": "ClarificationPayload",
+      "type": "object"
+    },
+    "ClientContext": {
+      "additionalProperties": false,
+      "properties": {
+        "appVersion": {
+          "maxLength": 40,
+          "title": "Appversion",
+          "type": "string"
+        },
+        "locale": {
+          "enum": [
+            "ar",
+            "en"
+          ],
+          "title": "Locale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "locale",
+        "appVersion"
+      ],
+      "title": "ClientContext",
+      "type": "object"
+    },
+    "ConversationDetail": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation": {
+          "$ref": "#/$defs/ConversationOut"
+        },
+        "hasMoreBefore": {
+          "title": "Hasmorebefore",
+          "type": "boolean"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/MessageOut"
+          },
+          "title": "Messages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "conversation",
+        "messages",
+        "hasMoreBefore"
+      ],
+      "title": "ConversationDetail",
+      "type": "object"
+    },
+    "ConversationOut": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "lastMessageAt": {
+          "format": "date-time",
+          "title": "Lastmessageat",
+          "type": "string"
+        },
+        "messageCount": {
+          "title": "Messagecount",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "archived"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        },
+        "titleSource": {
+          "enum": [
+            "auto",
+            "user",
+            "model"
+          ],
+          "title": "Titlesource",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "title": "Updatedat",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "titleSource",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "lastMessageAt",
+        "messageCount"
+      ],
+      "title": "ConversationOut",
+      "type": "object"
+    },
+    "ConversationPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ConversationOut"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "nextCursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Nextcursor"
+        }
+      },
+      "required": [
+        "items",
+        "nextCursor"
+      ],
+      "title": "ConversationPage",
+      "type": "object"
+    },
+    "CreateConversationIn": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "title": "CreateConversationIn",
+      "type": "object"
+    },
+    "ErrorBody": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorBody",
+      "type": "object"
+    },
+    "ErrorPart": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "messageId": {
+          "title": "Messageid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ErrorPayload"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "type": {
+          "const": "error",
+          "default": "error",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "partId",
+        "messageId",
+        "ordinal",
+        "schemaVersion",
+        "createdAt",
+        "type",
+        "payload"
+      ],
+      "title": "ErrorPart",
+      "type": "object"
+    },
+    "ErrorPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "errorKey": {
+          "pattern": "^ai\\.error\\.[A-Za-z]+$",
+          "title": "Errorkey",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "errorKey",
+        "retryable"
+      ],
+      "title": "ErrorPayload",
+      "type": "object"
+    },
+    "GpsLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "accuracyM": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Accuracym",
+          "type": "number"
+        },
+        "capturedAt": {
+          "format": "date-time",
+          "title": "Capturedat",
+          "type": "string"
+        },
+        "lat": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Lat",
+          "type": "number"
+        },
+        "lng": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Lng",
+          "type": "number"
+        },
+        "mode": {
+          "const": "gps",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "lat",
+        "lng",
+        "accuracyM",
+        "capturedAt"
+      ],
+      "title": "GpsLocation",
+      "type": "object"
+    },
+    "HealthOut": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok",
+          "default": "ok",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "HealthOut",
+      "type": "object"
+    },
+    "HeartbeatEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/HeartbeatPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "heartbeat",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "HeartbeatEvent",
+      "type": "object"
+    },
+    "HeartbeatPayload": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "HeartbeatPayload",
+      "type": "object"
+    },
+    "MapBounds": {
+      "additionalProperties": false,
+      "properties": {
+        "east": {
+          "title": "East",
+          "type": "number"
+        },
+        "north": {
+          "title": "North",
+          "type": "number"
+        },
+        "south": {
+          "title": "South",
+          "type": "number"
+        },
+        "west": {
+          "title": "West",
+          "type": "number"
+        }
+      },
+      "required": [
+        "south",
+        "west",
+        "north",
+        "east"
+      ],
+      "title": "MapBounds",
+      "type": "object"
+    },
+    "MapPart": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "messageId": {
+          "title": "Messageid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/MapPayload"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "type": {
+          "const": "map",
+          "default": "map",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "partId",
+        "messageId",
+        "ordinal",
+        "schemaVersion",
+        "createdAt",
+        "type",
+        "payload"
+      ],
+      "title": "MapPart",
+      "type": "object"
+    },
+    "MapPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "bounds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MapBounds"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pins": {
+          "items": {
+            "$ref": "#/$defs/MapPin"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Pins",
+          "type": "array"
+        },
+        "showUserLocation": {
+          "title": "Showuserlocation",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pins",
+        "bounds",
+        "showUserLocation"
+      ],
+      "title": "MapPayload",
+      "type": "object"
+    },
+    "MapPin": {
+      "additionalProperties": false,
+      "properties": {
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "lng": {
+          "title": "Lng",
+          "type": "number"
+        },
+        "placeId": {
+          "title": "Placeid",
+          "type": "string"
+        },
+        "rank": {
+          "minimum": 1,
+          "title": "Rank",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "placeId",
+        "lat",
+        "lng",
+        "rank"
+      ],
+      "title": "MapPin",
+      "type": "object"
+    },
+    "MessageDeltaEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/MessageDeltaPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "message.delta",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "MessageDeltaEvent",
+      "type": "object"
+    },
+    "MessageDeltaPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "messageId": {
+          "title": "Messageid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "textDelta": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Textdelta",
+          "type": "string"
+        }
+      },
+      "required": [
+        "messageId",
+        "partId",
+        "ordinal",
+        "textDelta"
+      ],
+      "title": "MessageDeltaPayload",
+      "type": "object"
+    },
+    "MessageOut": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "parts": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "action_proposal": "#/$defs/ActionProposalPart",
+                "clarification": "#/$defs/ClarificationPart",
+                "error": "#/$defs/ErrorPart",
+                "map": "#/$defs/MapPart",
+                "notice": "#/$defs/NoticePart",
+                "place_cards": "#/$defs/PlaceCardsPart",
+                "text": "#/$defs/TextPart"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/TextPart"
+              },
+              {
+                "$ref": "#/$defs/PlaceCardsPart"
+              },
+              {
+                "$ref": "#/$defs/MapPart"
+              },
+              {
+                "$ref": "#/$defs/ActionProposalPart"
+              },
+              {
+                "$ref": "#/$defs/ClarificationPart"
+              },
+              {
+                "$ref": "#/$defs/NoticePart"
+              },
+              {
+                "$ref": "#/$defs/ErrorPart"
+              }
+            ]
+          },
+          "title": "Parts",
+          "type": "array"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Runid"
+        },
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "seq",
+        "role",
+        "status",
+        "runId",
+        "createdAt",
+        "parts"
+      ],
+      "title": "MessageOut",
+      "type": "object"
+    },
+    "NoLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "none",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "NoLocation",
+      "type": "object"
+    },
+    "NoticePart": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "messageId": {
+          "title": "Messageid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/NoticePayload"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "type": {
+          "const": "notice",
+          "default": "notice",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "partId",
+        "messageId",
+        "ordinal",
+        "schemaVersion",
+        "createdAt",
+        "type",
+        "payload"
+      ],
+      "title": "NoticePart",
+      "type": "object"
+    },
+    "NoticePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "info",
+            "warning"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "noticeKey": {
+          "enum": [
+            "medicineUnknown",
+            "availabilityUnknown",
+            "partialResults",
+            "radiusWidened",
+            "hoursUnknown",
+            "nothingFound",
+            "resultsOutsideArea",
+            "categoryNotAvailable",
+            "locationApproximate"
+          ],
+          "title": "Noticekey",
+          "type": "string"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Params"
+        }
+      },
+      "required": [
+        "noticeKey",
+        "level",
+        "params"
+      ],
+      "title": "NoticePayload",
+      "type": "object"
+    },
+    "PatchConversationIn": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "active",
+                "archived"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "title": "PatchConversationIn",
+      "type": "object"
+    },
+    "PlaceCardItem": {
+      "additionalProperties": false,
+      "properties": {
+        "availability": {
+          "default": "unknown",
+          "enum": [
+            "verified",
+            "business_reported",
+            "unknown",
+            "outdated"
+          ],
+          "title": "Availability",
+          "type": "string"
+        },
+        "availabilityCheckedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Availabilitycheckedat"
+        },
+        "categorySlug": {
+          "pattern": "^[a-z][a-z0-9-]{1,39}$",
+          "title": "Categoryslug",
+          "type": "string"
+        },
+        "closesAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Closesat"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "distanceKind": {
+          "const": "straight_line",
+          "default": "straight_line",
+          "title": "Distancekind",
+          "type": "string"
+        },
+        "distanceKm": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Distancekm"
+        },
+        "lat": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Lat",
+          "type": "number"
+        },
+        "lng": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Lng",
+          "type": "number"
+        },
+        "matchReason": {
+          "enum": [
+            "name",
+            "category",
+            "offering",
+            "district"
+          ],
+          "title": "Matchreason",
+          "type": "string"
+        },
+        "matchedOffering": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Matchedoffering"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "nameAr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Namear"
+        },
+        "openNow": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Opennow"
+        },
+        "opensAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Opensat"
+        },
+        "phone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phone"
+        },
+        "placeId": {
+          "title": "Placeid",
+          "type": "string"
+        },
+        "whatsapp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Whatsapp"
+        }
+      },
+      "required": [
+        "placeId",
+        "name",
+        "nameAr",
+        "categorySlug",
+        "lat",
+        "lng",
+        "distanceKm",
+        "distanceKind",
+        "openNow",
+        "closesAt",
+        "opensAt",
+        "phone",
+        "whatsapp",
+        "matchReason",
+        "matchedOffering",
+        "availability",
+        "availabilityCheckedAt",
+        "confidence"
+      ],
+      "title": "PlaceCardItem",
+      "type": "object"
+    },
+    "PlaceCardsPart": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "messageId": {
+          "title": "Messageid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/PlaceCardsPayload"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "type": {
+          "const": "place_cards",
+          "default": "place_cards",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "partId",
+        "messageId",
+        "ordinal",
+        "schemaVersion",
+        "createdAt",
+        "type",
+        "payload"
+      ],
+      "title": "PlaceCardsPart",
+      "type": "object"
+    },
+    "PlaceCardsPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "headingKey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Headingkey"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/PlaceCardItem"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "searchedRadiusKm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Searchedradiuskm"
+        }
+      },
+      "required": [
+        "items",
+        "headingKey",
+        "searchedRadiusKm"
+      ],
+      "title": "PlaceCardsPayload",
+      "type": "object"
+    },
+    "ReadyOut": {
+      "additionalProperties": false,
+      "properties": {
+        "accepting": {
+          "title": "Accepting",
+          "type": "boolean"
+        },
+        "db": {
+          "title": "Db",
+          "type": "boolean"
+        },
+        "redis": {
+          "title": "Redis",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "db",
+        "redis",
+        "accepting"
+      ],
+      "title": "ReadyOut",
+      "type": "object"
+    },
+    "RemovePartOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "remove_part",
+          "default": "remove_part",
+          "title": "Op",
+          "type": "string"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "partId"
+      ],
+      "title": "RemovePartOp",
+      "type": "object"
+    },
+    "RunCompletedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/RunCompletedPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "run.completed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "RunCompletedEvent",
+      "type": "object"
+    },
+    "RunCompletedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "assistantMessageId": {
+          "title": "Assistantmessageid",
+          "type": "string"
+        },
+        "completedAt": {
+          "format": "date-time",
+          "title": "Completedat",
+          "type": "string"
+        },
+        "durationMs": {
+          "minimum": 0,
+          "title": "Durationms",
+          "type": "integer"
+        },
+        "outcome": {
+          "enum": [
+            "answered",
+            "partial_results",
+            "no_results",
+            "clarification"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "state": {
+          "const": "completed",
+          "default": "completed",
+          "title": "State",
+          "type": "string"
+        },
+        "toolCalls": {
+          "minimum": 0,
+          "title": "Toolcalls",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "state",
+        "assistantMessageId",
+        "outcome",
+        "toolCalls",
+        "durationMs",
+        "completedAt"
+      ],
+      "title": "RunCompletedPayload",
+      "type": "object"
+    },
+    "RunFailedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/RunFailedPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "run.failed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "RunFailedEvent",
+      "type": "object"
+    },
+    "RunFailedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "errorKey": {
+          "pattern": "^ai\\.error\\.[A-Za-z]+$",
+          "title": "Errorkey",
+          "type": "string"
+        },
+        "failedAt": {
+          "format": "date-time",
+          "title": "Failedat",
+          "type": "string"
+        },
+        "hasPartialParts": {
+          "title": "Haspartialparts",
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": [
+            "cancelled",
+            "deadline_exceeded",
+            "tool_limit",
+            "iteration_limit",
+            "token_budget",
+            "cost_budget",
+            "provider_unavailable",
+            "provider_error",
+            "tools_unavailable",
+            "tool_auth",
+            "persistence",
+            "internal_error",
+            "interrupted",
+            "service_restart",
+            "service_shutdown"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "state": {
+          "enum": [
+            "failed",
+            "cancelled",
+            "interrupted"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "errorKey",
+        "retryable",
+        "hasPartialParts",
+        "failedAt"
+      ],
+      "title": "RunFailedPayload",
+      "type": "object"
+    },
+    "RunStartedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/RunStartedPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "run.started",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "RunStartedEvent",
+      "type": "object"
+    },
+    "RunStartedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "assistantMessageId": {
+          "title": "Assistantmessageid",
+          "type": "string"
+        },
+        "deadlineAt": {
+          "format": "date-time",
+          "title": "Deadlineat",
+          "type": "string"
+        },
+        "locale": {
+          "enum": [
+            "ar",
+            "en"
+          ],
+          "title": "Locale",
+          "type": "string"
+        },
+        "startedAt": {
+          "format": "date-time",
+          "title": "Startedat",
+          "type": "string"
+        },
+        "state": {
+          "const": "running",
+          "default": "running",
+          "title": "State",
+          "type": "string"
+        },
+        "userMessageId": {
+          "title": "Usermessageid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "userMessageId",
+        "assistantMessageId",
+        "state",
+        "startedAt",
+        "deadlineAt",
+        "locale"
+      ],
+      "title": "RunStartedPayload",
+      "type": "object"
+    },
+    "RunStatusOut": {
+      "additionalProperties": false,
+      "description": "`AiRunStatus` of nestjs-api-specification.md 4. It carries no cost: the app sees no money.",
+      "properties": {
+        "assistantMessageId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assistantmessageid"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "deadlineAt": {
+          "format": "date-time",
+          "title": "Deadlineat",
+          "type": "string"
+        },
+        "failureReason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Failurereason"
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finishedat"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "lastEventSeq": {
+          "title": "Lasteventseq",
+          "type": "integer"
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "enum": [
+                "understanding",
+                "retrieving_context",
+                "planning",
+                "executing_tools",
+                "evaluating",
+                "responding"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Phase"
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Startedat"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "awaiting_approval",
+            "completed",
+            "failed",
+            "cancelled",
+            "interrupted"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/RunUsageOut"
+        },
+        "userMessageId": {
+          "title": "Usermessageid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "conversationId",
+        "state",
+        "phase",
+        "createdAt",
+        "startedAt",
+        "finishedAt",
+        "deadlineAt",
+        "failureReason",
+        "userMessageId",
+        "assistantMessageId",
+        "lastEventSeq",
+        "usage"
+      ],
+      "title": "RunStatusOut",
+      "type": "object"
+    },
+    "RunUsageOut": {
+      "additionalProperties": false,
+      "properties": {
+        "inputTokens": {
+          "title": "Inputtokens",
+          "type": "integer"
+        },
+        "outputTokens": {
+          "title": "Outputtokens",
+          "type": "integer"
+        },
+        "planningIterations": {
+          "title": "Planningiterations",
+          "type": "integer"
+        },
+        "toolCalls": {
+          "title": "Toolcalls",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "planningIterations",
+        "toolCalls",
+        "inputTokens",
+        "outputTokens"
+      ],
+      "title": "RunUsageOut",
+      "type": "object"
+    },
+    "SetLayoutOp": {
+      "additionalProperties": false,
+      "properties": {
+        "layout": {
+          "enum": [
+            "conversation",
+            "results",
+            "map",
+            "comparison",
+            "detail"
+          ],
+          "title": "Layout",
+          "type": "string"
+        },
+        "op": {
+          "const": "set_layout",
+          "default": "set_layout",
+          "title": "Op",
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "layout"
+      ],
+      "title": "SetLayoutOp",
+      "type": "object"
+    },
+    "StartRunIn": {
+      "additionalProperties": false,
+      "description": "Body of `POST /v1/conversations/{id}/runs` (spec 6.2). NestJS validated it already.",
+      "properties": {
+        "clientContext": {
+          "$ref": "#/$defs/ClientContext"
+        },
+        "clientMessageId": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clientmessageid"
+        },
+        "location": {
+          "discriminator": {
+            "mapping": {
+              "area": "#/$defs/AreaLocation",
+              "gps": "#/$defs/GpsLocation",
+              "none": "#/$defs/NoLocation"
+            },
+            "propertyName": "mode"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/GpsLocation"
+            },
+            {
+              "$ref": "#/$defs/AreaLocation"
+            },
+            {
+              "$ref": "#/$defs/NoLocation"
+            }
+          ],
+          "title": "Location"
+        },
+        "runId": {
+          "format": "uuid",
+          "title": "Runid",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "toolToken": {
+          "minLength": 1,
+          "title": "Tooltoken",
+          "type": "string"
+        },
+        "toolTokenExp": {
+          "title": "Tooltokenexp",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "runId",
+        "text",
+        "location",
+        "clientContext",
+        "toolToken",
+        "toolTokenExp"
+      ],
+      "title": "StartRunIn",
+      "type": "object"
+    },
+    "TextPart": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "title": "Createdat",
+          "type": "string"
+        },
+        "messageId": {
+          "title": "Messageid",
+          "type": "string"
+        },
+        "ordinal": {
+          "minimum": 0,
+          "title": "Ordinal",
+          "type": "integer"
+        },
+        "partId": {
+          "title": "Partid",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TextPayload"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        },
+        "type": {
+          "const": "text",
+          "default": "text",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "partId",
+        "messageId",
+        "ordinal",
+        "schemaVersion",
+        "createdAt",
+        "type",
+        "payload"
+      ],
+      "title": "TextPart",
+      "type": "object"
+    },
+    "TextPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "TextPayload",
+      "type": "object"
+    },
+    "ToolCompletedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ToolCompletedPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "tool.completed",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "ToolCompletedEvent",
+      "type": "object"
+    },
+    "ToolCompletedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "durationMs": {
+          "minimum": 0,
+          "title": "Durationms",
+          "type": "integer"
+        },
+        "failureKind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Failurekind"
+        },
+        "ok": {
+          "title": "Ok",
+          "type": "boolean"
+        },
+        "resultCount": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resultcount"
+        },
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        },
+        "toolExecutionId": {
+          "title": "Toolexecutionid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "toolExecutionId",
+        "tool",
+        "ok",
+        "durationMs",
+        "resultCount",
+        "failureKind"
+      ],
+      "title": "ToolCompletedPayload",
+      "type": "object"
+    },
+    "ToolStartedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ToolStartedPayload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "tool.started",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "ToolStartedEvent",
+      "type": "object"
+    },
+    "ToolStartedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "statusKey": {
+          "pattern": "^ai\\.status\\.[A-Za-z]+$",
+          "title": "Statuskey",
+          "type": "string"
+        },
+        "tool": {
+          "title": "Tool",
+          "type": "string"
+        },
+        "toolExecutionId": {
+          "title": "Toolexecutionid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "toolExecutionId",
+        "tool",
+        "statusKey"
+      ],
+      "title": "ToolStartedPayload",
+      "type": "object"
+    },
+    "UpsertPartOp": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "const": "upsert_part",
+          "default": "upsert_part",
+          "title": "Op",
+          "type": "string"
+        },
+        "part": {
+          "discriminator": {
+            "mapping": {
+              "action_proposal": "#/$defs/ActionProposalPart",
+              "clarification": "#/$defs/ClarificationPart",
+              "error": "#/$defs/ErrorPart",
+              "map": "#/$defs/MapPart",
+              "notice": "#/$defs/NoticePart",
+              "place_cards": "#/$defs/PlaceCardsPart",
+              "text": "#/$defs/TextPart"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TextPart"
+            },
+            {
+              "$ref": "#/$defs/PlaceCardsPart"
+            },
+            {
+              "$ref": "#/$defs/MapPart"
+            },
+            {
+              "$ref": "#/$defs/ActionProposalPart"
+            },
+            {
+              "$ref": "#/$defs/ClarificationPart"
+            },
+            {
+              "$ref": "#/$defs/NoticePart"
+            },
+            {
+              "$ref": "#/$defs/ErrorPart"
+            }
+          ],
+          "title": "Part"
+        }
+      },
+      "required": [
+        "op",
+        "part"
+      ],
+      "title": "UpsertPartOp",
+      "type": "object"
+    },
+    "WorkspaceUpdatedEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "conversationId": {
+          "title": "Conversationid",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "payload": {
+          "discriminator": {
+            "mapping": {
+              "remove_part": "#/$defs/RemovePartOp",
+              "set_layout": "#/$defs/SetLayoutOp",
+              "upsert_part": "#/$defs/UpsertPartOp"
+            },
+            "propertyName": "op"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/UpsertPartOp"
+            },
+            {
+              "$ref": "#/$defs/RemovePartOp"
+            },
+            {
+              "$ref": "#/$defs/SetLayoutOp"
+            }
+          ],
+          "title": "Payload"
+        },
+        "runId": {
+          "title": "Runid",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "type": {
+          "const": "workspace.updated",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "runId",
+        "conversationId",
+        "seq",
+        "at",
+        "type",
+        "payload"
+      ],
+      "title": "WorkspaceUpdatedEvent",
+      "type": "object"
+    }
+  },
+  "eventPayloads": {
+    "agent.thinking": {
+      "$ref": "#/$defs/AgentThinkingPayload"
+    },
+    "approval.required": {
+      "$ref": "#/$defs/ApprovalRequiredPayload"
+    },
+    "heartbeat": {
+      "$ref": "#/$defs/HeartbeatPayload"
+    },
+    "message.delta": {
+      "$ref": "#/$defs/MessageDeltaPayload"
+    },
+    "run.completed": {
+      "$ref": "#/$defs/RunCompletedPayload"
+    },
+    "run.failed": {
+      "$ref": "#/$defs/RunFailedPayload"
+    },
+    "run.started": {
+      "$ref": "#/$defs/RunStartedPayload"
+    },
+    "tool.completed": {
+      "$ref": "#/$defs/ToolCompletedPayload"
+    },
+    "tool.started": {
+      "$ref": "#/$defs/ToolStartedPayload"
+    },
+    "workspace.updated": {
+      "discriminator": {
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/UpsertPartOp"
+        },
+        {
+          "$ref": "#/$defs/RemovePartOp"
+        },
+        {
+          "$ref": "#/$defs/SetLayoutOp"
+        }
+      ]
+    }
+  },
+  "events": {
+    "agent.thinking": {
+      "$ref": "#/$defs/AgentThinkingEvent"
+    },
+    "approval.required": {
+      "$ref": "#/$defs/ApprovalRequiredEvent"
+    },
+    "heartbeat": {
+      "$ref": "#/$defs/HeartbeatEvent"
+    },
+    "message.delta": {
+      "$ref": "#/$defs/MessageDeltaEvent"
+    },
+    "run.completed": {
+      "$ref": "#/$defs/RunCompletedEvent"
+    },
+    "run.failed": {
+      "$ref": "#/$defs/RunFailedEvent"
+    },
+    "run.started": {
+      "$ref": "#/$defs/RunStartedEvent"
+    },
+    "tool.completed": {
+      "$ref": "#/$defs/ToolCompletedEvent"
+    },
+    "tool.started": {
+      "$ref": "#/$defs/ToolStartedEvent"
+    },
+    "workspace.updated": {
+      "$ref": "#/$defs/WorkspaceUpdatedEvent"
+    }
+  },
+  "partPayloads": {
+    "action_proposal": {
+      "$ref": "#/$defs/ActionProposalPayload"
+    },
+    "clarification": {
+      "$ref": "#/$defs/ClarificationPayload"
+    },
+    "error": {
+      "$ref": "#/$defs/ErrorPayload"
+    },
+    "map": {
+      "$ref": "#/$defs/MapPayload"
+    },
+    "notice": {
+      "$ref": "#/$defs/NoticePayload"
+    },
+    "place_cards": {
+      "$ref": "#/$defs/PlaceCardsPayload"
+    },
+    "text": {
+      "$ref": "#/$defs/TextPayload"
+    }
+  },
+  "parts": {
+    "action_proposal": {
+      "$ref": "#/$defs/ActionProposalPart"
+    },
+    "clarification": {
+      "$ref": "#/$defs/ClarificationPart"
+    },
+    "error": {
+      "$ref": "#/$defs/ErrorPart"
+    },
+    "map": {
+      "$ref": "#/$defs/MapPart"
+    },
+    "notice": {
+      "$ref": "#/$defs/NoticePart"
+    },
+    "place_cards": {
+      "$ref": "#/$defs/PlaceCardsPart"
+    },
+    "text": {
+      "$ref": "#/$defs/TextPart"
+    }
+  },
+  "requests": {
+    "CreateConversationIn": {
+      "$ref": "#/$defs/CreateConversationIn"
+    },
+    "PatchConversationIn": {
+      "$ref": "#/$defs/PatchConversationIn"
+    },
+    "StartRunIn": {
+      "$ref": "#/$defs/StartRunIn"
+    }
+  },
+  "responses": {
+    "ConversationDetail": {
+      "$ref": "#/$defs/ConversationDetail"
+    },
+    "ConversationOut": {
+      "$ref": "#/$defs/ConversationOut"
+    },
+    "ConversationPage": {
+      "$ref": "#/$defs/ConversationPage"
+    },
+    "ErrorBody": {
+      "$ref": "#/$defs/ErrorBody"
+    },
+    "HealthOut": {
+      "$ref": "#/$defs/HealthOut"
+    },
+    "MessageOut": {
+      "$ref": "#/$defs/MessageOut"
+    },
+    "ReadyOut": {
+      "$ref": "#/$defs/ReadyOut"
+    },
+    "RunStatusOut": {
+      "$ref": "#/$defs/RunStatusOut"
+    }
+  },
+  "version": 1
+}

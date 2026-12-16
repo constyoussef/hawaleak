@@ -318,6 +318,14 @@ async def test_migration_downgrades_and_upgrades_cleanly(migrator_engine: AsyncE
             return {r[0] for r in rows}
 
     try:
+        alembic("downgrade", "0002")  # Phase 4's migration goes down on its own
+        assert await tables() == {
+            "alembic_version",
+            "conversations",
+            "messages",
+            "agent_runs",
+            "tool_executions",
+        }
         alembic("downgrade", "0001")
         assert await tables() == {"alembic_version"}
         alembic("upgrade", "head")
@@ -327,6 +335,9 @@ async def test_migration_downgrades_and_upgrades_cleanly(migrator_engine: AsyncE
             "messages",
             "agent_runs",
             "tool_executions",
+            "message_parts",
+            "conversation_context",
+            "action_approvals",
         }
         assert "No new upgrade operations" in alembic("check")  # models match the migration
     finally:

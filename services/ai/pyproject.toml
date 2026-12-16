@@ -1,7 +1,7 @@
 [project]
 name = "hawaleak-ai"
 version = "0.1.0"
-description = "Hawaleak AI service (FastAPI). Phase 2: runtime and providers."
+description = "Hawaleak AI service (FastAPI). Phase 4: conversations and streaming."
 requires-python = ">=3.12,<3.13"
 # Exact pins (chosen at Phase 1, 2026-12-16). Bump deliberately, with uv.lock.
 dependencies = [
@@ -44,7 +44,7 @@ select = ["E", "F", "I", "B", "UP", "TID", "ASYNC", "S"]
 ignore = ["UP046", "UP047"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101", "S105", "S106", "S608"]
 "migrations/versions/*" = ["E501"]  # long SQL strings
 
 [tool.ruff.lint.flake8-tidy-imports]

@@ -96,10 +96,11 @@ def sign(
     drop: tuple[str, ...] = (),
     algorithm: str = "HS256",
     jti: str | None = None,
+    sub: str = "ckuser0000000000000001",
 ) -> str:
     iat = int(time.time()) + iat_offset
     claims: dict[str, Any] = {
-        "sub": "ckuser0000000000000001",
+        "sub": sub,
         "sid": "sess-1",
         "locale": locale,
         "rid": str(uuid.uuid4()),

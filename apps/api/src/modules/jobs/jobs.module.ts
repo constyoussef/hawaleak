@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common'
 import { ScheduleModule } from '@nestjs/schedule'
+import { AiModule } from '../ai/ai.module'
 import { ClaimsModule } from '../claims/claims.module'
 import { RidersModule } from '../riders/riders.module'
+import { AiUserDataReconcileJob } from './ai-user-data-reconcile.job'
 import { BranchReopenJob } from './branch-reopen.job'
 import { ClaimInfoTimeoutJob } from './claim-info-timeout.job'
 import { DeliveryOfferExpiryJob } from './delivery-offer-expiry.job'
@@ -14,9 +16,10 @@ import { UsageRollupJob } from './usage-rollup.job'
 
 /** Scheduled background jobs (P2.4, ADR-028); `JOBS=off` stops them all. */
 @Module({
-  imports: [ScheduleModule.forRoot(), ClaimsModule, RidersModule],
+  imports: [ScheduleModule.forRoot(), AiModule, ClaimsModule, RidersModule],
   providers: [
     JobRunner,
+    AiUserDataReconcileJob,
     EvidenceRetentionJob,
     ClaimInfoTimeoutJob,
     DraftAbandonmentJob,

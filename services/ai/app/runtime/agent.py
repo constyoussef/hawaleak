@@ -280,15 +280,15 @@ class AgentLoop:
     ) -> None:
         if not text:
             return
-        message_id = message_id or str(uuid7())
+        message_id = message_id or ctx.assistant_message_id or str(uuid7())
         part_id = part_id or str(uuid7())
-        for i in range(0, len(text), DELTA_CHARS):
+        for ordinal, i in enumerate(range(0, len(text), DELTA_CHARS)):
             await ctx.emit(
                 "message.delta",
                 MessageDeltaPayload(
                     message_id=message_id,
                     part_id=part_id,
-                    ordinal=0,
+                    ordinal=ordinal,  # 0, 1, 2 ... per part, gapless (streaming-protocol 6.5)
                     text_delta=text[i : i + DELTA_CHARS],
                 ),
             )
@@ -336,7 +336,7 @@ class AgentLoop:
         )
         call_ctx = CallContext(meter=ctx.meter, deadline=ctx.deadline, cancel=ctx.cancel)
         chunks: list[str] = []
-        message_id, part_id = str(uuid7()), str(uuid7())
+        message_id, part_id = ctx.assistant_message_id or str(uuid7()), str(uuid7())
         try:
             async for delta in self._router.stream("answer", req, call_ctx):
                 if delta.kind == "text" and delta.text:
@@ -346,7 +346,7 @@ class AgentLoop:
                         MessageDeltaPayload(
                             message_id=message_id,
                             part_id=part_id,
-                            ordinal=0,
+                            ordinal=len(chunks) - 1,
                             text_delta=delta.text[:2000],
                         ),
                     )

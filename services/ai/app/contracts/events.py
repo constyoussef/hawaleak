@@ -1,19 +1,19 @@
-"""Run events the runtime emits (streaming-protocol.md section 4). Phase 2 emits them into an
-`EventSink`; the SSE endpoints that serve them are Phase 4.
+"""Run events (streaming-protocol.md sections 3, 4 and 6).
 
-Only the payloads the runtime produces are modelled here. `workspace.updated`,
-`approval.required` and `heartbeat` come with the phases that need them.
+The runtime emits them into an `EventSink` (Redis stream); the SSE endpoints serve them.
+`approval.required` is modelled for the wire contract but never emitted in v1.
 Deviation: `tool` is a plain string (the registry decides the names), not a closed Literal.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
 from app.contracts.base import ContractModel
+from app.contracts.parts import UserPart
 from app.contracts.runs import AgentPhase, RunFailReason, RunOutcome
 
 AiEventType = Literal[
@@ -22,9 +22,14 @@ AiEventType = Literal[
     "tool.started",
     "tool.completed",
     "message.delta",
+    "workspace.updated",
+    "approval.required",
     "run.completed",
     "run.failed",
+    "heartbeat",
 ]
+TERMINAL_EVENTS: frozenset[str] = frozenset({"run.completed", "run.failed"})
+WorkspaceLayoutMode = Literal["conversation", "results", "map", "comparison", "detail"]
 
 # agent-runtime.md phases -> ai.status.* keys (README: Agent phases).
 STATUS_KEYS: dict[AgentPhase, str] = {
@@ -93,6 +98,40 @@ class MessageDeltaPayload(ContractModel):
     text_delta: str = Field(min_length=1, max_length=2000)
 
 
+class UpsertPartOp(ContractModel):
+    op: Literal["upsert_part"] = "upsert_part"
+    part: UserPart
+
+
+class RemovePartOp(ContractModel):
+    op: Literal["remove_part"] = "remove_part"
+    part_id: str
+
+
+class SetLayoutOp(ContractModel):
+    op: Literal["set_layout"] = "set_layout"
+    layout: WorkspaceLayoutMode
+
+
+WorkspaceUpdatedPayload = Annotated[
+    UpsertPartOp | RemovePartOp | SetLayoutOp, Field(discriminator="op")
+]
+
+
+class ApprovalRequiredPayload(ContractModel):
+    """[FUTURE] No v1 tool needs approval; modelled so the contract is complete."""
+
+    approval_id: str
+    action_type: str
+    summary_key: str
+    summary_params: dict[str, str | int | float]
+    expires_at: datetime
+
+
+class HeartbeatPayload(ContractModel):
+    pass
+
+
 class RunCompletedPayload(ContractModel):
     state: Literal["completed"] = "completed"
     assistant_message_id: str
@@ -116,6 +155,82 @@ class AiEventEnvelope(ContractModel):
     type: AiEventType
     run_id: str
     conversation_id: str
-    seq: int = Field(ge=1)
+    seq: int = Field(ge=0)  # real events 1, 2, 3 ... gapless; a heartbeat is 0
     at: datetime
     payload: dict[str, object]
+
+
+# ---- the typed envelope per event type --------------------------------------------------------
+# The runtime stores an `AiEventEnvelope` (payload as a dict). These typed forms are the wire
+# contract: the JSON Schema export and the stream tests validate against them.
+class EventBase(ContractModel):
+    id: str  # "<runId>:<seq>"
+    run_id: str
+    conversation_id: str
+    seq: int = Field(ge=0)  # 0 only for a heartbeat
+    at: datetime
+
+
+class RunStartedEvent(EventBase):
+    type: Literal["run.started"]
+    payload: RunStartedPayload
+
+
+class AgentThinkingEvent(EventBase):
+    type: Literal["agent.thinking"]
+    payload: AgentThinkingPayload
+
+
+class ToolStartedEvent(EventBase):
+    type: Literal["tool.started"]
+    payload: ToolStartedPayload
+
+
+class ToolCompletedEvent(EventBase):
+    type: Literal["tool.completed"]
+    payload: ToolCompletedPayload
+
+
+class MessageDeltaEvent(EventBase):
+    type: Literal["message.delta"]
+    payload: MessageDeltaPayload
+
+
+class WorkspaceUpdatedEvent(EventBase):
+    type: Literal["workspace.updated"]
+    payload: WorkspaceUpdatedPayload
+
+
+class ApprovalRequiredEvent(EventBase):
+    type: Literal["approval.required"]
+    payload: ApprovalRequiredPayload
+
+
+class RunCompletedEvent(EventBase):
+    type: Literal["run.completed"]
+    payload: RunCompletedPayload
+
+
+class RunFailedEvent(EventBase):
+    type: Literal["run.failed"]
+    payload: RunFailedPayload
+
+
+class HeartbeatEvent(EventBase):
+    type: Literal["heartbeat"]
+    payload: HeartbeatPayload
+
+
+AiStreamEvent = Annotated[
+    RunStartedEvent
+    | AgentThinkingEvent
+    | ToolStartedEvent
+    | ToolCompletedEvent
+    | MessageDeltaEvent
+    | WorkspaceUpdatedEvent
+    | ApprovalRequiredEvent
+    | RunCompletedEvent
+    | RunFailedEvent
+    | HeartbeatEvent,
+    Field(discriminator="type"),
+]

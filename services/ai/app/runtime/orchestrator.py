@@ -17,14 +17,17 @@ from typing import Any
 import redis.asyncio as aioredis
 
 from app.contracts.events import FAIL_TABLE, RunFailedPayload
+from app.contracts.location import AreaLocation, GpsLocation, parse_location
 from app.contracts.runs import RunState
 from app.core.auth import Principal
 from app.core.budget import BudgetLedger, DailyBudgetExceeded
-from app.core.cancel import CancelSignal, request_cancel
+from app.core.cancel import CancelSignal, cancel_key, request_cancel
 from app.core.errors import AiError
 from app.core.events import EventSink
 from app.core.limits import RunLimits
+from app.core.tombstone import ensure_user_active
 from app.persistence.records import (
+    ContextWrite,
     ConversationBusy,
     ConversationMissing,
     DuplicateIdempotencyKey,
@@ -32,7 +35,7 @@ from app.persistence.records import (
     RunRow,
     RunStore,
 )
-from app.persistence.redis_store import ActiveCounters, events_key
+from app.persistence.redis_store import ActiveCounters, events_key, seq_key
 from app.runtime.executor import RunExecutor, RunInput
 from app.runtime.idempotency import request_hash
 from app.runtime.states import is_terminal
@@ -43,6 +46,8 @@ SLOT_WAIT_S = 5.0  # spec 6.2 step 6: a short wait for an instance slot, then 42
 SLOT_POLL_S = 0.05
 ACTIVE_TTL_MARGIN_S = 60  # ai:active:<userId> TTL = deadline + 60 s
 SHUTDOWN_GRACE_S = 3.0
+DELETE_WAIT_S = 5.0  # database-design.md 9: wait up to 5 s for cancelled runs to turn terminal
+COORD_DECIMALS = 3  # about 110 m (database-design.md 4.6)
 
 
 @dataclass(frozen=True)
@@ -65,6 +70,7 @@ class _Handle:
     task: asyncio.Task[RunState]
     cancel: CancelSignal
     user_id: str
+    conversation_id: str
 
 
 class RunManager:
@@ -96,6 +102,10 @@ class RunManager:
         self.accepting = True
 
     @property
+    def store(self) -> RunStore:
+        return self._store
+
+    @property
     def active_count(self) -> int:
         return len(self._tasks)
 
@@ -112,6 +122,7 @@ class RunManager:
         except ValueError:
             raise AiError("AI_INVALID_REQUEST", 422, "Invalid request") from None
         user = principal.user_id
+        await ensure_user_active(self._redis, user)
         digest = request_hash(text=req.text, location=req.location, conversation_id=conversation_id)
 
         # 1. Idempotency lookup.
@@ -180,7 +191,25 @@ class RunManager:
             request_id=principal.request_id,
             created_at=now,
             deadline_at=now + timedelta(seconds=self._limits.deadline_s),
+            text=req.text,
+            context=self._context(principal, req),
         )
+
+    @staticmethod
+    def _context(principal: Principal, req: StartRunRequest) -> ContextWrite:
+        """What `conversation_context` keeps of the location: the mode, an area slug, or a point
+        rounded to 3 decimals. The precise fix lives in memory for the run only (ADR-071)."""
+        loc = parse_location(req.location)
+        if isinstance(loc, GpsLocation):
+            return ContextWrite(
+                "gps",
+                principal.locale,
+                lat=round(loc.lat, COORD_DECIMALS),
+                lng=round(loc.lng, COORD_DECIMALS),
+            )
+        if isinstance(loc, AreaLocation):
+            return ContextWrite("area", principal.locale, area_slug=loc.area_slug)
+        return ContextWrite("none", principal.locale)
 
     @staticmethod
     def _replay(existing: RunRow, digest: str) -> StartedRun:
@@ -221,10 +250,16 @@ class RunManager:
                     )
 
         task = asyncio.create_task(body(), name=f"run:{row.id}")
-        self._tasks[row.id] = _Handle(task=task, cancel=cancel, user_id=row.user_id)
+        self._tasks[row.id] = _Handle(
+            task=task, cancel=cancel, user_id=row.user_id, conversation_id=row.conversation_id
+        )
 
     # ---- read and cancel ------------------------------------------------------------
     async def get(self, principal: Principal, run_id: str) -> RunRow:
+        try:
+            run_id = str(uuid.UUID(run_id))
+        except ValueError:
+            raise AiError("AI_RUN_NOT_FOUND", 404, "Run not found") from None
         row = await self._store.get_run(principal.user_id, run_id)
         if row is None:
             raise AiError("AI_RUN_NOT_FOUND", 404, "Run not found")
@@ -241,6 +276,36 @@ class RunManager:
             handle.cancel.set()  # before task.cancel(): tells "cancelled" from "shutdown"
             handle.task.cancel()
         return row
+
+    async def cancel_active(
+        self, user_id: str, conversation_id: str | None = None, wait_s: float = DELETE_WAIT_S
+    ) -> None:
+        """Cancel the user's active runs (one conversation, or all) and wait for them to end.
+
+        Used before a delete: a run that is still writing would recreate what was just removed.
+        """
+        for run_id in await self._store.active_run_ids(user_id, conversation_id):
+            if self._redis is not None:
+                await request_cancel(self._redis, run_id)
+            handle = self._tasks.get(run_id)
+            if handle is not None and handle.user_id == user_id:
+                handle.cancel.set()
+                handle.task.cancel()
+        waiting = [
+            h.task
+            for h in self._tasks.values()
+            if h.user_id == user_id
+            and (conversation_id is None or h.conversation_id == conversation_id)
+        ]
+        if waiting:
+            await asyncio.wait(waiting, timeout=wait_s)
+
+    async def purge_run_keys(self, run_ids: list[str]) -> None:
+        """Delete the Redis keys of runs whose rows were deleted (stream, seq, cancel flag)."""
+        if self._redis is None or not run_ids:
+            return
+        keys = [k for r in run_ids for k in (events_key(r), seq_key(r), cancel_key(r))]
+        await self._redis.delete(*keys)
 
     # ---- sweep and shutdown ---------------------------------------------------------
     async def sweep_stale(self) -> int:

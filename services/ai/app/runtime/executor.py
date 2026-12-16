@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -23,16 +23,20 @@ from app.contracts.events import (
     RunCompletedPayload,
     RunFailedPayload,
     RunStartedPayload,
+    UpsertPartOp,
 )
 from app.contracts.location import parse_location
+from app.contracts.parts import ErrorPart, ErrorPayload, TextPart, TextPayload, UserPart
 from app.contracts.runs import AgentPhase, RunFailReason, RunState
 from app.core.budget import BudgetLedger, CostMeter
 from app.core.cancel import CancelSignal, RunCancelled
 from app.core.events import EventSink
+from app.core.ids import uuid7
 from app.core.limits import Deadline, RunBudget, RunLimits
 from app.core.logging import bind_context
 from app.core.run_context import RunContext
-from app.persistence.records import AssistantStatus, FinishData, RunRow, RunStore
+from app.persistence.parts import to_record
+from app.persistence.records import AssistantStatus, FinishData, PartRecord, RunRow, RunStore
 from app.runtime.agent import AgentLoop, PhaseHook
 from app.runtime.outcome import AgentOutcome
 from app.runtime.states import assert_transition
@@ -109,6 +113,7 @@ class RunExecutor:
                     return "cancelled"
                 assert_transition("queued", "running")
                 state = "running"
+                ctx = replace(ctx, assistant_message_id=assistant_id)  # deltas and parts name it
                 await ctx.emit(
                     "run.started",
                     RunStartedPayload(
@@ -163,6 +168,7 @@ class RunExecutor:
         assistant_status: AssistantStatus,
         failure_reason: str | None = None,
         limit_hit: str | None = None,
+        parts: list[PartRecord] | None = None,
     ) -> FinishData:
         """Usage and cost for the terminal UPDATE: written for every run, whatever its end."""
         b = ctx.budget
@@ -181,7 +187,27 @@ class RunExecutor:
             },
             last_event_seq=b.last_event_seq + 1,  # the terminal event is emitted next
             assistant_status=assistant_status,
+            parts=parts or [],
         )
+
+    @staticmethod
+    def _final_parts(outcome: AgentOutcome, assistant_id: str) -> list[UserPart]:
+        """The parts to persist and announce, all on the assistant message, ordinals from 0."""
+        parts = list(outcome.parts)
+        if not parts and outcome.text:  # the generic Phase 2 loop returns text only
+            parts = [
+                TextPart(
+                    part_id=str(uuid7()),
+                    message_id=assistant_id,
+                    ordinal=0,
+                    created_at=_now(),
+                    payload=TextPayload(text=outcome.text[:4000]),
+                )
+            ]
+        for i, part in enumerate(parts):
+            part.message_id = assistant_id
+            part.ordinal = i
+        return parts
 
     async def _complete(
         self,
@@ -202,11 +228,13 @@ class RunExecutor:
             )
         assert_transition(state, "completed")
         now = _now()
+        parts = self._final_parts(outcome, assistant_id)
         data = self._data(
             ctx,
             finished_at=now,
             limit_hit=outcome.limit_hit,
             assistant_status="complete" if outcome.outcome != "partial_results" else "partial",
+            parts=[to_record(p) for p in parts],
         )
         try:
             ok = await self._store.finish_run(row.id, state, "completed", data)
@@ -215,6 +243,9 @@ class RunExecutor:
             return await self._finish_failure(ctx, row, state, "persistence")
         if not ok:
             return "cancelled"  # lost to a cancel or a sweep: it already wrote the end state
+        # Committed above, so a client never sees a part that history lacks (streaming 7).
+        for part in parts:
+            await ctx.emit("workspace.updated", UpsertPartOp(part=part))
         await ctx.emit(
             "run.completed",
             RunCompletedPayload(
@@ -240,12 +271,24 @@ class RunExecutor:
         new_state, retryable, error_key = FAIL_TABLE[reason]
         assert_transition(state, new_state)
         now = _now()
+        error_parts: list[PartRecord] = []
+        if new_state != "cancelled" and ctx.assistant_message_id:
+            # History shows why the message is empty (streaming 6.9). A cancel adds none.
+            error_part = ErrorPart(
+                part_id=str(uuid7()),
+                message_id=ctx.assistant_message_id,
+                ordinal=0,
+                created_at=now,
+                payload=ErrorPayload(error_key=error_key, retryable=retryable),
+            )
+            error_parts = [to_record(error_part)]
         data = self._data(
             ctx,
             finished_at=now,
             failure_reason=reason,
             limit_hit=limit_hit,
             assistant_status="failed" if new_state == "failed" else "partial",
+            parts=error_parts,
         )
         try:
             ok = await self._store.finish_run(row.id, state, new_state, data)
