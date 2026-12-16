@@ -3,16 +3,18 @@ import { View } from 'react-native'
 import { space, useTheme } from '@/theme'
 import { AppText, Surface } from '@/components/ui'
 
-/** A titled card of rows with hairlines between them. Falsy children are skipped. */
-export function AccountGroup({ title, children }: { title: string; children: React.ReactNode }) {
+/** A card (titled when `title` is given) of rows with hairlines between them. Falsy children are skipped. */
+export function AccountGroup({ title, children }: { title?: string; children: React.ReactNode }) {
   const { colors } = useTheme()
   const rows = Children.toArray(children).filter(Boolean)
   if (rows.length === 0) return null
   return (
     <View style={{ gap: space.sm }}>
-      <AppText variant="label" tone="ink2" accessibilityRole="header" style={{ paddingHorizontal: space.xs }}>
-        {title}
-      </AppText>
+      {title ? (
+        <AppText variant="label" tone="ink2" accessibilityRole="header" style={{ paddingHorizontal: space.xs }}>
+          {title}
+        </AppText>
+      ) : null}
       <Surface padded={false}>
         {rows.map((row, i) => (
           <Fragment key={i}>

@@ -160,7 +160,7 @@ export default function Account() {
 
       {notice ? <Banner variant="warning" message={notice} /> : null}
 
-      <AccountGroup title={ACCOUNT_TEXT.signOut}>
+      <AccountGroup>
         <AccountRow icon="log-out-outline" title={ACCOUNT_TEXT.signOut} destructive onPress={() => ask('signOut')} />
       </AccountGroup>
 

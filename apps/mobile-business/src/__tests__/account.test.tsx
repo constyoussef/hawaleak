@@ -156,6 +156,20 @@ describe('business section', () => {
 })
 
 describe('appearance', () => {
+  it('defaults to system when nothing is stored, and a stored choice wins', async () => {
+    let fresh: typeof useThemeStore | undefined
+    jest.isolateModules(() => {
+      fresh = (require('@/store/useThemeStore') as { useThemeStore: typeof useThemeStore }).useThemeStore
+    })
+    expect(fresh?.getState().preference).toBe('system')
+    await fresh?.getState().hydrate() // getItemAsync resolves null
+    expect(fresh?.getState().preference).toBe('system')
+    const SecureStore = require('expo-secure-store') as { getItemAsync: jest.Mock }
+    SecureStore.getItemAsync.mockResolvedValueOnce('dark')
+    await fresh?.getState().hydrate()
+    expect(fresh?.getState().preference).toBe('dark')
+  })
+
   it('switches at once and saves the choice on the device', () => {
     wrap()
     fireEvent.press(screen.getByRole('radio', { name: ACCOUNT_TEXT.appearanceLight }))

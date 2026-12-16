@@ -15,8 +15,8 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  // Night is the hero scheme of the shop front; Day stays one tap away in the account tab.
-  preference: 'dark',
+  // New installs follow the phone; a saved choice replaces this at launch (hydrate).
+  preference: 'system',
   setPreference: (preference) => {
     set({ preference })
     SecureStore.setItemAsync(THEME_KEY, preference).catch(() => undefined)
