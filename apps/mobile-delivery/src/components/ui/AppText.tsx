@@ -1,7 +1,8 @@
 import { Text, type TextProps } from 'react-native'
 import { typeStyle, useTheme, type TypeVariant } from '@/theme'
 
-type Tone = 'ink' | 'ink2' | 'ink3' | 'brand' | 'danger'
+/** `cash` is amber and means money to collect, nothing else; `danger` means danger only. */
+export type Tone = 'ink' | 'ink2' | 'ink3' | 'brand' | 'danger' | 'cash' | 'pickup' | 'onBrand'
 
 interface AppTextProps extends TextProps {
   variant?: TypeVariant
@@ -11,7 +12,16 @@ interface AppTextProps extends TextProps {
 
 export function AppText({ variant = 'body', tone = 'ink', center, style, ...rest }: AppTextProps) {
   const { colors } = useTheme()
-  const color = tone === 'brand' ? colors.brandText : colors[tone]
+  const color = {
+    ink: colors.ink,
+    ink2: colors.ink2,
+    ink3: colors.ink3,
+    brand: colors.brandText,
+    danger: colors.danger,
+    cash: colors.closingSoon,
+    pickup: colors.open,
+    onBrand: colors.onBrand,
+  }[tone]
   return (
     <Text
       {...rest}

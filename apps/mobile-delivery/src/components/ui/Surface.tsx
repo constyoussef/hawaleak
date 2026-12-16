@@ -9,7 +9,7 @@ export function Surface({ style, ...rest }: ViewProps) {
       style={[
         {
           backgroundColor: colors.surface,
-          borderRadius: radius.lg,
+          borderRadius: radius.xl,
           borderWidth: 1,
           borderColor: colors.separator,
           padding: space.lg,
