@@ -1,3 +1,4 @@
+import { useTabBarClearance } from '@/lib/useTabBarClearance'
 import { Pressable, ScrollView, View } from 'react-native'
 import { radius, space, useTheme } from '@/theme'
 import { AppText, Button, Surface } from '@/components/ui'
@@ -16,6 +17,7 @@ const OPTIONS: { value: ThemePreference; label: string }[] = [
 ]
 
 export default function Account() {
+  const clearance = useTabBarClearance()
   const { colors } = useTheme()
   const preference = useThemeStore((s) => s.preference)
   const setPreference = useThemeStore((s) => s.setPreference)
@@ -23,7 +25,7 @@ export default function Account() {
   const currentId = useBusinessStore((s) => s.currentId)
   const current = selectCurrent({ items, currentId })
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: space.xxxl, gap: space.lg }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: clearance, gap: space.lg }}>
       <ScreenHeader title="حساب نشاطك" subtitle={current ? roleLabel(current.role) : undefined} icon="person-circle" />
 
       <View style={{ paddingHorizontal: space.lg, gap: space.lg }}>

@@ -3,6 +3,7 @@ import { AppText, Button, EmptyState, Surface } from '@/components/ui'
 import { BranchRow } from '@/components/branch/BranchRow'
 import { useBranches } from '@/lib/businessData'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
+import { useTabBarClearance } from '@/lib/useTabBarClearance'
 import { space } from '@/theme'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 
@@ -15,6 +16,7 @@ export const BRANCHES_TEXT = {
 
 /** Every branch of the current business; tap one to manage it. */
 export default function Branches() {
+  const clearance = useTabBarClearance()
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
   const current = selectCurrent({ items, currentId })
@@ -37,7 +39,7 @@ export default function Branches() {
   }
   return (
     <ScrollView
-      contentContainerStyle={{ paddingBottom: space.xxxl, gap: space.md }}
+      contentContainerStyle={{ paddingBottom: clearance, gap: space.md }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
     >
       <ScreenHeader title={BRANCHES_TEXT.title} subtitle={current.business.nameAr || current.business.name} icon="location" />

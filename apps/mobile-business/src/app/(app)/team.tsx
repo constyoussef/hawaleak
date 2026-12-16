@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import type { BusinessMember } from '@hawaleak/types'
+import { useTabBarClearance } from '@/lib/useTabBarClearance'
 import { space } from '@/theme'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { AppText, Banner, Button, EmptyState } from '@/components/ui'
@@ -12,6 +13,7 @@ import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 
 /** The members of the current business, and the invite flow (Owner and Admin). */
 export default function Team() {
+  const clearance = useTabBarClearance()
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
   const current = selectCurrent({ items, currentId })
@@ -79,7 +81,7 @@ export default function Team() {
   return (
     <>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: space.xxxl, gap: space.md }}
+        contentContainerStyle={{ paddingBottom: clearance, gap: space.md }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
       >
         <ScreenHeader title={TEAM_TEXT.title} subtitle={nameOf(current.business)} icon="people" />

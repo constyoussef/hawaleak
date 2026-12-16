@@ -82,14 +82,14 @@ export const typeScale = {
     lineHeight: 50,
     writingDirection: 'rtl' as const,
   },
-  /** The open/closed word. Alexandria draws the final ي of «دلوقتي» without dots, so this one is IBM Plex Sans Arabic Bold. */
+  /** The open/closed word: Alexandria 800. */
   statusWord: {
-    fontFamily: FONT.bold,
+    fontFamily: FONT.displayExtraBold,
     fontSize: 38,
     lineHeight: 56,
     writingDirection: 'rtl' as const,
   },
-  /** The sign: Alexandria 800; the sign sizes it by name length. */
+  /** The sign: Alexandria 800, scaled to fit. */
   sign: {
     fontFamily: FONT.displayExtraBold,
     fontSize: 34,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
 import { useRouter, type Href } from 'expo-router'
 import type { OwnerPlace } from '@hawaleak/types'
+import { useTabBarClearance } from '@/lib/useTabBarClearance'
 import { space } from '@/theme'
 import { AppText, Button, EmptyState } from '@/components/ui'
 import { BRANCH_TEXT } from '@/components/branch/BranchRow'
@@ -25,6 +26,7 @@ export const HOME_TEXT = {
 
 /** النهارده: the shop front. */
 export default function Home() {
+  const clearance = useTabBarClearance()
   const router = useRouter()
   const businessStatus = useBusinessStore((s) => s.status)
   const items = useBusinessStore((s) => s.items)
@@ -60,7 +62,7 @@ export default function Home() {
 
   return (
     <ScrollView
-      contentContainerStyle={{ paddingBottom: space.xxxl, flexGrow: 1 }}
+      contentContainerStyle={{ paddingBottom: clearance, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
     >
       {loading ? (
