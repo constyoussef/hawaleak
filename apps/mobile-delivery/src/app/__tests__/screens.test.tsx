@@ -221,3 +221,16 @@ describe('run: slide steps keep a plain button', () => {
     await waitFor(() => expect(useRiderStore.getState().queue[0]).toMatchObject({ type: 'FAILED', reason: 'العميل مش موجود' }))
   })
 })
+
+describe('account: appearance and support', () => {
+  it('switches the appearance choice', () => {
+    renderThemed(<Account />)
+    fireEvent.press(screen.getByRole('radio', { name: 'نهاري' }))
+    expect(screen.getByRole('radio', { name: 'نهاري' }).props.accessibilityState.selected).toBe(true)
+    fireEvent.press(screen.getByRole('radio', { name: 'ليلي' }))
+  })
+  it('says the support number is coming while none is set', () => {
+    renderThemed(<Account />)
+    expect(screen.getByText('رقم الدعم هيتضاف قريب.')).toBeTruthy()
+  })
+})

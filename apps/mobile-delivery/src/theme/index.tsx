@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { AccessibilityInfo, useColorScheme } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { create } from 'zustand'
 import {
   deliveryPalettes,
@@ -22,10 +23,27 @@ interface ThemePrefStore {
   setPreference: (preference: ThemePreference) => void
 }
 
+const PREF_KEY = 'hawaleak_delivery_theme_v1'
+
+/** Night is the hero scheme; the rider's choice is kept on the device. */
 export const useThemePreference = create<ThemePrefStore>((set) => ({
   preference: 'dark',
-  setPreference: (preference) => set({ preference }),
+  setPreference: (preference) => {
+    set({ preference })
+    AsyncStorage.setItem(PREF_KEY, preference).catch(() => undefined)
+  },
 }))
+
+async function restorePreference(): Promise<void> {
+  try {
+    const saved = await AsyncStorage.getItem(PREF_KEY)
+    if (saved === 'light' || saved === 'dark' || saved === 'system') {
+      useThemePreference.setState({ preference: saved })
+    }
+  } catch {
+    // Unreadable storage: keep Night.
+  }
+}
 
 /** Font family names as registered by `useFonts` in the root layout. */
 const TEXT_FONT = {
@@ -81,6 +99,9 @@ const ThemeContext = createContext<Theme | null>(null)
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const system = useColorScheme()
   const preference = useThemePreference((s) => s.preference)
+  useEffect(() => {
+    void restorePreference()
+  }, [])
   const scheme: SchemeName =
     preference === 'system' ? (system === 'light' ? 'light' : 'dark') : preference
   const value = useMemo(() => ({ scheme, colors: deliveryPalettes[scheme] }), [scheme])

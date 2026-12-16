@@ -121,7 +121,7 @@ describe('must change password', () => {
     fireEvent.changeText(screen.getByLabelText('كلمة السر الجديدة'), 'short')
     fireEvent.changeText(screen.getByLabelText('تأكيد كلمة السر الجديدة'), 'short')
     fireEvent.press(screen.getByRole('button', { name: 'حفظ' }))
-    expect(screen.getByText('كلمة السر لازم تكون من ٨ لـ ٧٢ حرف.')).toBeTruthy()
+    expect(screen.getByText('كلمة السر لازم تكون من 8 لـ 72 حرف.')).toBeTruthy()
     fireEvent.changeText(screen.getByLabelText('كلمة السر الجديدة'), 'longenough1')
     fireEvent.press(screen.getByRole('button', { name: 'حفظ' }))
     expect(screen.getByText('كلمتا السر الجديدتان مش متطابقتين.')).toBeTruthy()

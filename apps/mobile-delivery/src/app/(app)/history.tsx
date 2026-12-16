@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import type { RiderTaskView } from '@hawaleak/types'
 import { AppText, Banner, Button, EmptyState, Screen, Skeleton, Surface } from '@/components/ui'
+import { formatDay } from '@/lib/format'
 import { fetchHistory } from '@/lib/riderApi'
 import { STATUS_LABEL, STR } from '@/lib/strings'
 import { radius, space, useTheme } from '@/theme'
@@ -68,7 +69,7 @@ function RunRow({ t }: { t: RiderTaskView }) {
       >
         <StatusMark status={t.status} />
         <AppText variant="caption" tone="ink2">
-          {new Date(t.updatedAt).toLocaleDateString('ar-EG')}
+          {formatDay(t.updatedAt)}
         </AppText>
       </View>
       {t.failReason ? (

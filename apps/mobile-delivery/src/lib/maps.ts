@@ -28,3 +28,16 @@ export async function callNumber(phone: string): Promise<void> {
     () => undefined,
   )
 }
+
+/**
+ * TODO(founder): the dispatcher's support number does not exist yet. Put it
+ * here as digits with the country code (e.g. '20…'); never invent one.
+ * While it is empty the account screen shows "coming soon" instead of buttons.
+ */
+export const SUPPORT_PHONE = ''
+
+export async function openWhatsApp(phone: string): Promise<void> {
+  await Linking.openURL(`https://wa.me/${phone.replace(/\D/g, '')}`).catch(
+    () => undefined,
+  )
+}
