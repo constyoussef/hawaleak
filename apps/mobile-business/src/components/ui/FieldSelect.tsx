@@ -54,7 +54,7 @@ export function FieldSelect<T extends string | number>({
             {label}
           </AppText>
         )}
-        <AppText variant="headline" numberOfLines={1} center={compact}>
+        <AppText variant="headline" numberOfLines={compact ? 1 : 2} center={compact}>
           {shown}
         </AppText>
       </Pressable>

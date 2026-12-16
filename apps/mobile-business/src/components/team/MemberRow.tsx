@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native'
 import type { BusinessBranch, BusinessMember } from '@hawaleak/types'
 import { radius, space, useTheme } from '@/theme'
+import { Ionicons } from '@expo/vector-icons'
 import { AppText, Surface } from '@/components/ui'
 import { roleLabel } from '@/lib/roles'
 import { memberBranchNames, TEAM_TEXT } from '@/lib/team'
@@ -19,10 +20,29 @@ export function MemberRow({
   const { colors } = useTheme()
   const body = (
     <Surface style={{ gap: space.xs }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <AppText variant="headline" style={{ flex: 1, writingDirection: 'ltr', textAlign: 'right' }}>
-          {member.phone}
-        </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: radius.pill,
+            backgroundColor: member.role === 'OWNER' ? colors.brandSoft : colors.surface2,
+            borderWidth: 1,
+            borderColor: colors.panelBorder,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Ionicons name={member.role === 'OWNER' ? 'ribbon' : 'person'} size={22} color={colors.brandText} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="headline" style={{ writingDirection: 'ltr', textAlign: 'right' }}>
+            {member.phone}
+          </AppText>
+          <AppText variant="bodySmall" tone="ink2">
+            {roleLabel(member.role)}
+          </AppText>
+        </View>
         {member.isMe ? (
           <View
             style={{
@@ -38,9 +58,6 @@ export function MemberRow({
           </View>
         ) : null}
       </View>
-      <AppText variant="bodySmall" tone="ink2">
-        {roleLabel(member.role)}
-      </AppText>
       {member.role !== 'OWNER' && member.role !== 'ADMIN' ? (
         <AppText variant="caption" tone="ink3">
           {memberBranchNames(member.placeIds, branches)}

@@ -8,6 +8,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  preference: 'system',
+  // Night is the hero scheme of the shop front; Day stays one tap away in the account tab.
+  preference: 'dark',
   setPreference: (preference) => set({ preference }),
 }))

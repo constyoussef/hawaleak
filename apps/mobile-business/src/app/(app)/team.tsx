@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { RefreshControl, ScrollView } from 'react-native'
+import { RefreshControl, ScrollView, View } from 'react-native'
 import type { BusinessMember } from '@hawaleak/types'
+import { useTabBarClearance } from '@/lib/useTabBarClearance'
 import { space } from '@/theme'
+import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { AppText, Banner, Button, EmptyState } from '@/components/ui'
 import { InviteSheet } from '@/components/team/InviteSheet'
 import { MemberRow } from '@/components/team/MemberRow'
@@ -11,6 +13,7 @@ import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 
 /** The members of the current business, and the invite flow (Owner and Admin). */
 export default function Team() {
+  const clearance = useTabBarClearance()
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
   const current = selectCurrent({ items, currentId })
@@ -78,10 +81,11 @@ export default function Team() {
   return (
     <>
       <ScrollView
-        contentContainerStyle={{ padding: space.lg, gap: space.md }}
+        contentContainerStyle={{ paddingBottom: clearance, gap: space.md }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
       >
-        <AppText variant="heading">{TEAM_TEXT.title}</AppText>
+        <ScreenHeader title={TEAM_TEXT.title} subtitle={nameOf(current.business)} icon="people" />
+        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
         {notice ? <Banner variant="warning" message={notice} /> : null}
         <Button label={TEAM_TEXT.invite} onPress={() => setInviting(true)} />
         {members === null ? (
@@ -103,6 +107,7 @@ export default function Team() {
           ))
         )}
         {notice ? <Button label={TEAM_TEXT.refresh} variant="secondary" onPress={() => void refresh()} /> : null}
+        </View>
       </ScrollView>
       <InviteSheet
         visible={inviting}

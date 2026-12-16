@@ -107,7 +107,7 @@ export function BusinessProfile({ current }: { current: MyBusiness }) {
   return (
     <>
       <Surface style={{ gap: space.md }}>
-        <AppText variant="headline">{PROFILE_TEXT.title}</AppText>
+        <AppText variant="sectionHeading">{PROFILE_TEXT.title}</AppText>
         <View style={{ gap: space.xs }}>
           <AppText variant="body">{nameOf(b)}</AppText>
           <AppText variant="caption" tone="ink2">

@@ -2,14 +2,14 @@ import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { Tabs } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { FONT, useTheme } from '@/theme'
+import { typeScale, useTheme } from '@/theme'
 import { loadBusinesses } from '@/lib/businessData'
 import { AppHeader } from '@/components/layout/AppHeader'
 
 type IconName = React.ComponentProps<typeof Ionicons>['name']
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: 'الرئيسية', icon: 'home-outline' },
+  { name: 'index', title: 'النهارده', icon: 'storefront-outline' },
   { name: 'branches', title: 'الفروع', icon: 'location-outline' },
   { name: 'catalog', title: 'الكتالوج', icon: 'list-outline' },
   { name: 'team', title: 'الفريق', icon: 'people-outline' },
@@ -32,8 +32,24 @@ export default function AppLayout() {
         sceneStyle: { backgroundColor: colors.canvas },
         tabBarActiveTintColor: colors.brandText,
         tabBarInactiveTintColor: colors.ink3,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.separator },
-        tabBarLabelStyle: { fontFamily: FONT.medium, fontSize: 12 },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.panelBorder,
+          borderTopWidth: 1,
+          borderTopColor: colors.panelBorder,
+          borderRadius: 30,
+          marginHorizontal: 14,
+          marginBottom: 10,
+          minHeight: 68,
+          paddingTop: 8,
+          shadowColor: colors.sign,
+          shadowOpacity: 0.5,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 8,
+        },
+        tabBarLabelStyle: { fontFamily: typeScale.label.fontFamily, fontSize: typeScale.micro.fontSize },
       }}
     >
       {TABS.map((t) => (
