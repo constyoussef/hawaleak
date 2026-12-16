@@ -97,6 +97,18 @@ verification, the admin module, or direct database access.
       When `apiFetch` gets a 401, it redirects to `/api/session-ended`,
       which clears the NextAuth session (same-site requests only). Sign-out
       revokes the API session.
+  - **Own account (ADR-062, proposed):** `POST /account/password` and
+    `POST /account/delete`, permission `account.manage` (`USER` and
+    `PLACE_OWNER` only; staff and `delivery` tokens never), throttled like
+    sign-in (10/min per IP). Both need the current password; a wrong one is
+    **400 `INVALID_PASSWORD`**, never 401 (clients sign out on 401). A
+    password change ends every other session and keeps the current one.
+    Deletion anonymises the `User` row in place (`deletedAt`, no phone, email
+    or usable password), removes memberships, revokes every session and
+    frees the phone to register again. It is refused for the Owner of a
+    business that is not archived (409 `SOLE_OWNER`), staff (403
+    `INTERNAL_ACCOUNT`) and riders (409 `RIDER_ACCOUNT`). Audit events carry
+    ids only, never a phone.
 - `POST /auth/login` admits **staff only** (`ADMIN`, `DATA_ENTRY`) and
   returns 403 for `USER`/`PLACE_OWNER`. There is no public sign-up: the first
   `ADMIN` comes from `prisma db seed` (`SEED_ADMIN_EMAIL` /

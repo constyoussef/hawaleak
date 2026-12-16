@@ -19,7 +19,7 @@ import { SessionsService } from './sessions.service';
  * Brute-force limits, per client IP. Behind nginx / Render's proxy the IP
  * comes from X-Forwarded-For, which needs `trust proxy` (set in main.ts).
  */
-const LOGIN_LIMIT = { default: { limit: 10, ttl: 60_000 } };
+export const LOGIN_LIMIT = { default: { limit: 10, ttl: 60_000 } };
 const CLAIM_LIMIT = { default: { limit: 5, ttl: 60_000 } };
 /** Sign-up creates accounts: 5 per 10 minutes per client IP. */
 const SIGNUP_LIMIT = { default: { limit: 5, ttl: 600_000 } };

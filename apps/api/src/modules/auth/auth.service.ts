@@ -126,7 +126,7 @@ export class AuthService {
     const phone = normalizePhone(dto.phone);
     const user = await this.prisma.user.findUnique({ where: { phone } });
     const ok = await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH);
-    if (!user || !ok) throw new UnauthorizedException('Invalid credentials');
+    if (!user || !ok || user.deletedAt) throw new UnauthorizedException('Invalid credentials');
     // A USER (signed up in the app, P2.8) may follow their claims and drafts.
     if (user.role !== UserRole.PLACE_OWNER && user.role !== UserRole.USER) {
       throw new ForbiddenException('Not an owner account');
