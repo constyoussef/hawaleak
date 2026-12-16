@@ -1,7 +1,11 @@
 import {
   contrastRatio,
+  emberGlass,
+  consumerEmber,
   madaColorKeys,
   madaPalettes,
+  consumerPalettes,
+  consumerGym,
   madaTypeScale,
   palettes,
   type ColorKey,
@@ -58,8 +62,10 @@ describe('contrastRatio', () => {
   })
 })
 
-describe.each(SCHEMES)('Mada %s palette contrast (WCAG AA)', (scheme) => {
-  const p = madaPalettes[scheme]
+describe.each(
+  (['mada', 'consumer'] as const).flatMap((set) => SCHEMES.map((scheme) => [set, scheme] as const)),
+)('%s %s palette contrast (WCAG AA)', (set, scheme) => {
+  const p = (set === 'mada' ? madaPalettes : consumerPalettes)[scheme]
   const grounds: (keyof MadaPaletteTokens)[] = ['canvas', 'surface', 'surface2']
 
   describe.each(grounds)('on %s', (ground) => {
@@ -113,4 +119,75 @@ describe('madaTypeScale', () => {
       expect(s.lineHeight / s.fontSize).toBeGreaterThanOrEqual(1.55)
     },
   )
+})
+
+describe('Ember palette contrast (WCAG AA)', () => {
+  const p = consumerEmber
+  const grounds: (keyof MadaPaletteTokens)[] = ['canvas', 'surface', 'surface2']
+
+  describe.each(grounds)('on %s', (ground) => {
+    it.each(TEXT_KEYS)('%s >= 4.5:1', (key) => {
+      expect(contrastRatio(p[key], p[ground])).toBeGreaterThanOrEqual(AA)
+    })
+  })
+
+  it('onBrand on brand and on both gradient ends >= 4.5:1', () => {
+    expect(contrastRatio(p.onBrand, p.brand)).toBeGreaterThanOrEqual(AA)
+    expect(contrastRatio(p.onBrand, emberGlass.tileTop)).toBeGreaterThanOrEqual(AA)
+    expect(contrastRatio(p.onBrand, emberGlass.tileBottom)).toBeGreaterThanOrEqual(AA)
+  })
+
+  it('ink and brandText on brandSoft >= 4.5:1', () => {
+    expect(contrastRatio(p.ink, p.brandSoft)).toBeGreaterThanOrEqual(AA)
+    expect(contrastRatio(p.brandText, p.brandSoft)).toBeGreaterThanOrEqual(AA)
+  })
+
+  it.each([
+    ['open', 'openSoft'],
+    ['closingSoon', 'closingSoonSoft'],
+    ['danger', 'dangerSoft'],
+    ['info', 'infoSoft'],
+  ] as const)('%s on %s >= 4.5:1', (fg, bg) => {
+    expect(contrastRatio(p[fg], p[bg])).toBeGreaterThanOrEqual(AA)
+  })
+
+  it('closed equals ink3 (grey, never red)', () => {
+    expect(p.closed).toBe(p.ink3)
+    expect(p.closed).not.toBe(p.danger)
+  })
+
+  it('closing soon is not the brand amber', () => {
+    expect(p.closingSoon).not.toBe(p.brand)
+    expect(p.closingSoon).not.toBe(p.brandText)
+  })
+
+  it('onWarm on warm >= 4.5:1', () => {
+    expect(contrastRatio(p.onWarm, p.warm)).toBeGreaterThanOrEqual(AA)
+  })
+
+  it('the scrim starts clear and ends on the canvas colour', () => {
+    expect(emberGlass.scrim[0]).toBe('rgba(13, 8, 22, 0)')
+    expect(emberGlass.scrim[emberGlass.scrim.length - 1]).toBe('rgba(13, 8, 22, 1)')
+    expect(p.canvas).toBe('#0D0816')
+  })
+})
+
+describe('gym palette contrast (WCAG AA)', () => {
+  const p = consumerGym
+  const grounds: (keyof MadaPaletteTokens)[] = ['canvas', 'surface', 'surface2']
+  describe.each(grounds)('on %s', (ground) => {
+    it.each(TEXT_KEYS)('%s >= 4.5:1', (key) => {
+      expect(contrastRatio(p[key], p[ground])).toBeGreaterThanOrEqual(AA)
+    })
+  })
+  it('onBrand on brand >= 4.5:1', () => {
+    expect(contrastRatio(p.onBrand, p.brand)).toBeGreaterThanOrEqual(AA)
+  })
+  it('ink and brandText on brandSoft >= 4.5:1', () => {
+    expect(contrastRatio(p.ink, p.brandSoft)).toBeGreaterThanOrEqual(AA)
+    expect(contrastRatio(p.brandText, p.brandSoft)).toBeGreaterThanOrEqual(AA)
+  })
+  it('closed equals ink3', () => {
+    expect(p.closed).toBe(p.ink3)
+  })
 })
