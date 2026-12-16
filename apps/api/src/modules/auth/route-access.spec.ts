@@ -34,7 +34,7 @@ GET /changes | JwtAuthGuard,PermissionGuard | ADMIN
 GET /doctors | OptionalJwtAuthGuard | -
 GET /doctors/:id | OptionalJwtAuthGuard | -
 GET /health |  | -
-GET /me/businesses | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+GET /me/businesses | JwtAuthGuard,PermissionGuard | PLACE_OWNER,USER
 GET /owner/places | JwtAuthGuard,PermissionGuard | PLACE_OWNER
 GET /owner/places/:id | JwtAuthGuard,PermissionGuard | PLACE_OWNER
 GET /places | OptionalJwtAuthGuard | -
@@ -92,6 +92,8 @@ PUT /places/:id/hours | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 
 /** Routes added since P1.5, in the same form. */
 const ADDED = `
+GET /businesses/:businessId/insights | JwtAuthGuard,PermissionGuard | PLACE_OWNER
+POST /me/claim-card | JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER,USER
 POST /auth/login/mfa | ThrottlerGuard | -
 POST /auth/login/mfa/setup | ThrottlerGuard | -
 POST /auth/login/mfa/enable | ThrottlerGuard | -
@@ -468,7 +470,7 @@ describe('permission map', () => {
     for (const p of PLATFORM_PERMISSIONS) {
       if (p === 'owner.places' || p === 'business.access') continue
       // Staff never claim a business.
-      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond') {
+      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine') {
         expect(roleHas(UserRole.ADMIN, p)).toBe(false)
         expect(roleHas(UserRole.DATA_ENTRY, p)).toBe(false)
         continue
@@ -506,10 +508,10 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('transfers.decide')).toBe(true)
   })
 
-  it('USER holds nothing but claims.submit, business.create_draft and transfers.respond', () => {
+  it('USER holds nothing but claims.submit, business.create_draft, transfers.respond and business.mine', () => {
     for (const p of PLATFORM_PERMISSIONS)
       expect(roleHas(UserRole.USER, p)).toBe(
-        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond',
+        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine',
       )
     expect(roleHas(undefined, 'places.write')).toBe(false)
   })

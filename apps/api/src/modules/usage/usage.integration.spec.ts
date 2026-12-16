@@ -9,6 +9,7 @@ import { UsageRetentionJob } from '../jobs/usage-retention.job'
 import { UsageRollupJob } from '../jobs/usage-rollup.job'
 import type { JobRunner } from '../jobs/job-runner'
 import { addDays, dateToDay, dayToDate } from './cairo-day'
+import { lockUsageTables } from './usage-db-lock'
 import { rollUpDay } from './usage-rollup'
 import { UsageSummaryService } from './usage-summary.service'
 import { UsageService } from './usage.service'
@@ -143,6 +144,7 @@ suite('usage analytics on a real Postgres', () => {
 
   const suffix = randomUUID().slice(0, 8)
   const ctxs = {} as Record<'utc' | 'cairo', Ctx>
+  let unlockUsage: (() => Promise<void>) | undefined
   let p: PrismaClient // the UTC session client, for fixtures and direct reads
   let AREA_A: string
   let AREA_B: string
@@ -184,6 +186,8 @@ suite('usage analytics on a real Postgres', () => {
 
   beforeAll(async () => {
     const url = assertSafeTestDatabaseUrl(TEST_URL)
+    // Whole-table totals: no other spec may write usage rows meanwhile.
+    unlockUsage = await lockUsageTables(url)
     ctxs.utc = makeCtx(url, 'UTC')
     ctxs.cairo = makeCtx(url, 'Africa/Cairo')
     p = ctxs.utc.prisma
@@ -225,6 +229,7 @@ suite('usage analytics on a real Postgres', () => {
       await p.area.deleteMany({ where: { id: { in: ids([AREA_A, AREA_B, AREA_COLLECTING]) } } })
     } finally {
       await Promise.all(Object.values(ctxs).map((c) => c.end()))
+      await unlockUsage?.()
     }
   })
 
