@@ -1,4 +1,7 @@
 import {
+  adminAccents,
+  adminMap,
+  adminPalettes,
   contrastRatio,
   madaColorKeys,
   madaPalettes,
@@ -113,4 +116,63 @@ describe('madaTypeScale', () => {
       expect(s.lineHeight / s.fontSize).toBeGreaterThanOrEqual(1.55)
     },
   )
+})
+
+describe.each(SCHEMES)('Admin %s palette contrast (WCAG AA)', (scheme) => {
+  const p = adminPalettes[scheme]
+  const grounds: (keyof MadaPaletteTokens)[] = ['canvas', 'surface', 'surface2', 'surface3']
+
+  describe.each(grounds)('on %s', (ground) => {
+    it.each(TEXT_KEYS)('%s >= 4.5:1', (key) => {
+      expect(contrastRatio(p[key], p[ground])).toBeGreaterThanOrEqual(AA)
+    })
+  })
+
+  it.each(['brand', 'brandPressed'] as const)('onBrand on %s >= 4.5:1', (fill) => {
+    expect(contrastRatio(p.onBrand, p[fill])).toBeGreaterThanOrEqual(AA)
+  })
+
+  it('ink, ink2 and brandText on brandSoft >= 4.5:1', () => {
+    for (const key of ['ink', 'ink2', 'brandText'] as const) {
+      expect(contrastRatio(p[key], p.brandSoft)).toBeGreaterThanOrEqual(AA)
+    }
+  })
+
+  it.each([
+    ['open', 'openSoft'],
+    ['closingSoon', 'closingSoonSoft'],
+    ['danger', 'dangerSoft'],
+    ['info', 'infoSoft'],
+  ] as const)('%s on %s >= 4.5:1', (fg, bg) => {
+    expect(contrastRatio(p[fg], p[bg])).toBeGreaterThanOrEqual(AA)
+  })
+
+  it('brand fill and the focus ring are visible (>= 3:1) on canvas and surface', () => {
+    // brandText is the focus ring colour; a fill needs 3:1 against its page.
+    for (const ground of ['canvas', 'surface'] as const) {
+      expect(contrastRatio(p.brandText, p[ground])).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('separators and input borders are visible enough (ink3 >= 3:1 on surface)', () => {
+    expect(contrastRatio(p.ink3, p.surface)).toBeGreaterThanOrEqual(3)
+  })
+
+  it('closed equals ink3', () => {
+    expect(p.closed).toBe(p.ink3)
+  })
+})
+
+describe('admin map colours', () => {
+  it('pin and reference read on light and dark map styles (>= 3:1 on both)', () => {
+    for (const hex of [adminMap.pin, adminMap.reference]) {
+      expect(contrastRatio(hex, '#F2F0EC')).toBeGreaterThanOrEqual(3)
+      expect(contrastRatio(hex, '#1E1B26')).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('accents are the logo pink and violet', () => {
+    expect(adminAccents.pink).toBe('#E2448B')
+    expect(adminAccents.violet).toBe('#AC49D5')
+  })
 })

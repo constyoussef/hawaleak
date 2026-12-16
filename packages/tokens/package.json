@@ -11,6 +11,7 @@
       "default": "./dist/index.js"
     },
     "./dist/tokens.css": "./dist/tokens.css",
+    "./dist/admin.css": "./dist/admin.css",
     "./dist/tailwind-preset.js": "./dist/tailwind-preset.js"
   },
   "scripts": {
