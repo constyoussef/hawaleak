@@ -11,6 +11,7 @@ import {
 } from '@/components/ui'
 import { AiChip } from './AiChip'
 import { ai, aiKey } from '@/i18n/ai'
+import { useCategories } from '@/hooks/useCategories'
 import { displayName } from '@/lib/format'
 import { haptics } from '@/lib/haptics'
 import { AiOpenStatus } from './AiOpenStatus'
@@ -53,6 +54,28 @@ const CATEGORY_LOOK: Record<string, { icon: string; colorKey: string }> = {
 
 const categoryLabel = (slug: string): string | null =>
   slug in ai.category ? ai.category[slug as keyof typeof ai.category] : null
+
+interface CategoryLook {
+  icon?: string
+  colorKey?: string
+  label: string | null
+}
+
+/** Icon, colour and name of a slug: the app's own categories (data), then the sample ones, else neutral. */
+function lookFor(
+  slug: string,
+  categories: ReadonlyArray<{
+    slug: string
+    icon: string
+    colorKey: string
+    nameAr: string
+  }>,
+): CategoryLook {
+  const known = categories.find((c) => c.slug === slug)
+  if (known)
+    return { icon: known.icon, colorKey: known.colorKey, label: known.nameAr }
+  return { ...CATEGORY_LOOK[slug], label: categoryLabel(slug) }
+}
 
 /** Confidence is a soft pill: icon shape plus words, never colour alone. */
 const CONFIDENCE: Record<
@@ -99,6 +122,7 @@ export function AiPlaceResults({
   onAction,
   selectedPlaceId = null,
 }: AiPlaceResultsProps) {
+  const categories = useCategories()
   // The first card landing is felt once.
   useEffect(() => {
     if (items.length > 0) haptics.light()
@@ -110,6 +134,7 @@ export function AiPlaceResults({
         <AiPlaceCard
           key={item.placeId}
           item={item}
+          look={lookFor(item.categorySlug, categories)}
           index={index}
           selected={item.placeId === selectedPlaceId}
           hideConfidence={hideConfidence}
@@ -126,6 +151,7 @@ export function AiPlaceResults({
 
 const AiPlaceCard = memo(function AiPlaceCard({
   item,
+  look,
   index,
   selected,
   hideConfidence,
@@ -134,6 +160,7 @@ const AiPlaceCard = memo(function AiPlaceCard({
   onPress,
 }: {
   item: PlaceCardItem
+  look: CategoryLook
   index: number
   selected: boolean
   hideConfidence: boolean
@@ -144,8 +171,7 @@ const AiPlaceCard = memo(function AiPlaceCard({
   const { colors } = useTheme()
   const { rise, pop, layout } = useAiMotion()
   const themed = useThemedStyles(makeStyles)
-  const look = CATEGORY_LOOK[item.categorySlug]
-  const category = categoryLabel(item.categorySlug)
+  const category = look.label
   const name = displayName(item)
   const distance =
     item.distanceKm !== null
@@ -158,102 +184,112 @@ const AiPlaceCard = memo(function AiPlaceCard({
     .join('. ')
   return (
     <Animated.View entering={rise(index)} layout={layout}>
-    <PressScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-    >
-      <Surface
-        variant="raised"
-        radius={radius.xl}
-        style={[styles.card, selected && { borderColor: colors.brandText, borderWidth: 2 }]}
+      <PressScale
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
       >
-        <View style={styles.top}>
-          <CategoryIcon icon={look?.icon} colorKey={look?.colorKey} size={44} />
-          <View style={styles.title}>
-            <Text variant="headline" numberOfLines={2}>
-              {name}
-            </Text>
-            {category ? (
+        <Surface
+          variant="raised"
+          radius={radius.xl}
+          style={[
+            styles.card,
+            selected && { borderColor: colors.brandText, borderWidth: 2 },
+          ]}
+        >
+          <View style={styles.top}>
+            <CategoryIcon icon={look.icon} colorKey={look.colorKey} size={44} />
+            <View style={styles.title}>
+              <Text variant="headline" numberOfLines={2}>
+                {name}
+              </Text>
+              {category ? (
+                <Text variant="caption" color="ink2">
+                  {category}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+
+          <View style={styles.meta}>
+            <AiOpenStatus status={toOpenStatus(item)} />
+            {distance ? (
               <Text variant="caption" color="ink2">
-                {category}
+                {distance}
               </Text>
             ) : null}
           </View>
-        </View>
 
-        <View style={styles.meta}>
-          <AiOpenStatus status={toOpenStatus(item)} />
-          {distance ? (
-            <Text variant="caption" color="ink2">
-              {distance}
-            </Text>
+          {item.matchedOffering ? (
+            <View style={styles.offering}>
+              <Text variant="caption" color="ink3">
+                {ai.match.offering}
+              </Text>
+              <Text
+                variant="bodySmall"
+                numberOfLines={2}
+                style={styles.offeringText}
+              >
+                {item.matchedOffering}
+              </Text>
+            </View>
           ) : null}
-        </View>
 
-        {item.matchedOffering ? (
-          <View style={styles.offering}>
-            <Text variant="caption" color="ink3">
-              {ai.match.offering}
-            </Text>
-            <Text
-              variant="bodySmall"
-              numberOfLines={2}
-              style={styles.offeringText}
+          {hideConfidence ? null : (
+            <Animated.View
+              entering={pop(index * 70 + 280)}
+              style={[
+                themed.pill,
+                { backgroundColor: colors[confidence.bg] as string },
+              ]}
             >
-              {item.matchedOffering}
-            </Text>
-          </View>
-        ) : null}
-
-        {hideConfidence ? null : (
-          <Animated.View
-            entering={pop(index * 70 + 280)}
-            style={[
-              themed.pill,
-              { backgroundColor: colors[confidence.bg] as string },
-            ]}
-          >
-            <Ionicons
-              name={confidence.icon}
-              size={14}
-              color={colors[confidence.fg]}
-            />
-            <Text variant="micro" dense color={confidence.fg}>
-              {ai.confidence[item.confidence]}
-            </Text>
-          </Animated.View>
-        )}
-
-        <View style={styles.availability}>
-          <Ionicons name="call-outline" size={16} color={colors.ink3} />
-          <Text variant="caption" color="ink3" style={styles.availabilityText}>
-            {availability}
-          </Text>
-        </View>
-
-        {actions.length > 0 ? (
-          <View style={styles.actions}>
-            {actions.map((a) => (
-              <AiChip
-                key={a.action}
-                label={aiKey(a.labelKey)}
-                icon={ACTION_ICON[a.action]}
-                onPress={() => onAction?.(a)}
-                style={themed.chip}
+              <Ionicons
+                name={confidence.icon}
+                size={14}
+                color={colors[confidence.fg]}
               />
-            ))}
+              <Text variant="micro" dense color={confidence.fg}>
+                {ai.confidence[item.confidence]}
+              </Text>
+            </Animated.View>
+          )}
+
+          <View style={styles.availability}>
+            <Ionicons name="call-outline" size={16} color={colors.ink3} />
+            <Text
+              variant="caption"
+              color="ink3"
+              style={styles.availabilityText}
+            >
+              {availability}
+            </Text>
           </View>
-        ) : null}
-      </Surface>
-    </PressScale>
+
+          {actions.length > 0 ? (
+            <View style={styles.actions}>
+              {actions.map((a) => (
+                <AiChip
+                  key={a.action}
+                  label={aiKey(a.labelKey)}
+                  icon={ACTION_ICON[a.action]}
+                  onPress={() => onAction?.(a)}
+                  style={themed.chip}
+                />
+              ))}
+            </View>
+          ) : null}
+        </Surface>
+      </PressScale>
     </Animated.View>
   )
 })
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    chip: { backgroundColor: t.colors.surface2, borderColor: t.colors.surface2 },
+    chip: {
+      backgroundColor: t.colors.surface2,
+      borderColor: t.colors.surface2,
+    },
     pill: {
       flexDirection: 'row',
       alignItems: 'center',

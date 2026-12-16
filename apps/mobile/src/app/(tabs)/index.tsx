@@ -27,7 +27,7 @@ import {
   Wordmark,
 } from '@/components/ui'
 import { AiAskCard } from '@/components/ai/AiAskCard'
-import { AI_PREVIEW } from '@/lib/ai/preview'
+import { useAiEntry } from '@/hooks/useAiAccess'
 import { buildGridItems, CategoryGrid } from '@/components/home/CategoryGrid'
 import { pickLead } from '@/components/home/layout'
 import { HomeSearch } from '@/components/home/HomeSearch'
@@ -65,6 +65,7 @@ export default function HomeScreen() {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const aiEntry = useAiEntry()
   const tabInset = useTabBarInset()
   const { width } = useWindowDimensions()
   const margin = width >= WIDE_SCREEN ? space.xl : space.lg
@@ -192,10 +193,10 @@ export default function HomeScreen() {
                   placeholder="دوا، أكل، دكتور، حلاق…"
                   onPress={() => router.push('/search')}
                 />
-                {AI_PREVIEW ? (
+                {aiEntry.visible ? (
                   <AiAskCard
                     variant="home"
-                    onPress={() => router.push('/ai')}
+                    onPress={() => aiEntry.open()}
                   />
                 ) : null}
 

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, TextInput, View } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import { useAiMotion } from './motion'
 import { Surface } from '@/components/ui'
@@ -19,12 +23,19 @@ import {
 export interface AiComposerProps {
   /** A run is active: the button stops it instead of sending. */
   running: boolean
+  /** A send is on its way (no run yet): the button waits, the text stays. */
+  busy?: boolean
   onSend: (text: string) => void
   onStop: () => void
 }
 
 /** The input pill with one strong action: send, or stop while a run is active. */
-export function AiComposer({ running, onSend, onStop }: AiComposerProps) {
+export function AiComposer({
+  running,
+  busy = false,
+  onSend,
+  onStop,
+}: AiComposerProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const { handlers, animatedStyle } = useAnimatedPress()
@@ -33,17 +44,27 @@ export function AiComposer({ running, onSend, onStop }: AiComposerProps) {
   // Send and stop crossfade on one spring: the arrow turns away and shrinks while the square turns in and grows.
   const morph = useSharedValue(running ? 1 : 0)
   useEffect(() => {
-    morph.value = reduced ? (running ? 1 : 0) : withSpring(running ? 1 : 0, springs.move)
+    morph.value = reduced
+      ? running
+        ? 1
+        : 0
+      : withSpring(running ? 1 : 0, springs.move)
   }, [running, reduced, morph])
   const arrowStyle = useAnimatedStyle(() => ({
     opacity: 1 - morph.value,
-    transform: [{ rotate: `${morph.value * 90}deg` }, { scale: 1 - 0.4 * morph.value }],
+    transform: [
+      { rotate: `${morph.value * 90}deg` },
+      { scale: 1 - 0.4 * morph.value },
+    ],
   }))
   const stopStyle = useAnimatedStyle(() => ({
     opacity: morph.value,
-    transform: [{ rotate: `${(morph.value - 1) * 90}deg` }, { scale: 0.6 + 0.4 * morph.value }],
+    transform: [
+      { rotate: `${(morph.value - 1) * 90}deg` },
+      { scale: 0.6 + 0.4 * morph.value },
+    ],
   }))
-  const canSend = text.trim().length > 0 && !running
+  const canSend = text.trim().length > 0 && !running && !busy
 
   const submit = () => {
     if (running) return onStop()
@@ -80,7 +101,11 @@ export function AiComposer({ running, onSend, onStop }: AiComposerProps) {
         ]}
       >
         <Animated.View style={[styles.icon, arrowStyle]}>
-          <Ionicons name="arrow-up" size={22} color={!running && !canSend ? colors.ink3 : colors.onBrand} />
+          <Ionicons
+            name="arrow-up"
+            size={22}
+            color={!running && !canSend ? colors.ink3 : colors.onBrand}
+          />
         </Animated.View>
         <Animated.View style={[styles.icon, stopStyle]}>
           <Ionicons name="stop" size={22} color={colors.onBrand} />
@@ -116,6 +141,10 @@ const makeStyles = (t: Theme) =>
       justifyContent: 'center',
       backgroundColor: t.colors.brand,
     },
-    icon: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+    icon: {
+      position: 'absolute',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     actionIdle: { backgroundColor: t.colors.surface3 },
   })

@@ -121,6 +121,35 @@ const withLayout = (state: WorkspaceState): WorkspaceState => ({
 const closeThinking = (trace: TraceStep[]): TraceStep[] =>
   trace.map((s) => (s.kind === 'thinking' && s.state === 'running' ? { ...s, state: 'done' } : s))
 
+/**
+ * Add a step to the trace. A step whose group is already a row does not make
+ * a new row (a real run repeats planning, searching and comparing per round):
+ * a tool row starts running again and keeps its other numbers; a phase row
+ * that is already behind us stays as it was, and only the live last one
+ * keeps running. So a run shows each distinct step once.
+ */
+function addStep(trace: TraceStep[], step: TraceStep): TraceStep[] {
+  const closed = closeThinking(trace)
+  const at = closed.findIndex((s) => s.kind === step.kind && s.groupKey !== undefined && s.groupKey === step.groupKey)
+  if (at === -1) return [...closed, step]
+  const prev = closed[at]!
+  if (step.kind === 'thinking') {
+    return at === closed.length - 1 ? closed.map((s, i) => (i === at ? { ...prev, state: 'running' } : s)) : closed
+  }
+  return closed.map((s, i) =>
+    i === at
+      ? {
+          ...prev,
+          labelKey: step.labelKey,
+          params: step.params,
+          state: 'running',
+          durationMs: null,
+          execIds: [...(prev.execIds ?? [prev.id]), step.id],
+        }
+      : s,
+  )
+}
+
 const radiusOf = (params: Record<string, string | number> | undefined, current: number | null) =>
   typeof params?.radiusKm === 'number' ? params.radiusKm : current
 
@@ -187,11 +216,12 @@ export function reduceWorkspace(
         params: params ?? {},
         state: 'running',
         durationMs: null,
+        groupKey: `${labelKey}|${JSON.stringify(params ?? {})}`,
       }
       return {
         ...next,
         statusKey,
-        trace: [...closeThinking(next.trace), step],
+        trace: addStep(next.trace, step),
         searchRadiusKm: radiusOf(params, next.searchRadiusKm),
       }
     }
@@ -206,10 +236,11 @@ export function reduceWorkspace(
         params: event.payload.params ?? {},
         state: 'running',
         durationMs: null,
+        groupKey: `${event.payload.labelKey ?? event.payload.statusKey}|${JSON.stringify(event.payload.params ?? {})}`,
       }
       return {
         ...next,
-        trace: [...closeThinking(next.trace), step],
+        trace: addStep(next.trace, step),
         searchRadiusKm: radiusOf(event.payload.params, next.searchRadiusKm),
         tools: {
           ...next.tools,
@@ -227,16 +258,23 @@ export function reduceWorkspace(
     case 'tool.completed': {
       const { toolExecutionId, tool, ok, failureKind, summaryKey, params, durationMs } = event.payload
       const row = next.tools[toolExecutionId]
-      const known = next.trace.some((t) => t.id === toolExecutionId)
-      const finished = (t: TraceStep): TraceStep => ({
-        ...t,
-        state: ok ? 'done' : 'failed',
-        durationMs,
-        labelKey: summaryKey ?? t.labelKey,
-        params: params ?? t.params,
-      })
+      const isRow = (t: TraceStep) => t.id === toolExecutionId || (t.execIds?.includes(toolExecutionId) ?? false)
+      const known = next.trace.some(isRow)
+      // A row that ran in several rounds shows its highest count, not the last round's.
+      const finished = (t: TraceStep): TraceStep => {
+        const count = typeof params?.count === 'number' ? params.count : null
+        const peak = count === null ? t.peak : Math.max(t.peak ?? 0, count)
+        return {
+          ...t,
+          state: ok ? 'done' : 'failed',
+          durationMs,
+          labelKey: summaryKey ?? t.labelKey,
+          params: params && count !== null && peak !== undefined ? { ...params, count: peak } : (params ?? t.params),
+          ...(peak !== undefined ? { peak } : {}),
+        }
+      }
       const trace = known
-        ? next.trace.map((t) => (t.id === toolExecutionId ? finished(t) : t))
+        ? next.trace.map((t) => (isRow(t) ? finished(t) : t))
         : [
             ...next.trace,
             finished({

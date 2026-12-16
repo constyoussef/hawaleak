@@ -34,10 +34,10 @@ const started = () =>
     locale: 'ar',
   })
 
-const part = <T extends UserPart['type']>(
-  type: T,
+const part = (
+  type: UserPart['type'] | 'comparison',
   ordinal: number,
-  payload: Extract<UserPart, { type: T }>['payload'],
+  payload: object,
   messageId = 'm1',
 ): UserPart =>
   ({
@@ -69,6 +69,9 @@ const card = (placeId: string) => ({
   availability: 'unknown' as const,
   availabilityCheckedAt: null,
   confidence: 'high' as const,
+  phone: null,
+  whatsapp: null,
+  matchedOffering: null,
 })
 
 const fold = (

@@ -9,10 +9,17 @@ import type { NoticePayload } from '@/lib/ai/types'
 export function AiNotice({ payload }: { payload: NoticePayload }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
-  const message = aiKey(`ai.notice.${payload.noticeKey}`, payload.params)
+  const message = aiKey(
+    `ai.notice.${payload.noticeKey}`,
+    payload.params ?? undefined,
+  )
   if (payload.noticeKey === 'medicineUnknown') {
     return (
-      <View testID="medicine-note" accessibilityRole="alert" style={styles.note}>
+      <View
+        testID="medicine-note"
+        accessibilityRole="alert"
+        style={styles.note}
+      >
         <Ionicons name="medkit-outline" size={24} color={colors.closingSoon} />
         <Text variant="body" style={styles.noteText}>
           {message}
@@ -20,10 +27,19 @@ export function AiNotice({ payload }: { payload: NoticePayload }) {
       </View>
     )
   }
-  if (payload.level === 'warning') return <Banner variant="warning" message={message} />
+  if (payload.level === 'warning')
+    return <Banner variant="warning" message={message} />
   return (
-    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.quiet}>
-      <Ionicons name="information-circle-outline" size={20} color={colors.ink2} />
+    <View
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={styles.quiet}
+    >
+      <Ionicons
+        name="information-circle-outline"
+        size={20}
+        color={colors.ink2}
+      />
       <Text variant="bodySmall" color="ink2" style={styles.noteText}>
         {message}
       </Text>

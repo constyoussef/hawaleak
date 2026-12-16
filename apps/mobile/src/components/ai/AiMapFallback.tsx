@@ -26,7 +26,7 @@ export function AiMapFallback({ payload, cards }: AiMapFallbackProps) {
         <Text variant="headline">{ai.results.mapTitle}</Text>
       </View>
       <Text variant="caption" color="ink2">
-        {ai.results.mapNote}
+        {__DEV__ ? ai.results.mapNoteDev : ai.results.mapNote}
       </Text>
       {pins.map((pin) => {
         const card = byId.get(pin.placeId)

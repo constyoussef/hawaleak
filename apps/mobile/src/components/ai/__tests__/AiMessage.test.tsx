@@ -7,17 +7,31 @@ import { AiMessage } from '../AiMessage'
 
 const NOW = new Date('2026-12-16T10:00:00Z')
 let n = 0
-const part = <T extends UserPart['type']>(
-  type: T,
+const part = (
+  type: UserPart['type'],
   ordinal: number,
-  payload: Extract<UserPart, { type: T }>['payload'],
+  payload: object,
 ): UserPart =>
-  ({ partId: `p${++n}`, messageId: 'm', ordinal, type, schemaVersion: 1, payload, createdAt: '' }) as UserPart
+  ({
+    partId: `p${++n}`,
+    messageId: 'm',
+    ordinal,
+    type,
+    schemaVersion: 1,
+    payload,
+    createdAt: '',
+  }) as UserPart
 
 const noop = () => {}
 const render = (parts: UserPart[], onAction = noop) =>
   renderUi(
-    <AiMessage role="assistant" parts={parts} onSelectPlace={noop} onAction={onAction} onChoose={noop} />,
+    <AiMessage
+      role="assistant"
+      parts={parts}
+      onSelectPlace={noop}
+      onAction={onAction}
+      onChoose={noop}
+    />,
   )
 
 describe('AiMessage actions in cards', () => {
@@ -36,17 +50,29 @@ describe('AiMessage actions in cards', () => {
 
   it('renders at most 3 proposals as pills inside the card, and no separate block', () => {
     const onAction = jest.fn()
-    const { getAllByText, queryByText, getByText } = render([results, proposal(first)], onAction)
+    const { getAllByText, queryByText, getByText } = render(
+      [results, proposal(first)],
+      onAction,
+    )
     expect(getAllByText(ai.action.directions)).toHaveLength(1)
     expect(getAllByText(ai.action.call)).toHaveLength(1)
     expect(getAllByText(ai.action.whatsapp)).toHaveLength(1)
     expect(queryByText(ai.action.save_place)).toBeNull()
     fireEvent.press(getByText(ai.action.call))
-    expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ action: 'call', placeId: first }))
+    expect(onAction).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'call', placeId: first }),
+    )
   })
 
   it('keeps the old block for a proposal whose place has no card', () => {
-    const { getByText } = render([results, part('action_proposal', 2, { items: [{ action: 'call', placeId: 'ghost', labelKey: 'ai.action.call' }] })])
+    const { getByText } = render([
+      results,
+      part('action_proposal', 2, {
+        items: [
+          { action: 'call', placeId: 'ghost', labelKey: 'ai.action.call' },
+        ],
+      }),
+    ])
     // No card for "ghost": nothing to name it by, so the block renders nothing visible for it.
     expect(() => getByText(ai.action.call)).toThrow()
   })
@@ -56,15 +82,22 @@ describe('AiMessage medicine note', () => {
   it('puts the medicineUnknown note before the text and the cards', () => {
     const parts = [
       part('text', 0, { text: 'reply text' }),
-      part('place_cards', 1, { items: pharmacyResults(NOW), searchedRadiusKm: 1 }),
+      part('place_cards', 1, {
+        items: pharmacyResults(NOW),
+        searchedRadiusKm: 1,
+      }),
       part('notice', 2, { noticeKey: 'medicineUnknown', level: 'warning' }),
     ]
     const { getByTestId, getByText, toJSON } = render(parts)
     expect(getByTestId('medicine-note')).toBeTruthy()
     expect(getByText(ai.notice.medicineUnknown)).toBeTruthy()
     const json = JSON.stringify(toJSON())
-    expect(json.indexOf('medicine-note')).toBeLessThan(json.indexOf('reply text'))
-    expect(json.indexOf('reply text')).toBeLessThan(json.indexOf(pharmacyResults(NOW)[0]?.name ?? ''))
+    expect(json.indexOf('medicine-note')).toBeLessThan(
+      json.indexOf('reply text'),
+    )
+    expect(json.indexOf('reply text')).toBeLessThan(
+      json.indexOf(pharmacyResults(NOW)[0]?.name ?? ''),
+    )
   })
 
   it('does not show confidence pills on cards when the note is present', () => {

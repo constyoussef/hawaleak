@@ -34,6 +34,8 @@ export interface AiMessageProps {
   active?: boolean
   /** Which view the results open in (list or map). */
   view?: ResultsView
+  /** The device's own point for the map's user dot. */
+  userLocation?: { lat: number; lng: number } | null
   onSelectPlace: (placeId: string) => void
   onAction: (item: ActionProposalItem) => void
   onChoose: (option: ClarificationOption, label: string) => void
@@ -48,6 +50,7 @@ export const AiMessage = memo(function AiMessage({
   liveText = [],
   active = false,
   view = 'list',
+  userLocation = null,
   onSelectPlace,
   onAction,
   onChoose,
@@ -73,15 +76,26 @@ export const AiMessage = memo(function AiMessage({
     cards.map((c) => [c.placeId, c]),
   )
   const noteFirst = (p: UserPart | UnknownPart) =>
-    p.type === 'notice' && (p as Extract<UserPart, { type: 'notice' }>).payload.noticeKey === 'medicineUnknown'
+    p.type === 'notice' &&
+    (p as Extract<UserPart, { type: 'notice' }>).payload.noticeKey ===
+      'medicineUnknown'
   // The medicine note is read first, before text and cards.
-  const ordered = [...parts.filter(noteFirst), ...parts.filter((p) => !noteFirst(p))]
+  const ordered = [
+    ...parts.filter(noteFirst),
+    ...parts.filter((p) => !noteFirst(p)),
+  ]
   const proposals = parts.flatMap((p) =>
-    p.type === 'action_proposal' ? (p as Extract<UserPart, { type: 'action_proposal' }>).payload.items : [],
+    p.type === 'action_proposal'
+      ? (p as Extract<UserPart, { type: 'action_proposal' }>).payload.items
+      : [],
   )
   const inCards = proposals.filter((i) => places[i.placeId])
   const mapPayload =
-    (parts.find((p) => p.type === 'map') as Extract<UserPart, { type: 'map' }> | undefined)?.payload ?? null
+    (
+      parts.find((p) => p.type === 'map') as
+        | Extract<UserPart, { type: 'map' }>
+        | undefined
+    )?.payload ?? null
   const medicine = parts.some(
     (p) =>
       p.type === 'notice' &&
@@ -89,7 +103,9 @@ export const AiMessage = memo(function AiMessage({
         'medicineUnknown',
   )
 
-  const liveOnly = liveText.filter((l) => !parts.some((p) => p.partId === l.partId))
+  const liveOnly = liveText.filter(
+    (l) => !parts.some((p) => p.partId === l.partId),
+  )
   // A text block is the same element (same key, same type) while it streams and once it is final, so nothing swaps or jumps.
   return (
     <View style={styles.assistant}>
@@ -103,10 +119,17 @@ export const AiMessage = memo(function AiMessage({
         <Animated.View
           key={part.partId}
           layout={layout}
-          entering={part.type === 'place_cards' || part.type === 'text' ? undefined : rise(0)}
+          entering={
+            part.type === 'place_cards' || part.type === 'text'
+              ? undefined
+              : rise(0)
+          }
         >
           {part.type === 'text' && part.schemaVersion === 1 ? (
-            <AiStreamingText text={(part as Extract<UserPart, { type: 'text' }>).payload.text} streaming={false} />
+            <AiStreamingText
+              text={(part as Extract<UserPart, { type: 'text' }>).payload.text}
+              streaming={false}
+            />
           ) : (
             <PartView
               part={part}
@@ -116,6 +139,7 @@ export const AiMessage = memo(function AiMessage({
               inCards={inCards}
               map={mapPayload}
               view={view}
+              userLocation={userLocation}
               active={active}
               onSelectPlace={onSelectPlace}
               onAction={onAction}
@@ -142,6 +166,7 @@ function PartView({
   inCards,
   map,
   view,
+  userLocation,
   active,
   onSelectPlace,
   onAction,
@@ -155,6 +180,7 @@ function PartView({
   inCards: ReadonlyArray<ActionProposalItem>
   map: MapPayload | null
   view: ResultsView
+  userLocation: { lat: number; lng: number } | null
   active: boolean
   onSelectPlace: (placeId: string) => void
   onAction: (item: ActionProposalItem) => void
@@ -178,10 +204,11 @@ function PartView({
       return (
         <AiResultsView
           items={known.payload.items}
-          headingKey={known.payload.headingKey}
+          headingKey={known.payload.headingKey ?? undefined}
           hideConfidence={medicine}
           actions={inCards}
           map={map}
+          userLocation={userLocation}
           view={view}
           onSelect={onSelectPlace}
           onAction={onAction}
@@ -189,7 +216,9 @@ function PartView({
       )
     case 'map':
       // The map shares the results block when there are cards; alone it is the list fallback.
-      return cards.length > 0 ? null : <AiMapFallback payload={known.payload} cards={cards} />
+      return cards.length > 0 ? null : (
+        <AiMapFallback payload={known.payload} cards={cards} />
+      )
     case 'action_proposal': {
       // Proposals for a place with a card live inside that card; the rest stay here.
       const rest = known.payload.items.filter((i) => !places[i.placeId])

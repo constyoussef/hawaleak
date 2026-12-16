@@ -23,6 +23,9 @@ const card = (
 ): PlaceCardItem => ({
   ...base,
   nameAr: base.name,
+  phone: null,
+  whatsapp: null,
+  matchedOffering: null,
   distanceKind: 'straight_line',
   availability: 'unknown',
   availabilityCheckedAt: null,

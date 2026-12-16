@@ -38,7 +38,13 @@ export function AiClarification({
               key={option.id}
               label={label}
               disabled={!active}
-              icon={option.id === 'use_location' ? 'locate-outline' : undefined}
+              icon={
+                option.id === 'use_location'
+                  ? 'locate-outline'
+                  : option.id === 'pick_area' || option.id === 'choose_area'
+                    ? 'map-outline'
+                    : undefined
+              }
               onPress={() => onChoose(option, label)}
             />
           )

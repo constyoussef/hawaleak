@@ -15,6 +15,10 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: Object.assign(() => null, { glyphMap: {} }),
 }))
+// The assistant entry reads GET /health through react-query; home itself has no provider here.
+jest.mock('@/hooks/useAiAccess', () => ({
+  useAiEntry: () => ({ visible: false, open: jest.fn() }),
+}))
 jest.mock('@/hooks/useArea', () => ({
   useArea: () => mockArea(),
   useAreaStartup: () => undefined,
@@ -45,7 +49,10 @@ jest.mock('@/lib/doctors', () => ({
 }))
 jest.mock('@/hooks/useDoctors', () => ({
   ...jest.requireActual('@/hooks/useDoctors'),
-  useDoctors: () => ({ data: { pages: [{ items: [], total: 4, usedLocation: true }] }, refetch: jest.fn() }),
+  useDoctors: () => ({
+    data: { pages: [{ items: [], total: 4, usedLocation: true }] },
+    refetch: jest.fn(),
+  }),
 }))
 jest.mock('@/components/doctors/DoctorsTodayCard', () => ({
   DoctorsTodayCard: () => null,
@@ -54,7 +61,12 @@ jest.mock('@/components/places/NightPharmacyCard', () => ({
   NightPharmacyCard: () => null,
 }))
 
-const pending = { isPending: true, isError: false, data: undefined, refetch: jest.fn() }
+const pending = {
+  isPending: true,
+  isError: false,
+  data: undefined,
+  refetch: jest.fn(),
+}
 const FAQOUS = {
   id: 'area_faqous',
   slug: 'faqous',
@@ -68,7 +80,12 @@ const FAQOUS = {
     { slug: 'clinic', count: 1 },
   ],
 }
-const areaState = (over: object) => ({ ...pending, start: null, areas: [FAQOUS], ...over })
+const areaState = (over: object) => ({
+  ...pending,
+  start: null,
+  areas: [FAQOUS],
+  ...over,
+})
 
 const SLOGAN = 'محتاج حاجة؟ هتلاقيها حواليك.'
 
@@ -81,7 +98,9 @@ describe('HomeScreen', () => {
       mockArea.mockReturnValue(areaState({ isPending: false, data: FAQOUS }))
       mockBrowse.mockReturnValue(pending)
       renderUi(<HomeScreen />)
-      const style = StyleSheet.flatten(screen.getByTestId('home-body').props.style)
+      const style = StyleSheet.flatten(
+        screen.getByTestId('home-body').props.style,
+      )
       expect(style.opacity === undefined || style.opacity > 0).toBe(true)
     } finally {
       reanimated.withTiming = real
@@ -123,7 +142,9 @@ describe('HomeScreen', () => {
     mockBrowse.mockReturnValue(pending)
     renderUi(<HomeScreen />)
     expect(screen.getByText('حواليك لسه مش في منطقتك')).toBeTruthy()
-    expect(screen.getByText(/أقرب منطقة ليك فاقوس، على بعد حوالي 40 كم/)).toBeTruthy()
+    expect(
+      screen.getByText(/أقرب منطقة ليك فاقوس، على بعد حوالي 40 كم/),
+    ).toBeTruthy()
     expect(screen.queryByRole('header', { name: SLOGAN })).toBeNull()
     fireEvent.press(screen.getByText('فاقوس'))
     expect(mockChoose).toHaveBeenCalledWith('faqous')
@@ -134,7 +155,10 @@ describe('HomeScreen', () => {
       areaState({
         isPending: false,
         start: { kind: 'pick' },
-        areas: [FAQOUS, { ...FAQOUS, id: 'area_z', slug: 'zagazig', nameAr: 'الزقازيق' }],
+        areas: [
+          FAQOUS,
+          { ...FAQOUS, id: 'area_z', slug: 'zagazig', nameAr: 'الزقازيق' },
+        ],
       }),
     )
     mockBrowse.mockReturnValue(pending)
@@ -154,7 +178,9 @@ describe('HomeScreen', () => {
       renderUi(<HomeScreen />)
       expect(screen.getAllByRole('header', { name: SLOGAN })).toHaveLength(1)
       expect(screen.queryByText('محتاج إيه؟')).toBeNull()
-      expect(screen.getByLabelText('ابحث').props.accessibilityHint).toBe('دوا، أكل، دكتور، حلاق…')
+      expect(screen.getByLabelText('ابحث').props.accessibilityHint).toBe(
+        'دوا، أكل، دكتور، حلاق…',
+      )
     })
 
     it('shows every active category with its real count, plural-correct', () => {
@@ -192,7 +218,10 @@ describe('HomeScreen', () => {
     it('never leads with a category that has no places, and groups the empty ones under a quiet heading', () => {
       mockDaytime.mockReturnValue(false)
       mockArea.mockReturnValue(
-        areaState({ isPending: false, data: { ...FAQOUS, categories: [{ slug: 'restaurant', count: 3 }] } }),
+        areaState({
+          isPending: false,
+          data: { ...FAQOUS, categories: [{ slug: 'restaurant', count: 3 }] },
+        }),
       )
       renderUi(<HomeScreen />)
       expect(screen.queryByText('الأنسب دلوقتي، بالليل')).toBeNull()
@@ -201,7 +230,9 @@ describe('HomeScreen', () => {
 
     it('pads the content bottom for the floating tab bar', () => {
       renderUi(<HomeScreen />)
-      const style = StyleSheet.flatten(screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle)
+      const style = StyleSheet.flatten(
+        screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle,
+      )
       expect(style.paddingBottom).toBeGreaterThan(60)
     })
   })

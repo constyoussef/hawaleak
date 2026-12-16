@@ -77,7 +77,7 @@ describe('AiAgentTrace', () => {
     // The rows stay mounted (one continuous fold), but are hidden from touch and screen readers.
     expect(view.queryAllByTestId(/^trace-row-/, { includeHiddenElements: true })).toHaveLength(2)
     expect(hidden(view)).toBe(true)
-    const chip = view.getByText(ai.trace.chip({ steps: 2, seconds: '2.1' }))
+    const chip = view.getByText(ai.trace.chip({ count: 2, seconds: '2.1' }))
     fireEvent.press(chip)
     expect(hidden(view)).toBe(false)
     fireEvent.press(chip)

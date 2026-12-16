@@ -1,6 +1,6 @@
 # Expo workspace integration (consumer app)
 
-Status: **Specification, 2026-12-16. Not built.** Covers brief § J. Scope is
+Status: **Specification, 2026-12-16. Built in Phase 5 (2026-12-17); see § 20 for what was built and where it differs.** Covers brief § J. Scope is
 the consumer app, `apps/mobile`, only. Hawaleak Business and Hawaleak
 Delivery get no AI in v1 ([README](./README.md#decisions-this-spec-stands-on),
 ADR-074 answer 3).
@@ -845,3 +845,28 @@ Acceptance criteria for these are in
 | `ensureFreshAccessToken` export | [CHANGE] in `src/lib/api.ts` |
 | README layout row | Updated to the layered layout in [§ 2](#2-folder-layout-decision-proposed) (2026-12-16) |
 | Approval screen and product results | [FUTURE] |
+
+## 20. As built in Phase 5 [EXISTING] (2026-12-17)
+
+Branch `feat/ai-phase5-mobile`. Sign-in decision: phone + password reuse (README open question 1).
+
+| Spec said | Built | Why |
+| :--- | :--- | :--- |
+| `/ai` is history, `/ai/[conversationId]` the workspace, `/ai/new` new | `/ai` stays the workspace (`?q=` starts a conversation, `?c=` opens one, `?sample=1` dev sample data), `/ai/history` is the list, `/ai/sign-in` the sheet | The prototype route already existed; fewer route files |
+| Files `streamClient.ts`, `sseParser.ts`, `decode.ts`, `api.ts`, `errors.ts`, `locationContext.ts` | Same names in `src/lib/ai/`, plus `backend.ts` (live), `sampleBackend.ts` (scripted client), `history.ts` (`workspaceFromHistory`, `settleFromRun`), `traceLabels.ts`, `ids.ts` | The store depends on one `AiBackend` interface; tests and the dev toggle swap it |
+| `expo/fetch` or an SSE library | `expo/fetch` (streams `response.body`; Expo's `TextDecoder` polyfill decodes). No new dependency | Founder decision |
+| Idle 40 s | 45 s (task decision; the API relay's own watchdog is 45 s) | |
+| `SseTransport` abstraction | Not built: `StreamFetch` is the seam, tests inject a fake | One transport only |
+| `useAiRun`, `useAiConversation`, `useAiLocation` hooks | The store holds send, cancel, retry, resume, recover; `useAiConversations` (TanStack, list + deletes) and `useAiAccess` (flag + entry) are hooks | The store already owns the run |
+| Client gap detection by the reducer (`needsResume`) | The stream client drops duplicates and re-attaches by cursor on any gap, so the reducer never sees one | Resume can never duplicate a card |
+| Trace labels from the event | The real events carry only safe fields. `traceLabels.ts` derives `ai.trace.*` keys from phase, tool name, `ok` and `resultCount`; the radar needs a radius, which the wire has no field for, so it does not show on real runs | Keeps the reducer unchanged and the wire contract |
+| Location: agent asks, `useAiLocation` | Send resolves: granted permission and a fix, else the chosen area; with neither, the words are held and a gate card offers "use my location", "choose an area", "continue without a location". The app never asks for permission on send | Founder: picker when denied, `none` only on skip |
+| "Use my location" / "pick area" answers | Re-send the user's original text with the new location (not the label) | The agent reads one message at a time |
+| Entry points open `/login` | Sign-in sheet `/ai/sign-in` (sign-up and sign-in tabs, `signUpOwner`/`signInOwner`) | Open question 1 decided |
+| Flag | `GET /health` `ai: true`, query `['config','ai']`, in dev and production. `AI_PREVIEW` removed | |
+| Background | Stream closed after 5 s in the background, re-attached from `lastSeq` on foreground; screen leave closes, never cancels | |
+| `ensureFreshAccessToken` | Added to `lib/api.ts` (single-flight refresher), plus a forced refresh after a 401 on the stream | |
+
+Trace and counts (after the first simulator run): rows with the same step are one row (a search that runs in rounds is one "searching" row showing its highest count; a repeated phase is not added again), so the chip counts distinct rows. Counts in `ai.*` use the `@hawaleak/i18n` plural entries (`trace.done.found`, `trace.chip`; Arabic one/two/few/many). The trace-only sample strings `trace.checked` and `trace.filterOpen` still take two plain numbers. The map fallback names its cause (no Mapbox token) in development only.
+
+Not built: rename and archive in the history list (API calls exist in `lib/ai/api.ts`), older-message paging in a long conversation, a profile-tab entry for history (it is reachable from the workspace header), the radar for real runs, `comparison` and `product_cards` renderers (not emitted in v1), `approval.required`. History wording (`ai.history.linked`) still needs the founder's privacy review.

@@ -200,7 +200,7 @@ export const AiAgentTrace = memo(function AiAgentTrace({
         <Animated.View entering={fadeIn} exiting={fadeOut} style={styles.chip}>
           <AiChip
             dot
-            label={ai.trace.chip({ steps: steps.length, seconds })}
+            label={ai.trace.chip({ count: steps.length, seconds })}
             selected={open}
             onPress={() => setOpen((v) => !v)}
           />

@@ -6,11 +6,15 @@ import { SectionHeader } from '@/components/ui'
 import { AiSegmented } from './AiSegmented'
 import { PlacesMap } from '@/components/map/PlacesMap'
 import { ai, aiKey } from '@/i18n/ai'
+import { useCategories } from '@/hooks/useCategories'
 import { haptics } from '@/lib/haptics'
 import { loadMapbox } from '@/lib/mapbox'
-import { SAMPLE_USER } from '@/lib/ai/mockData'
 import { radius, space } from '@/theme'
-import type { ActionProposalItem, MapPayload, PlaceCardItem } from '@/lib/ai/types'
+import type {
+  ActionProposalItem,
+  MapPayload,
+  PlaceCardItem,
+} from '@/lib/ai/types'
 import { AiMapFallback } from './AiMapFallback'
 import { AiPlaceResults } from './AiPlaceResults'
 import { useAiMotion } from './motion'
@@ -25,14 +29,21 @@ const CATEGORY: Record<string, { icon: string; colorKey: string }> = {
 }
 
 /** The few fields PlacesMap reads, built from a card (the card has no full place record). */
-const toMapPlace = (c: PlaceCardItem): PublicPlace =>
+const toMapPlace = (
+  c: PlaceCardItem,
+  categories: ReadonlyArray<{ slug: string; icon: string; colorKey: string }>,
+): PublicPlace =>
   ({
     id: c.placeId,
     name: c.name,
     nameAr: c.nameAr,
     lat: c.lat,
     lng: c.lng,
-    category: CATEGORY[c.categorySlug] ?? { icon: 'ellipse-outline', colorKey: 'neutral' },
+    category: categories.find((k) => k.slug === c.categorySlug) ??
+      CATEGORY[c.categorySlug] ?? {
+        icon: 'ellipse-outline',
+        colorKey: 'neutral',
+      },
     openStatus: c.openNow === null ? undefined : { openNow: c.openNow },
   }) as unknown as PublicPlace
 
@@ -43,6 +54,8 @@ export interface AiResultsViewProps {
   actions: ReadonlyArray<ActionProposalItem>
   /** The map part of the same message; without it there is no list/map switch. */
   map: MapPayload | null
+  /** The device's own point for the map's user dot (never from the server). */
+  userLocation?: { lat: number; lng: number } | null
   /** What the user last asked for (a follow-up chip), else the derived default. */
   view: ResultsView
   onSelect: (placeId: string) => void
@@ -56,6 +69,7 @@ export function AiResultsView({
   hideConfidence,
   actions,
   map,
+  userLocation = null,
   view,
   onSelect,
   onAction,
@@ -64,7 +78,11 @@ export function AiResultsView({
   const [mode, setMode] = useState<ResultsView>(view)
   const [picked, setPicked] = useState<string | null>(null)
   useEffect(() => setMode(view), [view])
-  const mapPlaces = useMemo(() => items.map(toMapPlace), [items])
+  const categories = useCategories()
+  const mapPlaces = useMemo(
+    () => items.map((c) => toMapPlace(c, categories)),
+    [items, categories],
+  )
   const Mapbox = map ? loadMapbox() : null
 
   return (
@@ -77,20 +95,25 @@ export function AiResultsView({
             </View>
           ) : null}
           <View style={styles.segments}>
-          <AiSegmented<ResultsView>
-            value={mode}
-            onChange={(v) => setMode(v)}
-            options={[
-              { value: 'list', label: ai.view.list, icon: 'list-outline' },
-              { value: 'map', label: ai.view.map, icon: 'map-outline' },
-            ]}
-          />
+            <AiSegmented<ResultsView>
+              value={mode}
+              onChange={(v) => setMode(v)}
+              options={[
+                { value: 'list', label: ai.view.list, icon: 'list-outline' },
+                { value: 'map', label: ai.view.map, icon: 'map-outline' },
+              ]}
+            />
           </View>
         </View>
       ) : null}
 
       {map && mode === 'map' ? (
-        <Animated.View entering={fadeIn} exiting={fadeOut} layout={layout} style={styles.mapCard}>
+        <Animated.View
+          entering={fadeIn}
+          exiting={fadeOut}
+          layout={layout}
+          style={styles.mapCard}
+        >
           {Mapbox ? (
             <PlacesMap
               places={mapPlaces}
@@ -100,7 +123,7 @@ export function AiResultsView({
                 setPicked(id)
               }}
               onMapPress={() => setPicked(null)}
-              userLocation={map.showUserLocation ? SAMPLE_USER : null}
+              userLocation={map.showUserLocation ? userLocation : null}
               padding={{ top: space.xl, bottom: space.xl }}
             />
           ) : (

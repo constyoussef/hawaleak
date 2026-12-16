@@ -33,7 +33,8 @@ export const ar = defineSource({
       inArea: 'في المنطقة',
     },
     mapTitle: 'الخريطة',
-    mapNote: 'الخريطة مش متاحة في النموذج التجريبي. دي الأماكن بالترتيب.',
+    mapNote: 'الخريطة مش متاحة دلوقتي. دي الأماكن بالترتيب.',
+    mapNoteDev: 'الخريطة مش شغّالة: مفيش توكن Mapbox في الإعدادات. (للتطوير بس)',
     mapRank: 'رقم {rank}',
   },
   distance: {
@@ -62,6 +63,7 @@ export const ar = defineSource({
   },
   action: {
     open_place: 'افتح المكان',
+    openPlace: 'افتح المكان',
     directions: 'الاتجاهات',
     call: 'اتصال',
     whatsapp: 'واتساب',
@@ -80,14 +82,31 @@ export const ar = defineSource({
     confirmArea: 'موقعك مش دقيق. اختار منطقتك.',
     useMyLocation: 'استخدم موقعي',
     chooseArea: 'اختار منطقة',
+    pickArea: 'اختار منطقة',
     openSettings: 'افتح الإعدادات',
   },
+  gate: {
+    title: 'إنت فين؟',
+    body: 'عشان أدوّر حواليك محتاج أعرف مكانك. استخدم موقعك أو اختار منطقة.',
+    denied: 'مفيش إذن للموقع. اختار منطقتك بإيدك.',
+    blocked:
+      'إذن الموقع مقفول من إعدادات الموبايل. اختار منطقتك، أو افتح الإعدادات.',
+    skip: 'كمّل من غير موقع',
+  },
+  connection: {
+    reconnecting: 'بنحاول نوصل تاني…',
+    lost: 'الاتصال اتقطع. الطلب ممكن يكون خلص.',
+    checkAgain: 'اتأكد تاني',
+    loading: 'بنفتح المحادثة…',
+  },
   notice: {
-    medicineUnknown: 'حوالَيك مش بيعرف لو الدوا متوفر. دي صيدليات قريبة، كلّمهم الأول.',
+    medicineUnknown:
+      'حوالَيك مش بيعرف لو الدوا متوفر. دي صيدليات قريبة، كلّمهم الأول.',
     availabilityUnknown: 'مش بنعرف التوفر. كلّم المكان قبل ما تروح.',
     partialResults: 'دي نتايج جزئية.',
     resultsOutsideArea: 'بعض النتائج برّه منطقتك.',
-    categoryNotAvailable: 'مفيش نوع مكان مطابق لطلبك عندنا. دي أماكن عامة ممكن يكون عندها.',
+    categoryNotAvailable:
+      'مفيش نوع مكان مطابق لطلبك عندنا. دي أماكن عامة ممكن يكون عندها.',
     locationApproximate: 'موقعك تقريبي، فالمسافات تقريبية.',
     nothingFound: 'دوّرنا لحد {radiusKm} كم.',
     radiusWidened: 'وسّعنا البحث لحد {radiusKm} كم.',
@@ -99,7 +118,8 @@ export const ar = defineSource({
   empty: {
     greeting: 'أهلًا! محتاج إيه النهارده؟',
     firstUse: 'اسأل عن أي حاجة محتاجها حواليك.',
-    noResults: 'ملقيناش نتايج لحد {radiusKm} كم. جرّب كلمة تانية أو منطقة تانية.',
+    noResults:
+      'ملقيناش نتايج لحد {radiusKm} كم. جرّب كلمة تانية أو منطقة تانية.',
     suggestionsTitle: 'جرّب تسأل',
   },
   suggestion: {
@@ -125,7 +145,77 @@ export const ar = defineSource({
     pickNearest: 'بختار الأقرب ليك',
     ranking: 'برتّب حسب القرب واللي فاتح دلوقتي',
     sortOpen: 'برتّب المفتوح الأول',
-    chip: 'شوف إزاي لقيتها · {steps} خطوات · {seconds} ث',
+    chip: {
+      zero: 'شوف إزاي لقيتها · {seconds} ث',
+      one: 'شوف إزاي لقيتها · خطوة واحدة · {seconds} ث',
+      two: 'شوف إزاي لقيتها · خطوتين · {seconds} ث',
+      few: 'شوف إزاي لقيتها · {count} خطوات · {seconds} ث',
+      many: 'شوف إزاي لقيتها · {count} خطوة · {seconds} ث',
+      other: 'شوف إزاي لقيتها · {count} خطوة · {seconds} ث',
+    },
+    phase: {
+      understanding: 'بفهم طلبك',
+      retrievingContext: 'بحدد مكانك',
+      planning: 'برتّب البحث',
+      evaluating: 'بقارن النتايج',
+      responding: 'بجهّز الرد',
+    },
+    tool: {
+      placesSearch: 'بدوّر في الأماكن',
+      placesDetails: 'بشوف تفاصيل المكان',
+      categoriesList: 'بشوف أنواع الأماكن',
+      areasResolve: 'بحدد المنطقة',
+      generic: 'بدوّر',
+    },
+    done: {
+      found: {
+        zero: 'ملقيتش نتايج',
+        one: 'لقيت نتيجة واحدة',
+        two: 'لقيت نتيجتين',
+        few: 'لقيت {count} نتايج',
+        many: 'لقيت {count} نتيجة',
+        other: 'لقيت {count} نتيجة',
+      },
+      placesSearch: 'خلصت البحث',
+      placesDetails: 'جبت تفاصيل المكان',
+      categoriesList: 'عرفت أنواع الأماكن',
+      areasResolve: 'حددت المنطقة',
+      generic: 'خلصت',
+    },
+    toolFailed: 'الخطوة دي فشلت',
+  },
+  signIn: {
+    title: 'ادخل عشان تستخدم المساعد',
+    reason: 'المساعد بيحفظ محادثاتك في حسابك، فلازم تدخل الأول.',
+    signup: 'حساب جديد',
+    login: 'عندي حساب',
+    phone: 'رقم الموبايل',
+    password: 'كلمة السر',
+    passwordHelper: '8 حروف أو أرقام على الأقل.',
+    confirm: 'اكتب كلمة السر تاني',
+    mismatch: 'كلمتين السر مش زي بعض',
+    submitSignup: 'سجّل وكمّل',
+    submitLogin: 'دخول',
+    close: 'إغلاق',
+  },
+  history: {
+    title: 'محادثاتي',
+    open: 'محادثاتي',
+    newChat: 'محادثة جديدة',
+    empty: 'لسه مفيش محادثات.',
+    emptyHint: 'ابدأ بسؤال وهتلاقيه هنا.',
+    untitled: 'محادثة من غير عنوان',
+    linked: 'محادثاتك بتتحفظ في حسابك لحد ما تمسحها.',
+    delete: 'مسح',
+    deleteTitle: 'تمسح المحادثة دي؟',
+    deleteBody: 'هتتمسح نهائي ومش هتقدر ترجعها.',
+    deleteAll: 'مسح كل المحادثات',
+    deleteAllTitle: 'تمسح كل المحادثات؟',
+    deleteAllBody: 'كل محادثاتك مع المساعد هتتمسح نهائي ومش هتقدر ترجعها.',
+    confirm: 'امسح',
+    cancel: 'إلغاء',
+    loadError: 'مقدرناش نفتح المحادثات.',
+    deleted: 'اتمسحت',
   },
   radar: {
     radius: 'نطاق البحث {radiusKm} كم',
@@ -145,13 +235,16 @@ export const ar = defineSource({
   reply: {
     openOnly: 'دي الأماكن الفاتحة دلوقتي بس.',
     nearest: 'ده أقرب مكان ليك.',
-    paper: 'لقيت 3 أماكن قريبة ممكن تفيدك. أولهم مكتوب في خدماته «ورق وأقلام». كلّمهم قبل ما تروح.',
-    medicine: 'دي صيدليات قريبة منك، المفتوح منها الأول. حوالَيك مش بيعرف لو الدوا موجود عندهم، فكلّمهم الأول.',
+    paper:
+      'لقيت 3 أماكن قريبة ممكن تفيدك. أولهم مكتوب في خدماته «ورق وأقلام». كلّمهم قبل ما تروح.',
+    medicine:
+      'دي صيدليات قريبة منك، المفتوح منها الأول. حوالَيك مش بيعرف لو الدوا موجود عندهم، فكلّمهم الأول.',
     nothing: 'ملقيناش حاجة مناسبة. جرّب كلمة تانية أو اختار منطقة تانية.',
     location: 'عشان أدوّر حواليك محتاج أعرف إنت فين.',
     fallback: 'قولّي محتاج إيه وأنا أدوّر لك حواليك.',
   },
   error: {
+    signIn: 'ادخل بحسابك عشان تكمّل.',
     generic: 'حصلت مشكلة. جرّب تاني.',
     offline: 'مفيش اتصال بالإنترنت.',
     unavailable: 'المساعد مش متاح دلوقتي. باقي التطبيق شغّال عادي.',
@@ -197,7 +290,9 @@ export const en = defineLocale<typeof ar, 'en'>()({
       inArea: 'In the area',
     },
     mapTitle: 'Map',
-    mapNote: 'The map is not available in the prototype. Here are the places in order.',
+    mapNote:
+      'The map is not available right now. Here are the places in order.',
+    mapNoteDev: 'The map is off: no Mapbox token is set. (development only)',
     mapRank: 'No. {rank}',
   },
   distance: {
@@ -226,6 +321,7 @@ export const en = defineLocale<typeof ar, 'en'>()({
   },
   action: {
     open_place: 'Open place',
+    openPlace: 'Open place',
     directions: 'Directions',
     call: 'Call',
     whatsapp: 'WhatsApp',
@@ -244,12 +340,28 @@ export const en = defineLocale<typeof ar, 'en'>()({
     confirmArea: "Your location isn't precise. Confirm your area.",
     useMyLocation: 'Use my location',
     chooseArea: 'Choose an area',
+    pickArea: 'Choose an area',
     openSettings: 'Open settings',
+  },
+  gate: {
+    title: 'Where are you?',
+    body: 'To search around you I need to know where you are. Use your location or choose an area.',
+    denied: 'Location permission was refused. Choose your area by hand.',
+    blocked:
+      'Location is off in your phone settings. Choose your area, or open settings.',
+    skip: 'Continue without a location',
+  },
+  connection: {
+    reconnecting: 'Reconnecting…',
+    lost: 'The connection dropped. The request may have finished.',
+    checkAgain: 'Check again',
+    loading: 'Opening the conversation…',
   },
   notice: {
     medicineUnknown:
       "Hawaleak can't tell if a medicine is in stock. These are nearby pharmacies. Call first.",
-    availabilityUnknown: "We can't tell what's in stock. Call the place before you go.",
+    availabilityUnknown:
+      "We can't tell what's in stock. Call the place before you go.",
     partialResults: 'These are partial results.',
     resultsOutsideArea: 'Some results are outside your area.',
     categoryNotAvailable:
@@ -280,7 +392,8 @@ export const en = defineLocale<typeof ar, 'en'>()({
     understoodNone: "I'm not sure yet what you need",
     locating: 'Finding your location',
     needLocation: 'I need your location to search',
-    searchStationery: 'Searching bookshops and print shops within {radiusKm} km',
+    searchStationery:
+      'Searching bookshops and print shops within {radiusKm} km',
     searchPharmacies: 'Searching pharmacies within {radiusKm} km',
     searchGeneral: 'Searching nearby places within {radiusKm} km',
     foundFew: 'Found only one place, widening to {radiusKm} km',
@@ -291,7 +404,72 @@ export const en = defineLocale<typeof ar, 'en'>()({
     pickNearest: 'Picking the closest one',
     ranking: 'Ranking by distance and what is open now',
     sortOpen: 'Putting open ones first',
-    chip: 'See how I found these · {steps} steps · {seconds} s',
+    chip: {
+      one: 'See how I found these · 1 step · {seconds} s',
+      other: 'See how I found these · {count} steps · {seconds} s',
+    },
+    phase: {
+      understanding: 'Understanding your request',
+      retrievingContext: 'Finding your location',
+      planning: 'Planning the search',
+      evaluating: 'Comparing the results',
+      responding: 'Preparing the answer',
+    },
+    tool: {
+      placesSearch: 'Searching places',
+      placesDetails: 'Looking at a place',
+      categoriesList: 'Checking place types',
+      areasResolve: 'Finding the area',
+      generic: 'Searching',
+    },
+    done: {
+      found: {
+        one: 'Found 1 result',
+        other: 'Found {count} results',
+      },
+      placesSearch: 'Finished searching',
+      placesDetails: 'Got the place details',
+      categoriesList: 'Checked the place types',
+      areasResolve: 'Found the area',
+      generic: 'Done',
+    },
+    toolFailed: 'This step failed',
+  },
+  signIn: {
+    title: 'Sign in to use the assistant',
+    reason:
+      'The assistant keeps your conversations in your account, so you need to sign in first.',
+    signup: 'New account',
+    login: 'I have an account',
+    phone: 'Phone number',
+    password: 'Password',
+    passwordHelper: 'At least 8 letters or numbers.',
+    confirm: 'Type the password again',
+    mismatch: "The two passwords don't match",
+    submitSignup: 'Sign up and continue',
+    submitLogin: 'Sign in',
+    close: 'Close',
+  },
+  history: {
+    title: 'My conversations',
+    open: 'My conversations',
+    newChat: 'New conversation',
+    empty: 'No conversations yet.',
+    emptyHint: 'Ask something and it will show up here.',
+    untitled: 'Untitled conversation',
+    linked:
+      'Your conversations are saved in your account until you delete them.',
+    delete: 'Delete',
+    deleteTitle: 'Delete this conversation?',
+    deleteBody: "It will be deleted for good and you can't get it back.",
+    deleteAll: 'Delete all conversations',
+    deleteAllTitle: 'Delete all conversations?',
+    deleteAllBody:
+      "All your conversations with the assistant will be deleted for good. You can't get them back.",
+    confirm: 'Delete',
+    cancel: 'Cancel',
+    loadError: "We couldn't open your conversations.",
+    deleted: 'Deleted',
   },
   radar: {
     radius: 'Search radius {radiusKm} km',
@@ -315,14 +493,17 @@ export const en = defineLocale<typeof ar, 'en'>()({
       'I found 3 nearby places that could help. The first lists "paper and pens" in its offerings. Call before you go.',
     medicine:
       "These are pharmacies near you, open ones first. Hawaleak can't tell if the medicine is there, so call first.",
-    nothing: 'We found nothing suitable. Try another word or choose another area.',
+    nothing:
+      'We found nothing suitable. Try another word or choose another area.',
     location: 'To search around you I need to know where you are.',
     fallback: 'Tell me what you need and I will look around you.',
   },
   error: {
+    signIn: 'Sign in to continue.',
     generic: 'Something went wrong. Try again.',
     offline: "You're offline.",
-    unavailable: "The assistant isn't available now. The rest of the app works.",
+    unavailable:
+      "The assistant isn't available now. The rest of the app works.",
     notAllowed: "This account can't use the assistant.",
     conversationGone: 'This conversation no longer exists.',
     runActive: 'Still answering your last message.',
@@ -357,8 +538,15 @@ const lookup = (path: string): unknown =>
  * Resolve a wire key (`ai.status.searching`) to Arabic text. A key this
  * build does not know shows its last segment, never a blank (spec section 9).
  */
-export function aiKey(key: string, params?: Record<string, string | number>): string {
+export function aiKey(
+  key: string,
+  params?: Record<string, string | number>,
+): string {
   const path = key.startsWith('ai.') ? key.slice(3) : key
-  if (typeof lookup(path) !== 'string') return path.split('.').pop() ?? path
+  const node = lookup(path)
+  const isText =
+    typeof node === 'string' ||
+    (typeof node === 'object' && node !== null && typeof (node as { other?: unknown }).other === 'string')
+  if (!isText) return path.split('.').pop() ?? path
   return translate(path as never, params as never) as string
 }

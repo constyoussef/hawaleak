@@ -437,7 +437,7 @@ that nobody defines them twice.
 Each document links back here. Nothing in this list blocks writing the
 spec. Items marked **(phase gate)** block the phase named.
 
-1. **Consumer sign-in** (phase gate: Phase 5): build ADR-039 customer sign-in, or reuse the owner-mode phone and password account (`/auth/owner/login`, `/auth/owner/signup`)?
+1. **Consumer sign-in** [DECIDED 2026-12-17: reuse phone + password]. AI users sign in with the owner-mode account (`/auth/owner/login`, `/auth/owner/signup`; a new sign-up is a `USER`, which has `ai.use`). ADR-039 OTP is not built for this. Built in Phase 5 as the sign-in sheet `apps/mobile/src/app/ai/sign-in.tsx`.
 2. ~~**Model providers and budget** (phase gate: Phase 2)~~ **Decided 2026-12-16 (founder): provider OpenAI, total model budget $5 per month.** Defaults: global $0.16 per day, per user $0.05 per day, per run $0.01 (see Limits). Still open, to be measured with a real key: Arabic (Egyptian dialect) quality, tool-calling reliability, latency from the VPS and data-use terms for the chosen models. Model ids and prices stay config.
 3. **Where AI sits in the ADR-060 order** (phase gate: Phase 1): AI isn't in the 3-month plan, so the founder picks the step.
 4. **Privacy page and store answers** (phase gate: release): they must state that AI conversations are linked to the account and kept until deleted, and how to delete them. Legal review under Egypt's law 151/2020 (already an ADR-049 future item).

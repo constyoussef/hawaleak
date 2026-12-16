@@ -38,7 +38,7 @@ describe('AiWorkspace', () => {
     act(() => useAiWorkspaceStore.getState().send(ai.suggestion.paper))
     run()
     expect(useAiWorkspaceStore.getState().workspace.status).toBe('completed')
-    expect(getByText(new RegExp(ai.trace.chip({ steps: 99, seconds: '0.0' }).split('99')[0] ?? ''))).toBeTruthy()
+    expect(getByText(new RegExp(ai.trace.chip({ count: 99, seconds: '0.0' }).split('99')[0] ?? ''))).toBeTruthy()
     expect(getAllByText(ai.availability.unknown)).toHaveLength(3)
     expect(getByText(ai.followup.nearest)).toBeTruthy()
     expect(queryByText(ai.followup.map)).toBeNull() // the map view is already the default for 3 results

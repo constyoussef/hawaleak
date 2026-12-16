@@ -23,6 +23,7 @@ import type {
   LocationContext,
   NoticeKey,
   OpenStreamParams,
+  ResumeStreamParams,
   PlaceCardItem,
   RunCompletedPayload,
   UserPart,
@@ -32,12 +33,21 @@ export { normalise }
 
 export type ScenarioId = KeywordScenario | 'other'
 
-const ORDER: KeywordScenario[] = ['openOnly', 'nearest', 'medicine', 'paper', 'nothing', 'location']
+const ORDER: KeywordScenario[] = [
+  'openOnly',
+  'nearest',
+  'medicine',
+  'paper',
+  'nothing',
+  'location',
+]
 
 const matches = (id: KeywordScenario, norm: string, tokens: string[]) =>
   ARABIC_KEYWORDS[id].some((k) => norm.includes(k)) ||
   LATIN_KEYWORDS[id].some((k) =>
-    k.includes(' ') ? norm.includes(k) : tokens.some((t) => t === k || t.startsWith(k)),
+    k.includes(' ')
+      ? norm.includes(k)
+      : tokens.some((t) => t === k || t.startsWith(k)),
   )
 
 /**
@@ -46,7 +56,10 @@ const matches = (id: KeywordScenario, norm: string, tokens: string[]) =>
  * keyword, the prototype continues into `paper` (the "use my location" path).
  * `openOnly` and `nearest` are the follow-up chips: they re-rank the last results.
  */
-export function selectScenario(text: string, location: LocationContext): ScenarioId {
+export function selectScenario(
+  text: string,
+  location: LocationContext,
+): ScenarioId {
   const norm = normalise(text)
   const tokens = tokensOf(norm)
   const hit = ORDER.find((id) => matches(id, norm, tokens))
@@ -160,11 +173,31 @@ function tool(o: ToolOpts): Step[] {
   ]
 }
 
+/** The scripts write short payloads; the wire always sends every key (`null` when empty). */
+function wirePayload(
+  type: UserPart['type'],
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  if (type === 'notice') return { params: null, ...payload }
+  if (type === 'place_cards') return { headingKey: null, ...payload }
+  if (type === 'clarification') {
+    const options = (payload.options as Array<Record<string, unknown>>).map(
+      (o) => ({
+        labelKey: null,
+        label: null,
+        ...o,
+      }),
+    )
+    return { questionKey: null, text: null, ...payload, options }
+  }
+  return payload
+}
+
 const part = <T extends UserPart['type']>(
   ctx: Ctx,
   type: T,
   ordinal: number,
-  payload: Extract<UserPart, { type: T }>['payload'],
+  payload: Record<string, unknown>,
 ): UserPart =>
   ({
     partId: `${ctx.runId}-${type}-${ordinal}`,
@@ -172,9 +205,9 @@ const part = <T extends UserPart['type']>(
     ordinal,
     type,
     schemaVersion: 1,
-    payload,
+    payload: wirePayload(type, payload),
     createdAt: ctx.now.toISOString(),
-  }) as UserPart
+  }) as unknown as UserPart
 
 const upsert = (p: UserPart, delay = PART_MS): Step => ({
   delay,
@@ -203,7 +236,13 @@ function textSteps(ctx: Ctx, ordinal: number, text: string): Step[] {
   return steps
 }
 
-const notice = (ctx: Ctx, ordinal: number, key: NoticeKey, level: 'info' | 'warning', radiusKm?: number): Step =>
+const notice = (
+  ctx: Ctx,
+  ordinal: number,
+  key: NoticeKey,
+  level: 'info' | 'warning',
+  radiusKm?: number,
+): Step =>
   upsert(
     part(ctx, 'notice', ordinal, {
       noticeKey: key,
@@ -212,17 +251,46 @@ const notice = (ctx: Ctx, ordinal: number, key: NoticeKey, level: 'info' | 'warn
     }),
   )
 
-const cardsPart = (ctx: Ctx, ordinal: number, items: PlaceCardItem[], radiusKm: number): Step =>
-  upsert(part(ctx, 'place_cards', ordinal, { items, headingKey: 'ai.results.heading.nearby', searchedRadiusKm: radiusKm }))
+const cardsPart = (
+  ctx: Ctx,
+  ordinal: number,
+  items: PlaceCardItem[],
+  radiusKm: number,
+): Step =>
+  upsert(
+    part(ctx, 'place_cards', ordinal, {
+      items,
+      headingKey: 'ai.results.heading.nearby',
+      searchedRadiusKm: radiusKm,
+    }),
+  )
 
 const proposals = (ctx: Ctx, ordinal: number, items: PlaceCardItem[]): Step =>
   upsert(
     part(ctx, 'action_proposal', ordinal, {
       items: items.flatMap((c) => [
-        { action: 'directions' as const, placeId: c.placeId, labelKey: 'ai.action.directions' },
-        ...(c.phone ? [{ action: 'call' as const, placeId: c.placeId, labelKey: 'ai.action.call' }] : []),
+        {
+          action: 'directions' as const,
+          placeId: c.placeId,
+          labelKey: 'ai.action.directions',
+        },
+        ...(c.phone
+          ? [
+              {
+                action: 'call' as const,
+                placeId: c.placeId,
+                labelKey: 'ai.action.call',
+              },
+            ]
+          : []),
         ...(c.whatsapp
-          ? [{ action: 'whatsapp' as const, placeId: c.placeId, labelKey: 'ai.action.whatsapp' }]
+          ? [
+              {
+                action: 'whatsapp' as const,
+                placeId: c.placeId,
+                labelKey: 'ai.action.whatsapp',
+              },
+            ]
           : []),
       ]),
     }),
@@ -231,7 +299,12 @@ const proposals = (ctx: Ctx, ordinal: number, items: PlaceCardItem[]): Step =>
 const mapPart = (ctx: Ctx, ordinal: number, cards: PlaceCardItem[]): Step =>
   upsert(
     part(ctx, 'map', ordinal, {
-      pins: cards.map((c, i) => ({ placeId: c.placeId, lat: c.lat, lng: c.lng, rank: i + 1 })),
+      pins: cards.map((c, i) => ({
+        placeId: c.placeId,
+        lat: c.lat,
+        lng: c.lng,
+        rank: i + 1,
+      })),
       bounds: null,
       showUserLocation: true,
     }),
@@ -252,13 +325,16 @@ const done = (outcome: RunCompletedPayload['outcome']): Step => ({
   },
 })
 
-const understood = (need: string) => think('understanding', 450, { key: 'ai.trace.understood', params: { need } })
-const locating = () => think('retrieving_context', 550, { key: 'ai.trace.locating' })
+const understood = (need: string) =>
+  think('understanding', 450, { key: 'ai.trace.understood', params: { need } })
+const locating = () =>
+  think('retrieving_context', 550, { key: 'ai.trace.locating' })
 const ranking = (key = 'ai.trace.ranking') => think('evaluating', 350, { key })
 const responding = () => think('responding', 450)
 
 /** A pharmacy-only answer never shows "may have it": the medicine note travels with it. */
-const isMedicine = (cards: PlaceCardItem[]) => cards.length > 0 && cards.every((c) => c.categorySlug === 'pharmacy')
+const isMedicine = (cards: PlaceCardItem[]) =>
+  cards.length > 0 && cards.every((c) => c.categorySlug === 'pharmacy')
 
 export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
   switch (scenario) {
@@ -375,7 +451,8 @@ export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
         done('no_results'),
       ]
     case 'openOnly': {
-      const before = ctx.lastCards.length > 0 ? ctx.lastCards : paperResults(ctx.now)
+      const before =
+        ctx.lastCards.length > 0 ? ctx.lastCards : paperResults(ctx.now)
       const open = before.filter((c) => c.openNow === true)
       return [
         think('understanding', 400, { key: 'ai.trace.understoodFollow' }),
@@ -385,7 +462,9 @@ export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
         }),
         ranking(),
         responding(),
-        ...(isMedicine(open) ? [notice(ctx, 0, 'medicineUnknown', 'warning')] : []),
+        ...(isMedicine(open)
+          ? [notice(ctx, 0, 'medicineUnknown', 'warning')]
+          : []),
         ...textSteps(ctx, 1, ai.reply.openOnly),
         cardsPart(ctx, 2, open, 3),
         mapPart(ctx, 3, open),
@@ -394,13 +473,18 @@ export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
       ]
     }
     case 'nearest': {
-      const before = ctx.lastCards.length > 0 ? ctx.lastCards : paperResults(ctx.now)
-      const first = [...before].sort((a, b) => (a.distanceKm ?? 99) - (b.distanceKm ?? 99)).slice(0, 1)
+      const before =
+        ctx.lastCards.length > 0 ? ctx.lastCards : paperResults(ctx.now)
+      const first = [...before]
+        .sort((a, b) => (a.distanceKm ?? 99) - (b.distanceKm ?? 99))
+        .slice(0, 1)
       return [
         think('understanding', 400, { key: 'ai.trace.understoodFollow' }),
         think('evaluating', 600, { key: 'ai.trace.pickNearest' }),
         responding(),
-        ...(isMedicine(first) ? [notice(ctx, 0, 'medicineUnknown', 'warning')] : []),
+        ...(isMedicine(first)
+          ? [notice(ctx, 0, 'medicineUnknown', 'warning')]
+          : []),
         ...textSteps(ctx, 1, ai.reply.nearest),
         cardsPart(ctx, 2, first, 3),
         proposals(ctx, 3, first),
@@ -463,13 +547,18 @@ interface ActiveRun {
 
 let runCounter = 0
 
-export function createMockStreamClient(options: { speed?: number } = {}): MockStreamClient {
+export function createMockStreamClient(
+  options: { speed?: number } = {},
+): MockStreamClient {
   const speed = options.speed ?? 1
   /** Mock memory: the cards of the last answer, for the follow-up chips. */
   let lastCards: PlaceCardItem[] = []
   const runs = new Map<string, ActiveRun>()
 
-  function open(params: OpenStreamParams, handlers: AiStreamHandlers): AiStreamHandle {
+  function open(
+    params: OpenStreamParams,
+    handlers: AiStreamHandlers,
+  ): AiStreamHandle {
     runCounter += 1
     const runId = `run-${runCounter}`
     const startedAt = new Date()
@@ -481,7 +570,10 @@ export function createMockStreamClient(options: { speed?: number } = {}): MockSt
       now: startedAt,
       lastCards,
     }
-    const script = buildScript(selectScenario(params.text, params.location), ctx)
+    const script = buildScript(
+      selectScenario(params.text, params.location),
+      ctx,
+    )
     let seq = 0
     let partsShown = 0
     let index = -1
@@ -496,9 +588,13 @@ export function createMockStreamClient(options: { speed?: number } = {}): MockSt
         at: new Date().toISOString(),
         ...body,
       } as AiStreamEvent
-      if (event.type === 'workspace.updated' && event.payload.op === 'upsert_part') {
+      if (
+        event.type === 'workspace.updated' &&
+        event.payload.op === 'upsert_part'
+      ) {
         partsShown += 1
-        if (event.payload.part.type === 'place_cards') lastCards = event.payload.part.payload.items
+        if (event.payload.part.type === 'place_cards')
+          lastCards = event.payload.part.payload.items
       }
       handlers.onEvent(event)
       return event
@@ -523,7 +619,8 @@ export function createMockStreamClient(options: { speed?: number } = {}): MockSt
           },
         })
         runs.delete(runId)
-        if (event.type === 'run.failed') handlers.onEnd({ kind: 'terminal', event })
+        if (event.type === 'run.failed')
+          handlers.onEnd({ kind: 'terminal', event })
       },
     }
     runs.set(runId, run)
@@ -544,28 +641,32 @@ export function createMockStreamClient(options: { speed?: number } = {}): MockSt
       index += 1
       const step = script[index]
       if (!step) return
-      run.timer = setTimeout(() => {
-        run.timer = null
-        if (run.closed) return
-        let body = step.body
-        if (body.type === 'run.completed') {
-          body = {
-            type: 'run.completed',
-            payload: {
-              ...body.payload,
-              assistantMessageId: ctx.assistantMessageId,
-              toolCalls: script.filter((s) => s.body.type === 'tool.started').length,
-              durationMs: Date.now() - startedAt.getTime(),
-              completedAt: new Date().toISOString(),
-            },
+      run.timer = setTimeout(
+        () => {
+          run.timer = null
+          if (run.closed) return
+          let body = step.body
+          if (body.type === 'run.completed') {
+            body = {
+              type: 'run.completed',
+              payload: {
+                ...body.payload,
+                assistantMessageId: ctx.assistantMessageId,
+                toolCalls: script.filter((s) => s.body.type === 'tool.started')
+                  .length,
+                durationMs: Date.now() - startedAt.getTime(),
+                completedAt: new Date().toISOString(),
+              },
+            }
           }
-        }
-        const event = emit(body)
-        if (event.type === 'run.completed') {
-          runs.delete(runId)
-          handlers.onEnd({ kind: 'terminal', event })
-        } else next()
-      }, Math.max(0, step.delay / speed))
+          const event = emit(body)
+          if (event.type === 'run.completed') {
+            runs.delete(runId)
+            handlers.onEnd({ kind: 'terminal', event })
+          } else next()
+        },
+        Math.max(0, step.delay / speed),
+      )
     }
     next()
 
@@ -579,8 +680,18 @@ export function createMockStreamClient(options: { speed?: number } = {}): MockSt
     }
   }
 
+  /** The scripted run has no buffer to re-attach to: the run is already over for the client. */
+  function resume(
+    _params: ResumeStreamParams,
+    handlers: AiStreamHandlers,
+  ): AiStreamHandle {
+    handlers.onEnd({ kind: 'cursor_expired' })
+    return { close: () => undefined }
+  }
+
   return {
     open,
+    resume,
     cancel: (runId) => runs.get(runId)?.fail('cancelled'),
     close: () => {
       for (const run of [...runs.values()]) {
