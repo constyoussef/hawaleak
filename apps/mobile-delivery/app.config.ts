@@ -1,6 +1,6 @@
 import type { ExpoConfig, ConfigContext } from 'expo/config'
 
-const APP_VERSION = '0.1.0'
+const APP_VERSION = '0.2.0'
 
 // P4.0 scaffold: no permissions. Location, camera and notifications arrive
 // with P8 so no store review question is triggered early. The EAS project

@@ -1,6 +1,6 @@
 import type { ExpoConfig, ConfigContext } from 'expo/config'
 
-const APP_VERSION = '0.1.0'
+const APP_VERSION = '0.2.0'
 
 // P4.0 shell: no permission strings yet (camera / photos arrive with the
 // feature that needs them). The EAS project and EAS Update exist for internal
