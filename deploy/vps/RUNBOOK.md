@@ -657,8 +657,15 @@ OPENAI_API_KEY=sk-...                  # your own key; never commit, paste in ch
 AI_MODEL_SMALL=...                     # model ids are config: copy them from the OpenAI models page
 AI_MODEL_LARGE=...
 AI_MODEL_FALLBACK=...
-AI_MODEL_PRICES={"<model-id>":{"input_micros_per_mtok":200000,"output_micros_per_mtok":1250000,"cached_input_micros_per_mtok":20000,"as_of":"2026-12-16"}, ...}
+AI_MODEL_PRICES='{"<model-id>":{"input_micros_per_mtok":200000,"output_micros_per_mtok":1250000,"cached_input_micros_per_mtok":20000,"as_of":"2026-12-16"}, ...}'
 ```
+
+Quote `AI_MODEL_PRICES` in single quotes: `source .env` strips the JSON's double
+quotes otherwise. The service does not read `.env` by itself, so load it
+(`set -a && source .env && set +a`) before any `uv run` command; without it the
+settings are empty and start-up fails with "Field required". Settings also
+require `AI_SERVICE_SECRET` and `AI_DATABASE_URL` even for the manual check;
+on a laptop any local values do (the check makes no database call).
 
 The service **refuses to start** if `openai` is chosen without a key, both
 tier models, or a price for each model. Prices are USD micro-units per
