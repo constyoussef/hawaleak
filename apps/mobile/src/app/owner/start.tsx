@@ -11,19 +11,16 @@ import {
 } from '@/lib/ownerAuth'
 import { isOwner, useAuthStore } from '@/store/useAuthStore'
 import type { AuthResponse, ClaimInput, OwnerLoginInput } from '@hawaleak/types'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 type Mode = 'claim' | 'login'
-
-const MODES = [
-  { value: 'claim', label: 'عندي كارت' },
-  { value: 'login', label: 'عندي حساب' },
-] as const
 
 /** Owner entry: redeem a claim card, or sign in to an existing owner account. */
 export default function OwnerStartScreen() {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useOwnerStrings()
   const params = useLocalSearchParams<{ mode?: Mode; phone?: string }>()
   const setSession = useAuthStore((s) => s.setSession)
   const user = useAuthStore((s) => s.user)
@@ -76,15 +73,22 @@ export default function OwnerStartScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <SegmentedControl options={MODES} value={mode} onChange={switchMode} />
+        <SegmentedControl
+          options={[
+            { value: 'claim', label: t.start.claimTab },
+            { value: 'login', label: t.common.existingAccountTab },
+          ]}
+          value={mode}
+          onChange={switchMode}
+        />
 
         {claim ? (
           <>
             <AppText variant="bodyLarge" color="ink2">
-              الكود مكتوب على الكارت اللي فريق حواليك إداهولك.
+              {t.start.codePrompt}
             </AppText>
             <TextField
-              label="الكود"
+              label={t.start.codeLabel}
               placeholder="ABCD-2345"
               autoCapitalize="characters"
               autoCorrect={false}
@@ -93,17 +97,17 @@ export default function OwnerStartScreen() {
               maxLength={9}
               ltr
               value={code}
-              onChangeText={(t) => setCode(normalizeClaimCodeInput(t))}
+              onChangeText={(txt) => setCode(normalizeClaimCodeInput(txt))}
             />
           </>
         ) : (
           <AppText variant="bodyLarge" color="ink2">
-            ادخل برقم موبايلك وكلمة السر اللي عملتها قبل كده.
+            {t.common.loginPrompt}
           </AppText>
         )}
 
         <TextField
-          label="رقم الموبايل"
+          label={t.common.phoneLabel}
           placeholder="01012345678"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
@@ -113,10 +117,10 @@ export default function OwnerStartScreen() {
           onChangeText={setPhone}
         />
         <TextField
-          label="كلمة السر"
+          label={t.common.passwordLabel}
           helper={
             claim
-              ? `${MIN_PASSWORD} حروف أو أرقام على الأقل. لو عندك حساب قبل كده اكتب نفس كلمة السر.`
+              ? t.start.claimPasswordHelper({ min: MIN_PASSWORD })
               : undefined
           }
           secureTextEntry
@@ -129,8 +133,8 @@ export default function OwnerStartScreen() {
         />
         {claim ? (
           <TextField
-            label="اكتب كلمة السر تاني"
-            error={mismatch ? 'كلمتين السر مش زي بعض' : undefined}
+            label={t.common.confirmPasswordLabel}
+            error={mismatch ? t.common.passwordMismatch : undefined}
             secureTextEntry
             autoCapitalize="none"
             textContentType="newPassword"
@@ -144,7 +148,13 @@ export default function OwnerStartScreen() {
         {error ? <Banner variant="warning" message={error} /> : null}
 
         <Button
-          label={claim ? (isOwner(user) ? 'ضيف المكان' : 'سجّل مكاني') : 'دخول'}
+          label={
+            claim
+              ? isOwner(user)
+                ? t.start.addPlaceButton
+                : t.start.registerMyPlaceButton
+              : t.common.loginButton
+          }
           size="lg"
           fullWidth
           onPress={submit}

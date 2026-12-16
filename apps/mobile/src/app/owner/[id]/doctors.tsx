@@ -5,14 +5,14 @@ import { EmptyState, ErrorState, ListRow, ListSection, Text } from '@/components
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { SPECIALTY_META, TITLE_LABEL } from '@/lib/doctors'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space } from '@/theme'
-
-const STAFF_ONLY = 'عشان تضيف أو تشيل دكتور كلم فريق حواليك.'
 
 /** The clinic's doctors. Owners edit fee, booking and hours; staff add and remove. */
 export default function OwnerDoctorsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
+  const t = useOwnerStrings()
   const query = useDoctors({ placeId: id })
   const doctors = useMemo(() => flattenDoctors(query.data).items, [query.data])
 
@@ -28,16 +28,16 @@ export default function OwnerDoctorsScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <View>
         <Text variant="label" color="ink2">
-          مكاني
+          {t.common.myPlace}
         </Text>
         <Text variant="largeHeading" accessibilityRole="header">
-          الدكاترة
+          {t.doctors.title}
         </Text>
       </View>
       {doctors.length === 0 ? (
-        <EmptyState title="لسه مفيش دكاترة متسجلين هنا" helper={STAFF_ONLY} icon="people-outline" />
+        <EmptyState title={t.doctors.emptyTitle} helper={t.doctors.staffOnlyNote} icon="people-outline" />
       ) : (
-        <ListSection footer={STAFF_ONLY}>
+        <ListSection footer={t.doctors.staffOnlyNote}>
           {doctors.map((d) => {
             const practice = d.practices.find((p) => p.place.id === id)
             return (
@@ -47,7 +47,7 @@ export default function OwnerDoctorsScreen() {
                 title={`${TITLE_LABEL[d.title]} ${d.nameAr || d.name}`}
                 subtitle={[
                   SPECIALTY_META[d.specialty].label,
-                  practice?.fee != null ? `${practice.fee} جنيه` : null,
+                  practice?.fee != null ? t.doctors.feeEgp({ fee: practice.fee }) : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}

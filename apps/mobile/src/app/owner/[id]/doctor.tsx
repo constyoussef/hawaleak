@@ -20,6 +20,7 @@ import { useSaveFeedback } from '@/hooks/useSaveFeedback'
 import { buildPracticeInput, formFromDoctor, hasMultiSession, type DoctorFormState } from '@/lib/doctorForm'
 import { DEFAULT_HOURS } from '@/lib/hoursForm'
 import { cleanPhone, phoneProblem } from '@/lib/ownerPayload'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space } from '@/theme'
 
 /** One doctor's fee, booking and hours at the owner's clinic. */
@@ -37,6 +38,7 @@ export default function OwnerDoctorScreen() {
 }
 
 function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoctor }) {
+  const t = useOwnerStrings()
   const save = useSetOwnerPractice(placeId)
   const feedback = useSaveFeedback()
   const rows = doctor.practices.find((p) => p.place.id === placeId)?.hours ?? []
@@ -59,7 +61,7 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
       error={feedback.error}
       footer={
         <Button
-          label="حفظ"
+          label={t.common.save}
           size="lg"
           fullWidth
           loading={save.isPending}
@@ -72,8 +74,8 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
         {doctor.nameAr || doctor.name}
       </AppText>
       <TextField
-        label="سعر الكشف (جنيه)"
-        placeholder="مثلاً 200"
+        label={t.doctors.feeLabel}
+        placeholder={t.doctors.feePlaceholder}
         keyboardType="number-pad"
         ltr
         value={form.fee}
@@ -81,14 +83,14 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
       />
       <ListSection>
         <SwitchField
-          title="الحجز بالتليفون"
+          title={t.doctors.bookingSwitch}
           value={form.bookingByPhone}
           onChange={(bookingByPhone) => patch({ bookingByPhone })}
         />
       </ListSection>
       <TextField
-        label="رقم الحجز"
-        helper="لو مختلف عن رقم العيادة."
+        label={t.doctors.bookingPhoneLabel}
+        helper={t.doctors.bookingPhoneHelper}
         error={problem ?? undefined}
         keyboardType="phone-pad"
         ltr
@@ -96,16 +98,16 @@ function PracticeForm({ placeId, doctor }: { placeId: string; doctor: PublicDoct
         onChangeText={(bookingPhone) => patch({ bookingPhone })}
       />
       <View style={styles.section}>
-        <SectionHeader title="مواعيد الدكتور" />
+        <SectionHeader title={t.doctors.doctorHoursHeading} />
         {multiSession ? (
           <AppText variant="bodyLarge" color="ink2">
-            مواعيده فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها.
+            {t.doctors.multiSessionNote}
           </AppText>
         ) : form.hours ? (
           <HoursEditor value={form.hours} onChange={(hours) => patch({ hours })} />
         ) : (
           <Button
-            label="ضيف المواعيد"
+            label={t.doctors.addHoursButton}
             variant="secondary"
             icon="add"
             onPress={() => patch({ hours: DEFAULT_HOURS })}

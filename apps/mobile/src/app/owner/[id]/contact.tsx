@@ -8,6 +8,7 @@ import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
 import { useSaveFeedback } from '@/hooks/useSaveFeedback'
 import { buildContactUpdate, phoneProblem } from '@/lib/ownerPayload'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space } from '@/theme'
 
 export default function OwnerContactScreen() {
@@ -24,6 +25,7 @@ export default function OwnerContactScreen() {
 }
 
 function ContactBody({ place }: { place: OwnerPlace }) {
+  const t = useOwnerStrings()
   const save = useUpdateOwnerPlace(place.id)
   const feedback = useSaveFeedback()
   const [phone, setPhone] = useState(place.phone ?? '')
@@ -33,12 +35,12 @@ function ContactBody({ place }: { place: OwnerPlace }) {
 
   return (
     <FormPage
-      title="الأرقام"
-      kicker="مكاني"
+      title={t.contact.title}
+      kicker={t.common.myPlace}
       error={feedback.error}
       footer={
         <Button
-          label="حفظ"
+          label={t.common.save}
           size="lg"
           fullWidth
           loading={save.isPending}
@@ -48,8 +50,8 @@ function ContactBody({ place }: { place: OwnerPlace }) {
       }
     >
       <TextField
-        label="رقم التليفون"
-        helper="الرقم اللي الناس بتتصل بيه."
+        label={t.contact.phoneLabel}
+        helper={t.contact.phoneHelper}
         error={phoneError ?? undefined}
         placeholder="01012345678"
         keyboardType="phone-pad"
@@ -59,8 +61,8 @@ function ContactBody({ place }: { place: OwnerPlace }) {
         onChangeText={setPhone}
       />
       <TextField
-        label="رقم الواتساب"
-        helper="سيبه فاضي لو مفيش واتساب."
+        label={t.contact.whatsappLabel}
+        helper={t.contact.whatsappHelper}
         error={whatsappError ?? undefined}
         placeholder="01012345678"
         keyboardType="phone-pad"
