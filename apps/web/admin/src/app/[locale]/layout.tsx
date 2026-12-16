@@ -4,6 +4,7 @@ import { getMessages } from "next-intl/server"
 import { routing } from "@/i18n/routing"
 import { notFound } from "next/navigation"
 import { IBM_Plex_Sans_Arabic } from "next/font/google"
+import { THEME_INIT_SCRIPT } from "@/lib/theme"
 import "../globals.css"
 
 const plex = IBM_Plex_Sans_Arabic({
@@ -39,7 +40,10 @@ export default async function LocaleLayout({
   const dir = locale === "ar" ? "rtl" : "ltr"
 
   return (
-    <html lang={locale} dir={dir} className={plex.variable}>
+    <html lang={locale} dir={dir} className={plex.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased" suppressHydrationWarning>
         <NextIntlClientProvider messages={messages}>
           {children}

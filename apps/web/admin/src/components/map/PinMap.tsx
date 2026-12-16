@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import mapboxgl from "mapbox-gl"
+import { adminMap } from "@hawaleak/tokens"
 import "mapbox-gl/dist/mapbox-gl.css"
 import type { Point } from "@/lib/buildings/point"
 import { boundsOf, circleRing, initialView, roundCoord } from "@/lib/map/pin"
@@ -38,7 +39,7 @@ export interface PinMapProps {
   className?: string
 }
 
-const PIN_COLOR = "#0f766e"
+const PIN_COLOR = adminMap.pin
 const CIRCLE_SOURCE = "area-circle"
 
 /**

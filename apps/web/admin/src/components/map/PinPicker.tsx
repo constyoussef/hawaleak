@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import { useTranslations } from "next-intl"
 import { ExternalLink } from "lucide-react"
+import { adminMap } from "@hawaleak/tokens"
 import { Button, Field, Input } from "@hawaleak/ui"
 import { formatDistance, movedMetres } from "@/lib/buildings/geo"
 import { parsePoint, splitPoint, type Point } from "@/lib/buildings/point"
@@ -16,7 +17,7 @@ const PinMap = dynamic(() => import("./PinMap"), {
   loading: () => <div className="h-full w-full animate-pulse bg-surface-2" aria-hidden />,
 })
 
-const REFERENCE_COLOR = "#94a3b8"
+const REFERENCE_COLOR = adminMap.reference
 
 export interface ReferencePoint extends Point {
   id: string

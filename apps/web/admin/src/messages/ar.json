@@ -2,6 +2,8 @@
   "nav": {
     "brand": "حواليك أدمن",
     "brandSub": "المشرف العام",
+    "themeDay": "التبديل إلى النهار",
+    "themeNight": "التبديل إلى الليل",
     "groupAdmin": "الإدارة",
     "groupEntry": "إدخال البيانات",
     "dashboard": "نظرة عامة",
