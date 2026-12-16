@@ -23,3 +23,4 @@ pnpm --filter @hawaleak/mobile-business typecheck
 - Catalog, shop front, registering a shop, rider requests, push (see the plan).
 - A native build with push notifications (needed for rider-request alerts).
 - Check that `assets/` hold the Business logo before any store build.
+- Waiting for the next native build: the splash screen (logo on the night canvas, `assets/splash.png`). It does not ship over OTA.

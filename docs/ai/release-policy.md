@@ -146,3 +146,4 @@ Until there's revenue for the VPS:
   / `versionName`) and `EXUpdatesRuntimeVersion` (`Expo.plist`) /
   `EXPO_RUNTIME_VERSION` (`AndroidManifest.xml`), then run a new
   `eas build`.
+- **Native changes waiting for the next build:** the splash screen of all three apps (own logo on its night canvas; Consumer also changed in the committed `ios/` and `android/` folders). Remove this line when that build is out.
