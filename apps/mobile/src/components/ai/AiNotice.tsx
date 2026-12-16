@@ -20,7 +20,15 @@ export function AiNotice({ payload }: { payload: NoticePayload }) {
       </View>
     )
   }
-  return <Banner variant={payload.level === 'warning' ? 'warning' : 'info'} message={message} />
+  if (payload.level === 'warning') return <Banner variant="warning" message={message} />
+  return (
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.quiet}>
+      <Ionicons name="information-circle-outline" size={20} color={colors.ink2} />
+      <Text variant="bodySmall" color="ink2" style={styles.noteText}>
+        {message}
+      </Text>
+    </View>
+  )
 }
 
 const makeStyles = (t: Theme) =>
@@ -34,4 +42,5 @@ const makeStyles = (t: Theme) =>
       backgroundColor: t.colors.closingSoonSoft,
     },
     noteText: { flex: 1 },
+    quiet: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   })

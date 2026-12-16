@@ -163,8 +163,8 @@ function AiPlaceCard({
       onPress={onPress}
     >
       <Surface
-        variant="card"
-        radius={radius.lg}
+        variant="raised"
+        radius={radius.xl}
         style={[styles.card, selected && { borderColor: colors.brandText, borderWidth: 2 }]}
       >
         <View style={styles.top}>
@@ -215,18 +215,18 @@ function AiPlaceCard({
           >
             <Ionicons
               name={confidence.icon}
-              size={16}
+              size={14}
               color={colors[confidence.fg]}
             />
-            <Text variant="label" dense color={confidence.fg}>
+            <Text variant="micro" dense color={confidence.fg}>
               {ai.confidence[item.confidence]}
             </Text>
           </Animated.View>
         )}
 
         <View style={styles.availability}>
-          <Ionicons name="call-outline" size={16} color={colors.ink2} />
-          <Text variant="caption" color="ink2" style={styles.availabilityText}>
+          <Ionicons name="call-outline" size={16} color={colors.ink3} />
+          <Text variant="caption" color="ink3" style={styles.availabilityText}>
             {availability}
           </Text>
         </View>
@@ -239,6 +239,7 @@ function AiPlaceCard({
                 label={aiKey(a.labelKey)}
                 icon={ACTION_ICON[a.action]}
                 onPress={() => onAction?.(a)}
+                style={themed.chip}
               />
             ))}
           </View>
@@ -251,22 +252,21 @@ function AiPlaceCard({
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
+    chip: { backgroundColor: t.colors.surface2, borderColor: t.colors.surface2 },
     pill: {
       flexDirection: 'row',
       alignItems: 'center',
       alignSelf: 'flex-start',
       gap: space.xs + 2,
-      minHeight: 32,
+      minHeight: 28,
       paddingHorizontal: space.md,
       borderRadius: radius.pill,
-      borderWidth: 1,
-      borderColor: t.colors.separator,
     },
   })
 
 const styles = StyleSheet.create({
-  list: { gap: space.md },
-  card: { padding: space.lg, gap: space.md },
+  list: { gap: space.lg },
+  card: { padding: space.lg, gap: space.sm },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { flex: 1, gap: 2 },
   meta: {

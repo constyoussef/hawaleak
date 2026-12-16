@@ -45,29 +45,25 @@ function AiScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
-        <View style={styles.side}>
-          <IconButton
+        <IconButton
             icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
+            iconSize={24}
             accessibilityLabel={ai.back}
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          />
-        </View>
-        <View style={styles.titleBox}>
-          <Text
-            variant="sectionHeading"
-            accessibilityRole="header"
-            numberOfLines={1}
-            style={styles.title}
-          >
-            {ai.title}
+        />
+        <Text
+          variant="sectionHeading"
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={styles.title}
+        >
+          {ai.title}
+        </Text>
+        <View style={styles.badge}>
+          <Text variant="micro" color="ink2" dense numberOfLines={1}>
+            {ai.sampleBadge}
           </Text>
-          <View style={styles.badge}>
-            <Text variant="micro" color="info" dense numberOfLines={1}>
-              {ai.sampleBadge}
-            </Text>
-          </View>
         </View>
-        <View style={styles.side} />
       </View>
 
       <AiWorkspace />
@@ -91,18 +87,21 @@ const makeStyles = (t: Theme) =>
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: space.lg,
+      gap: space.sm,
+      paddingHorizontal: space.md,
       paddingBottom: space.sm,
     },
-    side: { width: 44 },
-    titleBox: { flex: 1, alignItems: 'center', gap: space.xs },
-    title: { textAlign: 'center' },
+    title: { flex: 1 },
     badge: {
       alignSelf: 'center',
       paddingHorizontal: space.sm,
       paddingVertical: space.xs,
       borderRadius: radius.pill,
-      backgroundColor: t.colors.infoSoft,
+      backgroundColor: t.colors.surface2,
     },
-    composer: { paddingHorizontal: space.lg, paddingTop: space.sm },
+    composer: {
+      paddingHorizontal: space.lg,
+      paddingTop: space.sm,
+      backgroundColor: t.colors.canvas,
+    },
   })

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import { Chip, Text } from '@/components/ui'
 import { aiKey } from '@/i18n/ai'
 import { displayName } from '@/lib/format'
-import { space } from '@/theme'
+import { space, useThemedStyles, type Theme } from '@/theme'
 import type {
   ActionProposalItem,
   ClientAction,
@@ -25,6 +25,7 @@ export interface AiActionBarProps {
 
 /** action_proposal: a hint, run by the user's tap. Only actions for a place that has a card are shown. */
 export function AiActionBar({ items, places, onRun }: AiActionBarProps) {
+  const themed = useThemedStyles(makeStyles)
   const placeIds = [...new Set(items.map((i) => i.placeId))].filter(
     (id) => places[id],
   )
@@ -47,6 +48,7 @@ export function AiActionBar({ items, places, onRun }: AiActionBarProps) {
                     label={aiKey(item.labelKey)}
                     icon={ICON[item.action]}
                     onPress={() => onRun(item)}
+                    style={themed.chip}
                   />
                 ))}
             </View>
@@ -56,6 +58,11 @@ export function AiActionBar({ items, places, onRun }: AiActionBarProps) {
     </View>
   )
 }
+
+const makeStyles = (t: Theme) =>
+  StyleSheet.create({
+    chip: { backgroundColor: t.colors.surface2, borderColor: t.colors.surface2 },
+  })
 
 const styles = StyleSheet.create({
   box: { gap: space.md },

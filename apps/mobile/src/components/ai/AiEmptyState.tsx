@@ -7,7 +7,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated'
-import { Arc, Chip, Text } from '@/components/ui'
+import { Arc, Chip, SectionHeader, Text } from '@/components/ui'
 import { ai } from '@/i18n/ai'
 import { space } from '@/theme'
 import { useAiMotion } from './motion'
@@ -42,15 +42,15 @@ export function AiEmptyState({ onSuggest }: AiEmptyStateProps) {
       <Animated.View testID="ai-orb" style={breathing}>
         <Arc size={56} dot={12} />
       </Animated.View>
-      <Text variant="heading" style={styles.center}>
+      <Text variant="largeHeading" style={styles.start}>
         {ai.empty.greeting}
       </Text>
-      <Text variant="body" color="ink2" style={styles.center}>
+      <Text variant="body" color="ink2" style={styles.start}>
         {ai.empty.firstUse}
       </Text>
-      <Text variant="label" color="ink3" style={styles.suggestTitle}>
-        {ai.empty.suggestionsTitle}
-      </Text>
+      <View style={styles.suggestTitle}>
+        <SectionHeader title={ai.empty.suggestionsTitle} />
+      </View>
       <View style={styles.chips}>
         {SUGGESTIONS.map((text, i) => (
           <Animated.View key={text} entering={rise(i + 3)}>
@@ -64,17 +64,16 @@ export function AiEmptyState({ onSuggest }: AiEmptyStateProps) {
 
 const styles = StyleSheet.create({
   box: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: space.md,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.sm,
     paddingVertical: space.xxxl,
   },
-  center: { textAlign: 'center' },
-  suggestTitle: { marginTop: space.lg },
+  start: { alignSelf: 'stretch' },
+  suggestTitle: { marginTop: space.lg, alignSelf: 'stretch' },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
     gap: space.sm,
   },
 })

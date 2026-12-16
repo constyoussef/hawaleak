@@ -20,7 +20,7 @@ export function AiMapFallback({ payload, cards }: AiMapFallbackProps) {
     .filter((p) => byId.has(p.placeId))
   if (pins.length === 0) return null
   return (
-    <Surface variant="sunken" radius={radius.lg} style={styles.box}>
+    <Surface variant="raised" radius={radius.xl} style={styles.box}>
       <View style={styles.head}>
         <Ionicons name="map-outline" size={20} color={colors.ink2} />
         <Text variant="headline">{ai.results.mapTitle}</Text>
@@ -32,7 +32,7 @@ export function AiMapFallback({ payload, cards }: AiMapFallbackProps) {
         const card = byId.get(pin.placeId)
         return card ? (
           <View key={pin.placeId} style={styles.row}>
-            <View style={[styles.rank, { backgroundColor: colors.surface }]}>
+            <View style={[styles.rank, { backgroundColor: colors.surface2 }]}>
               <Text
                 variant="label"
                 dense

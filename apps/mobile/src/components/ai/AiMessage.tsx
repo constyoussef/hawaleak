@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { Banner, Surface, Text } from '@/components/ui'
+import { Banner, Text } from '@/components/ui'
 import { ai, aiKey } from '@/i18n/ai'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 import type {
@@ -52,9 +52,9 @@ export function AiMessage({
   const styles = useThemedStyles(makeStyles)
   if (role === 'user') {
     return (
-      <Surface variant="sunken" radius={radius.lg} style={styles.bubble}>
+      <View style={styles.bubble}>
         <Text variant="body">{text}</Text>
-      </Surface>
+      </View>
     )
   }
 
@@ -194,10 +194,12 @@ function PartView({
   }
 }
 
-const makeStyles = (_t: Theme) =>
+const makeStyles = (t: Theme) =>
   StyleSheet.create({
     bubble: {
       alignSelf: 'flex-start',
+      borderRadius: radius.xl,
+      backgroundColor: t.colors.brandSoft,
       maxWidth: '85%',
       paddingHorizontal: space.lg,
       paddingVertical: space.md,

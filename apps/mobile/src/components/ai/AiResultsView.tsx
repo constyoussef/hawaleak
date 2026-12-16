@@ -70,9 +70,11 @@ export function AiResultsView({
     <View style={styles.box}>
       {map ? (
         <View style={styles.head}>
-          <View style={styles.title}>
-            {headingKey ? <SectionHeader title={aiKey(headingKey)} /> : null}
-          </View>
+          {headingKey ? (
+            <View style={styles.title}>
+              <SectionHeader title={aiKey(headingKey)} />
+            </View>
+          ) : null}
           <SegmentedControl<ResultsView>
             value={mode}
             onChange={(v) => setMode(v)}
@@ -122,6 +124,6 @@ const styles = StyleSheet.create({
   box: { gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { flex: 1 },
-  segments: { flexShrink: 0 },
-  mapCard: { height: 280, borderRadius: radius.lg, overflow: 'hidden' },
+  segments: { flex: 1 },
+  mapCard: { height: 280, borderRadius: radius.xl, overflow: 'hidden' },
 })
