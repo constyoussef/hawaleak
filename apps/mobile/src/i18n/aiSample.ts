@@ -13,3 +13,10 @@ export const SAMPLE = {
     three: { name: 'صيدلية المدينة' },
   },
 } as const
+
+/** What the scripted "understood" step says the user needs (the real one echoes the user's own words). */
+export const NEED = {
+  paper: 'ورق وقلم',
+  medicine: 'دوا',
+  nothing: 'لابتوب',
+} as const

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { SAMPLE_USER } from '@/lib/ai/mockData'
 import {
   createMockStreamClient,
   type MockStreamClient,
@@ -29,6 +30,9 @@ export interface SendOptions {
 interface AiWorkspaceState {
   messages: AiChatMessage[]
   workspace: WorkspaceState
+  /** The user's choice of list or map for the latest answer; null follows the default. */
+  viewOverride: 'list' | 'map' | null
+  setView: (view: 'list' | 'map' | null) => void
   send: (text: string, options?: SendOptions) => void
   cancel: () => void
   reset: () => void
@@ -47,8 +51,8 @@ export function setAiClientForTests(next: MockStreamClient) {
 
 const FICTIONAL_POINT: LocationContext = {
   mode: 'gps',
-  lat: 30.7233,
-  lng: 31.7946,
+  lat: SAMPLE_USER.lat,
+  lng: SAMPLE_USER.lng,
   accuracyM: 30,
   capturedAt: new Date(0).toISOString(),
 }
@@ -56,6 +60,8 @@ const FICTIONAL_POINT: LocationContext = {
 export const useAiWorkspaceStore = create<AiWorkspaceState>()((set, get) => ({
   messages: [],
   workspace: initialWorkspaceState,
+  viewOverride: null,
+  setView: (viewOverride) => set({ viewOverride }),
 
   send: (text, options) => {
     const trimmed = text.trim()
@@ -101,6 +107,6 @@ export const useAiWorkspaceStore = create<AiWorkspaceState>()((set, get) => ({
     handle?.close()
     handle = null
     client.close()
-    set({ messages: [], workspace: initialWorkspaceState })
+    set({ messages: [], workspace: initialWorkspaceState, viewOverride: null })
   },
 }))

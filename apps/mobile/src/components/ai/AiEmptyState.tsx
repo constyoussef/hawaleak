@@ -1,7 +1,16 @@
+import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated'
 import { Arc, Chip, Text } from '@/components/ui'
 import { ai } from '@/i18n/ai'
 import { space } from '@/theme'
+import { useAiMotion } from './motion'
 
 const SUGGESTIONS = [
   ai.suggestion.paper,
@@ -17,9 +26,22 @@ export interface AiEmptyStateProps {
 
 /** First use: a greeting and a few things to ask. Suggestions are sample prompts that run the scripted flows. */
 export function AiEmptyState({ onSuggest }: AiEmptyStateProps) {
+  const { reduced, rise, fadeIn } = useAiMotion()
+  // The arc breathes slowly (still under Reduce Motion).
+  const breath = useSharedValue(1)
+  useEffect(() => {
+    if (!reduced)
+      breath.value = withRepeat(
+        withSequence(withTiming(1.12, { duration: 1800 }), withTiming(1, { duration: 1800 })),
+        -1,
+      )
+  }, [breath, reduced])
+  const breathing = useAnimatedStyle(() => ({ transform: [{ scale: breath.value }] }))
   return (
-    <View style={styles.box}>
-      <Arc size={56} dot={12} />
+    <Animated.View entering={fadeIn} style={styles.box}>
+      <Animated.View testID="ai-orb" style={breathing}>
+        <Arc size={56} dot={12} />
+      </Animated.View>
       <Text variant="heading" style={styles.center}>
         {ai.empty.greeting}
       </Text>
@@ -30,11 +52,13 @@ export function AiEmptyState({ onSuggest }: AiEmptyStateProps) {
         {ai.empty.suggestionsTitle}
       </Text>
       <View style={styles.chips}>
-        {SUGGESTIONS.map((text) => (
-          <Chip key={text} label={text} onPress={() => onSuggest(text)} />
+        {SUGGESTIONS.map((text, i) => (
+          <Animated.View key={text} entering={rise(i + 3)}>
+            <Chip label={text} onPress={() => onSuggest(text)} />
+          </Animated.View>
         ))}
       </View>
-    </View>
+    </Animated.View>
   )
 }
 

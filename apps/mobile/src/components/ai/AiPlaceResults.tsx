@@ -1,16 +1,20 @@
+import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import {
   CategoryIcon,
   Chip,
   SectionHeader,
-  StatusPill,
   Surface,
   Text,
   type TextColor,
 } from '@/components/ui'
 import { ai, aiKey } from '@/i18n/ai'
 import { displayName } from '@/lib/format'
+import { haptics } from '@/lib/haptics'
+import { AiOpenStatus } from './AiOpenStatus'
+import { useAiMotion } from './motion'
 import {
   radius,
   space,
@@ -80,6 +84,8 @@ export interface AiPlaceResultsProps {
   /** Proposals for these places show as pills inside each card (at most 3 per card). */
   actions?: ReadonlyArray<ActionProposalItem>
   onAction?: (item: ActionProposalItem) => void
+  /** The card highlighted from the map. */
+  selectedPlaceId?: string | null
 }
 
 /** place_cards: one white card per place, in the order the server sent. */
@@ -90,14 +96,21 @@ export function AiPlaceResults({
   onSelect,
   actions = [],
   onAction,
+  selectedPlaceId = null,
 }: AiPlaceResultsProps) {
+  // The first card landing is felt once.
+  useEffect(() => {
+    if (items.length > 0) haptics.light()
+  }, [])
   return (
     <View style={styles.list}>
       {headingKey ? <SectionHeader title={aiKey(headingKey)} /> : null}
-      {items.map((item) => (
+      {items.map((item, index) => (
         <AiPlaceCard
           key={item.placeId}
           item={item}
+          index={index}
+          selected={item.placeId === selectedPlaceId}
           hideConfidence={hideConfidence}
           actions={actions
             .filter((a) => a.placeId === item.placeId)
@@ -112,18 +125,23 @@ export function AiPlaceResults({
 
 function AiPlaceCard({
   item,
+  index,
+  selected,
   hideConfidence,
   actions,
   onAction,
   onPress,
 }: {
   item: PlaceCardItem
+  index: number
+  selected: boolean
   hideConfidence: boolean
   actions: ReadonlyArray<ActionProposalItem>
   onAction?: (item: ActionProposalItem) => void
   onPress: () => void
 }) {
   const { colors } = useTheme()
+  const { rise, pop } = useAiMotion()
   const themed = useThemedStyles(makeStyles)
   const look = CATEGORY_LOOK[item.categorySlug]
   const category = categoryLabel(item.categorySlug)
@@ -138,12 +156,17 @@ function AiPlaceCard({
     .filter(Boolean)
     .join('. ')
   return (
+    <Animated.View entering={rise(index)}>
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
     >
-      <Surface variant="card" radius={radius.lg} style={styles.card}>
+      <Surface
+        variant="card"
+        radius={radius.lg}
+        style={[styles.card, selected && { borderColor: colors.brandText, borderWidth: 2 }]}
+      >
         <View style={styles.top}>
           <CategoryIcon icon={look?.icon} colorKey={look?.colorKey} size={44} />
           <View style={styles.title}>
@@ -159,7 +182,7 @@ function AiPlaceCard({
         </View>
 
         <View style={styles.meta}>
-          <StatusPill status={toOpenStatus(item)} />
+          <AiOpenStatus status={toOpenStatus(item)} />
           {distance ? (
             <Text variant="caption" color="ink2">
               {distance}
@@ -183,7 +206,8 @@ function AiPlaceCard({
         ) : null}
 
         {hideConfidence ? null : (
-          <View
+          <Animated.View
+            entering={pop(index * 70 + 280)}
             style={[
               themed.pill,
               { backgroundColor: colors[confidence.bg] as string },
@@ -197,7 +221,7 @@ function AiPlaceCard({
             <Text variant="label" dense color={confidence.fg}>
               {ai.confidence[item.confidence]}
             </Text>
-          </View>
+          </Animated.View>
         )}
 
         <View style={styles.availability}>
@@ -221,6 +245,7 @@ function AiPlaceCard({
         ) : null}
       </Surface>
     </Pressable>
+    </Animated.View>
   )
 }
 

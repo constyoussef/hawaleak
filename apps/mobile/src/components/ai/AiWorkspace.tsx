@@ -2,15 +2,19 @@ import { useEffect, useMemo, useRef } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useToast } from '@/components/ui'
 import { ai } from '@/i18n/ai'
+import { haptics } from '@/lib/haptics'
 import { useAiWorkspaceStore } from '@/store/useAiWorkspaceStore'
 import { space, useMotion } from '@/theme'
 import type { ClarificationOption, UnknownPart, UserPart } from '@/lib/ai/types'
+import { AiAgentTrace } from './AiAgentTrace'
 import { AiEmptyState } from './AiEmptyState'
 import { AiErrorState } from './AiErrorState'
+import { AiFollowUps, type FollowUp } from './AiFollowUps'
 import { AiMessage } from './AiMessage'
+import { AiRadar } from './AiRadar'
 import { AiStatusLine } from './AiStatusLine'
 
-/** The screen body: the conversation (user bubbles and assistant parts), the status line while a run is live, and the stopped or error row after it. */
+/** The screen body: the conversation, the live trace and radar while a run streams, the follow-up chips after it. */
 export function AiWorkspace() {
   const toast = useToast()
   const { reduced } = useMotion()
@@ -19,15 +23,13 @@ export function AiWorkspace() {
   const tops = useRef(new Map<string, number>())
   const messages = useAiWorkspaceStore((s) => s.messages)
   const workspace = useAiWorkspaceStore((s) => s.workspace)
+  const viewOverride = useAiWorkspaceStore((s) => s.viewOverride)
   const send = useAiWorkspaceStore((s) => s.send)
+  const setView = useAiWorkspaceStore((s) => s.setView)
 
   const streaming = workspace.status === 'streaming'
-  const lastAssistant = [...messages]
-    .reverse()
-    .find((m) => m.role === 'assistant')
-  const lastUserText = [...messages]
-    .reverse()
-    .find((m) => m.role === 'user')?.text
+  const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant')
+  const lastUserText = [...messages].reverse().find((m) => m.role === 'user')?.text
 
   const partsByMessage = useMemo(() => {
     const map = new Map<string, Array<UserPart | UnknownPart>>()
@@ -45,6 +47,19 @@ export function AiWorkspace() {
   )
 
   const lastId = lastAssistant?.id
+  const lastParts = (lastId && partsByMessage.get(lastId)) || []
+  const cardCount = lastParts.reduce(
+    (n, p) => (p.type === 'place_cards' ? n + (p as Extract<UserPart, { type: 'place_cards' }>).payload.items.length : n),
+    0,
+  )
+  const hasMap = lastParts.some((p) => p.type === 'map')
+  const nothingFound = lastParts.some(
+    (p) => p.type === 'notice' && (p as Extract<UserPart, { type: 'notice' }>).payload.noticeKey === 'nothingFound',
+  )
+  // Rule 5 of the layout table: map by default for 3 or more results, unless the user (or a chip) chose.
+  const defaultView = workspace.layout === 'map' && cardCount >= 3 ? 'map' : 'list'
+  const view = viewOverride ?? defaultView
+
   const lastIsUser = messages[messages.length - 1]?.role === 'user'
   // Follow the bottom while a run is live (and right after the user sends); never once it has settled.
   const following = streaming || lastIsUser
@@ -56,6 +71,13 @@ export function AiWorkspace() {
     if (top !== undefined) scroll.current?.scrollTo({ y: Math.max(0, top - space.sm), animated: !reduced })
   }, [workspace.status, streaming, lastId, reduced])
 
+  // Felt, not seen: a success tap when a run completes.
+  const was = useRef(workspace.status)
+  useEffect(() => {
+    if (was.current === 'streaming' && workspace.status === 'completed') haptics.success()
+    was.current = workspace.status
+  }, [workspace.status])
+
   const prototype = () => toast.show(ai.prototypeToast)
   const choose = (option: ClarificationOption, label: string) => {
     if (option.id === 'use_location') send(label, { useLocation: true })
@@ -63,8 +85,23 @@ export function AiWorkspace() {
     else send(label)
   }
 
+  const followUps: FollowUp[] = []
+  if (workspace.status === 'completed') {
+    if (cardCount > 1) {
+      followUps.push(
+        { id: 'open', label: ai.followup.openNow, icon: 'time-outline', onPress: () => send(ai.followup.openNow) },
+        { id: 'nearest', label: ai.followup.nearest, icon: 'navigate-outline', onPress: () => send(ai.followup.nearest) },
+      )
+    }
+    if (cardCount > 0 && hasMap && view !== 'map')
+      followUps.push({ id: 'map', label: ai.followup.map, icon: 'map-outline', onPress: () => setView('map') })
+    if (cardCount > 0 || nothingFound)
+      followUps.push({ id: 'area', label: ai.followup.area, icon: 'compass-outline', onPress: prototype })
+  }
+
   const terminal = workspace.terminal
   const failed = terminal !== null && 'errorKey' in terminal ? terminal : null
+  const radarOn = streaming && workspace.searchRadiusKm !== null && cardCount === 0
 
   return (
     <ScrollView
@@ -76,9 +113,7 @@ export function AiWorkspace() {
         if (following) scroll.current?.scrollToEnd({ animated: !reduced })
       }}
     >
-      {messages.length === 0 ? (
-        <AiEmptyState onSuggest={(text) => send(text)} />
-      ) : null}
+      {messages.length === 0 ? <AiEmptyState onSuggest={(text) => send(text)} /> : null}
       {messages.map((message) => {
         const isLast = message.id === lastAssistant?.id
         return (
@@ -86,21 +121,28 @@ export function AiWorkspace() {
             key={message.id}
             collapsable={false}
             onLayout={(e) => tops.current.set(message.id, e.nativeEvent.layout.y)}
+            style={styles.message}
           >
+            {isLast && radarOn ? <AiRadar radiusKm={workspace.searchRadiusKm} /> : null}
+            {isLast ? (
+              <AiAgentTrace steps={workspace.trace} running={streaming} durationMs={workspace.traceDurationMs} />
+            ) : null}
             <AiMessage
               role={message.role}
               text={message.text}
               parts={partsByMessage.get(message.id)}
               liveText={isLast && streaming ? live : undefined}
               active={isLast && !streaming}
+              view={isLast ? view : 'list'}
               onSelectPlace={prototype}
               onAction={prototype}
               onChoose={choose}
             />
+            {isLast ? <AiFollowUps items={followUps} /> : null}
           </View>
         )
       })}
-      {streaming && workspace.statusKey ? (
+      {streaming && workspace.statusKey && workspace.trace.length === 0 ? (
         <AiStatusLine statusKey={workspace.statusKey} />
       ) : null}
       {failed ? (
@@ -117,11 +159,7 @@ export function AiWorkspace() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: {
-    flexGrow: 1,
-    gap: space.xl,
-    paddingHorizontal: space.lg,
-    paddingTop: space.lg,
-  },
+  content: { flexGrow: 1, gap: space.xl, paddingHorizontal: space.lg, paddingTop: space.lg },
+  message: { gap: space.lg },
   end: { height: space.md },
 })

@@ -4,6 +4,7 @@ import { ai, aiKey } from '@/i18n/ai'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 import type {
   ActionProposalItem,
+  MapPayload,
   ClarificationOption,
   PlaceCardItem,
   UnknownPart,
@@ -14,7 +15,8 @@ import { AiClarification } from './AiClarification'
 import { AiErrorState } from './AiErrorState'
 import { AiMapFallback } from './AiMapFallback'
 import { AiNotice } from './AiNotice'
-import { AiPlaceResults } from './AiPlaceResults'
+import { AiResultsView, type ResultsView } from './AiResultsView'
+import { AiStreamingText } from './AiStreamingText'
 
 export interface AiMessageProps {
   role: 'user' | 'assistant'
@@ -26,6 +28,8 @@ export interface AiMessageProps {
   liveText?: ReadonlyArray<string>
   /** Clarification options are tappable only on the latest settled message. */
   active?: boolean
+  /** Which view the results open in (list or map). */
+  view?: ResultsView
   onSelectPlace: (placeId: string) => void
   onAction: (item: ActionProposalItem) => void
   onChoose: (option: ClarificationOption, label: string) => void
@@ -39,6 +43,7 @@ export function AiMessage({
   parts = [],
   liveText = [],
   active = false,
+  view = 'list',
   onSelectPlace,
   onAction,
   onChoose,
@@ -70,6 +75,8 @@ export function AiMessage({
     p.type === 'action_proposal' ? (p as Extract<UserPart, { type: 'action_proposal' }>).payload.items : [],
   )
   const inCards = proposals.filter((i) => places[i.placeId])
+  const mapPayload =
+    (parts.find((p) => p.type === 'map') as Extract<UserPart, { type: 'map' }> | undefined)?.payload ?? null
   const medicine = parts.some(
     (p) =>
       p.type === 'notice' &&
@@ -87,6 +94,8 @@ export function AiMessage({
           places={places}
           medicine={medicine}
           inCards={inCards}
+          map={mapPayload}
+          view={view}
           active={active}
           onSelectPlace={onSelectPlace}
           onAction={onAction}
@@ -95,9 +104,7 @@ export function AiMessage({
         />
       ))}
       {liveText.map((live, i) => (
-        <Text key={`live-${i}`} variant="body">
-          {live}
-        </Text>
+        <AiStreamingText key={`live-${i}`} text={live} streaming />
       ))}
     </View>
   )
@@ -109,6 +116,8 @@ function PartView({
   places,
   medicine,
   inCards,
+  map,
+  view,
   active,
   onSelectPlace,
   onAction,
@@ -120,6 +129,8 @@ function PartView({
   places: Readonly<Record<string, PlaceCardItem>>
   medicine: boolean
   inCards: ReadonlyArray<ActionProposalItem>
+  map: MapPayload | null
+  view: ResultsView
   active: boolean
   onSelectPlace: (placeId: string) => void
   onAction: (item: ActionProposalItem) => void
@@ -141,17 +152,20 @@ function PartView({
       return <AiNotice payload={known.payload} />
     case 'place_cards':
       return (
-        <AiPlaceResults
+        <AiResultsView
           items={known.payload.items}
           headingKey={known.payload.headingKey}
           hideConfidence={medicine}
-          onSelect={onSelectPlace}
           actions={inCards}
+          map={map}
+          view={view}
+          onSelect={onSelectPlace}
           onAction={onAction}
         />
       )
     case 'map':
-      return <AiMapFallback payload={known.payload} cards={cards} />
+      // The map shares the results block when there are cards; alone it is the list fallback.
+      return cards.length > 0 ? null : <AiMapFallback payload={known.payload} cards={cards} />
     case 'action_proposal': {
       // Proposals for a place with a card live inside that card; the rest stay here.
       const rest = known.payload.items.filter((i) => !places[i.placeId])

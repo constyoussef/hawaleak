@@ -66,6 +66,10 @@ export interface AgentThinkingPayload {
   phase: AgentPhase
   statusKey: string // `ai.status.*`, never free text
   iteration: number
+  /** [mock-only, proposed spec addition] A trace sentence key (`ai.trace.*`). A thinking event without it is not a visible step. */
+  labelKey?: string
+  /** [mock-only, proposed spec addition] Safe values for the sentence: counts, radius, the need in the user's own words. */
+  params?: Record<string, string | number>
 }
 
 export interface ToolStartedPayload {
@@ -73,6 +77,9 @@ export interface ToolStartedPayload {
   tool: AiToolName
   statusKey: string
   iteration: number
+  /** [mock-only, proposed spec addition] Trace sentence key and values, as on `agent.thinking`. */
+  labelKey?: string
+  params?: Record<string, string | number>
 }
 
 export interface ToolCompletedPayload {
@@ -82,6 +89,9 @@ export interface ToolCompletedPayload {
   durationMs: number
   resultCount: number | null
   failureKind: ToolFailureKind | null
+  /** [mock-only, proposed spec addition] The sentence of the finished step (counts only, never tool output). */
+  summaryKey?: string
+  params?: Record<string, string | number>
 }
 
 export interface MessageDeltaPayload {
@@ -360,6 +370,18 @@ export interface ToolRow {
   failureKind: ToolFailureKind | null
 }
 
+/** One row of the live agent trace, derived from thinking and tool events. */
+export interface TraceStep {
+  id: string
+  kind: 'thinking' | 'tool'
+  phase: AgentPhase | null
+  tool: AiToolName | null
+  labelKey: string
+  params: Record<string, string | number>
+  state: 'running' | 'done' | 'failed'
+  durationMs: number | null
+}
+
 export interface WorkspaceState {
   conversationId: string | null
   runId: string | null
@@ -374,6 +396,13 @@ export interface WorkspaceState {
   layout: WorkspaceLayoutMode
   terminal: RunCompletedPayload | RunFailedPayload | null
   needsResume: boolean
+  /** The visible steps of the current run, in order. Kept after the run ends (the collapsed trace chip). */
+  trace: TraceStep[]
+  traceStartedAt: string | null
+  /** run.started to the terminal event, from the events' `at`. */
+  traceDurationMs: number | null
+  /** The widest radius named by a step of this run (feeds the radar). */
+  searchRadiusKm: number | null
 }
 
 // ---- stream client (expo-workspace-integration.md section 4) ----------------------

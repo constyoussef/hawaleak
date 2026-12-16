@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, TextInput, View } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
+import { useAiMotion } from './motion'
 import { Surface } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { ai } from '@/i18n/ai'
@@ -25,7 +27,17 @@ export function AiComposer({ running, onSend, onStop }: AiComposerProps) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const { handlers, animatedStyle } = useAnimatedPress()
+  const { reduced } = useAiMotion()
   const [text, setText] = useState('')
+  // Send turns into stop: the icon swaps while the button springs from small and turned.
+  const morph = useSharedValue(1)
+  useEffect(() => {
+    morph.value = 0.55
+    morph.value = reduced ? 1 : withSpring(1)
+  }, [running, reduced, morph])
+  const morphStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: morph.value }, { rotate: `${(1 - morph.value) * -200}deg` }],
+  }))
   const canSend = text.trim().length > 0 && !running
 
   const submit = () => {
@@ -62,11 +74,13 @@ export function AiComposer({ running, onSend, onStop }: AiComposerProps) {
           animatedStyle,
         ]}
       >
-        <Ionicons
-          name={running ? 'stop' : 'arrow-up'}
-          size={22}
-          color={!running && !canSend ? colors.ink3 : colors.onBrand}
-        />
+        <Animated.View style={morphStyle}>
+          <Ionicons
+            name={running ? 'stop' : 'arrow-up'}
+            size={22}
+            color={!running && !canSend ? colors.ink3 : colors.onBrand}
+          />
+        </Animated.View>
       </AnimatedPressable>
     </Surface>
   )

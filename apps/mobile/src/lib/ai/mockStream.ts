@@ -5,9 +5,14 @@
  */
 import { paperResults, pharmacyResults } from './mockData'
 import { ai } from '@/i18n/ai'
-import { ARABIC_KEYWORDS, LATIN_KEYWORDS, normalise, tokensOf, type KeywordScenario } from '@/i18n/aiKeywords'
-
-export { normalise }
+import { NEED } from '@/i18n/aiSample'
+import {
+  ARABIC_KEYWORDS,
+  LATIN_KEYWORDS,
+  normalise,
+  tokensOf,
+  type KeywordScenario,
+} from '@/i18n/aiKeywords'
 import type {
   AgentPhase,
   AiStreamClient,
@@ -23,23 +28,28 @@ import type {
   UserPart,
 } from './types'
 
-export type ScenarioId = 'paper' | 'medicine' | 'nothing' | 'location' | 'other'
+export { normalise }
 
-const ORDER: KeywordScenario[] = ['medicine', 'paper', 'nothing', 'location']
+export type ScenarioId = KeywordScenario | 'other'
+
+const ORDER: KeywordScenario[] = ['openOnly', 'nearest', 'medicine', 'paper', 'nothing', 'location']
+
+const matches = (id: KeywordScenario, norm: string, tokens: string[]) =>
+  ARABIC_KEYWORDS[id].some((k) => norm.includes(k)) ||
+  LATIN_KEYWORDS[id].some((k) =>
+    k.includes(' ') ? norm.includes(k) : tokens.some((t) => t === k || t.startsWith(k)),
+  )
 
 /**
  * Which scripted flow answers this text. The location gate (scenario
  * `location`) only fires while the location is off. With a location and no
  * keyword, the prototype continues into `paper` (the "use my location" path).
+ * `openOnly` and `nearest` are the follow-up chips: they re-rank the last results.
  */
 export function selectScenario(text: string, location: LocationContext): ScenarioId {
   const norm = normalise(text)
   const tokens = tokensOf(norm)
-  const hit = ORDER.find(
-    (id) =>
-      ARABIC_KEYWORDS[id].some((k) => norm.includes(k)) ||
-      LATIN_KEYWORDS[id].some((k) => tokens.some((t) => t === k || t.startsWith(k))),
-  )
+  const hit = ORDER.find((id) => matches(id, norm, tokens))
   if (hit === 'location') return location.mode === 'none' ? 'location' : 'paper'
   if (hit) return hit
   return location.mode === 'none' ? 'other' : 'paper'
@@ -64,14 +74,17 @@ interface Ctx {
   userMessageId: string
   assistantMessageId: string
   now: Date
+  /** Mock memory: the cards of the previous answer, for the follow-up chips. */
+  lastCards: PlaceCardItem[]
 }
 
-const STATUS_MS = 750
-const DELTA_MS = 55
-const PART_MS = 350
+const DELTA_MS = 40
+const PART_MS = 250
 const CHUNK = 7
 
-const STATUS_KEY: Record<string, string> = {
+type Params = Record<string, string | number>
+
+const STATUS_KEY: Record<AgentPhase, string> = {
   understanding: 'ai.status.understanding',
   retrieving_context: 'ai.status.retrievingContext',
   planning: 'ai.status.planning',
@@ -80,25 +93,68 @@ const STATUS_KEY: Record<string, string> = {
   responding: 'ai.status.responding',
 }
 
-const thinking = (phase: AgentPhase, iteration = 0, delay = STATUS_MS): Step => ({
+/** An agent.thinking event; with a `label` it shows as a row of the trace. */
+const think = (
+  phase: AgentPhase,
+  delay: number,
+  label?: { key: string; params?: Params },
+  iteration = 0,
+): Step => ({
   delay,
-  body: { type: 'agent.thinking', payload: { phase, statusKey: STATUS_KEY[phase] ?? '', iteration } },
+  body: {
+    type: 'agent.thinking',
+    payload: {
+      phase,
+      statusKey: STATUS_KEY[phase],
+      iteration,
+      ...(label ? { labelKey: label.key, params: label.params ?? {} } : {}),
+    },
+  },
 })
 
-function toolPair(id: string, tool: AiToolName, resultCount: number): Step[] {
+interface ToolOpts {
+  id: string
+  tool: AiToolName
+  label: string
+  params: Params
+  /** Delay before the tool starts, and how long it runs. */
+  startAfter: number
+  runMs: number
+  summary: string
+  summaryParams: Params
+  resultCount: number
+}
+
+function tool(o: ToolOpts): Step[] {
   return [
     {
-      delay: 200,
+      delay: o.startAfter,
       body: {
         type: 'tool.started',
-        payload: { toolExecutionId: id, tool, statusKey: 'ai.status.searching', iteration: 1 },
+        payload: {
+          toolExecutionId: o.id,
+          tool: o.tool,
+          statusKey: 'ai.status.searching',
+          iteration: 1,
+          labelKey: o.label,
+          params: o.params,
+        },
       },
     },
     {
-      delay: STATUS_MS,
+      delay: o.runMs,
       body: {
         type: 'tool.completed',
-        payload: { toolExecutionId: id, tool, ok: true, durationMs: STATUS_MS, resultCount, failureKind: null },
+        payload: {
+          toolExecutionId: o.id,
+          tool: o.tool,
+          ok: true,
+          durationMs: o.runMs,
+          resultCount: o.resultCount,
+          failureKind: null,
+          summaryKey: o.summary,
+          params: o.summaryParams,
+        },
       },
     },
   ]
@@ -156,6 +212,9 @@ const notice = (ctx: Ctx, ordinal: number, key: NoticeKey, level: 'info' | 'warn
     }),
   )
 
+const cardsPart = (ctx: Ctx, ordinal: number, items: PlaceCardItem[], radiusKm: number): Step =>
+  upsert(part(ctx, 'place_cards', ordinal, { items, headingKey: 'ai.results.heading.nearby', searchedRadiusKm: radiusKm }))
+
 const proposals = (ctx: Ctx, ordinal: number, items: PlaceCardItem[]): Step =>
   upsert(
     part(ctx, 'action_proposal', ordinal, {
@@ -193,22 +252,48 @@ const done = (outcome: RunCompletedPayload['outcome']): Step => ({
   },
 })
 
+const understood = (need: string) => think('understanding', 450, { key: 'ai.trace.understood', params: { need } })
+const locating = () => think('retrieving_context', 550, { key: 'ai.trace.locating' })
+const ranking = (key = 'ai.trace.ranking') => think('evaluating', 350, { key })
+const responding = () => think('responding', 450)
+
+/** A pharmacy-only answer never shows "may have it": the medicine note travels with it. */
+const isMedicine = (cards: PlaceCardItem[]) => cards.length > 0 && cards.every((c) => c.categorySlug === 'pharmacy')
+
 export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
-  const head: Step[] = [thinking('understanding', 0, 400)]
   switch (scenario) {
     case 'paper': {
       const cards = paperResults(ctx.now)
       return [
-        ...head,
-        thinking('retrieving_context'),
-        thinking('planning'),
-        ...toolPair('t1', 'places.nearby', 0),
-        thinking('planning', 1),
-        ...toolPair('t2', 'places.search', cards.length),
-        thinking('responding', 1),
+        understood(NEED.paper),
+        locating(),
+        ...tool({
+          id: 't1',
+          tool: 'places.nearby',
+          label: 'ai.trace.searchStationery',
+          params: { radiusKm: 1 },
+          startAfter: 300,
+          runMs: 750,
+          summary: 'ai.trace.foundFew',
+          summaryParams: { radiusKm: 3 },
+          resultCount: 1,
+        }),
+        ...tool({
+          id: 't2',
+          tool: 'places.search',
+          label: 'ai.trace.searchStationery',
+          params: { radiusKm: 3 },
+          startAfter: 300,
+          runMs: 900,
+          summary: 'ai.trace.checked',
+          summaryParams: { radiusKm: 3, checked: 14, matching: cards.length },
+          resultCount: cards.length,
+        }),
+        ranking(),
+        responding(),
         notice(ctx, 0, 'radiusWidened', 'info', 3),
         ...textSteps(ctx, 1, ai.reply.paper),
-        upsert(part(ctx, 'place_cards', 2, { items: cards, headingKey: 'ai.results.heading.nearby', searchedRadiusKm: 3 })),
+        cardsPart(ctx, 2, cards, 3),
         mapPart(ctx, 3, cards),
         proposals(ctx, 4, cards.slice(0, 1)),
         done('answered'),
@@ -217,25 +302,67 @@ export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
     case 'medicine': {
       const cards = pharmacyResults(ctx.now)
       return [
-        ...head,
-        thinking('retrieving_context'),
-        ...toolPair('t1', 'places.nearby', cards.length),
-        thinking('responding', 1),
+        understood(NEED.medicine),
+        locating(),
+        ...tool({
+          id: 't1',
+          tool: 'places.nearby',
+          label: 'ai.trace.searchPharmacies',
+          params: { radiusKm: 1 },
+          startAfter: 300,
+          runMs: 1000,
+          summary: 'ai.trace.checked',
+          summaryParams: { radiusKm: 1, checked: 6, matching: cards.length },
+          resultCount: cards.length,
+        }),
+        ranking('ai.trace.sortOpen'),
+        responding(),
         notice(ctx, 0, 'medicineUnknown', 'warning'),
         ...textSteps(ctx, 1, ai.reply.medicine),
-        upsert(part(ctx, 'place_cards', 2, { items: cards, headingKey: 'ai.results.heading.nearby', searchedRadiusKm: 1 })),
-        proposals(ctx, 3, cards.slice(0, 2)),
+        cardsPart(ctx, 2, cards, 1),
+        mapPart(ctx, 3, cards),
+        proposals(ctx, 4, cards.slice(0, 2)),
         done('answered'),
       ]
     }
     case 'nothing':
       return [
-        ...head,
-        thinking('retrieving_context'),
-        ...toolPair('t1', 'places.nearby', 0),
-        thinking('planning', 1),
-        ...toolPair('t2', 'places.search', 0),
-        thinking('responding', 1),
+        understood(NEED.nothing),
+        locating(),
+        ...tool({
+          id: 't1',
+          tool: 'places.nearby',
+          label: 'ai.trace.searchGeneral',
+          params: { radiusKm: 1 },
+          startAfter: 300,
+          runMs: 650,
+          summary: 'ai.trace.widenNone',
+          summaryParams: { radiusKm: 3 },
+          resultCount: 0,
+        }),
+        ...tool({
+          id: 't2',
+          tool: 'places.search',
+          label: 'ai.trace.searchGeneral',
+          params: { radiusKm: 3 },
+          startAfter: 250,
+          runMs: 650,
+          summary: 'ai.trace.widenNone',
+          summaryParams: { radiusKm: 7 },
+          resultCount: 0,
+        }),
+        ...tool({
+          id: 't3',
+          tool: 'places.search',
+          label: 'ai.trace.searchGeneral',
+          params: { radiusKm: 7 },
+          startAfter: 250,
+          runMs: 700,
+          summary: 'ai.trace.noneFound',
+          summaryParams: { radiusKm: 15 },
+          resultCount: 0,
+        }),
+        responding(),
         notice(ctx, 0, 'nothingFound', 'info', 15),
         ...textSteps(ctx, 1, ai.reply.nothing),
         upsert(
@@ -247,10 +374,43 @@ export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
         ),
         done('no_results'),
       ]
+    case 'openOnly': {
+      const before = ctx.lastCards.length > 0 ? ctx.lastCards : paperResults(ctx.now)
+      const open = before.filter((c) => c.openNow === true)
+      return [
+        think('understanding', 400, { key: 'ai.trace.understoodFollow' }),
+        think('evaluating', 700, {
+          key: 'ai.trace.filterOpen',
+          params: { checked: before.length, matching: open.length },
+        }),
+        ranking(),
+        responding(),
+        ...(isMedicine(open) ? [notice(ctx, 0, 'medicineUnknown', 'warning')] : []),
+        ...textSteps(ctx, 1, ai.reply.openOnly),
+        cardsPart(ctx, 2, open, 3),
+        mapPart(ctx, 3, open),
+        proposals(ctx, 4, open.slice(0, 1)),
+        done('answered'),
+      ]
+    }
+    case 'nearest': {
+      const before = ctx.lastCards.length > 0 ? ctx.lastCards : paperResults(ctx.now)
+      const first = [...before].sort((a, b) => (a.distanceKm ?? 99) - (b.distanceKm ?? 99)).slice(0, 1)
+      return [
+        think('understanding', 400, { key: 'ai.trace.understoodFollow' }),
+        think('evaluating', 600, { key: 'ai.trace.pickNearest' }),
+        responding(),
+        ...(isMedicine(first) ? [notice(ctx, 0, 'medicineUnknown', 'warning')] : []),
+        ...textSteps(ctx, 1, ai.reply.nearest),
+        cardsPart(ctx, 2, first, 3),
+        proposals(ctx, 3, first),
+        done('answered'),
+      ]
+    }
     case 'location':
       return [
-        ...head,
-        thinking('retrieving_context'),
+        think('understanding', 450, { key: 'ai.trace.understoodNone' }),
+        think('retrieving_context', 600, { key: 'ai.trace.needLocation' }),
         ...textSteps(ctx, 0, ai.reply.location),
         upsert(
           part(ctx, 'clarification', 1, {
@@ -267,7 +427,7 @@ export function buildScript(scenario: ScenarioId, ctx: Ctx): Step[] {
       ]
     default:
       return [
-        ...head,
+        think('understanding', 600, { key: 'ai.trace.understoodNone' }),
         ...textSteps(ctx, 0, ai.reply.fallback),
         upsert(
           part(ctx, 'clarification', 1, {
@@ -305,6 +465,8 @@ let runCounter = 0
 
 export function createMockStreamClient(options: { speed?: number } = {}): MockStreamClient {
   const speed = options.speed ?? 1
+  /** Mock memory: the cards of the last answer, for the follow-up chips. */
+  let lastCards: PlaceCardItem[] = []
   const runs = new Map<string, ActiveRun>()
 
   function open(params: OpenStreamParams, handlers: AiStreamHandlers): AiStreamHandle {
@@ -317,6 +479,7 @@ export function createMockStreamClient(options: { speed?: number } = {}): MockSt
       userMessageId: `${runId}-user`,
       assistantMessageId: `${runId}-assistant`,
       now: startedAt,
+      lastCards,
     }
     const script = buildScript(selectScenario(params.text, params.location), ctx)
     let seq = 0
@@ -333,7 +496,10 @@ export function createMockStreamClient(options: { speed?: number } = {}): MockSt
         at: new Date().toISOString(),
         ...body,
       } as AiStreamEvent
-      if (event.type === 'workspace.updated' && event.payload.op === 'upsert_part') partsShown += 1
+      if (event.type === 'workspace.updated' && event.payload.op === 'upsert_part') {
+        partsShown += 1
+        if (event.payload.part.type === 'place_cards') lastCards = event.payload.part.payload.items
+      }
       handlers.onEvent(event)
       return event
     }

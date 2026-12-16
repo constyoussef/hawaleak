@@ -6,6 +6,9 @@
 import { SAMPLE } from '@/i18n/aiSample'
 import type { PlaceCardItem } from './types'
 
+/** Where the fictional user stands (the Faqous pilot area), for the map's user dot. */
+export const SAMPLE_USER = { lat: 30.7233, lng: 31.7946 } as const
+
 const inMinutes = (now: Date, m: number) => new Date(now.getTime() + m * 60_000).toISOString()
 
 type Base = Pick<

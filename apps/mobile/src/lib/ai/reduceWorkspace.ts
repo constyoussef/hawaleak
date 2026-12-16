@@ -1,5 +1,6 @@
 import type {
   AiStreamEvent,
+  TraceStep,
   UnknownPart,
   UserPart,
   WorkspaceLayoutMode,
@@ -27,6 +28,10 @@ export const initialWorkspaceState: WorkspaceState = {
   layout: 'conversation',
   terminal: null,
   needsResume: false,
+  trace: [],
+  traceStartedAt: null,
+  traceDurationMs: null,
+  searchRadiusKm: null,
 }
 
 type AnyPart = UserPart | UnknownPart
@@ -112,6 +117,23 @@ const withLayout = (state: WorkspaceState): WorkspaceState => ({
   layout: deriveLayout(latestMessageParts(state), state.layoutHint),
 })
 
+/** A step began: any thinking step still running is finished. */
+const closeThinking = (trace: TraceStep[]): TraceStep[] =>
+  trace.map((s) => (s.kind === 'thinking' && s.state === 'running' ? { ...s, state: 'done' } : s))
+
+const radiusOf = (params: Record<string, string | number> | undefined, current: number | null) =>
+  typeof params?.radiusKm === 'number' ? params.radiusKm : current
+
+/** The run ended: running steps finish (done after a normal end, failed after a stop or error). */
+function endTrace(trace: TraceStep[], ok: boolean, startedAt: string | null, at: string) {
+  const start = startedAt ? Date.parse(startedAt) : NaN
+  const end = Date.parse(at)
+  return {
+    trace: trace.map((s): TraceStep => (s.state === 'running' ? { ...s, state: ok ? 'done' : 'failed' } : s)),
+    traceDurationMs: Number.isNaN(start) || Number.isNaN(end) ? null : Math.max(0, end - start),
+  }
+}
+
 function dropStreamingBuffers(state: WorkspaceState): WorkspaceState {
   return { ...state, tools: {}, statusKey: null, textBuffers: {} }
 }
@@ -147,14 +169,48 @@ export function reduceWorkspace(
         textBuffers: {},
         layoutHint: null,
         terminal: null,
+        trace: [],
+        traceStartedAt: event.at,
+        traceDurationMs: null,
+        searchRadiusKm: null,
       })
 
-    case 'agent.thinking':
-      return { ...next, statusKey: event.payload.statusKey }
-
-    case 'tool.started':
+    case 'agent.thinking': {
+      const { labelKey, params, phase, statusKey } = event.payload
+      if (!labelKey) return { ...next, statusKey }
+      const step: TraceStep = {
+        id: `think-${event.seq}`,
+        kind: 'thinking',
+        phase,
+        tool: null,
+        labelKey,
+        params: params ?? {},
+        state: 'running',
+        durationMs: null,
+      }
       return {
         ...next,
+        statusKey,
+        trace: [...closeThinking(next.trace), step],
+        searchRadiusKm: radiusOf(params, next.searchRadiusKm),
+      }
+    }
+
+    case 'tool.started': {
+      const step: TraceStep = {
+        id: event.payload.toolExecutionId,
+        kind: 'tool',
+        phase: 'executing_tools',
+        tool: event.payload.tool,
+        labelKey: event.payload.labelKey ?? event.payload.statusKey,
+        params: event.payload.params ?? {},
+        state: 'running',
+        durationMs: null,
+      }
+      return {
+        ...next,
+        trace: [...closeThinking(next.trace), step],
+        searchRadiusKm: radiusOf(event.payload.params, next.searchRadiusKm),
         tools: {
           ...next.tools,
           [event.payload.toolExecutionId]: {
@@ -166,12 +222,38 @@ export function reduceWorkspace(
           },
         },
       }
+    }
 
     case 'tool.completed': {
-      const { toolExecutionId, tool, ok, failureKind } = event.payload
+      const { toolExecutionId, tool, ok, failureKind, summaryKey, params, durationMs } = event.payload
       const row = next.tools[toolExecutionId]
+      const known = next.trace.some((t) => t.id === toolExecutionId)
+      const finished = (t: TraceStep): TraceStep => ({
+        ...t,
+        state: ok ? 'done' : 'failed',
+        durationMs,
+        labelKey: summaryKey ?? t.labelKey,
+        params: params ?? t.params,
+      })
+      const trace = known
+        ? next.trace.map((t) => (t.id === toolExecutionId ? finished(t) : t))
+        : [
+            ...next.trace,
+            finished({
+              id: toolExecutionId,
+              kind: 'tool',
+              phase: 'executing_tools',
+              tool,
+              labelKey: '',
+              params: {},
+              state: 'running',
+              durationMs: null,
+            }),
+          ].filter((t) => t.labelKey !== '')
       return {
         ...next,
+        trace,
+        searchRadiusKm: radiusOf(params, next.searchRadiusKm),
         tools: {
           ...next.tools,
           [toolExecutionId]: {
@@ -229,6 +311,7 @@ export function reduceWorkspace(
     case 'run.completed':
       return withLayout({
         ...dropStreamingBuffers(next),
+        ...endTrace(next.trace, true, next.traceStartedAt, event.at),
         status: 'completed',
         terminal: event.payload,
       })
@@ -236,6 +319,7 @@ export function reduceWorkspace(
     case 'run.failed':
       return withLayout({
         ...dropStreamingBuffers(next),
+        ...endTrace(next.trace, false, next.traceStartedAt, event.at),
         status: event.payload.state,
         terminal: event.payload,
       })

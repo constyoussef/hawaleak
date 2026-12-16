@@ -160,4 +160,49 @@ describe('mock stream', () => {
     expect((end as StreamEnd | null)?.kind).toBe('terminal')
     expect(events.map((e) => e.seq)).toEqual(events.map((_, i) => i + 1))
   })
+
+  it('follow-up "open now" filters the previous answer and re-ranks', () => {
+    const client = createMockStreamClient()
+    const events: AiStreamEvent[] = []
+    const open = (text: string) =>
+      client.open(params(text), { onEvent: (e) => events.push(e), onEnd: () => {} })
+    open('ورق')
+    jest.advanceTimersByTime(60_000)
+    const first = cardsOf(events)
+    events.length = 0
+    open('مين فاتح دلوقتي بس')
+    jest.advanceTimersByTime(60_000)
+    const second = cardsOf(events)
+    expect(first.length).toBe(3)
+    expect(second.length).toBe(2)
+    expect(second.every((c) => c.openNow === true && c.availability === 'unknown')).toBe(true)
+    expect(events.some((e) => e.type === 'agent.thinking' && e.payload.labelKey === 'ai.trace.filterOpen')).toBe(true)
+  })
+
+  it('follow-up "closest" keeps the nearest card only', () => {
+    const client = createMockStreamClient()
+    const events: AiStreamEvent[] = []
+    const open = (text: string) =>
+      client.open(params(text), { onEvent: (e) => events.push(e), onEnd: () => {} })
+    open('بنادول')
+    jest.advanceTimersByTime(60_000)
+    events.length = 0
+    open('الأقرب لي')
+    jest.advanceTimersByTime(60_000)
+    const cards = cardsOf(events)
+    expect(cards).toHaveLength(1)
+    // Pharmacies only: the medicine note comes with them.
+    expect(upserts(events).some((p) => p.type === 'notice' && p.payload.noticeKey === 'medicineUnknown')).toBe(true)
+  })
+
+  it('runs for about 4 to 7 seconds and shows a growing trace with a radius that widens', () => {
+    const { events } = play('ورق وقلم')
+    const first = Date.parse(events[0]?.at ?? '')
+    const last = Date.parse(events[events.length - 1]?.at ?? '')
+    expect(last - first).toBeGreaterThanOrEqual(4000)
+    expect(last - first).toBeLessThanOrEqual(7500)
+    const state = events.reduce(reduceWorkspace, initialWorkspaceState)
+    expect(state.trace.length).toBeGreaterThanOrEqual(5)
+    expect(state.searchRadiusKm).toBe(3)
+  })
 })

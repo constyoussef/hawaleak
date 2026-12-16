@@ -255,3 +255,77 @@ describe('deriveLayout', () => {
     expect(s.layout).toBe('results')
   })
 })
+
+describe('trace', () => {
+  const think = (labelKey?: string, params?: Record<string, string | number>) =>
+    ev('agent.thinking', {
+      phase: 'understanding',
+      statusKey: 'ai.status.understanding',
+      iteration: 0,
+      ...(labelKey ? { labelKey, params } : {}),
+    })
+  const toolStart = (id: string, radiusKm: number) =>
+    ev('tool.started', {
+      toolExecutionId: id,
+      tool: 'places.search',
+      statusKey: 'ai.status.searching',
+      iteration: 1,
+      labelKey: 'ai.trace.searchStationery',
+      params: { radiusKm },
+    })
+  const toolDone = (id: string, summaryKey: string, params: Record<string, string | number>) =>
+    ev('tool.completed', {
+      toolExecutionId: id,
+      tool: 'places.search',
+      ok: true,
+      durationMs: 800,
+      resultCount: 3,
+      failureKind: null,
+      summaryKey,
+      params,
+    })
+
+  it('adds a row only for a thinking event with a label, and closes the earlier thinking row', () => {
+    const s = fold([started(), think(), think('ai.trace.understood', { need: 'x' }), think('ai.trace.locating')])
+    expect(s.trace.map((t) => [t.labelKey, t.state])).toEqual([
+      ['ai.trace.understood', 'done'],
+      ['ai.trace.locating', 'running'],
+    ])
+  })
+
+  it('a tool row runs, then takes the sentence of its completion; the radius follows the steps', () => {
+    const s1 = fold([started(), toolStart('t1', 1)])
+    expect(s1.trace[0]).toMatchObject({ state: 'running', params: { radiusKm: 1 } })
+    expect(s1.searchRadiusKm).toBe(1)
+    const s2 = fold([toolDone('t1', 'ai.trace.foundFew', { radiusKm: 3 })], s1)
+    expect(s2.trace[0]).toMatchObject({ state: 'done', labelKey: 'ai.trace.foundFew', durationMs: 800 })
+    expect(s2.searchRadiusKm).toBe(3)
+  })
+
+  it('completing ends running rows and measures the run from the event times', () => {
+    const s = fold([
+      started(),
+      think('ai.trace.locating'),
+      { ...ev('run.completed', { state: 'completed', assistantMessageId: 'm1', outcome: 'answered', toolCalls: 0, durationMs: 0, completedAt: '' }), at: '2026-12-16T10:00:02.100Z' } as AiStreamEvent,
+    ])
+    expect(s.trace.every((t) => t.state === 'done')).toBe(true)
+    expect(s.traceDurationMs).toBe(2100)
+  })
+
+  it('a stopped run marks running rows failed and keeps the trace', () => {
+    const s = fold([
+      started(),
+      toolStart('t1', 1),
+      ev('run.failed', { state: 'cancelled', reason: 'cancelled', errorKey: 'ai.error.cancelled', retryable: false, hasPartialParts: false, failedAt: '' }),
+    ])
+    expect(s.trace.map((t) => t.state)).toEqual(['failed'])
+  })
+
+  it('a new run starts a fresh trace', () => {
+    const first = fold([started(), think('ai.trace.locating')])
+    seq = 0
+    const s = reduceWorkspace(first, { ...started(), runId: 'run-z', id: 'run-z:1' as const } as AiStreamEvent)
+    expect(s.trace).toEqual([])
+    expect(s.searchRadiusKm).toBeNull()
+  })
+})
