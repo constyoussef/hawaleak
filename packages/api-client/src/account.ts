@@ -19,6 +19,12 @@ export async function deleteAccount(api: AxiosInstance, input: Omit<DeleteAccoun
   return (await api.post<{ data: AccountDeleted }>('/account/delete', body)).data.data
 }
 
+/** POST /rider/auth/delete: rider account deletion (ADR-063). Sign out locally on success. */
+export async function deleteRiderAccount(api: AxiosInstance, input: Omit<DeleteAccountInput, 'confirm'>): Promise<AccountDeleted> {
+  const body: DeleteAccountInput = { ...input, confirm: true }
+  return (await api.post<{ data: AccountDeleted }>('/rider/auth/delete', body)).data.data
+}
+
 /** The `code` of an account-route error, or null. */
 export function accountErrorCode(error: unknown): AccountErrorCode | null {
   const code = (error as { response?: { data?: { code?: unknown } } })?.response?.data?.code

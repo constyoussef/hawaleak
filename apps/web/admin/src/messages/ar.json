@@ -1582,7 +1582,8 @@
     "status": {
       "PENDING": "قيد الانتظار",
       "ACTIVE": "نشط",
-      "SUSPENDED": "موقوف"
+      "SUSPENDED": "موقوف",
+      "DELETED": "محذوف"
     },
     "empty": "لا يوجد مناديب بعد",
     "create": {

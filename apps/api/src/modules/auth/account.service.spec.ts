@@ -16,6 +16,11 @@ describe('AccountService', () => {
   const tx = {
     user: { update: jest.fn(), updateMany: jest.fn() },
     businessMembership: { findMany: jest.fn(), update: jest.fn() },
+    riderProfile: { findUnique: jest.fn(), update: jest.fn() },
+    deliveryOffer: { findMany: jest.fn(), updateMany: jest.fn(), count: jest.fn() },
+    deliveryTask: { count: jest.fn() },
+    deliveryRequest: { findUnique: jest.fn(), update: jest.fn() },
+    deliveryRequestEvent: { create: jest.fn() },
     claimRequest: { updateMany: jest.fn() },
     ownershipTransfer: { updateMany: jest.fn() },
     businessInvite: { updateMany: jest.fn() },
@@ -27,7 +32,6 @@ describe('AccountService', () => {
   };
   const prisma = {
     user: { findUnique: jest.fn() },
-    riderProfile: { findUnique: jest.fn() },
     $transaction: jest.fn(),
   };
   const sessions = { revokeOthers: jest.fn(), revokeAll: jest.fn() };
@@ -53,10 +57,13 @@ describe('AccountService', () => {
     jest.clearAllMocks();
     service = new AccountService(prisma as never, sessions as never);
     prisma.user.findUnique.mockResolvedValue(account());
-    prisma.riderProfile.findUnique.mockResolvedValue(null);
     prisma.$transaction.mockImplementation((fn) => fn(tx));
     tx.user.updateMany.mockResolvedValue({ count: 1 });
     tx.businessMembership.findMany.mockResolvedValue([]);
+    tx.riderProfile.findUnique.mockResolvedValue(null);
+    tx.deliveryOffer.findMany.mockResolvedValue([]);
+    tx.deliveryOffer.count.mockResolvedValue(0);
+    tx.deliveryTask.count.mockResolvedValue(0);
     tx.claimRequest.updateMany.mockResolvedValue({ count: 0 });
     tx.ownershipTransfer.updateMany.mockResolvedValue({ count: 0 });
     tx.session.updateMany.mockResolvedValue({ count: 2 });
@@ -190,10 +197,81 @@ describe('AccountService', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('refuses a rider account with 409 RIDER_ACCOUNT', async () => {
-      prisma.riderProfile.findUnique.mockResolvedValue({ id: 'r1' });
-      await expect(service.deleteAccount(auth, dto)).rejects.toMatchObject({ status: 409, response: { code: 'RIDER_ACCOUNT' } });
-      expect(prisma.$transaction).not.toHaveBeenCalled();
+    it('blocks a rider with an active delivery (409 ACTIVE_DELIVERY, D1) and changes nothing', async () => {
+      tx.riderProfile.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE', deletedAt: null });
+      tx.deliveryTask.count.mockResolvedValue(1);
+      await expect(service.deleteAccount(auth, dto)).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'ACTIVE_DELIVERY' },
+      });
+      expect(tx.user.updateMany).not.toHaveBeenCalled();
+      expect(tx.riderProfile.update).not.toHaveBeenCalled();
+      expect(tx.session.updateMany).not.toHaveBeenCalled();
+    });
+
+    it.each(['ACTIVE', 'SUSPENDED', 'PENDING'] as const)(
+      'tombstones a %s rider (D5), declines open offers and returns offersDeclined',
+      async (riderStatus) => {
+        tx.riderProfile.findUnique.mockResolvedValue({ id: 'r1', status: riderStatus, deletedAt: null });
+        tx.deliveryOffer.findMany.mockResolvedValue([
+          { id: 'o1', requestId: 'req-b' },
+          { id: 'o2', requestId: 'req-a' },
+        ]);
+        tx.deliveryRequest.findUnique
+          .mockResolvedValueOnce({ id: 'req-a', status: 'OFFERING' })
+          .mockResolvedValueOnce({ id: 'req-b', status: 'OFFERING' });
+        tx.deliveryOffer.count
+          .mockResolvedValueOnce(0) // req-a has no more offers -> moves back to PENDING
+          .mockResolvedValueOnce(1); // req-b still has another offer -> stays OFFERING
+
+        const res = await service.deleteAccount(auth, dto);
+
+        expect(res.data).toMatchObject({ deleted: true, offersDeclined: 2 });
+        expect(tx.deliveryOffer.updateMany).toHaveBeenCalledWith({
+          where: { id: { in: ['o1', 'o2'] } },
+          data: { status: 'DECLINED', respondedAt: expect.any(Date) },
+        });
+        expect(tx.deliveryRequest.update).toHaveBeenCalledTimes(1);
+        expect(tx.deliveryRequest.update).toHaveBeenCalledWith({
+          where: { id: 'req-a' },
+          data: { status: 'PENDING', version: { increment: 1 } },
+        });
+        expect(tx.deliveryRequestEvent.create).toHaveBeenCalledTimes(2);
+        expect(tx.riderProfile.update).toHaveBeenCalledWith({
+          where: { id: 'r1' },
+          data: expect.objectContaining({
+            status: 'DELETED',
+            available: false,
+            mustChangePassword: false,
+            displayName: 'Deleted rider',
+            deletedAt: expect.any(Date),
+          }),
+        });
+        expect(auditActions()).toEqual(
+          expect.arrayContaining(['delivery_offer.declined', 'rider.deleted', 'user.deleted']),
+        );
+      },
+    );
+
+    it('checks both sole-owner and active-delivery blocks for dual-role accounts (D4)', async () => {
+      tx.businessMembership.findMany.mockResolvedValue([
+        membership({ id: 'm1', role: 'OWNER', business: { name: 'My shop', status: 'ACTIVE' } }),
+      ]);
+      tx.riderProfile.findUnique.mockResolvedValue({ id: 'r1', status: 'ACTIVE', deletedAt: null });
+      await expect(service.deleteAccount(auth, dto)).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'SOLE_OWNER' },
+      });
+      expect(tx.riderProfile.update).not.toHaveBeenCalled();
+
+      // When business is archived and rider has no active task, both User and RiderProfile tombstone together.
+      tx.businessMembership.findMany.mockResolvedValue([
+        membership({ id: 'm1', role: 'OWNER', business: { name: 'Old', status: 'ARCHIVED' } }),
+      ]);
+      const res = await service.deleteAccount(auth, dto);
+      expect(res.data).toMatchObject({ deleted: true, membershipsRemoved: 1, offersDeclined: 0 });
+      expect(tx.riderProfile.update).toHaveBeenCalledTimes(1);
+      expect(tx.user.update).toHaveBeenCalledTimes(1);
     });
 
     it('withdraws open claims, clears claim notes, cancels open transfers, revokes open invites, drops legacy ownerships', async () => {

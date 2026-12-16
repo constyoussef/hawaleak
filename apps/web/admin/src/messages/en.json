@@ -1582,7 +1582,8 @@
     "status": {
       "PENDING": "Pending",
       "ACTIVE": "Active",
-      "SUSPENDED": "Suspended"
+      "SUSPENDED": "Suspended",
+      "DELETED": "Deleted"
     },
     "empty": "No riders yet",
     "create": {

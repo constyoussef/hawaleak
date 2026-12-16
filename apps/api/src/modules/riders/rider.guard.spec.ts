@@ -67,6 +67,11 @@ describe('RiderGuard', () => {
     await expect(run(r.other, token()).result).rejects.toThrow(UnauthorizedException)
   })
 
+  it('refuses a DELETED rider and a rider with deletedAt set (401)', async () => {
+    await expect(setup(active({ status: 'DELETED' })).run(r.other, token()).result).rejects.toThrow(UnauthorizedException)
+    await expect(setup(active({ deletedAt: new Date() })).run(r.other, token()).result).rejects.toThrow(UnauthorizedException)
+  })
+
   it('checks the profile on every call, so a mid-session suspension takes effect at once', async () => {
     const { prisma, run } = setup(active())
     await expect(run(r.other, token()).result).resolves.toBe(true)

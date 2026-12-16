@@ -139,16 +139,18 @@ export function RidersPanel({ riders }: { riders: AdminRiderView[] }) {
             {riders.map((r) => (
               <TableRow key={r.id}>
                 <TableCell className="font-medium">{r.displayName}</TableCell>
-                <TableCell><span dir="ltr" className="tabular-nums">{r.phone}</span></TableCell>
+                <TableCell><span dir="ltr" className="tabular-nums">{r.phone ?? "—"}</span></TableCell>
                 <TableCell><RiderStatusBadge status={r.status} /></TableCell>
                 <TableCell>{t(r.available ? "table.yes" : "table.no")}{r.activeTaskId ? ` (${t("table.onTask")})` : ""}</TableCell>
                 <TableCell className="whitespace-nowrap text-[13px] text-ink-2">{format.dateTime(new Date(r.createdAt), { dateStyle: "medium" })}</TableCell>
                 <TableCell>
-                  <div className="flex flex-wrap gap-2">
-                    {r.status !== "ACTIVE" && <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => activate(r)}>{t("activate.button")}</Button>}
-                    {r.status !== "SUSPENDED" && <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => suspend(r)}>{t("suspend.button")}</Button>}
-                    <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => reset(r)}>{t("reset.button")}</Button>
-                  </div>
+                  {r.status !== "DELETED" ? (
+                    <div className="flex flex-wrap gap-2">
+                      {r.status !== "ACTIVE" && <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => activate(r)}>{t("activate.button")}</Button>}
+                      {r.status !== "SUSPENDED" && <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => suspend(r)}>{t("suspend.button")}</Button>}
+                      <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => reset(r)}>{t("reset.button")}</Button>
+                    </div>
+                  ) : null}
                 </TableCell>
               </TableRow>
             ))}

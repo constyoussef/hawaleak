@@ -94,6 +94,14 @@ describe('AdminRidersService', () => {
       prisma.riderProfile.findUnique.mockResolvedValue(null)
       await expect(service.activate('nope', 'a')).rejects.toBeInstanceOf(NotFoundException)
     })
+
+    it('refuses a DELETED rider with 409 RIDER_DELETED', async () => {
+      prisma.riderProfile.findUnique.mockResolvedValue(profile({ status: 'DELETED', deletedAt: NOW }))
+      await expect(service.activate('r1', 'admin1')).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'RIDER_DELETED' },
+      })
+    })
   })
 
   describe('suspend', () => {
@@ -116,6 +124,15 @@ describe('AdminRidersService', () => {
       expect(sessions.revokeAll).toHaveBeenCalledWith('u1', 'rider_password_reset')
       expect(tx.auditEvent.create.mock.calls[0][0].data).toMatchObject({ action: 'rider.password_reset', actorId: 'admin1' })
       expect(JSON.stringify(tx.auditEvent.create.mock.calls)).not.toContain(res.data.oneTimePassword)
+    })
+
+    it('refuses a DELETED rider with 409 RIDER_DELETED', async () => {
+      prisma.riderProfile.findUnique.mockResolvedValue(profile({ status: 'DELETED', deletedAt: NOW }))
+      await expect(service.resetPassword('r1', 'admin1')).rejects.toMatchObject({
+        status: 409,
+        response: { code: 'RIDER_DELETED' },
+      })
+      expect(sessions.revokeAll).not.toHaveBeenCalled()
     })
   })
 
