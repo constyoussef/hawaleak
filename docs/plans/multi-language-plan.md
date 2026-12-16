@@ -1,6 +1,6 @@
 # Multi-language plan: Arabic and English in every Hawaleak app (extensible)
 
-- **Status:** Proposed. Planning only, no code. Decision record: [ADR-061](../decisions/ADR-061.md).
+- **Status:** Approved by the founder (2026-12-16). Not started. Decision record: [ADR-061](../decisions/ADR-061.md).
 - **Author's note:** every number below was measured on `origin/dev` at 440ca74 (2026-12-16) with the commands described in "How the counts were made". Where a claim needs a device or a spike to confirm, it says so.
 
 ## 1. Goal and non-goals
