@@ -20,6 +20,7 @@ import { ThemeProvider, useTheme } from '@/theme'
 import { EmptyState } from '@/components/ui'
 import { restoreSession } from '@/lib/auth'
 import { useSessionStore } from '@/store/useSessionStore'
+import { useThemeStore } from '@/store/useThemeStore'
 
 // Arabic only. Native startup makes the first launch RTL; this is a fallback for Expo Go or a stale native build.
 if (!I18nManager.isRTL) {
@@ -67,6 +68,7 @@ export default function RootLayout() {
   const ready = (fontsLoaded || !!fontError) && restored
   useEffect(() => {
     void restoreSession()
+    void useThemeStore.getState().hydrate()
   }, [])
   // The splash stays up until the stored session is read: no sign-in flash for a signed-in owner.
   useEffect(() => {
