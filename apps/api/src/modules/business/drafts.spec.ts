@@ -15,13 +15,8 @@ import { readExifGps } from '../claims/claim-evidence'
 import { EvidenceService } from '../claims/evidence.service'
 import { OnlineClaimsGuard } from '../claims/online-claims.guard'
 import { DraftsController } from './drafts.controller'
-import {
-  DUPLICATE_RADIUS_M,
-  DraftsService,
-  OPEN_DRAFTS_PER_USER,
-  findDuplicates,
-  phoneKey,
-} from './drafts.service'
+import { DUPLICATE_RADIUS_M, findDuplicates, phoneKey } from '../places/duplicates'
+import { DraftsService, OPEN_DRAFTS_PER_USER } from './drafts.service'
 import { joinBusiness, lockBusiness } from './memberships'
 
 jest.mock('./memberships', () => ({

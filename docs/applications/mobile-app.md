@@ -1,5 +1,10 @@
 # Mobile app — approved scope
 
+> **Update 2026-12-16 ([ADR-060](../decisions/ADR-060.md)):** this page
+> describes the consumer app. Owners now have Hawaleak Business and riders
+> have Hawaleak Delivery (separate apps, ADR-036 and ADR-047); owner mode
+> here stays until Business replaces it.
+
 One Expo app, one store listing, three modes (ADR-014). Status:
 **scope approved 2026-12-03**. Built in M1 (Dec 2026): the update screen
 (M1.1), categories from data (M1.2) and areas with a switcher (M1.3),

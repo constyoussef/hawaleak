@@ -18,6 +18,13 @@ Inputs:
 
 ## Position in the plan
 
+- **Change 2026-12-16 (founder), [ADR-060](../decisions/ADR-060.md):** the pause
+  below is lifted. Delivery phases and Business milestones resume now, beside
+  this track, without touching search or location code. The catalog is built
+  once (Business M5 is BL4c).
+- **Change 2026-12-16 (founder), [ADR-059](../decisions/ADR-059.md):** BL4's
+  catalog also covers restaurants and cafés (menus with sizes and add-ons).
+  Pharmacies stay off.
 - This track **replaces current work** (founder, 2026-12-15). P4.1's repo work and P7.0 are merged (#128); their remaining founder steps (store listings, flags) may continue. Further P4/P7 development **pauses** until this track ends.
 - The Faqous closed beta keeps running. Every API change is additive (ADR-034). The consumer app changes ship by OTA where JS-only.
 - **Launch date.** The public launch stays before Ramadan on today's features (Q1); the track (about 11 to 13 weeks) continues behind it.

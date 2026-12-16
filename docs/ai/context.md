@@ -26,7 +26,7 @@ What users do with it:
 **Live crowd is one feature, not the product.**
 
 Product guardrails (decided):
-- no delivery operations: "order" = call, WhatsApp, or a link out
+- delivery is allowed, by [ADR-042](../decisions/ADR-042.md) as superseded in part by [ADR-056](../decisions/ADR-056.md): requests start from businesses, riders are independent, a chosen rider accepts or declines, cash on delivery first. Customer ordering comes later; until then "order" for customers = call, WhatsApp, or a link out
 - no medicine sales or prescriptions: pharmacies only answer availability
 - never show invented data to users
 - launch narrow (one area) before expanding
@@ -40,11 +40,23 @@ exists.
 
 Work follows [`docs/product/plan-3-months-faqous.md`](../product/plan-3-months-faqous.md)
 (Oct 2026 → Jan 2027): the **Faqous pilot**. All pharmacies,
-clinics/doctors and restaurants in Faqous are collected on site, and the
-one mobile app serves three modes: consumers, staff field collection, and
-place owners.
+clinics/doctors and restaurants in Faqous are collected on site.
 
-- Pick work from the current sprint in that file.
+Hawaleak is **three separate mobile apps and a web dashboard** (from
+2026-12-16, [ADR-047](../decisions/ADR-047.md), [ADR-060](../decisions/ADR-060.md)):
+Hawaleak (consumers; staff field collection is still a mode of it),
+Hawaleak Business (owners and their teams), Hawaleak Delivery (riders),
+plus the web: platform admin and a separate business-owner dashboard.
+Each app has its own colours from its own logo
+([ADR-057](../decisions/ADR-057.md)). "One app, three modes"
+([ADR-014](../decisions/ADR-014.md)) no longer holds for owners.
+
+- The order of Delivery, Business, BL and consumer work is in
+  [ADR-060](../decisions/ADR-060.md); the detail is in
+  [`delivery-plan.md`](../plans/delivery-plan.md),
+  [`business-plan.md`](../plans/business-plan.md) and
+  [`bl-business-location.md`](../plans/bl-business-location.md).
+- Pick work from the current sprint in the 3-month plan, or from that order.
 - Anything outside it, or listed there under "Not in these 3 months",
   needs explicit approval before starting.
 - When a sprint finishes or the plan changes, update that file in the same
@@ -53,9 +65,11 @@ place owners.
 | Directory | Package Name | Description |
 | :--- | :--- | :--- |
 | `apps/api` | `@hawaleak/api` | NestJS REST API (Prisma 7 + PostgreSQL) |
-| `apps/mobile` | `@hawaleak/mobile` | Expo (SDK 57) + expo-router mobile app, `src/` layout |
+| `apps/mobile` | `@hawaleak/mobile` | Hawaleak (consumers): Expo (SDK 57) + expo-router, `src/` layout |
+| `apps/mobile-business` | `@hawaleak/mobile-business` | Hawaleak Business (owners and teams), Expo |
+| `apps/mobile-delivery` | `@hawaleak/mobile-delivery` | Hawaleak Delivery (riders), Expo; behind the `RIDERS` flag |
 | `apps/web/landing` | `@hawaleak/landing` | Next.js public marketing site |
-| `apps/web/admin` | `@hawaleak/admin` | Next.js super-admin panel |
+| `apps/web/admin` | `@hawaleak/admin` | Next.js platform-admin panel (staff only; the business-owner dashboard is a separate web app, planned) |
 | `packages/types` | `@hawaleak/types` | Shared TS types & enums (zod) |
 | `packages/utils` | `@hawaleak/utils` | Shared pure functions |
 | `packages/tokens` | `@hawaleak/tokens` | Design tokens (colour, space, radius, type) for mobile and web |
@@ -73,6 +87,7 @@ Read extra docs only when relevant — don't load all of them for every task:
 - **Code review tasks** → [`code-review.md`](./code-review.md)
 - **Unclear domain terms** → [`glossary.md`](./glossary.md)
 - **Product scope, features, priorities, "should we build X?"** → [`docs/product/`](../product/README.md) (vision, use cases, feature status, search spec, data-model proposals, market, roadmap)
+- **Delivery or Business app work** → [`delivery-plan.md`](../plans/delivery-plan.md), [`business-plan.md`](../plans/business-plan.md)
 - **Approved product/architecture decisions (ADRs)** → [`docs/decisions/`](../decisions/README.md) — a decision there changes only through a new ADR that supersedes it
 
 ## Rules that apply to every task, regardless of category

@@ -521,8 +521,8 @@ mapped onto attributes, never written straight to the columns.
 
 ## Version gate and error reports
 
-- **Version gate (M1.1):** `MIN_APP_JS_BUILD` refuses outdated app builds
-  with 426. It must never block `/health` or requests without
+- **Version gate (M1.1):** the per-app `MIN_APP_JS_BUILD_*` minimum refuses
+  outdated app builds with 426. It must never block `/health` or requests without
   `X-App-Version` (web, admin). Raising it is a release decision
   (`docs/ai/release-policy.md`).
 - **Error reports (M1.5):** Sentry runs in the API, admin and website

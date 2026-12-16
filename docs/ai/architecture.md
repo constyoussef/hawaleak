@@ -232,8 +232,10 @@ schema, navigation structure, state management, or adds a new dependency.
   (`src/common/app-version.middleware.ts`, applied to every route in
   `AppModule`) reads `X-App-Version: <native>+<JS_BUILD>` and answers
   **426** `{ code: 'UPDATE_REQUIRED' }` when the JS build is below
-  `MIN_APP_JS_BUILD` (env, read per request; unset or invalid = no
-  minimum). Requests without the header (web, admin, old installs) and
+  the app's minimum (env, read per request; unset or invalid = no
+  minimum): `MIN_APP_JS_BUILD_BUSINESS` / `_DELIVERY` for `X-Client-App:
+  business` / `delivery`, otherwise `MIN_APP_JS_BUILD_CONSUMER`, falling
+  back to the old `MIN_APP_JS_BUILD`. Requests without the header (web, admin, old installs) and
   `/health*` always pass. `X-Client-Supports: categories`
   (`src/common/client-supports.ts`) lets clients opt in to places of
   data-only categories; others never receive `type: null`.
@@ -492,6 +494,13 @@ schema, navigation structure, state management, or adds a new dependency.
     only for clients sending `X-Client-Supports: categories`
     (`common/client-supports.ts`). The admin and app versions built for
     categories must send it; nothing else should.
+  - `X-Client-Supports: place-duplicates` (BL2b) on `POST /places`: the
+    server runs the duplicate check and answers 409
+    `{ code: 'POSSIBLE_DUPLICATE', candidates }` unless the body has
+    `confirmNotDuplicate: true`; the staff app also sends `gpsFix`
+    (`{ lat, lng, accuracyM, at }`), which is evidence only. Older apps
+    save as before; their candidates are only recorded in the evidence
+    `checks` (`places/collector-checks.ts`).
 - Browse filters: `category=<slug>` and `attr.<key>=<value>` (active,
   filterable definitions only). Search reads category names/keywords and
   choice labels/keywords from the data, not from code.

@@ -25,6 +25,15 @@ lower digital literacy users says they:
 
 Clarity beats minimalism.
 
+> **Dated note, 2026-12-16 (founder), [ADR-058](../decisions/ADR-058.md).**
+> Principle 3 ("one pattern everywhere") is relaxed. Each category may have
+> its own purpose-built layout (a "world"), chosen by category slug, with a
+> generic world for any new category. The facts and the call action stay
+> consistent. The home headline is the slogan "محتاج حاجة؟ هتلاقيها حواليك."
+> (replacing "محتاج إيه؟"), and the home shows **every active category**, with
+> the real count in the area, not only those with places. The home, list and
+> profile sketches below show the original pattern.
+
 ## Principles
 
 1. **The app answers one question: "محتاج إيه؟" (What do you need?)**

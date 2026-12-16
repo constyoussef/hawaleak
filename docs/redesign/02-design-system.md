@@ -6,10 +6,17 @@ Recorded in [ADR-048](../decisions/ADR-048.md). Builds on
 Radius", renamed **Mada**, المدى, "the reach", to avoid clashing with the
 `radius` token scale).
 
-> **Amended 2026-12-16.** The Consumer app takes its palette from its logo
-> ([ADR-057](../decisions/ADR-057.md), section 12) and each category has its
-> own world ([ADR-058](../decisions/ADR-058.md), section 13). The Mada colour
-> tables below still describe Business and Delivery until their palettes land.
+> **Amended 2026-12-16 ([ADR-057](../decisions/ADR-057.md)).** Each mobile
+> app now takes its action colour and palette from its own logo (Consumer
+> orange `#FA661C` with dark text, Business blue `#1A5EE6`, Delivery lime
+> with navy text). Indigo is no longer the action colour, and the "Paper"
+> canvas and the "no glass" rule no longer apply to Consumer. Restaurants
+> keep the "Ember" glass look inside their category world
+> ([ADR-058](../decisions/ADR-058.md)). Fonts, type scale, Arabic-only,
+> Western digits, status colours and meanings, and the AA rules below stay.
+> The Consumer palette is in section 12 and the category worlds in section
+> 13. The colour sections (2.x) still describe Mada for Business and
+> Delivery until their palettes land.
 
 Scope: **the mobile app.** The web apps (landing, admin, `@hawaleak/ui`)
 stay on "Quiet Heritage" ([`docs/design/README.md`](../design/README.md))

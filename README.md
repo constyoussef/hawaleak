@@ -15,8 +15,9 @@ Hawaleak enables users to discover nearby venues — cafes, restaurants, pharmac
 - **🏬 Multi-Type Venue Ecosystem**: Custom feature sets for `RESTAURANT`, `CAFE`, `PHARMACY`, `BARBERSHOP`, and `SUPERMARKET`.
 - **🌐 Internationalization (i18n)**: Built from the ground up for **English** and **Arabic (RTL)** with seamless layout mirroring using Tailwind logical properties.
 - **📱 Cross-Platform Experience**:
-  - **Mobile App**: Interactive map discovery via Mapbox & location-based services.
-  - **Owner mode** (in the mobile app): owners keep their place's hours, contacts and photos current.
+  - **Hawaleak** (`apps/mobile`): interactive map discovery via Mapbox & location-based services, for consumers (and staff field collection).
+  - **Hawaleak Business** (`apps/mobile-business`): owners and their teams keep a place's hours, contacts, photos and, later, menu current, and request riders. Owner mode in the consumer app stays until Business replaces it.
+  - **Hawaleak Delivery** (`apps/mobile-delivery`): the rider app, behind the `RIDERS` API flag.
   - **Super-Admin Panel**: System management, venue verification, and reporting audit trails.
   - **Public Landing Page**: SEO-optimized marketing site with localized content.
 
@@ -30,7 +31,9 @@ Hawaleak is built as a high-performance monorepo using **pnpm workspaces** and *
 hawaleak/
 ├── apps/
 │   ├── api/          # NestJS backend API (Prisma ORM + PostgreSQL)
-│   ├── mobile/       # Expo / React Native mobile app (Mapbox + Expo Router)
+│   ├── mobile/       # Hawaleak: Expo / React Native consumer app (Mapbox + Expo Router)
+│   ├── mobile-business/  # Hawaleak Business: owner app (Expo)
+│   ├── mobile-delivery/  # Hawaleak Delivery: rider app (Expo)
 │   └── web/
 │       ├── landing/  # Next.js 15 public landing page (next-intl)
 │       └── admin/    # Next.js 15 super-admin management panel

@@ -296,6 +296,12 @@ ADR-048's addendum).
     production.
   - The server's daily backup now dumps Neon (`.env.backup`, see the runbook).
   - CD checks its secrets up front.
+- **Change (Dec 16, founder), [ADR-060](../decisions/ADR-060.md):**
+  Delivery and Business work **resume now**, beside the BL track, in the
+  order set there ([delivery plan](../plans/delivery-plan.md), [business
+  plan](../plans/business-plan.md)). Hawaleak is three apps plus a web
+  dashboard; delivery starts from businesses with independent riders
+  ([ADR-056](../decisions/ADR-056.md)). The pilot itself is unchanged.
 - **Exception (Dec 12, founder):** basic operations of both apps may be
   built during the beta: [P4.1](../plans/p4-1-business-app-basics.md)
   (Business: owner mode + team, `business` audience) and
