@@ -121,7 +121,8 @@ export const SELECTED_PIN_GLYPH = 20
 /** Offsets that keep Mapbox's logo and attribution clear of the recenter button and card. */
 export const ORNAMENT_GAP = 8
 export const ATTRIBUTION_INSET = 8
-export const LOGO_INSET = 96
+/** The wordmark sits right next to the attribution button (about 44 wide), one corner for both. */
+export const LOGO_INSET = ATTRIBUTION_INSET + 44
 /** Diameter of the brand arc drawn around the selected pin. */
 export const SELECTED_ARC_SIZE = 52
 
