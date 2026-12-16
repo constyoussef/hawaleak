@@ -37,7 +37,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     permissions: [],
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#000D18',
+      backgroundColor: '#060E1F',
     },
   },
   extra: {
@@ -56,10 +56,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // The logo sits on a padded square canvas, so 320 shows it about 160
         // wide and keeps it inside Android 12's round splash mask.
         imageWidth: 320,
-        backgroundColor: '#000D18',
+        backgroundColor: '#060E1F',
         dark: {
           image: './assets/splash.png',
-          backgroundColor: '#000D18',
+          backgroundColor: '#060E1F',
         },
       },
     ],

@@ -34,7 +34,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.hawaleak.app',
     adaptiveIcon: {
       foregroundImage: './src/assets/adaptive-icon.png',
-      backgroundColor: '#0D0816',
+      backgroundColor: '#0E0816',
     },
   },
   extra: {
@@ -67,10 +67,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         // The logo sits on a padded square canvas, so 320 shows it about 160
         // wide and keeps it inside Android 12's round splash mask.
         imageWidth: 320,
-        backgroundColor: '#0D0816',
+        backgroundColor: '#0E0816',
         dark: {
           image: './src/assets/splash.png',
-          backgroundColor: '#0D0816',
+          backgroundColor: '#0E0816',
         },
       },
     ],
