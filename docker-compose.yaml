@@ -88,5 +88,89 @@ services:
       - ./apps/web/admin/.env
     restart: always
 
+  # --- Hawaleak AI (docs/architecture/hawaleak-ai) -------------------------
+  # Behind the `ai` profile: `docker compose up -d` does not start these unless
+  # COMPOSE_PROFILES=ai (CD sets it when services/ai/.env exists). Nothing above
+  # depends on them, so the core starts and stays up with AI missing or down.
+  # None of them publishes a port: they are reachable on the compose network only.
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    profiles: ["ai"]
+    restart: always
+    # Disposable state: no AOF, no RDB snapshots. Every key the service writes has a TTL.
+    command:
+      - redis-server
+      - --appendonly
+      - "no"
+      - --save
+      - ""
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - volatile-ttl
+    expose: ["6379"]
+    mem_limit: 192m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 2s
+      retries: 5
+      start_period: 3s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  ai:
+    profiles: ["ai"]
+    build:
+      context: ./services/ai
+      dockerfile: Dockerfile
+      args:
+        SENTRY_RELEASE: "${SENTRY_RELEASE:-}"
+    image: hawaleak-ai:local
+    restart: always
+    env_file:
+      # Missing file keeps `docker compose config` valid (CI); Settings() fails
+      # fast at startup if the secrets are not there.
+      - path: ./services/ai/.env
+        required: false
+    environment:
+      AI_REDIS_URL: "redis://redis:6379/0"
+      AI_API_BASE_URL: "http://api:4700"
+    expose: ["4710"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: 1.0
+    # AI_RUN_DEADLINE_S 40 + 5 margin + 5 slack; must exceed uvicorn's 45 s graceful stop.
+    stop_grace_period: 50s
+    # CMD is in the Dockerfile (one worker, 45 s graceful shutdown).
+    healthcheck:
+      # Liveness only: the process answers. Not the database, not Redis.
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:4710/healthz', timeout=2).status == 200 else 1)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # One-shot Alembic job (`ai` schema only, role ai_migrator). Own profile so
+  # `up -d` never starts it; CD runs it before `up`:
+  #   docker compose run --rm ai-migrate
+  ai-migrate:
+    profiles: ["ai-migrate"]
+    image: hawaleak-ai:local
+    restart: "no"
+    env_file:
+      - path: ./services/ai/.env.migrate
+        required: false
+    command: ["alembic", "upgrade", "head"]
+    mem_limit: 256m
+    cpus: 0.5
+
 volumes:
   postgres_data:

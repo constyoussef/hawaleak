@@ -523,3 +523,121 @@ Roll back newest first (P2.9, then P2.4, P2.3, P2.1). Dropping
 `OwnershipTransfer` loses the transfers, including finished ones; the role
 changes themselves stay as memberships and `AuditEvent` rows. Businesses
 already suspended or archived stay so until changed back in the admin.
+
+---
+
+## 13. Hawaleak AI (Phase 1: service foundation)
+
+Spec: `docs/architecture/hawaleak-ai/` (`infrastructure-and-deployment.md`
+§ 3 to § 9, `database-design.md` § 10 and § 11). Phase 1 ships an **empty but
+deployable** service: `ai` (FastAPI, port 4710) and `redis`, both on the
+compose network only (no `ports:`), plus an `ai` schema with no tables. The
+API's `AI` flag stays `off` (the default) until the founder turns it on, and
+nothing in the core depends on these containers.
+
+AI is **opt-in per server**. CD turns on the Compose profile `ai` and runs
+the `ai` schema migration only when `services/ai/.env` exists. Without that
+file, nothing in this section runs and a deploy is exactly as before.
+
+### 13.1 One time per Neon branch: roles and schema (operator, by hand)
+
+The app never creates roles. Do it on the Neon **dev** branch first, then on
+`production`. Use the **direct** host (no `-pooler`) and the project owner
+role (`neondb_owner`). Generate three passwords (`openssl rand -hex 32`;
+hex is URL-safe) and keep them in the password manager.
+
+```bash
+# from a checkout; psql 16+ on your laptop or `docker run --rm -i postgres:18-alpine psql ...`
+export OWNER_URL='postgresql://neondb_owner:...@ep-xxxx.../neondb?sslmode=require'   # DIRECT host
+psql "$OWNER_URL" -v ON_ERROR_STOP=1 \
+  -v ai_migrator_password="$AI_MIGRATOR_PASSWORD" \
+  -v ai_app_password="$AI_APP_PASSWORD" \
+  -v backup_ro_password="$BACKUP_RO_PASSWORD" \
+  -v owner_role=neondb_owner \
+  -f services/ai/db/roles.sql
+```
+
+`roles.sql` is idempotent and reviewed in the repo. It creates `ai_migrator`
+(owns schema `ai`), `ai_app` (read/write on `ai` only; no access to
+`public`) and, when `backup_ro_password` is given, `backup_ro`
+(`pg_read_all_data`, read only). Existing roles keep their passwords:
+rotate those in the Neon console. Then, after the first migration (13.3),
+check the result:
+
+```bash
+psql "$OWNER_URL" -v ON_ERROR_STOP=1 -v owner_role=neondb_owner -f services/ai/db/verify_roles.sql
+# expect: NOTICE:  roles verified
+```
+
+**Open (README question 11): confirm on the Neon dev branch before
+production** that the project owner can run `roles.sql` end to end
+(`CREATE SCHEMA ... AUTHORIZATION ai_migrator` and
+`GRANT pg_read_all_data`). It was verified against local Postgres only.
+
+**Backups.** Once `ai` has tables, the daily dump must connect as
+`backup_ro`: edit `/opt/hawaleak/.env.backup` (`POSTGRES_USER=backup_ro`
+and its password), run `docker compose exec -T postgres-backup /backup.sh`,
+and confirm `zcat backups/postgres/last/*-latest.sql.gz | grep -c '^CREATE TABLE ai\.'`
+is above zero. Phase 1 has no `ai` tables yet, so the switch can wait for
+Phase 4, but do it **before** the first table exists.
+
+### 13.2 Env files (never committed, `chmod 600`)
+
+```bash
+cd /opt/hawaleak
+cp services/ai/.env.example services/ai/.env
+cp services/ai/.env.migrate.example services/ai/.env.migrate
+chmod 600 services/ai/.env services/ai/.env.migrate
+# services/ai/.env: AI_SERVICE_SECRET (openssl rand -base64 48, the SAME value as in
+#   apps/api/.env), AI_DATABASE_URL (role ai_app, POOLED host).
+# services/ai/.env.migrate: AI_MIGRATION_DATABASE_URL (role ai_migrator, DIRECT host).
+```
+
+`AI_SERVICE_SECRET` must differ from `JWT_SECRET` and `AI_TOOLS_SECRET`.
+`ai` never gets `DATABASE_URL` or `JWT_SECRET`.
+
+### 13.3 Deploy order (CD does this when `services/ai/.env` exists)
+
+`git pull`, **`docker compose build`** (with `COMPOSE_PROFILES=ai`), back up,
+core `prisma migrate deploy`, then **`docker compose run --rm ai-migrate`**,
+then `docker compose up -d`. **Migrate before up**, for the `ai` schema too
+(see the 2026-12-15 outage). To run it by hand:
+
+```bash
+export COMPOSE_PROFILES=ai
+docker compose build
+docker compose run --rm ai-migrate      # alembic upgrade head, as ai_migrator
+docker compose up -d
+```
+
+### 13.4 nginx
+
+`deploy/vps/nginx/hawaleak.com.conf` now has `location /internal/ { return 404; }`
+in the `api.hawaleak.com` block, so the internal AI tool routes can never be
+reached through the public host. Re-install the file, `sudo nginx -t`, reload.
+If certbot already added a TLS server block for `api.hawaleak.com`, add the
+same three lines there too (certbot copied the old block).
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://api.hawaleak.com/internal/ai-tools/places-search   # 404
+```
+
+### 13.5 Check, turn off, logs
+
+```bash
+docker compose --profile ai ps                      # ai and redis: healthy
+docker compose --profile ai logs ai --tail 100      # one JSON object per line
+# Readiness (database + Redis), from inside the compose network; ai has no published port:
+docker compose exec -T ai python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:4710/readyz').read())"
+docker stats --no-stream $(docker compose --profile ai ps -q ai redis)   # idle memory
+```
+
+`/healthz` is liveness only (the process answers; Docker uses it).
+`/readyz` is 200 only when Postgres and Redis answer, otherwise 503; a 503
+means "send no runs here", not "restart me".
+
+Turn AI off fast: set `AI=off` in `apps/api/.env` and
+`docker compose up -d api`. To stop the AI containers as well:
+`docker compose --profile ai stop ai redis`. The core is unaffected either
+way. Rotating `AI_SERVICE_SECRET`: update both env files, then
+`docker compose up -d api ai`.

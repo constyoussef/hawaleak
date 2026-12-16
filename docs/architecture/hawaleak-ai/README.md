@@ -94,8 +94,8 @@ Repo rules this spec keeps:
 | Path | What | Status |
 | :--- | :--- | :--- |
 | `apps/api/src/modules/ai/` | NestJS AI gateway module: public `/ai/*` routes, SSE proxy, internal tool controllers under `/internal/ai-tools/*` | [PROPOSED] |
-| `services/ai/` | FastAPI AI service (Python, `uv`, `pyproject.toml`). It sits outside the pnpm workspace globs (`apps/*`, `apps/web/*`, `packages/*`), so pnpm and turbo ignore it | [PROPOSED] |
-| `services/ai/migrations/` | Alembic migrations for the `ai` schema only | [PROPOSED] |
+| `services/ai/` | FastAPI AI service (Python, `uv`, `pyproject.toml`). It sits outside the pnpm workspace globs (`apps/*`, `apps/web/*`, `packages/*`), so pnpm and turbo ignore it. Phase 1 built: settings, contracts base and error envelope, assertion verifier, `/healthz`, `/readyz`, JSON logging, Dockerfile, role SQL | [EXISTING] Phase 1 (`services/ai/`); the rest [PROPOSED] |
+| `services/ai/migrations/` | Alembic migrations for the `ai` schema only. `0001_baseline` creates no tables | [EXISTING] Phase 1 (`services/ai/migrations/versions/0001_baseline.py`) |
 | `packages/types/src/ai/` | TypeScript mirror of the public contracts: events, message parts, DTOs. The Pydantic models in `services/ai/app/contracts/` are the source; a CI contract test compares the JSON Schema exported by both sides | [PROPOSED] |
 | `apps/mobile/src/` (layered, like the rest of the app): `app/ai/`, `components/ai/`, `hooks/useAi*.ts`, `store/useAiWorkspaceStore.ts`, `lib/ai/`, `i18n/ai.ts` | Consumer workspace: routes, client, stores, renderers ([expo-workspace-integration.md § 2](./expo-workspace-integration.md#2-folder-layout-decision-proposed)) | [PROPOSED] |
 
@@ -345,6 +345,7 @@ available.
 | `AI_CURSOR_EXPIRED` | 410: resume cursor older than the event buffer | FastAPI |
 | `AI_LOCATION_INVALID` | 400 | NestJS |
 | `AI_IDEMPOTENCY_KEY_INVALID` | 400: `Idempotency-Key` missing or not a uuid | NestJS |
+| `AI_NOT_IMPLEMENTED` | 501: the route exists and the guards pass, but its behaviour is built in a later phase (Phase 1 only). Removed once Phase 3 and 4 ship | NestJS |
 
 FastAPI-internal codes, never sent to the app (NestJS maps them):
 `AI_UNAUTHENTICATED` (bad, expired or replayed assertion → 502),

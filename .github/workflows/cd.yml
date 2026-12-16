@@ -45,9 +45,20 @@ jobs:
             test -f .env.backup || { echo "Missing .env.backup: see deploy/vps/RUNBOOK.md § Backups"; exit 1; }
             git pull origin main
             export SENTRY_RELEASE=$(git rev-parse --short HEAD)
+            # AI is opt-in per server: the `ai` profile (ai + redis) and the ai
+            # schema migration run only when services/ai/.env exists. Without
+            # it nothing below changes, and the core never depends on them.
+            if test -f services/ai/.env; then
+              test -f services/ai/.env.migrate || { echo "Missing services/ai/.env.migrate: see deploy/vps/RUNBOOK.md § Hawaleak AI"; exit 1; }
+              export COMPOSE_PROFILES=ai
+            fi
             docker compose build
             docker compose up -d postgres postgres-backup
             docker compose exec -T postgres-backup /backup.sh
+            # Migrate before up (2026-12-15 outage): core schema, then ai schema.
             docker compose run --rm api npx prisma migrate deploy
+            if test -n "$COMPOSE_PROFILES"; then
+              docker compose run --rm ai-migrate
+            fi
             docker compose up -d
             docker system prune -f

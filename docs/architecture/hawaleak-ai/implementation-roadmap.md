@@ -55,6 +55,8 @@ Phases 2 and 3 can go in either order after Phase 1. Phase 4 comes before Phase 
 
 ## Phase 1: Infrastructure and service foundation
 
+**Status (2026-12-16): the Python service and infrastructure half is [EXISTING]**: `services/ai/` (`app/main.py`, `app/config.py`, `app/contracts/`, `app/core/auth.py`, `app/core/logging.py`, `app/api/health.py`), `services/ai/Dockerfile`, `services/ai/migrations/versions/0001_baseline.py`, `services/ai/db/roles.sql` and `verify_roles.sql`, the `ai`, `redis` and `ai-migrate` services in `docker-compose.yaml`, the nginx `/internal/` 404, the `test-ai-service` job in `ci.yml`, the `ai-migrate` step in `cd.yml`, `services/ai/.env*.example`, and RUNBOOK section 13. Still open: Neon connection count (needs the Neon dev branch), VPS memory (local figures only: `ai` 69 MiB, `redis` 10 MiB idle), confirming `roles.sql` on Neon.
+
 **Scope.** An empty but deployable AI service that cannot hurt the core.
 
 **Dependencies.** Phase 0 (slot). Open questions 6 and 7 measured here.

@@ -673,7 +673,10 @@ Rules for the session layer ([fastapi-service-specification.md](./fastapi-servic
 - A session is opened for one short unit of work and closed. **No connection is held while the run awaits a model or a tool** (see [§8](#8-connection-pools-proposed)).
 - All times are set by the database (`now()`) or by an injected clock in tests.
 
-## 7. Alembic [PROPOSED]
+## 7. Alembic [EXISTING for the baseline; tables PROPOSED]
+
+Built in Phase 1: `services/ai/migrations/env.py` (as below, but imports `app.persistence.db`, runs `SET lock_timeout`, creates schema `ai` if `roles.sql` was skipped, and refuses offline mode) and `0001_baseline` (creates **no tables**: it comments the schema and revokes `ai_app` on `ai.alembic_version`). Tables arrive in Phase 4. The roles script is `services/ai/db/roles.sql` and the checks are `services/ai/db/verify_roles.sql`. Changes to section 10 found while running it on Postgres 18 are listed there.
+
 
 | Item | Decision |
 | :--- | :--- |
@@ -848,7 +851,16 @@ sequenceDiagram
 6. **`DELETE /ai/conversations` (delete all)** uses the same FastAPI route, without step 4's tombstone and without the Redis user key. `DELETE /ai/conversations/:id` calls `DELETE /v1/conversations/{id}`.
 7. **The FastAPI path `userId` must equal the assertion `sub`.** A mismatch is 404. There is no admin or cross-user delete in v1.
 
-## 10. Roles and grants [PROPOSED]
+## 10. Roles and grants [EXISTING] `services/ai/db/roles.sql`
+
+Changes made when the script was run against local Postgres 18 as a non-superuser `CREATEROLE` owner:
+
+1. Roles are created with `\gexec` (psql does not expand `:'var'` inside `DO $$`).
+2. `CREATE SCHEMA ai AUTHORIZATION ai_migrator` needs the owner to be able to SET ROLE to `ai_migrator` (PG 16+). The script wraps the work in one transaction with `GRANT ai_migrator TO CURRENT_USER WITH INHERIT TRUE, SET TRUE` and revokes it before `COMMIT`. The owner role is a psql variable `owner_role` (default `neondb_owner`).
+3. `backup_ro` is created when `-v backup_ro_password=` is given. A plain owner could **not** `GRANT pg_read_all_data` locally, so the script falls back to the NOLOGIN role `ai_reader` (SELECT on `public` and `ai`, plus default privileges) granted to `backup_ro`. Whether Neon allows `pg_read_all_data` is still [OPEN] (README question 11); the script handles both.
+4. `verify_roles.sql` looks up `ai.alembic_version` by catalog oid, because the owner role has no USAGE on `ai` and a name lookup fails.
+5. The `public."User"` checks run only if the table exists.
+
 
 **Who runs this.** A one-off, by the founder, in the **Neon SQL editor**, once per Neon branch (production, dev), connected as the project owner role (`neondb_owner`). It is documented in [infrastructure-and-deployment.md](./infrastructure-and-deployment.md). It is idempotent. The file is `services/ai/db/roles.sql`, passwords come from psql variables (`psql -v ai_app_password=…`), and the real passwords are generated once and put in the VPS env files and a password manager. CI runs the same file against its throwaway database.
 

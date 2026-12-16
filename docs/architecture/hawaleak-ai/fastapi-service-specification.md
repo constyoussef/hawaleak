@@ -9,6 +9,28 @@ no Python job). Names, routes, states, limits and env vars are from the
 [database-design.md](./database-design.md), the events in
 [streaming-protocol.md](./streaming-protocol.md).
 
+## 0. Phase 1 as built [EXISTING] and changes to this document
+
+Built in `services/ai/` (2026-12-16): `app/main.py` (`create_app(settings, container_factory)`), `app/config.py`, `app/container.py`, `app/contracts/{base,errors,health}.py`, `app/core/auth.py`, `app/core/logging.py`, `app/api/{deps,errors,health,middleware}.py`, `app/persistence/db.py`, `app/observability/hooks.py` (no-op Sentry and OpenTelemetry: their packages are not dependencies yet; setting the env vars only logs a warning). Not built (later phases): everything else in the tree below.
+
+Differences from the text below:
+
+| Spec said | Built |
+| :--- | :--- |
+| `app/settings.py` | `app/config.py` |
+| `app/db/engine.py`, `app/db/base.py` | `app/persistence/db.py` (engine, `metadata` with the naming convention, `to_async_url`) |
+| `AI_PROVIDER_PRIMARY` required | defaults to `fake` (no provider code in Phase 1) |
+| `Settings` as in section 5 | adds `AI_MAX_GLOBAL_DAILY_COST_MICROS`, `AI_LOG_LEVEL`; `AI_SERVICE_SECRET` must be at least 32 chars; `AI_TOOLS_SECRET` must differ from it |
+| `verify_assertion(token, secret, *, now)` | `verify_assertion(token, secret)`; reasons are stable strings logged only; also rejects `exp - iat > 120` and a bad `locale` |
+| replay `jti` TTL 120 s (6.1) | 70 s, as `security-and-permissions.md` 3.3 |
+| `ContractModel` in `app/contracts/base.py` | as specified; error envelope in `contracts/errors.py` |
+| Starlette 404/405 | also use the envelope, code `AI_INVALID_REQUEST` |
+| `/readyz` 200 body | `{ "db", "redis", "accepting" }`; each probe has a 2 s timeout |
+| `build_container` opens connections | engine and Redis connect lazily, so `/healthz` answers with Neon or Redis down |
+| `lifespan` runs `sweep_stale()` | no runs exist yet; added in Phase 4 |
+| Redis pool | `max_connections=40`, 2 s socket timeouts, `decode_responses=True` |
+| Postgres 18 service in CI (section 12) | Phase 1 tests need no database (stubbed engine, `fakeredis`); the Postgres/Redis integration tests are not written yet |
+
 ## 1. Stack [PROPOSED]
 
 | Item | Choice | Reason |
@@ -20,8 +42,7 @@ no Python job). Names, routes, states, limits and env vars are from the
 | Tests | `pytest`, `pytest-asyncio`, `respx` (httpx mocks), `fakeredis` | See [testing-and-evaluation.md](./testing-and-evaluation.md) |
 | Server | `uvicorn`, **one worker process** | See [section 9](#9-single-worker-process-and-why-proposed) |
 
-Runtime dependencies (pin exact versions in `uv.lock`; versions are chosen at
-Phase 1, not here):
+Runtime dependencies. **Chosen 2026-12-16 [EXISTING]** and pinned exactly in `services/ai/pyproject.toml` and `uv.lock`: fastapi 0.168.1, uvicorn 0.58.0, pydantic 2.14.4, pydantic-settings 2.16.4, sqlalchemy 2.1.10, asyncpg 0.32.0, alembic 1.20.1, redis 8.2.1, pyjwt 2.15.1; dev: ruff 0.17.7, mypy 2.5.0, pytest 9.2.0, pytest-asyncio 1.5.0, respx 0.23.1, fakeredis 2.41.0, httpx 0.29.0. `httpx` and the OpenTelemetry and Sentry packages are listed below but only `httpx` (dev) is installed yet; they arrive with the phase that uses them.
 
 | Package | Used for |
 | :--- | :--- |

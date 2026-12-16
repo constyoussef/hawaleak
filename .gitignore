@@ -25,6 +25,7 @@ coverage/
 .env
 .env.postgres
 .env.backup
+.env.migrate
 .env*.local
 !.env.example
 
