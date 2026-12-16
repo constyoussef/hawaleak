@@ -10,7 +10,8 @@ import {
   StatusPill,
   Surface,
 } from '@/components/ui'
-import { callPlace } from '@/lib/contact'
+import { CallButton } from '@/components/worlds/shared/CallButton'
+import { useWorldTint } from '@/components/worlds/useWorldTint'
 import { placeCategory } from '@/lib/categories'
 import { displayName, distanceParts, formatDistance } from '@/lib/format'
 import { useSavedStore } from '@/store/useSavedStore'
@@ -39,6 +40,7 @@ export function MapPlaceCard({
   const styles = useThemedStyles(makeStyles)
   const isSaved = useSavedStore((s) => !!s.saved[place.id])
   const category = placeCategory(place)
+  const tint = useWorldTint(category)
   const name = displayName(place)
   const distance =
     place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
@@ -51,6 +53,7 @@ export function MapPlaceCard({
       radius={radius.xl}
       style={styles.card}
     >
+      <View style={[styles.rule, { backgroundColor: tint.fg }]} />
       <View style={styles.top}>
         <CategoryIcon
           icon={category.icon}
@@ -73,11 +76,12 @@ export function MapPlaceCard({
       </View>
       <View style={styles.actions}>
         {place.phone ? (
-          <Button
-            label="اتصل"
-            icon="call"
-            accessibilityLabel={`اتصال بـ ${name}`}
-            onPress={() => callPlace(place.phone!, place.id)}
+          <CallButton
+            phone={place.phone}
+            placeId={place.id}
+            name={name}
+            tint={tint}
+            variant="wide"
             style={styles.action}
           />
         ) : null}
@@ -114,6 +118,8 @@ const makeStyles = (t: Theme) =>
       padding: space.lg,
       gap: space.md,
     },
+    // A short bar in the category's colour: you know which world the pin is from.
+    rule: { alignSelf: 'center', width: 36, height: 4, borderRadius: radius.pill, marginTop: -space.xs },
     top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
     texts: { flex: 1, gap: space.hair, alignItems: 'flex-start' },
     close: { marginTop: -space.sm, marginEnd: -space.sm },
