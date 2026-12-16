@@ -114,6 +114,11 @@ Until there's revenue for the VPS:
   warrants a user-facing or native runtime version change.
 - **OTA updates (EAS Update):** Publish JS/asset-only production updates via:
   - `pnpm --filter @hawaleak/mobile ota:production -- --message "..."`
+  - The Business and Delivery apps have the same script and
+    `ota-builds.json` (`pnpm --filter @hawaleak/mobile-business ota:production`,
+    `pnpm --filter @hawaleak/mobile-delivery ota:production`). Each bumps its
+    own `JS_BUILD`; the baseline in `ota-builds.json` is the build already in
+    the stores. They additionally build `auth-core` and `api-client` first.
   - Add `--dry-run` to export locally and verify the bundle contains
     `https://api.hawaleak.com` with no `localhost:4700` leak before publishing.
   - `apps/mobile/scripts/ota-publish.mjs` builds `@hawaleak/types` first,
