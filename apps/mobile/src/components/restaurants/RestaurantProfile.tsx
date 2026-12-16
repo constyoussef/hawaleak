@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  I18nManager,
   Image,
   Linking,
   StyleSheet,
@@ -8,6 +7,8 @@ import {
   useWindowDimensions,
   type LayoutChangeEvent,
 } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import Animated, {
   Extrapolation,
   interpolate,
@@ -95,8 +96,6 @@ const HIDDEN = {
   importantForAccessibility: 'no-hide-descendants',
 } as const
 
-const backIcon = () => (I18nManager.isRTL ? 'chevron-forward' : 'chevron-back')
-
 /**
  * The restaurant page (Ember): a full-bleed hero, a glass panel riding over it
  * with the cuisine, name, status and price band, the menu as the star of the
@@ -118,14 +117,16 @@ function Profile({ place }: { place: PublicPlace }) {
   const { colors } = useTheme()
   const { reduced, timing } = useMotion()
   const { height: windowHeight } = useWindowDimensions()
+  const { locale, isRTL } = useLocale()
+  const t = useRestaurantsStrings()
   const save = useSavePlace()
   const saved = useSavedStore((s) => !!s.saved[place.id])
   const category = placeCategory(place)
   const categories = useCategories()
   const defs = useMemo(() => definitionsFor(categories, category.id), [categories, category.id])
-  const cuisine = placeCuisine(place, defs)
-  const price = mealPriceLabel(place, defs)
-  const features = useMemo(() => restaurantFeatures(place, defs), [place, defs])
+  const cuisine = placeCuisine(place, defs, locale)
+  const price = mealPriceLabel(place, defs, locale)
+  const features = useMemo(() => restaurantFeatures(place, defs, locale), [place, defs, locale])
   const access = useMemo(() => accessRows(place), [place])
   const address = place.addressAr || place.address || place.district
   const offerings = place.offerings?.trim()
@@ -139,7 +140,7 @@ function Profile({ place }: { place: PublicPlace }) {
   const [heroFailed, setHeroFailed] = useState(false)
   const photo = !!place.coverImage && !heroFailed
   const heroHeight = photo ? Math.min(windowHeight * HERO_SHARE, HERO_MAX) : HERO_PLAIN
-  const saveLabel = saved ? 'إزالة من المحفوظات' : 'حفظ'
+  const saveLabel = saved ? t.removeFromSaved : t.save
   const onToggleSave = () => save.mutate({ id: place.id, on: !saved })
 
   usePlaceView(place.id)
@@ -213,9 +214,9 @@ function Profile({ place }: { place: PublicPlace }) {
             </Text>
             <View
               accessible
-              accessibilityLabel={[headline, caption, distance ? `حوالي ${distance}` : null]
+              accessibilityLabel={[headline, caption, distance ? t.approxDistance({ distance }) : null]
                 .filter(Boolean)
-                .join('، ')}
+                .join(t.commaSeparator)}
               style={styles.statusRow}
             >
               <View style={styles.statusText}>
@@ -230,9 +231,9 @@ function Profile({ place }: { place: PublicPlace }) {
               ) : null}
             </View>
             {price ? (
-              <View accessible accessibilityLabel={`متوسط الوجبة ${price}`} style={styles.priceRow}>
+              <View accessible accessibilityLabel={t.mealPriceA11y({ price })} style={styles.priceRow}>
                 <Text variant="body" color="ink2">
-                  متوسط الوجبة
+                  {t.mealPriceLabel}
                 </Text>
                 <Text variant="headline" color="brandText">
                   {price}
@@ -255,12 +256,12 @@ function Profile({ place }: { place: PublicPlace }) {
           </Glass>
 
           {menuUrl ? (
-            <Section title="المنيو">
+            <Section title={t.menu}>
               {menuIsImage ? (
                 <MenuCard uri={menuUrl} onPress={() => setMenuOpen(true)} />
               ) : (
                 <Glass
-                  accessibilityLabel="افتح المنيو"
+                  accessibilityLabel={t.openMenu}
                   onPress={() => Linking.openURL(menuUrl)}
                   style={styles.linkRow}
                 >
@@ -268,10 +269,10 @@ function Profile({ place }: { place: PublicPlace }) {
                     <Ionicons name="open-outline" size={22} color={colors.brandText} />
                   </View>
                   <Text variant="headline" style={styles.flex}>
-                    افتح المنيو
+                    {t.openMenu}
                   </Text>
                   <Ionicons
-                    name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'}
+                    name={isRTL ? 'chevron-back' : 'chevron-forward'}
                     size={18}
                     color={colors.ink3}
                   />
@@ -281,14 +282,14 @@ function Profile({ place }: { place: PublicPlace }) {
           ) : null}
 
           {offerings ? (
-            <Section title="بيقدّم">
+            <Section title={t.offersHeading}>
               <Glass style={styles.pad}>
                 <Text variant="body">{offerings}</Text>
               </Glass>
             </Section>
           ) : null}
 
-          <Section title="المواعيد">
+          <Section title={t.hoursHeading}>
             <Glass style={styles.padTight}>
               <HoursSection place={place} />
             </Glass>
@@ -296,7 +297,7 @@ function Profile({ place }: { place: PublicPlace }) {
 
           {access.length > 0 ? (
             <View testID="place-access">
-              <Section title="إزاي توصل">
+              <Section title={t.howToReachHeading}>
                 <Glass style={styles.rows}>
                   {access.map((r) => (
                     <InfoRow key={r.key} icon={r.icon} title={r.text} label={r.label} />
@@ -307,12 +308,12 @@ function Profile({ place }: { place: PublicPlace }) {
           ) : null}
 
           {address ? (
-            <Section title="العنوان">
+            <Section title={t.addressHeading}>
               <Glass style={styles.rows}>
                 <InfoRow
                   icon="location-outline"
                   title={address}
-                  accessibilityLabel={`الاتجاهات إلى ${address}`}
+                  accessibilityLabel={t.directionsTo({ address })}
                   onPress={() => openDirections(place)}
                 />
               </Glass>
@@ -325,7 +326,7 @@ function Profile({ place }: { place: PublicPlace }) {
           />
 
           <Text variant="caption" color="ink2">
-            آخر تحديث: {relativeUpdateLabel(place.updatedAt)}
+            {t.lastUpdated({ label: relativeUpdateLabel(place.updatedAt) })}
           </Text>
         </Animated.View>
       </Animated.ScrollView>

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useUiStrings } from '@/i18n/ui'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { Arc } from './Arc'
 import { Button } from './Button'
@@ -60,11 +61,12 @@ export interface ErrorStateProps {
 /** Shown when the API can't be reached; never replaced by invented data. Announced as an alert. */
 export function ErrorState({
   onRetry,
-  title = 'تعذر تحميل البيانات',
+  title,
   helper,
-  retryLabel = 'إعادة المحاولة',
+  retryLabel,
 }: ErrorStateProps) {
   const { colors } = useTheme()
+  const ui = useUiStrings()
   const styles = useThemedStyles(makeStyles)
   return (
     <View accessibilityRole="alert" style={styles.box}>
@@ -72,7 +74,7 @@ export function ErrorState({
         <Ionicons name="cloud-offline-outline" size={30} color={colors.danger} />
       </View>
       <Text variant="heading" style={styles.center}>
-        {title}
+        {title ?? ui.errorTitle}
       </Text>
       {helper ? (
         <Text variant="body" color="ink2" style={styles.center}>
@@ -80,7 +82,7 @@ export function ErrorState({
         </Text>
       ) : null}
       <View style={styles.action}>
-        <Button label={retryLabel} variant="secondary" icon="refresh" onPress={onRetry} />
+        <Button label={retryLabel ?? ui.errorRetry} variant="secondary" icon="refresh" onPress={onRetry} />
       </View>
     </View>
   )

@@ -26,7 +26,7 @@ function normalize(def: AttributeDefinition, v: unknown): AttributeValue | null 
       if (typeof v === 'number') return Number.isFinite(v) ? v : null
       if (typeof v !== 'string' || !v.trim()) return null
       // Arabic-Indic digits and the Arabic decimal mark are what the keyboard types.
-      const latin = v.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace('٫', '.')
+      const latin = v.trim().replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace('\u066b', '.')
       const n = Number(latin)
       return Number.isFinite(n) ? n : null
     }

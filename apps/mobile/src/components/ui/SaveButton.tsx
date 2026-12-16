@@ -7,6 +7,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
+import { useUiStrings } from '@/i18n/ui'
 import { haptics } from '@/lib/haptics'
 import { MEDIA, useMotion, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { AnimatedPressable, useAnimatedPress } from './usePress'
@@ -35,9 +36,11 @@ export function SaveButton({
   onToggle,
   variant = 'plain',
   size = 44,
-  accessibilityLabel = 'حفظ',
+  accessibilityLabel,
 }: SaveButtonProps) {
   const { colors } = useTheme()
+  const ui = useUiStrings()
+  const resolvedLabel = accessibilityLabel ?? ui.save
   const styles = useThemedStyles(makeStyles)
   const { reduced, timing, spring } = useMotion()
   const { handlers, animatedStyle } = useAnimatedPress()
@@ -64,7 +67,7 @@ export function SaveButton({
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={resolvedLabel}
       accessibilityState={{ selected: saved }}
       onPress={onPress}
       {...handlers}

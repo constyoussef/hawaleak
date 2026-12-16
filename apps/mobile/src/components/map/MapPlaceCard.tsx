@@ -1,4 +1,5 @@
-import { I18nManager, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import type { PublicPlace } from '@hawaleak/types'
 import {
   AppText,
@@ -12,6 +13,7 @@ import {
 } from '@/components/ui'
 import { CallButton } from '@/components/worlds/shared/CallButton'
 import { useWorldTint } from '@/components/worlds/useWorldTint'
+import { useMapStrings } from '@/i18n/map'
 import { placeCategory } from '@/lib/categories'
 import { displayName, distanceParts, formatDistance } from '@/lib/format'
 import { useSavedStore } from '@/store/useSavedStore'
@@ -38,7 +40,9 @@ export function MapPlaceCard({
   onClose,
 }: MapPlaceCardProps) {
   const styles = useThemedStyles(makeStyles)
-  const isSaved = useSavedStore((s) => !!s.saved[place.id])
+  const { isRTL } = useLocale()
+  const s = useMapStrings()
+  const isSaved = useSavedStore((st) => !!st.saved[place.id])
   const category = placeCategory(place)
   const tint = useWorldTint(category)
   const name = displayName(place)
@@ -69,7 +73,7 @@ export function MapPlaceCard({
         {parts ? <Numeral size="lg" value={parts.value} unit={parts.unit} /> : null}
         <IconButton
           icon="close"
-          accessibilityLabel="إغلاق"
+          accessibilityLabel={s.card.close}
           onPress={onClose}
           style={styles.close}
         />
@@ -86,7 +90,7 @@ export function MapPlaceCard({
           />
         ) : null}
         <Button
-          label="الاتجاهات"
+          label={s.card.directions}
           variant="secondary"
           onPress={() => onDirections(place)}
           style={styles.action}
@@ -95,13 +99,13 @@ export function MapPlaceCard({
           <SaveButton
             saved={isSaved}
             size={48}
-            accessibilityLabel={isSaved ? 'إزالة من المحفوظات' : 'حفظ'}
+            accessibilityLabel={isSaved ? s.card.removeSaved : s.card.save}
             onToggle={() => onToggleSaved(place)}
           />
         </View>
         <IconButton
-          icon={I18nManager.isRTL ? 'arrow-back' : 'arrow-forward'}
-          accessibilityLabel="التفاصيل"
+          icon={isRTL ? 'arrow-back' : 'arrow-forward'}
+          accessibilityLabel={s.card.details}
           size={48}
           onPress={() => onDetails(place)}
           style={styles.disc}

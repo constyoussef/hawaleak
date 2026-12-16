@@ -1,6 +1,8 @@
 import { ScrollView, StyleSheet } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import type { PlaceCategory } from '@hawaleak/types'
 import { Chip, isIconName } from '@/components/ui'
+import { useMapStrings } from '@/i18n/map'
 import { space, useThemedStyles, type Theme } from '@/theme'
 import type { MapFilters } from './mapFeatures'
 
@@ -21,6 +23,8 @@ export function MapFilterBar({
   floating = false,
 }: MapFilterBarProps) {
   const styles = useThemedStyles(makeStyles)
+  const { locale } = useLocale()
+  const s = useMapStrings()
   const chipStyle = floating ? styles.raised : undefined
 
   return (
@@ -33,7 +37,7 @@ export function MapFilterBar({
       keyboardShouldPersistTaps="handled"
     >
       <Chip
-        label="فاتح دلوقتي"
+        label={s.openNowChip}
         selected={filters.openNow}
         style={chipStyle}
         onPress={() => onChange({ ...filters, openNow: !filters.openNow })}
@@ -41,7 +45,7 @@ export function MapFilterBar({
       {categories.map((c) => (
         <Chip
           key={c.slug}
-          label={c.pluralAr}
+          label={locale === 'en' ? c.pluralEn || c.pluralAr : c.pluralAr}
           icon={isIconName(c.icon) ? c.icon : undefined}
           selected={filters.category === c.slug}
           style={chipStyle}

@@ -16,9 +16,10 @@ import { GroupedItem } from '@/components/places/GroupedItem'
 import { DoctorCard } from '@/components/doctors/DoctorCard'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { isSpecialty, specialtyLabel, todayDefaultOn } from '@/lib/doctors'
+import { useDoctorsStrings } from '@/i18n/doctors'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
-/** Doctors list: "بيكشف النهارده" chip (on before 18:00 Cairo), infinite cards. */
+/** Doctors list: "seeing patients today" chip (on before 18:00 Cairo), infinite cards. */
 export default function DoctorsListScreen() {
   const params = useLocalSearchParams<{
     specialty?: string
@@ -30,6 +31,7 @@ export default function DoctorsListScreen() {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const { colors } = useTheme()
+  const t = useDoctorsStrings()
   const [today, setToday] = useState(
     params.today === '1' ? true : params.today === '0' ? false : todayDefaultOn(),
   )
@@ -39,8 +41,10 @@ export default function DoctorsListScreen() {
     () => flattenDoctors(query.data),
     [query.data],
   )
-  const title = specialty ? specialtyLabel(specialty) : q ? `"${q}"` : 'كل الدكاترة'
-  const what = specialty ? `دكاترة ${specialtyLabel(specialty)}` : 'دكاترة'
+  const title = specialty ? specialtyLabel(specialty) : q ? `"${q}"` : t.allDoctorsTitle
+  const what = specialty
+    ? t.specialtyDoctorsTitle({ specialty: specialtyLabel(specialty) })
+    : t.doctorsFallbackNoun
 
   return (
     <View style={styles.screen}>
@@ -49,13 +53,13 @@ export default function DoctorsListScreen() {
         <ScreenTitle
           title={title}
           subtitle={
-            !query.isPending && total > 0 ? `${total} دكتور` : undefined
+            !query.isPending && total > 0 ? t.doctorsCount({ total }) : undefined
           }
           onBack={() => router.back()}
         />
         <View style={styles.chips}>
           <Chip
-            label="بيكشف النهارده"
+            label={t.todayChip}
             selected={today}
             onPress={() => setToday((v) => !v)}
           />
@@ -100,7 +104,7 @@ export default function DoctorsListScreen() {
                     color={colors.ink2}
                   />
                   <AppText variant="caption" color="ink2">
-                    فعّل الموقع علشان نرتّب بالأقرب
+                    {t.locationSortNote}
                   </AppText>
                 </View>
               ) : null
@@ -109,15 +113,15 @@ export default function DoctorsListScreen() {
               <EmptyState
                 title={
                   today
-                    ? `مفيش ${what} بيكشفوا النهارده`
-                    : `لسه مفيش ${what} متسجلين`
+                    ? t.emptyTodayTitle({ what })
+                    : t.emptyAllTitle({ what })
                 }
-                helper={today ? 'جرّب تشيل الفلتر علشان تشوف دكاترة أكتر.' : undefined}
+                helper={today ? t.emptyHelper : undefined}
                 icon="people-outline"
                 action={
                   today
-                    ? { label: 'شيل الفلتر', onPress: () => setToday(false) }
-                    : { label: 'رجوع', onPress: () => router.back() }
+                    ? { label: t.clearFilters, onPress: () => setToday(false) }
+                    : { label: t.back, onPress: () => router.back() }
                 }
               />
             }

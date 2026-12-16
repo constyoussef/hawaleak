@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native'
+import { useUiStrings } from '@/i18n/ui'
 import { space } from '@/theme'
 import { Button } from './Button'
 import { Sheet } from './Sheet'
@@ -23,12 +24,14 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
-  cancelLabel = 'إلغاء',
+  cancelLabel,
   destructive = false,
   loading = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const ui = useUiStrings()
+  const resolvedCancel = cancelLabel ?? ui.cancel
   return (
     <Sheet visible={visible} onClose={onCancel}>
       <View style={styles.body}>
@@ -50,7 +53,7 @@ export function ConfirmDialog({
           loading={loading}
           onPress={onConfirm}
         />
-        <Button label={cancelLabel} variant="secondary" size="lg" fullWidth onPress={onCancel} />
+        <Button label={resolvedCancel} variant="secondary" size="lg" fullWidth onPress={onCancel} />
       </View>
     </Sheet>
   )

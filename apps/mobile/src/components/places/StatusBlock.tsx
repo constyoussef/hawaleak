@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import type { PublicPlace } from '@hawaleak/types'
 import { AppText, Numeral, type TextColor } from '@/components/ui'
 import { distanceParts, formatDistance, statusHeadline } from '@/lib/format'
+import { usePlaceStrings } from '@/i18n/place'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 const STATUS_COLOR: Record<string, TextColor> = {
@@ -15,6 +16,7 @@ const STATUS_COLOR: Record<string, TextColor> = {
 export function StatusBlock({ place }: { place: PublicPlace }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const t = usePlaceStrings()
   const { headline, caption, tone } = statusHeadline(place.openStatus)
   const textColor = STATUS_COLOR[tone] ?? 'closed'
   const color = colors[textColor]
@@ -24,9 +26,9 @@ export function StatusBlock({ place }: { place: PublicPlace }) {
   return (
     <View
       accessible
-      accessibilityLabel={[headline, caption, distance ? `حوالي ${distance}` : null]
+      accessibilityLabel={[headline, caption, distance ? t.approxDistance({ distance }) : null]
         .filter(Boolean)
-        .join('، ')}
+        .join(t.commaSeparator)}
       style={styles.status}
     >
       <View

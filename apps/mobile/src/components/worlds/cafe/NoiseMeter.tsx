@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
+import { useWorldsStrings } from '@/i18n/worlds'
 import { radius, space, useTheme } from '@/theme'
 import type { Tint } from '../shared/tint'
 
@@ -21,8 +22,9 @@ export function NoiseMeter({
   tint: Tint
 }) {
   const { colors } = useTheme()
+  const t = useWorldsStrings()
   return (
-    <View accessible accessibilityLabel={`الضوضاء: ${label}`} style={styles.row}>
+    <View accessible accessibilityLabel={t.cafe.noiseMeterA11y({ label })} style={styles.row}>
       <View style={styles.bars}>
         {Array.from({ length: count }, (_, i) => (
           <View

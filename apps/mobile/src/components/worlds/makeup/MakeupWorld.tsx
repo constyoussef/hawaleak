@@ -3,6 +3,7 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Chip, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useArea } from '@/hooks/useArea'
@@ -20,6 +21,7 @@ import { makeupAccent } from './accent'
 import { useWorldFilters, useWorldList } from '../shared/useWorldFilters'
 import { WorldFlatList } from '../shared/WorldFlatList'
 import { WorldTopBar } from '../shared/WorldTopBar'
+import { useWorldsStrings } from '@/i18n/worlds'
 
 /** The badges a boutique shows when true. */
 const BADGES = ['artist', 'tryOn']
@@ -34,7 +36,7 @@ const SWATCHES = [
 ]
 
 /**
- * "عايزة تدلّعي نفسك؟": a boutique. Rose (the world's own tint), a swatch
+ * "Ready to treat yourself?": a boutique. Rose (the world's own tint), a swatch
  * strip, products as soft pills, and large soft cards, one to a row, with the
  * badges for a makeup artist and for trying before you buy. A place without a
  * photo gets a swatch panel instead of an empty grey box.
@@ -42,6 +44,8 @@ const SWATCHES = [
 export function MakeupWorld({ category, openNowParam }: WorldListProps) {
   const styles = useThemedStyles(makeStyles)
   const area = useArea()
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const tint = useAccentTint(makeupAccent)
   const count = useCategoryCount(category.slug)
   const filters = useWorldFilters({ openNowParam, openNowDefault: false })
@@ -52,19 +56,20 @@ export function MakeupWorld({ category, openNowParam }: WorldListProps) {
   const badges = BADGES.map((k) => filterDefinition(category.attributes, k)).filter(
     (d): d is AttributeDefinition => !!d && d.filterable,
   )
+  const areaName = area.data ? (locale === 'en' ? area.data.nameEn || area.data.nameAr : area.data.nameAr) : null
 
   const header = (
     <View style={styles.header}>
       <WorldTopBar solid />
       <View style={styles.pad}>
-        <View accessible accessibilityRole="header" accessibilityLabel="عايزة تدلّعي نفسك؟">
-          <Text variant="display">عايزة تدلّعي</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={t.makeup.headerA11y}>
+          <Text variant="display">{t.makeup.headlineLine1}</Text>
           <Text variant="display" style={{ color: tint.fg }}>
-            نفسك؟
+            {t.makeup.headlineLine2}
           </Text>
         </View>
-        {area.data ? (
-          <Text variant="body" color="ink2">{`في ${area.data.nameAr}`}</Text>
+        {areaName ? (
+          <Text variant="body" color="ink2">{t.common.inArea({ area: areaName })}</Text>
         ) : null}
         <SwatchStrip tint={tint} />
       </View>
@@ -75,7 +80,7 @@ export function MakeupWorld({ category, openNowParam }: WorldListProps) {
               {products.options.map((o) => (
                 <Pill
                   key={o.value}
-                  label={o.labelAr}
+                  label={locale === 'en' ? o.labelEn || o.labelAr : o.labelAr}
                   on={attrs.products === o.value}
                   tint={tint}
                   onPress={() => setAttr('products', attrs.products === o.value ? null : o.value)}
@@ -87,13 +92,13 @@ export function MakeupWorld({ category, openNowParam }: WorldListProps) {
             {badges.map((d) => (
               <Chip
                 key={d.key}
-                label={d.labelAr}
+                label={locale === 'en' ? d.labelEn || d.labelAr : d.labelAr}
                 icon={d.key === 'artist' ? 'brush-outline' : 'sparkles-outline'}
                 selected={attrs[d.key] === 'true'}
                 onPress={() => setAttr(d.key, attrs[d.key] === 'true' ? null : 'true')}
               />
             ))}
-            <Chip label="فاتح دلوقتي" selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
+            <Chip label={t.common.openNow} selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
           </View>
         </>
       )}
@@ -113,9 +118,9 @@ export function MakeupWorld({ category, openNowParam }: WorldListProps) {
       skeleton="cards"
       renderItem={(p) => <BoutiqueCard place={p} tint={tint} />}
       empty={{
-        title: 'مفيش محلات مطابقة',
-        helper: 'جرّبي تدوّري باسم المحل.',
-        helperFiltered: 'جرّبي تشيلي فلتر علشان تشوفي محلات أكتر.',
+        title: t.makeup.emptyTitle,
+        helper: t.makeup.emptyHelper,
+        helperFiltered: t.makeup.emptyFilteredHelper,
       }}
     />
   )
@@ -172,6 +177,7 @@ function BoutiqueCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const name = displayName(place)
   const photo = !!place.coverImage && !failed
   const closed = place.openStatus?.openNow === false
+  const t = useWorldsStrings()
   const badges = trueLabels(place, defs, BADGES)
   const sells = chosenLabels(place, defs, 'products').slice(0, 3)
   const distance = place.distanceKm !== undefined ? formatDistance(place.distanceKm) : null
@@ -180,7 +186,7 @@ function BoutiqueCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
     <View style={styles.card}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, headline, caption, badges.map((b) => b.label).join('، ')].filter(Boolean).join('، ')}
+        accessibilityLabel={[name, headline, caption, badges.map((b) => b.label).join(t.common.commaSeparator)].filter(Boolean).join(t.common.commaSeparator)}
         onPress={() => router.push(`/place/${place.id}`)}
         {...handlers}
         style={[styles.cardBody, animatedStyle]}

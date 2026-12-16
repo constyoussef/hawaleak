@@ -1,8 +1,10 @@
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { errorText } from '@/i18n/errorText'
 
 /** Arabic-Indic digits → Latin. */
 export const latinDigits = (text: string) =>
-  text.replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)))
+  text.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
 
 /** Claim codes are 8 characters printed as ABCD-2345. */
 export const CLAIM_CODE_LENGTH = 8
@@ -25,37 +27,36 @@ export const claimCodeComplete = (text: string) =>
 
 export const MIN_PASSWORD = 8
 
-const GENERIC = 'حصلت مشكلة. اتأكد من النت وجرّب تاني.'
-
 /** Owner sign-in / claim failure → the Arabic sentence to show. */
-export function ownerAuthError(err: unknown): string {
+export function ownerAuthError(err: unknown, locale: LocaleCode = currentLocale()): string {
+  const t = errorText(locale)
   const res = (
     err as {
       response?: { status?: number; data?: { message?: unknown } }
     } | null
   )?.response
-  if (!res) return GENERIC
+  if (!res) return t.generic
   const raw = res.data?.message
   const message =
     typeof raw === 'string' ? raw : Array.isArray(raw) ? raw.join(' ') : ''
   switch (res.status) {
     case 400:
-      if (/phone/i.test(message)) return 'رقم الموبايل مش صحيح'
+      if (/phone/i.test(message)) return t.phoneInvalid
       if (/code/i.test(message))
-        return 'الكود ده مش صالح أو انتهى. اطلب كارت جديد من فريق حواليك.'
-      return 'في بيانات مش مظبوطة — راجعها وجرّب تاني.'
+        return t.ownerAuth.badCode
+      return t.ownerAuth.invalid
     case 401:
-      return 'الرقم أو كلمة السر غلط'
+      return t.ownerAuth.wrongCredentials
     case 403:
-      return 'الحساب ده مش حساب صاحب مكان'
+      return t.ownerAuth.notOwner
     case 409:
-      if (/already an owner/i.test(message)) return 'انت أصلاً صاحب المكان ده'
+      if (/already an owner/i.test(message)) return t.ownerAuth.alreadyOwner
       if (/maximum number of owners/i.test(message))
-        return 'المكان ده عليه أصحاب كتير — كلم فريق حواليك'
-      return 'الرقم اتسجل لسه — ادخل بحسابك وبعدين استخدم الكارت'
+        return t.ownerAuth.tooManyOwners
+      return t.ownerAuth.phoneTaken
     case 429:
-      return 'محاولات كتير — استنى دقيقة وجرب تاني'
+      return t.ownerAuth.tooMany
     default:
-      return GENERIC
+      return t.generic
   }
 }

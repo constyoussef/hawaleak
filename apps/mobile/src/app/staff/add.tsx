@@ -5,7 +5,8 @@ import { Button, Text, useToast } from '@/components/ui'
 import { BuildingStep } from '@/components/staff/BuildingStep'
 import { QuickAddForm } from '@/components/staff/QuickAddForm'
 import { useSavePlaceEntry } from '@/hooks/useStaffPlaces'
-import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
+import { useStaffStrings } from '@/i18n/staff'
+import { useUiStrings } from '@/i18n/ui'
 import { useQuickAddDraft } from '@/store/useQuickAddDraft'
 import { space, useTheme } from '@/theme'
 
@@ -26,6 +27,8 @@ export default function AddPlaceScreen() {
   const save = useSavePlaceEntry()
   const router = useRouter()
   const toast = useToast()
+  const t = useStaffStrings().add
+  const ui = useUiStrings()
   // The success screen: building step, doctors for a clinic, then the next place.
   const [saved, setSaved] = useState<SavedPlace | null>(null)
 
@@ -35,12 +38,12 @@ export default function AddPlaceScreen() {
         <Text variant="largeHeading" accessibilityRole="header">
           {saved.name}
         </Text>
-        <Text color="ink2">المكان اتسجّل.</Text>
+        <Text color="ink2">{t.saved}</Text>
         <BuildingStep placeId={saved.id} lat={saved.lat} lng={saved.lng} />
         {saved.clinic ? (
-          <Button label="ضيف دكاترة" variant="secondary" onPress={() => router.push(`/staff/edit/${saved.id}`)} />
+          <Button label={t.addDoctors} variant="secondary" onPress={() => router.push(`/staff/edit/${saved.id}`)} />
         ) : null}
-        <Button label="مكان تاني" size="lg" fullWidth onPress={() => setSaved(null)} />
+        <Button label={t.another} size="lg" fullWidth onPress={() => setSaved(null)} />
       </ScrollView>
     )
 
@@ -48,13 +51,13 @@ export default function AddPlaceScreen() {
     <QuickAddForm
       draft={draft}
       update={update}
-      submitLabel="حفظ المكان"
+      submitLabel={t.submit}
       onSubmit={async (input) => {
         const place = await save.mutateAsync({ input })
         // Keep the category: the next place on the street is often the same kind.
         reset(true)
         const name = place.nameAr ?? place.name
-        toast.show(`${SAVED_MESSAGE}: ${name}`)
+        toast.show(`${ui.savedToast}: ${name}`)
         setSaved({ id: place.id, name, lat: place.lat, lng: place.lng, clinic: !!place.category?.supportsDoctors })
       }}
     />

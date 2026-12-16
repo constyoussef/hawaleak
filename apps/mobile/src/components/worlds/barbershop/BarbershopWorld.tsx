@@ -2,13 +2,14 @@ import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { SegmentedControl, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useArea } from '@/hooks/useArea'
 import { useCategories } from '@/hooks/useCategories'
 import { definitionsFor, placeCategory } from '@/lib/categories'
 import { displayName, distanceParts, statusHeadline } from '@/lib/format'
-import { arabicCount } from '@/lib/plurals'
+import { useWorldsStrings } from '@/i18n/worlds'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import type { WorldListProps } from '../world'
 import { CallButton } from '../shared/CallButton'
@@ -23,10 +24,9 @@ import { WorldTopBar } from '../shared/WorldTopBar'
 import { PoleStripe } from './PoleStripe'
 
 const ALL = 'all'
-const CHAIRS = { one: 'كرسي واحد', two: 'كرسيين', few: 'كراسي', many: 'كرسي' }
 
 /**
- * "عايز تظبّط شعرك؟": who, then what. A segmented choice first (the options
+ * "Need a haircut?": who, then what. A segmented choice first (the options
  * of `barbershopType`), then the services as chips, then cards led by the
  * wait time and whether you can walk in or must book, with the chair count
  * and price band. Violet and graphic: the barber-pole stripe is its one motif.
@@ -34,6 +34,8 @@ const CHAIRS = { one: 'كرسي واحد', two: 'كرسيين', few: 'كراسي
 export function BarbershopWorld({ category, openNowParam }: WorldListProps) {
   const styles = useThemedStyles(makeStyles)
   const area = useArea()
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const tint = useTint(category.colorKey)
   const count = useCategoryCount(category.slug)
   const filters = useWorldFilters({ openNowParam, openNowDefault: false })
@@ -42,28 +44,35 @@ export function BarbershopWorld({ category, openNowParam }: WorldListProps) {
   const collecting = isCollecting({ count, pending: list.query.isPending, loaded: list.items.length })
   const who = filterDefinition(category.attributes, 'barbershopType')
   const services = filterDefinition(category.attributes, 'services')
+  const areaName = area.data ? (locale === 'en' ? area.data.nameEn || area.data.nameAr : area.data.nameAr) : null
 
   const header = (
     <View style={styles.header}>
       <WorldTopBar solid />
       <View style={styles.pad}>
-        <View accessible accessibilityRole="header" accessibilityLabel="عايز تظبّط شعرك؟">
-          <Text variant="display">عايز تظبّط</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={t.barbershop.headerA11y}>
+          <Text variant="display">{t.barbershop.headlineLine1}</Text>
           <Text variant="display" style={{ color: tint.fg }}>
-            شعرك؟
+            {t.barbershop.headlineLine2}
           </Text>
         </View>
-        {area.data ? <Text variant="body" color="ink2">{`في ${area.data.nameAr}`}</Text> : null}
+        {areaName ? <Text variant="body" color="ink2">{t.common.inArea({ area: areaName })}</Text> : null}
       </View>
       {collecting ? null : (
         <>
           {who ? (
             <View style={styles.pad}>
               <Text variant="sectionHeading" accessibilityRole="header" style={styles.sectionTitle}>
-                لمين؟
+                {t.barbershop.whoHeading}
               </Text>
               <SegmentedControl
-                options={[{ value: ALL, label: 'الكل' }, ...who.options.map((o) => ({ value: o.value, label: o.labelAr }))]}
+                options={[
+                  { value: ALL, label: t.common.all },
+                  ...who.options.map((o) => ({
+                    value: o.value,
+                    label: locale === 'en' ? o.labelEn || o.labelAr : o.labelAr,
+                  })),
+                ]}
                 value={attrs.barbershopType ?? ALL}
                 onChange={(v) => setAttr('barbershopType', v === ALL ? null : v)}
               />
@@ -72,7 +81,7 @@ export function BarbershopWorld({ category, openNowParam }: WorldListProps) {
           {services ? (
             <View>
               <Text variant="sectionHeading" accessibilityRole="header" style={[styles.pad, styles.sectionTitle]}>
-                عايز إيه؟
+                {t.barbershop.whatHeading}
               </Text>
               <OptionChips def={services} value={attrs.services} onChange={(v) => setAttr('services', v)} />
             </View>
@@ -94,9 +103,9 @@ export function BarbershopWorld({ category, openNowParam }: WorldListProps) {
       onClear={clear}
       renderItem={(p) => <ShopCard place={p} tint={tint} />}
       empty={{
-        title: 'مفيش حلاقين مطابقين',
-        helper: 'جرّب تدوّر باسم الصالون.',
-        helperFiltered: 'جرّب تشيل فلتر علشان تشوف صالونات أكتر.',
+        title: t.barbershop.emptyTitle,
+        helper: t.barbershop.emptyHelper,
+        helperFiltered: t.barbershop.emptyFilteredHelper,
       }}
     />
   )
@@ -106,6 +115,7 @@ function ShopCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
   const router = useRouter()
+  const t = useWorldsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   const defs = definitionsFor(useCategories(), placeCategory(place).id)
   const name = displayName(place)
@@ -113,7 +123,10 @@ function ShopCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const price = optionLabel(place, defs, 'priceRange')
   const entry = trueLabels(place, defs, ['walkIn', 'booking'])
   const chairsRaw = place.attributes?.chairCount
-  const chairs = typeof chairsRaw === 'string' && /^\d+$/.test(chairsRaw.trim()) ? arabicCount(Number(chairsRaw), CHAIRS) : null
+  const chairs =
+    typeof chairsRaw === 'string' && /^\d+$/.test(chairsRaw.trim())
+      ? t.barbershop.chairsCount({ count: Number(chairsRaw) })
+      : null
   const dist = place.distanceKm !== undefined ? distanceParts(place.distanceKm) : null
   const { headline, caption, tone } = statusHeadline(place.openStatus)
   const facts = [chairs, price].filter(Boolean) as string[]
@@ -122,9 +135,9 @@ function ShopCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
       <PoleStripe tint={tint} />
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, wait ? `الانتظار ${wait}` : null, ...entry.map((e) => e.label), ...facts, headline, caption]
+        accessibilityLabel={[name, wait ? t.barbershop.waitA11y({ wait }) : null, ...entry.map((e) => e.label), ...facts, headline, caption]
           .filter(Boolean)
-          .join('، ')}
+          .join(t.common.commaSeparator)}
         onPress={() => router.push(`/place/${place.id}`)}
         {...handlers}
         style={[styles.body, animatedStyle]}
@@ -132,7 +145,7 @@ function ShopCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
         {wait ? (
           <View style={styles.wait}>
             <Text variant="micro" color="ink2">
-              الانتظار
+              {t.barbershop.waitLabel}
             </Text>
             <Text variant="heading" style={{ color: tint.fg }} numberOfLines={2}>
               {wait}

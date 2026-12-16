@@ -1,5 +1,7 @@
 import type { PlaceHoursException } from '@hawaleak/types'
-import { AR_WEEKDAYS } from './format'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { formatText, weekdayName } from '@/i18n/formatText'
 import { timeLabel } from './hoursForm'
 
 /** What the "add a special day" form holds. */
@@ -26,11 +28,12 @@ const KEY = /^\d{4}-\d{2}-\d{2}$/
 /** Draft → API exception; a string is the Arabic reason it can't be saved. */
 export function draftToException(
   d: ExceptionDraft,
+  locale: LocaleCode = currentLocale(),
 ): PlaceHoursException | string {
-  if (!KEY.test(d.startsOn) || !KEY.test(d.endsOn)) return 'اختار التاريخ'
-  if (d.endsOn < d.startsOn) return 'تاريخ النهاية قبل تاريخ البداية'
-  if (!d.closed && d.opens === d.closes)
-    return 'وقت الفتح والقفل مينفعش يبقوا نفس الوقت'
+  const t = formatText(locale).owner
+  if (!KEY.test(d.startsOn) || !KEY.test(d.endsOn)) return t.pickDate
+  if (d.endsOn < d.startsOn) return t.endBeforeStart
+  if (!d.closed && d.opens === d.closes) return t.sameTime
   const label = d.label.trim().slice(0, 60)
   return d.closed
     ? {
@@ -62,22 +65,35 @@ export function draftFromException(e: PlaceHoursException): ExceptionDraft {
 }
 
 /** "الخميس 3/12" for a YYYY-MM-DD key. */
-export function dayLabel(key: string): string {
+export function dayLabel(
+  key: string,
+  locale: LocaleCode = currentLocale(),
+): string {
   const [y, m, d] = key.split('-').map(Number)
   const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
-  return `${AR_WEEKDAYS[weekday]} ${d}/${m}`
+  return `${weekdayName(weekday, locale)} ${d}/${m}`
 }
 
 /** One list row: "رمضان · 3/3 → 30/3 · مقفول" / "… · 10:00 ص - 6:00 م". */
-export function exceptionLabel(e: PlaceHoursException): string {
+export function exceptionLabel(
+  e: PlaceHoursException,
+  locale: LocaleCode = currentLocale(),
+): string {
+  const t = formatText(locale)
   const range =
     e.startsOn === e.endsOn
-      ? dayLabel(e.startsOn)
-      : `${dayLabel(e.startsOn)} ← ${dayLabel(e.endsOn)}`
+      ? dayLabel(e.startsOn, locale)
+      : t.owner.dateRange({
+          from: dayLabel(e.startsOn, locale),
+          to: dayLabel(e.endsOn, locale),
+        })
   const what = e.closed
-    ? 'مقفول'
-    : `${timeLabel(e.opensMin ?? 0)} - ${timeLabel(e.closesMin ?? 0)}`
-  return [e.label, range, what].filter(Boolean).join(' · ')
+    ? t.open.closedWord
+    : t.hours.range({
+        from: timeLabel(e.opensMin ?? 0, locale),
+        to: timeLabel(e.closesMin ?? 0, locale),
+      })
+  return [e.label, range, what].filter(Boolean).join(t.separator)
 }
 
 /** The next `count` days from `fromKey` (inclusive) for the date picker. */

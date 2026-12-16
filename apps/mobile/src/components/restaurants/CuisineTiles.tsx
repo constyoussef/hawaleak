@@ -1,7 +1,9 @@
 import { ScrollView, StyleSheet } from 'react-native'
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import type { AttributeOption } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Text } from '@/components/ui'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { haptics } from '@/lib/haptics'
 import {
@@ -29,9 +31,11 @@ export interface CuisineTilesProps {
 const TILE_W = 84
 const TILE_H = 96
 
-/** A horizontal row of cuisine tiles: "الكل" first, then one per option. The selected tile is the amber gradient. */
+/** A horizontal row of cuisine tiles: "All" first, then one per option. The selected tile is the amber gradient. */
 export function CuisineTiles({ options, value, onChange }: CuisineTilesProps) {
   const styles = useThemedStyles(makeStyles)
+  const { locale } = useLocale()
+  const t = useRestaurantsStrings()
   return (
     <ScrollView
       horizontal
@@ -40,7 +44,7 @@ export function CuisineTiles({ options, value, onChange }: CuisineTilesProps) {
       contentContainerStyle={styles.row}
     >
       <Tile
-        label="الكل"
+        label={t.allCuisines}
         glyph={ALL_CUISINES_GLYPH}
         selected={value === null}
         onPress={() => onChange(null)}
@@ -48,7 +52,7 @@ export function CuisineTiles({ options, value, onChange }: CuisineTilesProps) {
       {options.map((o) => (
         <Tile
           key={o.value}
-          label={o.labelAr}
+          label={locale === 'en' ? o.labelEn || o.labelAr : o.labelAr}
           glyph={cuisineGlyph(o.value)}
           selected={value === o.value}
           onPress={() => onChange(value === o.value ? null : o.value)}

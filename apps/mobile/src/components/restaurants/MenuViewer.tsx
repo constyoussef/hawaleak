@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Button, Text } from '@/components/ui'
 import { EMBER, ThemeProvider, space, radius, useMotion, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { Glass } from '@/components/worlds/shared/Glass'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import { FILL } from '@/theme/gradients'
 
 export interface MenuViewerProps {
@@ -54,6 +55,7 @@ function Viewer({ uri, onClose }: { uri: string; onClose: () => void }) {
   const styles = useThemedStyles(makeStyles)
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
+  const t = useRestaurantsStrings()
   const [load, setLoad] = useState<Load>('loading')
   const [zoomed, setZoomed] = useState(false)
   // Changing the key reloads the image (retry).
@@ -87,7 +89,7 @@ function Viewer({ uri, onClose }: { uri: string; onClose: () => void }) {
               resizeMode="contain"
               onLoad={() => setLoad('ready')}
               onError={() => setLoad('error')}
-              accessibilityLabel="صورة المنيو"
+              accessibilityLabel={t.menuImageA11y}
               style={{ width: width * scale, height: height * scale }}
             />
           </ScrollView>
@@ -104,12 +106,12 @@ function Viewer({ uri, onClose }: { uri: string; onClose: () => void }) {
         <View accessibilityRole="alert" style={styles.center}>
           <Ionicons name="image-outline" size={40} color={colors.ink3} />
           <Text variant="heading" style={styles.centerText}>
-            تعذر تحميل المنيو
+            {t.menuLoadError}
           </Text>
           <Text variant="body" color="ink2" style={styles.centerText}>
-            اتأكد من النت وجرّب تاني.
+            {t.menuLoadErrorHint}
           </Text>
-          <Button label="إعادة المحاولة" variant="secondary" icon="refresh" onPress={retry} />
+          <Button label={t.retry} variant="secondary" icon="refresh" onPress={retry} />
         </View>
       ) : null}
 
@@ -120,7 +122,7 @@ function Viewer({ uri, onClose }: { uri: string; onClose: () => void }) {
         <Glass
           bar
           radius={radius.pill}
-          accessibilityLabel="إغلاق"
+          accessibilityLabel={t.close}
           onPress={onClose}
           style={styles.close}
         >
@@ -136,7 +138,7 @@ function Viewer({ uri, onClose }: { uri: string; onClose: () => void }) {
           <Glass
             bar
             radius={radius.pill}
-            accessibilityLabel={zoomed ? 'تصغير المنيو' : 'تكبير المنيو'}
+            accessibilityLabel={zoomed ? t.zoomOutMenuA11y : t.zoomInMenuA11y}
             accessibilityState={{ selected: zoomed }}
             onPress={() => setZoomed((z) => !z)}
             style={styles.zoom}
@@ -147,7 +149,7 @@ function Viewer({ uri, onClose }: { uri: string; onClose: () => void }) {
               color={colors.brandText}
             />
             <Text variant="label" dense>
-              {zoomed ? 'تصغير' : 'تكبير'}
+              {zoomed ? t.zoomOut : t.zoomIn}
             </Text>
           </Glass>
         </View>

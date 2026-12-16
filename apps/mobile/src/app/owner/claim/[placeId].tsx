@@ -8,13 +8,8 @@ import { usePlace } from '@/hooks/usePlaces'
 import { api } from '@/lib/api'
 import { displayName } from '@/lib/format'
 import type { ClaimSummary, EvidencePayload } from '@/lib/ownerClaims'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space } from '@/theme'
-
-const NEEDS = [
-  { icon: 'location-outline', title: 'تكون في المكان', subtitle: 'الصورة والموقع بيتسجلوا وقت التصوير.' },
-  { icon: 'camera-outline', title: 'صورة لواجهة المكان', subtitle: 'من الكاميرا مباشرة، مش من المعرض.' },
-  { icon: 'call-outline', title: 'رقم المكان شغال', subtitle: 'فريقنا بيتصل بالرقم المسجل للمكان قبل الموافقة.' },
-] as const
 
 /** "Claim this place": what is needed, then the photo (camera only) with GPS, then the status screen. */
 export default function ClaimPlaceScreen() {
@@ -22,13 +17,19 @@ export default function ClaimPlaceScreen() {
   const router = useRouter()
   const qc = useQueryClient()
   const toast = useToast()
+  const t = useOwnerStrings()
   const enabled = useOnlineClaims()
   const { data: place, isLoading } = usePlace(placeId)
+  const needs = [
+    { icon: 'location-outline', title: t.claim.needAtPlaceTitle, subtitle: t.claim.needAtPlaceSubtitle },
+    { icon: 'camera-outline', title: t.claim.needPhotoTitle, subtitle: t.claim.needPhotoSubtitle },
+    { icon: 'call-outline', title: t.claim.needPhoneTitle, subtitle: t.claim.needPhoneSubtitle },
+  ] as const
 
   if (!enabled) {
     return (
       <View style={styles.pad}>
-        <EmptyState title="طلب الملكية مش متاح دلوقتي" helper="جرّب تاني بعد شوية." icon="time-outline" />
+        <EmptyState title={t.claim.disabledTitle} helper={t.claim.disabledHelper} icon="time-outline" />
       </View>
     )
   }
@@ -42,7 +43,7 @@ export default function ClaimPlaceScreen() {
   if (!place) {
     return (
       <View style={styles.pad}>
-        <EmptyState title="المكان غير موجود" icon="help-circle-outline" />
+        <EmptyState title={t.claim.notFoundTitle} icon="help-circle-outline" />
       </View>
     )
   }
@@ -50,24 +51,24 @@ export default function ClaimPlaceScreen() {
   const submit = async ({ photo, note }: { photo?: EvidencePayload; note: string }) => {
     await api.post<{ data: ClaimSummary }>('/claims', { placeId, ...photo, note: note || undefined })
     await qc.invalidateQueries({ queryKey: claimKeys.all })
-    toast.show('طلبك اتبعت للمراجعة')
+    toast.show(t.claim.sentToast)
     router.replace('/owner/requests')
   }
 
   return (
     <EvidenceStep
-      submitLabel="ابعت طلب الملكية"
+      submitLabel={t.claim.submitLabel}
       onSubmit={submit}
-      noteLabel="ملاحظة للفريق (اختياري)"
-      noteHelper="مثلاً: انت صاحب المكان ولا مديره؟"
+      noteLabel={t.common.noteForTeamLabel}
+      noteHelper={t.claim.noteHelper}
       intro={
         <View style={styles.intro}>
-          <AppText variant="headline">{`طلب ملكية «${displayName(place)}»`}</AppText>
+          <AppText variant="headline">{t.claim.heading({ name: displayName(place) })}</AppText>
           <AppText variant="bodyLarge" color="ink2">
-            عشان نتأكد إنك صاحب المكان، محتاج:
+            {t.claim.introBody}
           </AppText>
           <ListSection>
-            {NEEDS.map((n) => (
+            {needs.map((n) => (
               <ListRow key={n.title} icon={n.icon} title={n.title} subtitle={n.subtitle} />
             ))}
           </ListSection>

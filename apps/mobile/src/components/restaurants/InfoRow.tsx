@@ -1,7 +1,9 @@
-import { I18nManager, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useLocale } from '@hawaleak/i18n'
 import { CategoryIcon, Text, type IconName } from '@/components/ui'
 import { AnimatedPressable } from '@/components/ui/usePress'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 export /** An icon disc, the text, and (when it does something) a chevron. Long text wraps instead of being cut. */
@@ -20,6 +22,8 @@ function InfoRow({
 }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const { isRTL } = useLocale()
+  const t = useRestaurantsStrings()
   const body = (
     <>
       <CategoryIcon icon={icon} colorKey="orange" size={40} />
@@ -33,7 +37,7 @@ function InfoRow({
       </View>
       {onPress ? (
         <Ionicons
-          name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'}
+          name={isRTL ? 'chevron-back' : 'chevron-forward'}
           size={18}
           color={colors.ink3}
         />
@@ -42,7 +46,7 @@ function InfoRow({
   )
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={[title, label].filter(Boolean).join('، ')} style={styles.infoRow}>
+      <View accessible accessibilityLabel={[title, label].filter(Boolean).join(t.commaSeparator)} style={styles.infoRow}>
         {body}
       </View>
     )

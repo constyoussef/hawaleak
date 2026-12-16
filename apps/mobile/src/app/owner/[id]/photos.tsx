@@ -7,12 +7,11 @@ import { placeCategory } from '@/lib/categories'
 import { Banner, Button, ErrorState, SectionHeader, Text, useToast } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { useOwnerPlace, useUpdateOwnerPlace } from '@/hooks/useOwner'
-import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
 import { buildPhotosUpdate } from '@/lib/ownerPayload'
 import { captureStorefront, uploadPlacePhoto } from '@/lib/photos'
+import { useOwnerStrings } from '@/i18n/owner'
+import { useUiStrings } from '@/i18n/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
-
-const UPLOAD_FAILED = 'الصورة ماترفعتش. اتأكد من النت وجرّب تاني.'
 
 export default function OwnerPhotosScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -34,6 +33,8 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const toast = useToast()
+  const t = useOwnerStrings()
+  const ui = useUiStrings()
   const save = useUpdateOwnerPlace(place.id)
   const [busy, setBusy] = useState<Slot | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -47,9 +48,9 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
       if (!uri) return
       const url = await uploadPlacePhoto(uri)
       await save.mutateAsync(buildPhotosUpdate({ [slot]: url }))
-      toast.show(SAVED_MESSAGE)
+      toast.show(ui.savedToast)
     } catch {
-      setError(UPLOAD_FAILED)
+      setError(t.photos.uploadFailed)
     } finally {
       setBusy(null)
     }
@@ -69,7 +70,7 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
         <View style={[styles.image, styles.empty]}>
           <Ionicons name="camera-outline" size={32} color={colors.ink2} />
           <Text variant="bodyLarge" color="ink2">
-            لسه مفيش صورة
+            {t.photos.noPhotoYet}
           </Text>
         </View>
       )}
@@ -89,17 +90,17 @@ function PhotosBody({ place }: { place: OwnerPlace }) {
     <ScrollView contentContainerStyle={styles.content}>
       <View>
         <Text variant="label" color="ink2">
-          مكاني
+          {t.common.myPlace}
         </Text>
         <Text variant="largeHeading" accessibilityRole="header">
-          الصور
+          {t.photos.title}
         </Text>
       </View>
       {error ? <Banner variant="warning" message={error} /> : null}
-      {block('coverImage', 'صورة المكان من برّه', place.coverImage, place.coverImage ? 'غيّر الصورة' : 'صوّر المكان')}
+      {block('coverImage', t.photos.storefrontTitle, place.coverImage, place.coverImage ? t.photos.changePhoto : t.photos.takePhoto)}
       {/* Menus belong to restaurants (the only built-in with a menu photo). */}
       {placeCategory(place).slug === 'restaurant'
-        ? block('menuUrl', 'صورة المنيو', place.menuUrl, place.menuUrl ? 'غيّر المنيو' : 'صوّر المنيو')
+        ? block('menuUrl', t.photos.menuTitle, place.menuUrl, place.menuUrl ? t.photos.changeMenu : t.photos.takeMenu)
         : null}
     </ScrollView>
   )

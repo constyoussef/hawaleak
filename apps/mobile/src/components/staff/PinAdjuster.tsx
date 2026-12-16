@@ -6,6 +6,7 @@ import { Button, Text } from '@/components/ui'
 import { MAP_STYLE, loadMapbox } from '@/lib/mapbox'
 import { distanceM, pinAdjusted, type Point } from '@/lib/pinAdjust'
 import { radius, space, useTheme } from '@/theme'
+import { useStaffStrings } from '@/i18n/staff'
 
 const MAP_HEIGHT = 220
 const START_ZOOM = 18
@@ -40,6 +41,7 @@ interface PinAdjusterProps {
  * run (no token or a build without it): the form stays GPS-only.
  */
 export function PinAdjuster({ lat, lng, fixLat, fixLng, accuracyM, onMove }: PinAdjusterProps) {
+  const pin = useStaffStrings().pin
   const Mapbox = loadMapbox()?.default
   const { colors, scheme } = useTheme()
   const camera = useRef<ComponentRef<typeof Camera>>(null)
@@ -107,9 +109,9 @@ export function PinAdjuster({ lat, lng, fixLat, fixLng, accuracyM, onMove }: Pin
       </View>
       <View style={styles.row}>
         <Text variant="caption" color={adjusted ? 'closingSoon' : 'ink2'} style={styles.flex}>
-          {adjusted ? 'تم تعديل الموقع يدويًا' : 'حرّك الخريطة لو الدبوس مش على الباب'}
+          {adjusted ? pin.adjusted : pin.hint}
         </Text>
-        {adjusted ? <Button label="رجّع لموقع الـ GPS" variant="plain" onPress={back} /> : null}
+        {adjusted ? <Button label={pin.backToGps} variant="plain" onPress={back} /> : null}
       </View>
     </View>
   )

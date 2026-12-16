@@ -1,3 +1,6 @@
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { errorText } from '@/i18n/errorText'
 import type { OwnerPlaceUpdate } from '@hawaleak/types'
 import { latinDigits } from './ownerAuth'
 
@@ -10,13 +13,13 @@ export function cleanPhone(text: string): string {
 }
 
 /** Empty is fine (clears it); otherwise 8–15 digits. */
-export function phoneProblem(text: string): string | null {
+export function phoneProblem(text: string, locale: LocaleCode = currentLocale()): string | null {
   const c = cleanPhone(text)
   if (c === '') return null
   const digits = c.replace('+', '').length
   return digits >= 8 && digits <= 15
     ? null
-    : 'الرقم مش صحيح — اكتبه زي 01012345678'
+    : errorText(locale).phoneExample
 }
 
 /** Contact screen → PATCH body; empty clears the number. */

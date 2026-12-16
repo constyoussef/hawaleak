@@ -18,10 +18,12 @@ import { placeCategory } from '@/lib/categories'
 import { displayName, relativeUpdateLabel } from '@/lib/format'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useStaffStrings } from '@/i18n/staff'
 
 /** إضافاتي: what I added this week; tap a row to fix a mistake. */
 export default function RecentEntriesScreen() {
   const router = useRouter()
+  const t = useStaffStrings().recent
   const styles = useThemedStyles(makeStyles)
   const insets = useSafeAreaInsets()
   const { data = [], isLoading, isError, refetch, isRefetching } = useMyPlaces()
@@ -45,22 +47,22 @@ export default function RecentEntriesScreen() {
         ListHeaderComponent={
           <View style={styles.head}>
             <Text variant="largeHeading" accessibilityRole="header" style={styles.title}>
-              إضافاتي
+              {t.title}
             </Text>
             {data.length > 0 ? (
               <Numeral
                 value={String(data.length)}
-                unit="مكان في آخر 7 أيام"
-                accessibilityLabel={`${data.length} مكان في آخر 7 أيام`}
+                unit={t.unit}
+                accessibilityLabel={t.countA11y({ count: data.length })}
               />
             ) : null}
           </View>
         }
         ListEmptyComponent={
           <EmptyState
-            title="لسه مضفتش أماكن الأسبوع ده."
+            title={t.empty}
             icon="add-circle-outline"
-            action={{ label: 'ضيف مكان', onPress: () => router.push('/staff/add') }}
+            action={{ label: t.add, onPress: () => router.push('/staff/add') }}
           />
         }
         renderItem={({ item, index }) => (
@@ -72,7 +74,7 @@ export default function RecentEntriesScreen() {
       {data.length > 0 ? (
         <View style={[styles.bar, { paddingBottom: space.lg + Math.min(insets.bottom, space.xl) }]}>
           <Button
-            label="ضيف مكان"
+            label={t.add}
             icon="add"
             size="lg"
             fullWidth
@@ -86,13 +88,14 @@ export default function RecentEntriesScreen() {
 
 function EntryRow({ place, onPress }: { place: PublicPlace; onPress: () => void }) {
   const { colors } = useTheme()
+  const t = useStaffStrings().recent
   const styles = useThemedStyles(makeStyles)
   const category = placeCategory(place)
   const name = displayName(place)
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}، تعديل`}
+      accessibilityLabel={t.editA11y({ name })}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >

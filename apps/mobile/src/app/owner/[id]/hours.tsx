@@ -32,12 +32,8 @@ import {
   sortExceptions,
   type ExceptionDraft,
 } from '@/lib/ownerHours'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space, useTheme } from '@/theme'
-
-const DAY_KIND = [
-  { value: 'closed', label: 'مقفول' },
-  { value: 'hours', label: 'مواعيد مختلفة' },
-] as const
 
 export default function OwnerHoursScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -54,6 +50,7 @@ export default function OwnerHoursScreen() {
 
 function HoursBody({ place }: { place: OwnerPlace }) {
   const { colors } = useTheme()
+  const t = useOwnerStrings()
   const save = useSetOwnerHours(place.id)
   const feedback = useSaveFeedback()
   const rows = place.hours ?? []
@@ -95,15 +92,15 @@ function HoursBody({ place }: { place: OwnerPlace }) {
 
   return (
     <FormPage
-      title="مواعيد الشغل"
-      kicker="مكاني"
+      title={t.hours.title}
+      kicker={t.common.myPlace}
       error={feedback.error}
-      footer={<Button label="حفظ" size="lg" fullWidth loading={save.isPending} onPress={submit} />}
+      footer={<Button label={t.common.save} size="lg" fullWidth loading={save.isPending} onPress={submit} />}
     >
       <View style={styles.section}>
                 {locked ? (
           <AppText variant="bodyLarge" color="ink2">
-            مواعيدكم فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها، وتقدر تضيف إجازات من تحت.
+            {t.hours.multiSessionNote}
           </AppText>
         ) : (
           <HoursEditor value={weekly} onChange={setWeekly} />
@@ -111,9 +108,9 @@ function HoursBody({ place }: { place: OwnerPlace }) {
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="إجازات ومواعيد خاصة" />
+        <SectionHeader title={t.hours.exceptionsHeading} />
         <AppText variant="caption" color="ink2">
-          زي العيد أو رمضان أو يوم مقفول. بتغلب على المواعيد العادية في الأيام دي.
+          {t.hours.exceptionsHelper}
         </AppText>
         {exceptions.length > 0 ? (
           <ListSection>
@@ -126,7 +123,7 @@ function HoursBody({ place }: { place: OwnerPlace }) {
                   <IconButton
                     icon="trash-outline"
                     color={colors.danger}
-                    accessibilityLabel="شيل"
+                    accessibilityLabel={t.hours.removeExceptionA11y}
                     onPress={() => setExceptions((list) => list.filter((_, j) => j !== i))}
                   />
                 }
@@ -135,7 +132,7 @@ function HoursBody({ place }: { place: OwnerPlace }) {
           </ListSection>
         ) : null}
         <Button
-          label="ضيف إجازة أو مواعيد خاصة"
+          label={t.hours.addExceptionButton}
           variant="secondary"
           icon="add"
           onPress={() => openDraft(emptyExceptionDraft(today), null)}
@@ -145,42 +142,45 @@ function HoursBody({ place }: { place: OwnerPlace }) {
       <Sheet
         visible={draft !== null}
         onClose={closeDraft}
-        title={editing === null ? 'إجازة أو مواعيد خاصة' : 'تعديل'}
+        title={editing === null ? t.hours.addSheetTitle : t.hours.editSheetTitle}
       >
         {draft ? (
           <View style={styles.sheet}>
             <TextField
-              label="الاسم (اختياري)"
-              placeholder="رمضان، عيد، تجديد..."
+              label={t.hours.labelOptional}
+              placeholder={t.hours.labelPlaceholder}
               maxLength={60}
               value={draft.label}
               onChangeText={(label) => patch({ label })}
             />
             <View style={styles.pair}>
               <DateSelect
-                label="من يوم"
+                label={t.hours.fromDateLabel}
                 value={draft.startsOn}
                 onChange={(startsOn) =>
                   patch({ startsOn, endsOn: draft.endsOn < startsOn ? startsOn : draft.endsOn })
                 }
               />
               <DateSelect
-                label="لحد يوم"
+                label={t.hours.toDateLabel}
                 value={draft.endsOn}
                 from={draft.startsOn}
                 onChange={(endsOn) => patch({ endsOn })}
               />
             </View>
             <SegmentedControl
-              options={DAY_KIND}
+              options={[
+                { value: 'closed', label: t.hours.closedOption },
+                { value: 'hours', label: t.hours.customHoursOption },
+              ]}
               value={draft.closed ? 'closed' : 'hours'}
               onChange={(kind) => patch({ closed: kind === 'closed' })}
             />
             {!draft.closed ? (
               <View style={styles.pair}>
-                <TimeSelect label="بيفتح" value={draft.opens} onChange={(opens) => patch({ opens })} />
+                <TimeSelect label={t.hours.opensLabel} value={draft.opens} onChange={(opens) => patch({ opens })} />
                 <TimeSelect
-                  label="بيقفل"
+                  label={t.hours.closesLabel}
                   closing
                   value={draft.closes}
                   onChange={(closes) => patch({ closes })}
@@ -193,7 +193,7 @@ function HoursBody({ place }: { place: OwnerPlace }) {
               </AppText>
             ) : null}
             <Button
-              label={editing === null ? 'ضيف' : 'تمام'}
+              label={editing === null ? t.hours.addButton : t.hours.doneButton}
               size="lg"
               fullWidth
               onPress={commitDraft}

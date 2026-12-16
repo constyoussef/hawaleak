@@ -18,7 +18,10 @@ import { FormPage } from '@/components/staff/FormPage'
 import { HoursEditor } from '@/components/staff/HoursEditor'
 import { ScreenSkeleton } from '@/components/states/ListStates'
 import { saveErrorMessage } from '@/lib/saveError'
-import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
+import { useLocale } from '@hawaleak/i18n'
+import { doctorText } from '@/i18n/doctorText'
+import { useStaffStrings } from '@/i18n/staff'
+import { useUiStrings } from '@/i18n/ui'
 import { useDoctor, useRemovePractice, useSaveDoctor } from '@/hooks/useDoctors'
 import { usePlace } from '@/hooks/usePlaces'
 import {
@@ -31,16 +34,17 @@ import {
   hasMultiSession,
   type DoctorFormState,
 } from '@/lib/doctorForm'
-import { SPECIALTIES, SPECIALTY_META, TITLES, TITLE_LABEL } from '@/lib/doctors'
+import { SPECIALTIES, SPECIALTY_META, TITLES } from '@/lib/doctors'
 import { displayName } from '@/lib/format'
 import { DEFAULT_HOURS } from '@/lib/hoursForm'
 import { space } from '@/theme'
 
-const SPECIALTY_TILES = SPECIALTIES.map((s) => ({
-  value: s,
-  label: SPECIALTY_META[s].label,
-  icon: SPECIALTY_META[s].icon,
-})) satisfies ChoiceOption<(typeof SPECIALTIES)[number]>[]
+const specialtyTiles = (labels: Record<(typeof SPECIALTIES)[number], string>) =>
+  SPECIALTIES.map((s) => ({
+    value: s,
+    label: labels[s],
+    icon: SPECIALTY_META[s].icon,
+  })) satisfies ChoiceOption<(typeof SPECIALTIES)[number]>[]
 
 /** Add or fix a doctor at one clinic (params: placeId, optional doctorId). */
 export default function StaffDoctorScreen() {
@@ -95,6 +99,11 @@ function DoctorForm({
 }) {
   const router = useRouter()
   const toast = useToast()
+  const { locale } = useLocale()
+  const d = useStaffStrings().doctor
+  const ui = useUiStrings()
+  const labels = doctorText(locale)
+  const tiles = specialtyTiles(labels.specialties)
   const place = usePlace(placeId).data
   const save = useSaveDoctor()
   const remove = useRemovePractice()
@@ -121,10 +130,10 @@ function DoctorForm({
       } else {
         await save.mutateAsync({ create: buildCreateInput(placeId, form) })
       }
-      toast.show(SAVED_MESSAGE)
+      toast.show(ui.savedToast)
       router.back()
     } catch (e) {
-      setError(saveErrorMessage(e))
+      setError(saveErrorMessage(e, undefined, locale))
     } finally {
       setBusy(false)
     }
@@ -140,7 +149,7 @@ function DoctorForm({
       router.back()
     } catch {
       setConfirming(false)
-      setError('مقدرناش نشيله. جرّب تاني.')
+      setError(d.removeFailed)
     } finally {
       setBusy(false)
     }
@@ -154,7 +163,7 @@ function DoctorForm({
       footer={
         <>
           <Button
-            label={editing ? 'حفظ التعديلات' : 'حفظ الدكتور'}
+            label={editing ? d.saveEdits : d.save}
             size="lg"
             fullWidth
             loading={busy && !confirming}
@@ -163,35 +172,35 @@ function DoctorForm({
           />
           {!ready ? (
             <AppText variant="caption" color="ink2" style={styles.center}>
-              لازم: الاسم والتخصص
+              {d.required}
             </AppText>
           ) : null}
         </>
       }
     >
       <Stack.Screen
-        options={{ title: editing ? 'تعديل دكتور' : 'إضافة دكتور' }}
+        options={{ title: editing ? d.titleEdit : d.titleAdd }}
       />
       {place ? (
         <AppText variant="bodyLarge" color="ink2">
-          العيادة: {displayName(place)}
+          {d.clinic({ name: displayName(place) })}
         </AppText>
       ) : null}
 
       <TextField
-        label="اسم الدكتور *"
-        placeholder="زي ما مكتوب على اليافطة"
+        label={d.name}
+        placeholder={d.namePlaceholder}
         value={form.name}
         onChangeText={(name) => patch({ name })}
       />
 
       <View style={styles.section}>
-        <SectionHeader title="اللقب" />
+        <SectionHeader title={d.titleSection} />
         <View style={styles.chips}>
           {TITLES.map((t) => (
             <Chip
               key={t}
-              label={TITLE_LABEL[t]}
+              label={labels.titles[t]}
               selected={form.title === t}
               onPress={() => patch({ title: t })}
             />
@@ -200,17 +209,17 @@ function DoctorForm({
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="التخصص *" />
+        <SectionHeader title={d.specialty} />
         <ChoiceGrid
-          options={SPECIALTY_TILES}
+          options={tiles}
           value={form.specialty}
           onChange={(specialty) => patch({ specialty })}
         />
       </View>
 
       <TextField
-        label="سعر الكشف (جنيه)"
-        placeholder="مثلاً 200"
+        label={d.fee}
+        placeholder={d.feePlaceholder}
         keyboardType="number-pad"
         ltr
         value={form.fee}
@@ -219,14 +228,14 @@ function DoctorForm({
 
       <ListSection>
         <SwitchField
-          title="الحجز بالتليفون"
+          title={d.phoneBooking}
           value={form.bookingByPhone}
           onChange={(bookingByPhone) => patch({ bookingByPhone })}
         />
       </ListSection>
       <TextField
-        label="رقم الحجز"
-        helper="لو مختلف عن رقم العيادة."
+        label={d.bookingPhone}
+        helper={d.bookingHelper}
         keyboardType="phone-pad"
         ltr
         value={form.bookingPhone}
@@ -234,7 +243,7 @@ function DoctorForm({
       />
 
       <View style={styles.section}>
-        <SectionHeader title="المواعيد" />
+        <SectionHeader title={d.hours} />
         {form.hours ? (
           <>
             <HoursEditor
@@ -243,7 +252,7 @@ function DoctorForm({
             />
             {!hadHours ? (
               <Button
-                label="من غير مواعيد"
+                label={d.noHours}
                 variant="plain"
                 onPress={() => patch({ hours: null })}
               />
@@ -251,12 +260,11 @@ function DoctorForm({
           </>
         ) : multiSession ? (
           <AppText variant="bodyLarge" color="ink2">
-            مواعيد الدكتور فيها أكتر من فترة في اليوم، مش بتتعدل من هنا ومش
-            هتتغير.
+            {d.splitHours}
           </AppText>
         ) : (
           <Button
-            label="ضيف المواعيد"
+            label={d.addHours}
             variant="secondary"
             icon="time-outline"
             onPress={() => patch({ hours: DEFAULT_HOURS })}
@@ -266,7 +274,7 @@ function DoctorForm({
 
       {editing ? (
         <Button
-          label="شيل من العيادة"
+          label={d.remove}
           variant="destructive"
           disabled={busy}
           onPress={() => setConfirming(true)}
@@ -275,10 +283,10 @@ function DoctorForm({
 
       <ConfirmDialog
         visible={confirming}
-        title="شيل من العيادة"
-        message="الدكتور هيتشال من العيادة دي بس. متأكد؟"
-        confirmLabel="شيل"
-        cancelLabel="إلغاء"
+        title={d.remove}
+        message={d.removeMessage}
+        confirmLabel={d.removeConfirm}
+        cancelLabel={d.cancel}
         destructive
         loading={busy}
         onConfirm={removeFromClinic}

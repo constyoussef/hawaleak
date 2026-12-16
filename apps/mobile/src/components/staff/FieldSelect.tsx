@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Sheet, Text } from '@/components/ui'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
+import { useStaffStrings } from '@/i18n/staff'
 
 const ROW = 56
 
@@ -29,9 +30,11 @@ export function FieldSelect<T extends string | number>({
   options,
   format,
   onChange,
-  placeholder = 'اختار',
+  placeholder: placeholderProp,
   compact = false,
 }: FieldSelectProps<T>) {
+  const choose = useStaffStrings().choose
+  const placeholder = placeholderProp ?? choose
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const [open, setOpen] = useState(false)

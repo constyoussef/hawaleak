@@ -11,6 +11,7 @@ import { useSaveFeedback } from '@/hooks/useSaveFeedback'
 import { whatsappUrl } from '@/lib/contact'
 import { ACCESS_NOTES_MAX, LANDMARK_MAX, OFFERINGS_MAX, buildDetailsUpdate } from '@/lib/ownerPayload'
 import { SUPPORT_WHATSAPP } from '@/lib/support'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space } from '@/theme'
 
 export default function OwnerDetailsScreen() {
@@ -27,6 +28,7 @@ export default function OwnerDetailsScreen() {
 }
 
 function DetailsBody({ place }: { place: OwnerPlace }) {
+  const t = useOwnerStrings()
   const save = useUpdateOwnerPlace(place.id)
   const feedback = useSaveFeedback()
   const [offerings, setOfferings] = useState(place.offerings ?? '')
@@ -40,12 +42,12 @@ function DetailsBody({ place }: { place: OwnerPlace }) {
 
   return (
     <FormPage
-      title="بيقدّم إيه / التوصيل"
-      kicker="مكاني"
+      title={t.details.title}
+      kicker={t.common.myPlace}
       error={feedback.error}
       footer={
         <Button
-          label="حفظ"
+          label={t.common.save}
           size="lg"
           fullWidth
           loading={save.isPending}
@@ -57,38 +59,38 @@ function DetailsBody({ place }: { place: OwnerPlace }) {
       }
     >
       <TextField
-        label="بتقدّم إيه؟"
-        helper={`اكتب الحاجات اللي عندكم، مثلاً: بيتزا، كريب، مشروبات. (${offerings.length}/${OFFERINGS_MAX})`}
+        label={t.details.offeringsLabel}
+        helper={t.details.offeringsHelper({ count: offerings.length, max: OFFERINGS_MAX })}
         multiline
         maxLength={OFFERINGS_MAX}
         value={offerings}
         onChangeText={setOfferings}
       />
       <ListSection>
-        <SwitchField title="عندكم توصيل؟" value={hasDelivery} onChange={setHasDelivery} />
+        <SwitchField title={t.details.deliverySwitch} value={hasDelivery} onChange={setHasDelivery} />
       </ListSection>
 
       <View style={styles.section}>
         <Text variant="label" accessibilityRole="header">
-          إزاي العميل يوصلكم
+          {t.details.howToReachHeading}
         </Text>
         <TextField
-          label="علامة مميزة جنبكم"
-          helper="مثلاً: جنب بنك مصر، قدام الجامع"
+          label={t.details.landmarkArLabel}
+          helper={t.details.landmarkArHelper}
           maxLength={LANDMARK_MAX}
           value={landmarkAr}
           onChangeText={setLandmarkAr}
         />
         <TextField
-          label="ملاحظات للوصول"
-          helper="مثلاً: الباب من الشارع الجانبي، الدور التاني بالأسانسير"
+          label={t.details.accessNotesArLabel}
+          helper={t.details.accessNotesArHelper}
           multiline
           maxLength={ACCESS_NOTES_MAX}
           value={accessNotesAr}
           onChangeText={setAccessNotesAr}
         />
         <Button
-          label={english ? 'إخفاء الإنجليزي' : 'English'}
+          label={english ? t.details.hideEnglish : t.details.showEnglish}
           variant="plain"
           onPress={() => setEnglish((v) => !v)}
         />
@@ -102,18 +104,18 @@ function DetailsBody({ place }: { place: OwnerPlace }) {
 
       <View style={styles.section}>
         <Text variant="label" accessibilityRole="header">
-          العنوان والموقع
+          {t.details.addressLocationHeading}
         </Text>
         <ListSection>
-          <ListRow title="الشارع" subtitle={street || 'مش مسجّل'} />
-          <ListRow title="رقم المبنى" subtitle={place.buildingNumber || 'مش مسجّل'} />
-          <ListRow title="الدبوس على الخريطة" subtitle="متسجّل" />
+          <ListRow title={t.details.streetRow} subtitle={street || t.common.notListed} />
+          <ListRow title={t.details.buildingRow} subtitle={place.buildingNumber || t.common.notListed} />
+          <ListRow title={t.details.pinRow} subtitle={t.details.pinRecorded} />
         </ListSection>
         <Text variant="caption" color="ink2">
-          بنراجع العنوان والموقع بنفسنا عشان يفضلوا دقيقين.
+          {t.details.addressVerificationNote}
         </Text>
         <Button
-          label="لتعديل العنوان أو الموقع كلّمنا"
+          label={t.details.contactSupportButton}
           variant="secondary"
           onPress={() => Linking.openURL(whatsappUrl(SUPPORT_WHATSAPP))}
         />

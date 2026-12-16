@@ -7,6 +7,7 @@ import { Text } from '@/components/ui'
 import { callPlace, whatsappPlace } from '@/lib/contact'
 import { openDirections } from '@/lib/directions'
 import { displayName } from '@/lib/format'
+import { useWorldsSharedStrings } from '@/i18n/worldsShared'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { Glass } from './Glass'
 
@@ -43,12 +44,13 @@ export function PlaceActionBar({
   margin?: number
 }) {
   const styles = useThemedStyles(makeStyles)
+  const t = useWorldsSharedStrings()
   const name = displayName(place)
   const whatsappNumber = place.whatsapp || place.phone
   const call = () => callPlace(place.phone!, place.id)
   const whatsapp = () => whatsappPlace(whatsappNumber!, place.id)
   const directions = () => openDirections(place)
-  const directionsLabel = `الاتجاهات إلى ${name}`
+  const directionsLabel = t.directionsTo({ name })
 
   return (
     <Glass
@@ -61,17 +63,17 @@ export function PlaceActionBar({
       {place.phone ? (
         <>
           <Primary
-            label="اتصل"
+            label={t.call}
             icon="call"
-            accessibilityLabel={`اتصال بـ ${name}`}
+            accessibilityLabel={t.callPlaceA11y({ name })}
             onPress={call}
             style={styles.flex}
           />
-          <BarButton solid={solid} icon="logo-whatsapp" label="واتساب" onPress={whatsapp} />
+          <BarButton solid={solid} icon="logo-whatsapp" label={t.whatsapp} onPress={whatsapp} />
           <BarButton
             solid={solid}
             icon="navigate-outline"
-            label="الطريق"
+            label={t.route}
             accessibilityLabel={directionsLabel}
             onPress={directions}
           />
@@ -79,23 +81,23 @@ export function PlaceActionBar({
       ) : whatsappNumber ? (
         <>
           <Primary
-            label="واتساب"
+            label={t.whatsapp}
             icon="logo-whatsapp"
-            accessibilityLabel={`واتساب ${name}`}
+            accessibilityLabel={t.whatsappPlaceA11y({ name })}
             onPress={whatsapp}
             style={styles.flex}
           />
           <BarButton
             solid={solid}
             icon="navigate-outline"
-            label="الطريق"
+            label={t.route}
             accessibilityLabel={directionsLabel}
             onPress={directions}
           />
         </>
       ) : (
         <Primary
-          label="الاتجاهات"
+          label={t.directions}
           icon="navigate"
           accessibilityLabel={directionsLabel}
           onPress={directions}

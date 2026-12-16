@@ -1,5 +1,6 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { EmptyState, ErrorState, type IconName } from '@/components/ui'
+import { useWorldsSharedStrings } from '@/i18n/worldsShared'
 import { space, useTheme } from '@/theme'
 
 /** The end of a paged list: a spinner while the next page loads, a retry when it failed. */
@@ -44,6 +45,7 @@ export function ListEmpty({
   helperFiltered: string
   icon?: IconName
 }) {
+  const t = useWorldsSharedStrings()
   return (
     <View style={styles.pad}>
       {error ? (
@@ -55,8 +57,8 @@ export function ListEmpty({
           icon={icon}
           action={
             anyFilter
-              ? { label: 'شيل الفلاتر', onPress: onClear }
-              : { label: 'ابحث', onPress: onSearch }
+              ? { label: t.clearFilters, onPress: onClear }
+              : { label: t.search, onPress: onSearch }
           }
         />
       )}

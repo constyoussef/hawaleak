@@ -1,4 +1,7 @@
 import type { PublicDoctor, PublicPlace } from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { formatText } from '@/i18n/formatText'
 
 export interface SearchSection {
   key: 'places' | 'offerings'
@@ -24,7 +27,11 @@ export const SEARCH_DOCTORS_PREVIEW = 5
  * match strength, so the order inside each section is kept as received.
  * Empty sections are omitted.
  */
-export function groupSearchResults(items: PublicPlace[]): SearchSection[] {
+export function groupSearchResults(
+  items: PublicPlace[],
+  locale: LocaleCode = currentLocale(),
+): SearchSection[] {
+  const t = formatText(locale).search
   const places: PublicPlace[] = []
   const offerings: PublicPlace[] = []
   for (const item of items) {
@@ -32,11 +39,11 @@ export function groupSearchResults(items: PublicPlace[]): SearchSection[] {
   }
   const sections: SearchSection[] = []
   if (places.length)
-    sections.push({ key: 'places', title: 'أماكن', data: places })
+    sections.push({ key: 'places', title: t.places, data: places })
   if (offerings.length)
     sections.push({
       key: 'offerings',
-      title: 'أماكن بتقدّمها',
+      title: t.offerings,
       data: offerings,
     })
   return sections
@@ -51,11 +58,12 @@ export function withDoctorsSection(
   doctors: PublicDoctor[],
   total: number,
   max = SEARCH_DOCTORS_PREVIEW,
+  locale: LocaleCode = currentLocale(),
 ): AnySearchSection[] {
   if (doctors.length === 0) return sections
   const section: DoctorSection = {
     key: 'doctors',
-    title: 'دكاترة',
+    title: formatText(locale).search.doctors,
     data: doctors.slice(0, max),
     more: total > max || doctors.length > max,
   }
