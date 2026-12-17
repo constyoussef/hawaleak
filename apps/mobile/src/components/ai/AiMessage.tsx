@@ -14,7 +14,7 @@ import type {
   UnknownPart,
   UserPart,
 } from '@/lib/ai/types'
-import { AiActionBar } from './AiActionBar'
+import { validProposals } from '@/lib/ai/actions'
 import { AiChip } from './AiChip'
 import { AiClarification } from './AiClarification'
 import { AiErrorState } from './AiErrorState'
@@ -38,7 +38,7 @@ export interface AiMessageProps {
   /** The device's own point for the map's user dot. */
   userLocation?: { lat: number; lng: number } | null
   onSelectPlace: (placeId: string) => void
-  onAction: (item: ActionProposalItem) => void
+  onAction: (item: ActionProposalItem, place: PlaceCardItem) => void
   onChoose: (option: ClarificationOption, label: string) => void
   /** A tapped suggestion chip sends that text as a new message. */
   onSuggest?: (text: string) => void
@@ -93,7 +93,8 @@ export const AiMessage = memo(function AiMessage({
       ? (p as Extract<UserPart, { type: 'action_proposal' }>).payload.items
       : [],
   )
-  const inCards = proposals.filter((i) => places[i.placeId])
+  // Only proposals for a card of THIS message are ever rendered (Phase 6).
+  const inCards = validProposals(cards, proposals)
   const mapPayload =
     (
       parts.find((p) => p.type === 'map') as
@@ -219,7 +220,7 @@ function PartView({
   userLocation: { lat: number; lng: number } | null
   active: boolean
   onSelectPlace: (placeId: string) => void
-  onAction: (item: ActionProposalItem) => void
+  onAction: (item: ActionProposalItem, place: PlaceCardItem) => void
   onChoose: (option: ClarificationOption, label: string) => void
   onRetry?: () => void
 }) {
@@ -247,7 +248,11 @@ function PartView({
           userLocation={userLocation}
           view={view}
           onSelect={onSelectPlace}
-          onAction={onAction}
+          onAction={(item) => {
+            const place = places[item.placeId]
+            if (place) onAction(item, place)
+          }}
+          filterable={active}
         />
       )
     case 'map':
@@ -255,13 +260,9 @@ function PartView({
       return cards.length > 0 ? null : (
         <AiMapFallback payload={known.payload} cards={cards} />
       )
-    case 'action_proposal': {
-      // Proposals for a place with a card live inside that card; the rest stay here.
-      const rest = known.payload.items.filter((i) => !places[i.placeId])
-      return rest.length > 0 ? (
-        <AiActionBar items={rest} places={places} onRun={onAction} />
-      ) : null
-    }
+    case 'action_proposal':
+      // Proposals show as pills inside their card; one for a place with no card in this message is never shown.
+      return null
     case 'clarification':
       return (
         <AiClarification

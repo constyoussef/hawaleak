@@ -19,15 +19,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AiComposer } from '@/components/ai/AiComposer'
 import { AiWorkspace } from '@/components/ai/AiWorkspace'
-import { IconButton, Text } from '@/components/ui'
+import { IconButton, Text, useToast } from '@/components/ui'
 import { ai } from '@/i18n/ai'
 import { useAiAccess } from '@/hooks/useAiAccess'
 import { aiKeys } from '@/hooks/useAiConversations'
-import { callPlace, whatsappPlace } from '@/lib/contact'
-import { openDirections } from '@/lib/directions'
+import { runClientAction } from '@/lib/ai/actions'
 import type { ActionProposalItem, PlaceCardItem } from '@/lib/ai/types'
 import { useAiWorkspaceStore } from '@/store/useAiWorkspaceStore'
-import { useSavedStore } from '@/store/useSavedStore'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 /** How long the app may sit in the background before the stream is closed (the notification shade must not count). */
@@ -130,34 +128,15 @@ function AiScreen({ sampleOnly = false }: { sampleOnly?: boolean }) {
       void client.invalidateQueries({ queryKey: aiKeys.conversations })
   }, [status, client])
 
+  const toast = useToast()
   const runAction = useCallback(
-    (item: ActionProposalItem, place: PlaceCardItem) => {
-      switch (item.action) {
-        case 'open_place':
-          router.push(`/place/${place.placeId}`)
-          break
-        case 'directions':
-          void openDirections({
-            id: place.placeId,
-            lat: place.lat,
-            lng: place.lng,
-            name: place.name,
-            nameAr: place.nameAr,
-          })
-          break
-        case 'call':
-          if (place.phone) void callPlace(place.phone, place.placeId)
-          break
-        case 'whatsapp':
-          if (place.whatsapp ?? place.phone)
-            void whatsappPlace((place.whatsapp ?? place.phone)!, place.placeId)
-          break
-        case 'save_place':
-          useSavedStore.getState().setSaved(place.placeId, true)
-          break
-      }
-    },
-    [router],
+    (item: ActionProposalItem, place: PlaceCardItem) =>
+      runClientAction(item, place, {
+        push: (href) => router.push(href as never),
+        notify: (message) => toast.show(message),
+        savedNote: ai.action.savedNote,
+      }),
+    [router, toast],
   )
 
   return (

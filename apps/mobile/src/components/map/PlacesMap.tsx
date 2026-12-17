@@ -50,6 +50,12 @@ interface PlacesMapProps {
   padding: { top: number; bottom: number }
   /** Called when the camera settles, with the visible rectangle (feeds `/places/in-bounds`). */
   onRegionChange?: (region: Bbox) => void
+  /**
+   * Fit the camera to every pin (and the user) whenever the pins change. For
+   * a fixed result set (the AI answer); the Map tab leaves it off, because
+   * there the view drives the results.
+   */
+  fitToPlaces?: boolean
 }
 
 /** Where the map opens without a GPS fix: Faqous, the pilot area. */
@@ -75,7 +81,16 @@ const FLY_MS = 500
  */
 export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
   function PlacesMap(
-    { places, selectedId, onSelect, onMapPress, userLocation, padding, onRegionChange },
+    {
+      places,
+      selectedId,
+      onSelect,
+      onMapPress,
+      userLocation,
+      padding,
+      onRegionChange,
+      fitToPlaces = false,
+    },
     ref,
   ) {
     const Mapbox = loadMapbox()!.default
@@ -120,6 +135,25 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
         animationDuration: 0,
       })
     }, [userLocation])
+
+    // A fixed result set: frame every pin and the user once the map has
+    // loaded (the camera ignores calls before that), and again when they change.
+    const [mapReady, setMapReady] = useState(false)
+    useEffect(() => {
+      if (!fitToPlaces || !mapReady) return
+      const points = places.map((p) => [p.lng, p.lat] as const)
+      if (userLocation) points.push([userLocation.lng, userLocation.lat])
+      if (points.length < 2) return
+      const lngs = points.map((pt) => pt[0])
+      const lats = points.map((pt) => pt[1])
+      // Padding as [top, end, bottom, start] in screen space: symmetric sides.
+      camera.current?.fitBounds(
+        [Math.max(...lngs), Math.max(...lats)],
+        [Math.min(...lngs), Math.min(...lats)],
+        [padding.top + EDGE, EDGE, padding.bottom + EDGE, EDGE],
+        FLY_MS,
+      )
+    }, [fitToPlaces, mapReady, places, userLocation, padding.top, padding.bottom])
 
     useImperativeHandle(ref, () => ({
       recenter: (to) =>
@@ -169,6 +203,7 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
         localizeLabels={{ locale: 'ar' }}
         {...ornaments}
         onPress={onMapPress}
+        onDidFinishLoadingMap={() => setMapReady(true)}
         onMapIdle={(state) =>
           onRegionChange?.(
             bboxFromCorners(state.properties.bounds.ne, state.properties.bounds.sw),

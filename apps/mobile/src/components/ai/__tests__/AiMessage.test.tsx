@@ -61,6 +61,7 @@ describe('AiMessage actions in cards', () => {
     fireEvent.press(getByText(ai.action.call))
     expect(onAction).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'call', placeId: first }),
+      expect.objectContaining({ placeId: first }),
     )
   })
 

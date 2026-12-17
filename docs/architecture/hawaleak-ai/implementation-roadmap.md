@@ -197,6 +197,8 @@ Phases 2 and 3 can go in either order after Phase 1. Phase 4 comes before Phase 
 
 ## Phase 6: Client actions
 
+**Status (2026-12-17): built** on `feat/ai-phase6-actions`; see [expo-workspace-integration § 21](./expo-workspace-integration.md). Real-device check of the five actions is still open. No server table, no server write, no contract change.
+
 **Scope.** Let the agent propose actions the user taps. All run in the app.
 
 **Dependencies.** Phase 5.

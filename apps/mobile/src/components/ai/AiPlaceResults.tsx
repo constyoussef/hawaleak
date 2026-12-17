@@ -14,6 +14,7 @@ import { ai, aiKey } from '@/i18n/ai'
 import { useCategories } from '@/hooks/useCategories'
 import { displayName } from '@/lib/format'
 import { haptics } from '@/lib/haptics'
+import { useSavedStore } from '@/store/useSavedStore'
 import { AiOpenStatus } from './AiOpenStatus'
 import { PressScale } from './PressScale'
 import { useAiMotion } from './motion'
@@ -62,7 +63,7 @@ interface CategoryLook {
 }
 
 /** Icon, colour and name of a slug: the app's own categories (data), then the sample ones, else neutral. */
-function lookFor(
+export function lookFor(
   slug: string,
   categories: ReadonlyArray<{
     slug: string
@@ -177,6 +178,7 @@ const AiPlaceCard = memo(function AiPlaceCard({
     item.distanceKm !== null
       ? ai.distance.about({ km: item.distanceKm.toFixed(1) })
       : null
+  const saved = useSavedStore((s) => !!s.saved[item.placeId])
   const confidence = CONFIDENCE[item.confidence]
   const availability = availabilityText(item.availability)
   const label = [name, category, distance, availability]
@@ -270,8 +272,17 @@ const AiPlaceCard = memo(function AiPlaceCard({
               {actions.map((a) => (
                 <AiChip
                   key={a.action}
-                  label={aiKey(a.labelKey)}
-                  icon={ACTION_ICON[a.action]}
+                  label={
+                    a.action === 'save_place' && saved
+                      ? ai.action.saved
+                      : aiKey(a.labelKey)
+                  }
+                  icon={
+                    a.action === 'save_place' && saved
+                      ? 'bookmark'
+                      : ACTION_ICON[a.action]
+                  }
+                  selected={a.action === 'save_place' && saved}
                   onPress={() => onAction?.(a)}
                   style={themed.chip}
                 />

@@ -872,3 +872,18 @@ Conversational answers (2026-12-17): a text part may carry `suggestions` (up to 
 Trace and counts (after the first simulator run): rows with the same step are one row (a search that runs in rounds is one "searching" row showing its highest count; a repeated phase is not added again), so the chip counts distinct rows. Counts in `ai.*` use the `@hawaleak/i18n` plural entries (`trace.done.found`, `trace.chip`; Arabic one/two/few/many). The trace-only sample strings `trace.checked` and `trace.filterOpen` still take two plain numbers. The map fallback names its cause (no Mapbox token) in development only.
 
 Not built: rename and archive in the history list (API calls exist in `lib/ai/api.ts`), older-message paging in a long conversation, a profile-tab entry for history (it is reachable from the workspace header), the radar for real runs, `comparison` and `product_cards` renderers (not emitted in v1), `approval.required`. History wording (`ai.history.linked`) still needs the founder's privacy review.
+
+## 21. As built in Phase 6 [EXISTING] (2026-12-17)
+
+Branch `feat/ai-phase6-actions`. All client-side; the agent never runs an action; no server write and no contract change.
+
+| Area | Built |
+| :--- | :--- |
+| Validation | `src/lib/ai/actions.ts` `validProposals(cards, proposals)` is the one gate. `AiMessage` passes the cards of its own message only, so a proposal for an unknown place or a place from an older message is never rendered. It also drops unknown actions, duplicates (same place and action), and `call`/`whatsapp` on a card with no number. `AiActionBar` is no longer rendered (the file is unused). |
+| Running | `runClientAction(item, place, ctx)` (moved out of the route). `open_place` pushes `/place/:id`; `directions` uses `openDirections`; `call` and `whatsapp` use `callPlace` and `whatsappPlace`; `save_place` toggles `useSavedStore` (device-local; tap again removes; the pill shows "saved"). The first save on a device (no saved places yet) shows the toast `ai.action.savedNote`. `AiMessage` hands `onAction(item, place)` the card of the same message, so an older message's action works and is not checked against the latest answer. |
+| Usage events (ADR-049) | The same helpers as a place screen record `CALL`, `WHATSAPP`, `DIRECTIONS` (once the link opened). `UsageEventInput` has no source field, so there is no "from AI" marker; adding one needs a backend and contract change and was not done. Save and open_place record nothing, as on the place screen. |
+| Filters | `src/lib/ai/filters.ts` (pure) and `AiResultFilters`: open now, within 1 km, within 3 km (tap again for all; cards with no distance are out of a distance limit), and one category chip per category present (shown when there are 2 or more). Shown on the latest settled message with 2 or more cards. State is local to `AiResultsView` and persists nowhere. The list, the map pins and the map fallback follow the filtered cards; a filter with no match shows `ai.filter.empty` and a "clear filters" chip. No new run. |
+| Strings | `ai.action.saved`, `ai.action.savedNote`, `ai.filter.*` in ar and en. Chips use `AiChip` (selected state, haptics) and the card pills' existing motion; the empty state fades in only when Reduce Motion is off. |
+| Tests | `lib/ai/__tests__/actions.test.ts`, `filters.test.ts`, `components/ai/__tests__/AiActions.test.tsx`. |
+
+Not done: a real-device check of the five actions; a "from AI" usage marker (needs a contract change); the approval framework (still [FUTURE]).
