@@ -200,7 +200,7 @@ export type RunFailReason =
 export interface RunCompletedPayload {
   state: 'completed';
   assistantMessageId: string;
-  outcome: 'answered' | 'partial_results' | 'no_results' | 'clarification';
+  outcome: 'answered' | 'partial_results' | 'no_results' | 'clarification' | 'conversational';
   toolCalls: number;
   durationMs: number;
   completedAt: string;
@@ -393,7 +393,7 @@ class ApprovalRequiredPayload(WireModel):
 class RunCompletedPayload(WireModel):
     state: Literal["completed"]
     assistant_message_id: str
-    outcome: Literal["answered", "partial_results", "no_results", "clarification"]
+    outcome: Literal["answered", "partial_results", "no_results", "clarification", "conversational"]
     tool_calls: int = Field(ge=0)
     duration_ms: int = Field(ge=0)
     completed_at: datetime
@@ -543,7 +543,7 @@ export interface UnknownPart {
 4. The service keeps a Pydantic model for **every version ever stored**, so it can validate and read old rows. Removing a version model needs a data migration first.
 5. A client keeps a renderer for every version it shipped with ([expo-workspace-integration.md](./expo-workspace-integration.md): registry keyed by type and version). Old versions stay renderable because the stored payload and the old renderer both still exist.
 6. **Client fallback.** A type or version the client doesn't know decodes to `UnknownPart`. It renders as a `notice` row with key `ai.part.unsupported` ("update the app to see this"), never crashes, never hides the rest of the message. If the same message has a `text` part, that part still shows.
-7. New part **types** are additive: old clients show the fallback. A new type that carries the main answer must therefore always travel with a `text` part that says the same thing in words.
+7. New part **types** are additive: old clients show the fallback. A new type that carries the main answer must therefore always travel with a `text` part that says the same thing in words. Exception (2026-12-17): a `clarification` is the one question of its message, so it travels alone, never with a second `text` part that also asks; its `payload.text` holds the same question in words for a client that lacks the key.
 8. Untrusted text. Any string that came from a place, a business or a model (names, offerings, the model's `text`) is **plain text**. The app renders it as text only: no markdown, no HTML, no links that open on their own ([security-and-permissions.md](./security-and-permissions.md)).
 
 ### 5.2 Payload schemas
@@ -552,6 +552,10 @@ export interface UnknownPart {
 // ---- text -----------------------------------------------------------------
 export interface TextPayload {
   text: string;   // plain text, max 4000 characters
+  /** Conversational answers only (`outcome = 'conversational'`): up to 3 example prompts
+   *  (each 1..120 chars) the app shows as chips; a tap sends that text as a new message.
+   *  Absent, never null, on every other text part. */
+  suggestions?: string[];
 }
 
 // ---- status: a lasting note, e.g. "searched wider" -------------------------
@@ -727,6 +731,7 @@ NoticeKey = Literal[
 
 class TextPayload(WireModel):
     text: str = Field(min_length=1, max_length=4000)
+    suggestions: list[str] | None = Field(default=None, max_length=3)  # omitted when None
 
 
 class StatusPayload(WireModel):

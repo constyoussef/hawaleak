@@ -28,7 +28,7 @@ TEXTS: dict[str, dict[Locale, str]] = {
     },
     "outside": {
         "en": "Hawaleak does not cover your area yet. You can pick one of our areas instead.",
-        "ar": "هوالك لسه مش بتغطي منطقتك. ممكن تختار منطقة من مناطقنا.",
+        "ar": "حواليك لسه مش بتغطي منطقتك. ممكن تختار منطقة من مناطقنا.",
     },
     "no_pharmacy": {
         "en": "I could not find a pharmacy category to search. Please try again later.",
@@ -47,6 +47,49 @@ TEXTS: dict[str, dict[Locale, str]] = {
         "ar": "موقعك مش دقيق. إنت في أنهي منطقة؟",
     },
 }
+
+
+# Answers to messages that are not searches (agent-runtime.md 3.1). Fixed text, never model
+# text: the assistant never names a model or a company, and never states availability.
+CHAT_TEXTS: dict[str, dict[Locale, str]] = {
+    "about_assistant": {
+        "en": "I'm the Hawaleak assistant. I help you find places and services near you, like a "
+        "pharmacy, a bookshop or a shop. Availability is not confirmed, so call the place "
+        "before you go.",
+        "ar": "أنا مساعد حواليك. بساعدك توصل لأماكن وخدمات قريبة منك، زي صيدلية أو مكتبة أو محل. "
+        "التوفر مش مؤكد، فكلّم المكان قبل ما تروح.",
+    },
+    "greeting": {
+        "en": "Hi there! Tell me what you need and I will look for it near you.",
+        "ar": "أهلًا بيك! قولّي محتاج إيه وأنا أدوّر لك عليه حواليك.",
+    },
+    "thanks": {
+        "en": "You're welcome! Tell me if you need anything else.",
+        "ar": "العفو! لو محتاج أي حاجة تانية قولّي.",
+    },
+    "out_of_scope": {
+        "en": "I can only help you find places and services near you. Try one of these.",
+        "ar": "أنا بساعدك بس توصل لأماكن وخدمات قريبة منك. جرّب واحدة من دول.",
+    },
+}
+
+# Three example prompts shown as chips under a conversational answer.
+CHAT_SUGGESTIONS: dict[Locale, list[str]] = {
+    "en": [
+        "I need paper and a pen",
+        "An open pharmacy near me",
+        "The closest bookshop",
+    ],
+    "ar": [
+        "عايز ورق وقلم",
+        "صيدلية فاتحة قريبة مني",
+        "أقرب مكتبة ليا",
+    ],
+}
+
+
+def chat_text(kind: str, locale: Locale) -> str:
+    return CHAT_TEXTS[kind][locale]
 
 
 def text(key: str, locale: Locale) -> str:

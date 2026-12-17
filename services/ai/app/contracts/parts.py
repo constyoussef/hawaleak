@@ -41,6 +41,11 @@ class PartBase(ContractModel):
 
 class TextPayload(ContractModel):
     text: str = Field(min_length=1, max_length=4000)
+    # Conversational answers only: up to 3 example prompts the app shows as tappable chips;
+    # a tap sends that text as a new message. Absent (not null) on every other text part.
+    suggestions: list[Annotated[str, Field(min_length=1, max_length=120)]] | None = Field(
+        default=None, max_length=3, exclude_if=lambda v: v is None
+    )
 
 
 class PlaceCardItem(ContractModel):

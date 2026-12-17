@@ -297,7 +297,7 @@ Rules:
 - **Persistence.** Final user-visible parts are persisted in `ai.message_parts`; `message.delta` text is persisted only as the final text part.
 - **Decoupling.** The run is an asyncio task that keeps going when the client or NestJS disconnects.
 - **Heartbeat.** One every 15 s. It carries `seq: 0` and **no SSE `id:` line**, so it never moves the client's cursor and is not stored in the Redis stream.
-- **Terminal events.** Every run ends with exactly one: `run.completed` (state `completed`, with `outcome` one of `answered`, `partial_results`, `no_results`, `clarification`), or `run.failed` (with `state` one of `failed`, `cancelled`, `interrupted`, and a `reason`).
+- **Terminal events.** Every run ends with exactly one: `run.completed` (state `completed`, with `outcome` one of `answered`, `partial_results`, `no_results`, `clarification`, `conversational`), or `run.failed` (with `state` one of `failed`, `cancelled`, `interrupted`, and a `reason`).
 - **Wire casing.** Every JSON body and SSE payload is camelCase on every wire. Pydantic models use snake_case attributes with a `to_camel` alias ([fastapi-service-specification.md](./fastapi-service-specification.md)), so NestJS forwards without renaming.
 
 The envelope:
@@ -437,7 +437,7 @@ that nobody defines them twice.
 Each document links back here. Nothing in this list blocks writing the
 spec. Items marked **(phase gate)** block the phase named.
 
-1. **Consumer sign-in** (phase gate: Phase 5): build ADR-039 customer sign-in, or reuse the owner-mode phone and password account (`/auth/owner/login`, `/auth/owner/signup`)?
+1. **Consumer sign-in** [DECIDED 2026-12-17: reuse phone + password]. AI users sign in with the owner-mode account (`/auth/owner/login`, `/auth/owner/signup`; a new sign-up is a `USER`, which has `ai.use`). ADR-039 OTP is not built for this. Built in Phase 5 as the sign-in sheet `apps/mobile/src/app/ai/sign-in.tsx`.
 2. ~~**Model providers and budget** (phase gate: Phase 2)~~ **Decided 2026-12-16 (founder): provider OpenAI, total model budget $5 per month.** Defaults: global $0.16 per day, per user $0.05 per day, per run $0.01 (see Limits). Still open, to be measured with a real key: Arabic (Egyptian dialect) quality, tool-calling reliability, latency from the VPS and data-use terms for the chosen models. Model ids and prices stay config.
 3. **Where AI sits in the ADR-060 order** (phase gate: Phase 1): AI isn't in the 3-month plan, so the founder picks the step.
 4. **Privacy page and store answers** (phase gate: release): they must state that AI conversations are linked to the account and kept until deleted, and how to delete them. Legal review under Egypt's law 151/2020 (already an ADR-049 future item).

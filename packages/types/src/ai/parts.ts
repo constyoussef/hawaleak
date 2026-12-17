@@ -26,6 +26,8 @@ interface AiPartBase<TType extends AiUserPartType, TPayload> {
 
 export interface AiTextPayload {
   text: string // plain text, max 4000 characters
+  /** Conversational answers only: up to 3 example prompts shown as chips; a tap sends that text. Absent otherwise. */
+  suggestions?: string[]
 }
 
 export interface AiStatusPayload {

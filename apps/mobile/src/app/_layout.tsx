@@ -86,6 +86,10 @@ function ThemedStack() {
           <Stack.Screen name="owner" options={{ headerShown: false }} />
           {/* Dev-only primitives gallery; redirects home in production. */}
           <Stack.Screen name="dev-gallery" options={{ title: 'Gallery' }} />
+          {/* Hawaleak AI: the workspace and history have their own headers; sign-in is a sheet. */}
+          <Stack.Screen name="ai/index" options={{ headerShown: false }} />
+          <Stack.Screen name="ai/history" options={{ headerShown: false }} />
+          <Stack.Screen name="ai/sign-in" options={{ headerShown: false, presentation: 'modal' }} />
         </Stack>
       </View>
       {updateRequired ? (

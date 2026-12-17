@@ -34,6 +34,7 @@ from app.providers.router import AllProvidersFailed, CallContext, DeadlineReache
 from app.runtime.intent import (
     IntentFrame,
     NeedItem,
+    is_conversational,
     keyword_hints,
     understand,
 )
@@ -47,6 +48,7 @@ from app.runtime.response import (
     card_for,
     card_kinds,
     clarification_parts,
+    conversational_parts,
     ground_text,
     notice,
 )
@@ -64,6 +66,7 @@ from app.runtime.search import (
     rank,
     relevant_need_ids,
 )
+from app.runtime.texts import CHAT_SUGGESTIONS, chat_text
 from app.runtime.texts import text as template
 from app.tools.schemas import (
     AreasResolveOut,
@@ -179,6 +182,8 @@ class DiscoveryPipeline:
         await ctx.cancel.raise_if_cancelled()
         await phase("understanding")
         frame = await understand(self._router, ctx, text)
+        if is_conversational(frame):
+            return await self._converse(ctx, state, run, frame)
         state.medicine = any(n.kind == "medicine" for n in frame.needs)
         state.medicine_terms = {
             normalise(t)
@@ -234,6 +239,19 @@ class DiscoveryPipeline:
         if stop_hit is not None:
             budget.note_limit(stop_hit)
         return await self._respond(ctx, state, phase, frame, loc, sstate, run, stop_hit)
+
+    # ---- not a search -----------------------------------------------------------------------
+    async def _converse(
+        self, ctx: RunContext, state: AgentState, run: _Run, frame: IntentFrame
+    ) -> AgentOutcome:
+        """Identity, greeting, thanks, off-topic: a fixed template and three example prompts.
+        No tool, no location gate, no second model call."""
+        say = self._policy.evaluate_text(ctx, state, chat_text(frame.request_kind, ctx.locale)).text
+        parts = conversational_parts(
+            run.message_id, say, CHAT_SUGGESTIONS[ctx.locale], text_part_id=run.part_id
+        )
+        await self._stream(ctx, say, run.message_id, run.part_id)
+        return AgentOutcome(outcome="conversational", text=say, parts=parts)
 
     # ---- gate -------------------------------------------------------------------------------
     async def _gate_before_context(
@@ -529,7 +547,14 @@ class DiscoveryPipeline:
         if any(c.open_now is None for c in cards):
             run.notices.append(notice("hoursUnknown", "info"))
         if not cards:
-            run.notices.append(notice("nothingFound", "info"))
+            # Every param the app string uses: without a radius the notice carries none and
+            # the app shows its variant without the number.
+            radius_run = sstate.max_radius_run_km
+            run.notices.append(
+                notice("nothingFound", "info", radiusKm=radius_run)
+                if radius_run is not None
+                else notice("nothingFound", "info")
+            )
         if stop_hit is not None:
             run.notices.append(notice("partialResults", "info"))
         only_possible = bool(cards) and not any(relevant_need_ids(c) for c in ordered[:MAX_CARDS])
