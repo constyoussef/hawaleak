@@ -1,20 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native'
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated'
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useLocale } from '@hawaleak/i18n'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
+import { AiAskCard } from '@/components/ai/AiAskCard'
+import { useAiEntry } from '@/hooks/useAiAccess'
 import {
   AppText,
   ArcRefresh,
@@ -27,8 +19,6 @@ import {
   SkeletonRow,
   Wordmark,
 } from '@/components/ui'
-import { AiAskCard } from '@/components/ai/AiAskCard'
-import { useAiEntry } from '@/hooks/useAiAccess'
 import { buildGridItems, CategoryGrid } from '@/components/home/CategoryGrid'
 import { pickLead } from '@/components/home/layout'
 import { HomeSearch } from '@/components/home/HomeSearch'
@@ -47,14 +37,7 @@ import { useCategories } from '@/hooks/useCategories'
 import { useHomeStrings } from '@/i18n/home'
 import { isDoctorsCardHours } from '@/lib/doctors'
 import { placeCategory } from '@/lib/categories'
-import {
-  radius,
-  space,
-  useMotion,
-  useTheme,
-  useThemedStyles,
-  type Theme,
-} from '@/theme'
+import { radius, space, useMotion, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** First open places shown on home; "All" opens the full list. */
 const OPEN_NOW_LIMIT = 5
@@ -96,19 +79,14 @@ export default function HomeScreen() {
   const open = useMemo(() => flattenBrowse(openNow.data).items, [openNow.data])
   const doctorsQuery = useDoctors({ pageSize: 1 }, { enabled: !!area.data })
   // Unknown (not 0) until the request answers, so a loading tile is not shown as "coming".
-  const doctorsTotal = doctorsQuery.data
-    ? flattenDoctors(doctorsQuery.data).total
-    : undefined
+  const doctorsTotal = doctorsQuery.data ? flattenDoctors(doctorsQuery.data).total : undefined
 
   // The time-relevant tile leads: doctors by day, pharmacies at night (same
   // Cairo-hour rule as the context card), only when that tile exists.
   const daytime = isDoctorsCardHours()
   const supportsDoctors = categories.some((c) => c.supportsDoctors)
   const counts = useMemo(
-    () =>
-      Object.fromEntries(
-        (area.data?.categories ?? []).map((c) => [c.slug, c.count]),
-      ),
+    () => Object.fromEntries((area.data?.categories ?? []).map((c) => [c.slug, c.count])),
     [area.data],
   )
   const gridItems = useMemo(
@@ -137,11 +115,7 @@ export default function HomeScreen() {
   const refresh = async () => {
     setRefreshing(true)
     try {
-      await Promise.all([
-        area.refetch(),
-        openNow.refetch(),
-        doctorsQuery.refetch(),
-      ])
+      await Promise.all([area.refetch(), openNow.refetch(), doctorsQuery.refetch()])
     } finally {
       setRefreshing(false)
     }
@@ -163,9 +137,7 @@ export default function HomeScreen() {
             { paddingHorizontal: margin, paddingBottom: tabInset },
           ]}
           showsVerticalScrollIndicator={false}
-          refreshControl={
-            <ArcRefresh refreshing={refreshing} onRefresh={refresh} />
-          }
+          refreshControl={<ArcRefresh refreshing={refreshing} onRefresh={refresh} />}
         >
           <View style={styles.top}>
             <Wordmark />
@@ -235,6 +207,10 @@ export default function HomeScreen() {
                     }
                     leadIcon={lead?.reason === 'busiest' ? 'flash' : daytime ? 'sunny' : 'moon'}
                   />
+                </View>
+                {/* One contextual card at a time: doctors by day, pharmacies at night. */}
+                {daytime ? (
+                  <DoctorsTodayCard />
                 ) : (
                   <NightPharmacyCard />
                 )}
@@ -277,6 +253,8 @@ export default function HomeScreen() {
                 </View>
               </>
             )}
+            </>
+          )}
           </Animated.View>
         </ScrollView>
         <ArcRefreshIndicator refreshing={refreshing} />
