@@ -205,6 +205,7 @@ class RunManager:
             locale=principal.locale,
             request_id=principal.request_id,
             tool_token=req.tool_token,
+            location=req.location,
         )
 
         async def body() -> RunState:

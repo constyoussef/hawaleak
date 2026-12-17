@@ -14,7 +14,7 @@ import asyncio
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 import redis.asyncio as aioredis
 
@@ -24,6 +24,7 @@ from app.contracts.events import (
     RunFailedPayload,
     RunStartedPayload,
 )
+from app.contracts.location import parse_location
 from app.contracts.runs import AgentPhase, RunFailReason, RunState
 from app.core.budget import BudgetLedger, CostMeter
 from app.core.cancel import CancelSignal, RunCancelled
@@ -32,7 +33,8 @@ from app.core.limits import Deadline, RunBudget, RunLimits
 from app.core.logging import bind_context
 from app.core.run_context import RunContext
 from app.persistence.records import AssistantStatus, FinishData, RunRow, RunStore
-from app.runtime.agent import AgentLoop, AgentOutcome, PhaseHook
+from app.runtime.agent import AgentLoop, PhaseHook
+from app.runtime.outcome import AgentOutcome
 from app.runtime.states import assert_transition
 
 log = logging.getLogger(__name__)
@@ -47,6 +49,7 @@ class RunInput:
     locale: Literal["ar", "en"]
     request_id: str
     tool_token: str = ""
+    location: dict[str, Any] | None = None  # the run request's `location`, parsed in new_context
 
 
 def _now() -> datetime:
@@ -87,6 +90,7 @@ class RunExecutor:
             sink=self._sink,
             meter=CostMeter(row.user_id, budget, self._ledger),
             tool_token=inp.tool_token,
+            location=parse_location(inp.location),
         )
 
     async def run(self, row: RunRow, inp: RunInput, cancel: CancelSignal) -> RunState:

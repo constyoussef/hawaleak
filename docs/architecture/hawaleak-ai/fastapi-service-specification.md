@@ -60,6 +60,22 @@ Built (no app data, no NestJS tools, no HTTP run routes: those are Phases 3 and 
 
 Budget (founder decision 2026-12-16): OpenAI, $5 per month in total. Defaults `AI_MAX_GLOBAL_DAILY_COST_MICROS=160000`, `AI_MAX_USER_DAILY_COST_MICROS=50000`, `AI_MAX_RUN_COST_MICROS=10000`. Enforcement: admission fails fast with `AI_BUDGET_EXCEEDED` when a daily counter is at its cap, before any provider call. Every model call then reserves an upper-bound estimate (input at 1 token per 2 characters, output at the capped `max_output_tokens`) with `INCRBY` on the user and global Redis counters and takes it back if the new total is over, so concurrent runs cannot overshoot. After the call the estimate is replaced by the actual cost from provider usage (a refund in the normal case). A call that timed out or was cancelled keeps its estimate (it may have been billed); a clean rejection (429, 5xx, 4xx) is refunded. The output cap of each call is shrunk to what the run budget can pay for, and the tier drops from large to small when large does not fit. UTC days; counters live two days.
 
+### 0.2 Phase 3 as built [EXISTING] (2026-12-16) and its deviations
+
+Built: `app/tools/{schemas,client,discovery,untrusted}.py`; `app/runtime/{intent,search,response,discovery,medicine,texts,outcome}.py`; `app/contracts/{location,parts}.py`; `RunContext.location`; `AI_ANSWER_WITH_MODEL`. No new dependency.
+
+| Spec said | Built | Why |
+| :--- | :--- | :--- |
+| `app/agents/` (`models.py`, `runtime.py`) | `app/runtime/` (see 0.1) | |
+| `ToolErrorType` upper-case `TOOL_*` | Lower-case Phase 2 names; the client maps the codes ([tool-contracts.md § 16](./tool-contracts.md#16-as-built-the-python-side-2026-12-16)) | |
+| `app/tools/spec.py`, `untrusted.py` | `registry.py` (Phase 2) and `untrusted.py` | |
+| `AgentState` pydantic with candidates | `AgentState` (policy) gains `medicine` and `medicine_terms`; candidates and the radius live in `SearchState` (`search.py`) | The policy needs no candidate data |
+| `PolicyEngine.check_response` | Kept, and `evaluate_text` and `guard_parts` added | Callers need to know that a text was replaced |
+| `RunInput` has no location | `RunInput.location` (dict) parsed by `parse_location` into `RunContext.location`; a body that does not parse is `none` | NestJS validates it first |
+| Iteration 1 plan by the large model; phrasings by a model call | Deterministic plan, phrasings from the intent call | Budget; see [agent-runtime.md § 11](./agent-runtime.md#11-phase-3-as-built-existing-2026-12-16) |
+| `AgentOutcome` in `agent.py` | `runtime/outcome.py`, with `parts` | Shared with the pipeline |
+| Parts persisted and sent | Returned only | Phase 4 |
+
 ## 1. Stack [PROPOSED]
 
 | Item | Choice | Reason |

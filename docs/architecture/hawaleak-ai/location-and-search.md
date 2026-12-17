@@ -210,7 +210,7 @@ The decision logic is [agent-runtime.md § 4.1 to 4.2](./agent-runtime.md). The 
 | R4 | 15 | The end of the ladder in v1 |
 
 - The tool's own cap is 50 km (`NearbyQueryDto`, `@Max(50)`). The DTO also rejects anything above it. The ladder never goes beyond R4.
-- Each widening adds the `radiusWidened` notice with `radiusKm`. The final `place_cards` part records `searchedRadiusKm`.
+- A widened search adds one `radiusWidened` notice with the final `radiusKm` (each step is in the trace events). The final `place_cards` part records `searchedRadiusKm`.
 - A place found at a rung farther than the user's walking comfort isn't hidden: its distance is on the card, and the order is by evidence, open status and distance.
 - Nothing within 15 km (and no category, phrasing or other move left) ends with an honest `nothingFound` notice, and an offer to pick another area or try other words. No invented fallback.
 
@@ -387,3 +387,13 @@ mid-run disconnect) are in [testing-and-evaluation.md](./testing-and-evaluation.
 | Accuracy bands 500 m and 5000 m | [OPEN] proposals, tune with real fixes |
 | Which daily-needs categories exist as data (stationery, bookshop, supermarket, kiosk) | [OPEN] data work, outside this spec |
 | Catalog availability and `business_reported` | [FUTURE] BL4c, ADR-059 |
+
+## 14. Phase 3 as built [EXISTING] (2026-12-16)
+
+Implemented in `services/ai/app/runtime/search.py` and `discovery.py`; details and deviations in [agent-runtime.md § 11](./agent-runtime.md#11-phase-3-as-built-existing-2026-12-16).
+
+- Ladder 1, 3, 7, 15 km. The first rung is the accuracy floor (`floor_rung`): over 500 m up to 5000 m the smallest rung at least `max(1 km, accuracyM / 1000)`, over 5000 m the 7 km rung. A floor is not a widening; later rungs end in one `radiusWidened` notice with the final `radiusKm`. `locationApproximate` is added when `accuracyM > 500`. The over-5000 m "ask to confirm the area" question is asked when `urgency = open_now` or the request is medicine.
+- Point checks: a GPS point whose `areas.resolve` gives no area, or an area farther than 5 km, ends with `resultsOutsideArea` and no search; inside the 5 km margin it searches with that area slug and adds the notice.
+- Area mode: `areas.resolve` with no point lists the areas, the slug's centre finds candidates with `places.nearby`, `places.search` is sent the slug and no point, and every card `distanceKm` is `null`. The distance key is skipped.
+- Ranking: evidence class, open status, 500 m band (`floor(km / 0.5)`, no distance after), `VERIFIED` first, more needs matched, NestJS position, place id; with two or more needs a place matching all needs and not closed is lifted first. Rating is never read. At most 5 cards. Confidence is computed in code (§ 9) and a `place` or `medicine` need is always `high`.
+- Availability: every card is `unknown` and `availabilityCheckedAt` is `null`, forced again in `guard_parts`.

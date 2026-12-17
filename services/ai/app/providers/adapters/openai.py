@@ -72,17 +72,31 @@ def internal_tool_name(name: str) -> str:
     return name.replace(_DOT, ".")
 
 
+_SCHEMA_MAPS = ("properties", "$defs", "definitions", "patternProperties")
+
+
 def strictify_schema(schema: object) -> object:
     """Make a Pydantic JSON Schema acceptable to strict mode.
 
     Strict structured outputs need `additionalProperties: false` on every object and every
     property listed in `required` (https://developers.openai.com/api/docs/guides/structured-outputs).
+    Strict mode also rejects `default` (and any keyword next to a `$ref`), so defaults are
+    dropped and a `$ref` node keeps only the reference. Property *names* are never touched.
     """
     if isinstance(schema, list):
         return [strictify_schema(s) for s in schema]
     if not isinstance(schema, dict):
         return schema
-    out: dict[str, Any] = {k: strictify_schema(v) for k, v in schema.items()}
+    out: dict[str, Any] = {}
+    for key, value in schema.items():
+        if key == "default":
+            continue
+        if key in _SCHEMA_MAPS and isinstance(value, dict):
+            out[key] = {name: strictify_schema(sub) for name, sub in value.items()}
+        else:
+            out[key] = strictify_schema(value)
+    if "$ref" in out:
+        return {"$ref": out["$ref"]}
     props = out.get("properties")
     if out.get("type") == "object" or isinstance(props, dict):
         out["additionalProperties"] = False

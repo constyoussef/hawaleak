@@ -416,3 +416,20 @@ def test_strictify_sets_additional_properties_and_required_recursively() -> None
     assert out["additionalProperties"] is False and out["required"] == ["inner", "names"]
     assert out["$defs"]["Inner"]["additionalProperties"] is False
     assert out["$defs"]["Inner"]["required"] == ["a"]
+
+
+def test_strictify_drops_defaults_and_ref_siblings_but_keeps_property_names() -> None:
+    # OpenAI 400: "$ref cannot have keywords {'default'}" (first real-key run, 2026-12-16).
+    class Inner(BaseModel):
+        kind: str = "none"
+
+    class Outer(BaseModel):
+        location: Inner = Inner()
+        default: int = 3  # a property *named* default must survive
+
+    out: Any = strictify_schema(Outer.model_json_schema())
+    props = out["properties"]
+    assert props["location"] == {"$ref": "#/$defs/Inner"}
+    assert "default" in props and "default" not in props["default"]
+    assert "default" not in out["$defs"]["Inner"]["properties"]["kind"]
+    assert out["required"] == ["location", "default"]
