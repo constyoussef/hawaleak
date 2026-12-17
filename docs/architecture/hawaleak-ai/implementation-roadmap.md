@@ -221,6 +221,8 @@ Phases 2 and 3 can go in either order after Phase 1. Phase 4 comes before Phase 
 
 ## Phase 7: Evaluation and production readiness
 
+**Status (2026-12-17): built locally [EXISTING], launch items pending.** Built: the 151-case Arabic evaluation set and runner (`services/ai/tests/eval/`, hard gates enforced in CI with the fake provider, `--provider openai` ready for the real run), security tests (pytest and Jest, a 37-item injection corpus), the load driver (`services/ai/tests/load/`, run on a throwaway local stack), cost monitoring (`ai.run.cost`, `ai.budget.near_cap`, `python -m app.ops.cost_report`), RUNBOOK section 14, [go-live-checklist.md](./go-live-checklist.md) and a DRAFT [privacy-draft.md](./privacy-draft.md). **Not done, needs the founder:** the real-model evaluation run, VPS and Neon load numbers, the full-flow staging run (needs Phase 6), legal review, publishing the privacy page and store answers, and the decision to set `AI=on`.
+
 **Scope.** Prove quality, safety, load and cost, then go live.
 
 **Dependencies.** Phases 5 and 6.

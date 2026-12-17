@@ -71,7 +71,9 @@ class StartRunIn(ContractModel):
     text: str = Field(min_length=1, max_length=1000)
     location: LocationContext
     client_context: ClientContext
-    tool_token: str = Field(min_length=1, repr=False)  # forwarded to tool calls, never logged
+    # Forwarded to tool calls, never logged. A real token is about 500 characters; the cap keeps
+    # a hostile or buggy caller from making the service hold megabytes (Phase 7 security test).
+    tool_token: str = Field(min_length=1, max_length=2048, repr=False)
     tool_token_exp: int  # epoch seconds; advisory (NestJS enforces `exp`)
     client_message_id: str | None = Field(default=None, max_length=80)
 

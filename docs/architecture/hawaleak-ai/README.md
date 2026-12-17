@@ -13,6 +13,10 @@ environment variable that more than one document uses. The other documents
 refer to this core and must not redefine it. If a document seems to disagree
 with this README, the README is right and the document is a bug.
 
+## Phase 7 status (2026-12-17)
+
+Built locally [EXISTING]: Arabic evaluation set and runner (`services/ai/tests/eval/`, 151 cases; fake-provider hard gates run in CI), security tests (pytest, Jest), load driver (`services/ai/tests/load/`), cost monitoring (`ai.run.cost`, `ai.budget.near_cap`, `app.ops.cost_report`), RUNBOOK section 14. Pending (founder): real-model evaluation, VPS and Neon load numbers, privacy page and store answers ([privacy-draft.md](./privacy-draft.md), DRAFT), legal review, staging full-flow run, and the `AI=on` decision. See [go-live-checklist.md](./go-live-checklist.md).
+
 ## What it is
 
 An agent in the consumer app (Hawaleak, `apps/mobile`) that takes a need
@@ -43,6 +47,8 @@ show invented data to users").
 | 13 | [infrastructure-and-deployment.md](./infrastructure-and-deployment.md) | M: Compose, networking, secrets, health, deploy order; N: reliability and observability |
 | 14 | [testing-and-evaluation.md](./testing-and-evaluation.md) | O: test plans, Arabic evaluation, acceptance criteria; P: performance and cost targets |
 | 15 | [implementation-roadmap.md](./implementation-roadmap.md) | Q: phases 0–7 with scope, deliverables, acceptance, Definition of Done |
+| 16 | [go-live-checklist.md](./go-live-checklist.md) | Phase 7 acceptance, operator tasks, founder decisions |
+| 17 | [privacy-draft.md](./privacy-draft.md) | DRAFT privacy section and store answers (needs legal review) |
 
 ### Status legend (used in every document)
 

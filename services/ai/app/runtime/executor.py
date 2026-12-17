@@ -243,6 +243,7 @@ class RunExecutor:
             return await self._finish_failure(ctx, row, state, "persistence")
         if not ok:
             return "cancelled"  # lost to a cancel or a sweep: it already wrote the end state
+        await self._log_cost(ctx, "completed", outcome.outcome)
         # Committed above, so a client never sees a part that history lacks (streaming 7).
         for part in parts:
             await ctx.emit("workspace.updated", UpsertPartOp(part=part))
@@ -297,6 +298,7 @@ class RunExecutor:
             ok = False
         if not ok:
             return new_state
+        await self._log_cost(ctx, new_state, None, reason)
         await ctx.emit(
             "run.failed",
             RunFailedPayload(
@@ -310,6 +312,42 @@ class RunExecutor:
         )
         await self._close(row)
         return new_state
+
+    async def _log_cost(
+        self, ctx: RunContext, state: str, outcome: str | None, reason: str | None = None
+    ) -> None:
+        """One structured line per finished run: what it cost and where the day stands, then the
+        near-cap alert check. Never raises (cost monitoring must not fail a run). No user id,
+        no message text, no location is logged."""
+        b = ctx.budget
+        fields: dict[str, object] = {
+            "event": "ai.run.cost",
+            "state": state,
+            "outcome": outcome,
+            "failureReason": reason,
+            "costMicros": b.cost_micros,
+            "inputTokens": b.input_tokens,
+            "outputTokens": b.output_tokens,
+            "toolCalls": b.tool_calls,
+            "modelCalls": len(b.route_log),
+        }
+        snap = None
+        if self._ledger is not None:
+            try:
+                snap = await self._ledger.snapshot(ctx.user_id)
+                fields.update(
+                    dayGlobalMicros=snap.global_micros,
+                    dayGlobalCapMicros=snap.global_cap_micros,
+                    dayGlobalPercent=snap.global_percent,
+                    dayUserMicros=snap.user_micros,
+                    dayUserCapMicros=snap.user_cap_micros,
+                    dayUserPercent=snap.user_percent,
+                )
+            except Exception:
+                fields["daySnapshot"] = "unavailable"
+        log.info("run cost", extra={"fields": fields})
+        if self._ledger is not None and snap is not None:
+            await self._ledger.raise_alerts(ctx.user_id, snap)
 
     async def _close(self, row: RunRow) -> None:
         try:

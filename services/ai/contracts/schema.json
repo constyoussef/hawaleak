@@ -2163,6 +2163,7 @@
           "type": "string"
         },
         "toolToken": {
+          "maxLength": 2048,
           "minLength": 1,
           "title": "Tooltoken",
           "type": "string"
