@@ -45,7 +45,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-036](./ADR-036.md) | A separate Hawaleak Business app | Approved |
 | [ADR-037](./ADR-037.md) | A Business Dashboard on the web, built later | Approved |
 | [ADR-038](./ADR-038.md) | Businesses with branches; ownership separate from team roles | Approved |
-| [ADR-039](./ADR-039.md) | Optional customer sign-in by phone | Approved |
+| [ADR-039](./ADR-039.md) | Optional customer sign-in by phone | Amended by [ADR-075](./ADR-075.md) |
 | [ADR-040](./ADR-040.md) | Catalog with prices now; availability later | Approved; extended by [ADR-059](./ADR-059.md) |
 | [ADR-041](./ADR-041.md) | Platform roles: permission-based, added when needed | Approved |
 | [ADR-042](./ADR-042.md) | In-app ordering with cash on delivery, delivered by Hawaleak riders | Superseded in part by [ADR-056](./ADR-056.md) |
@@ -81,6 +81,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-072](./ADR-072.md) | Docker Compose on the existing VPS, with new `ai` and `redis` services | Approved |
 | [ADR-073](./ADR-073.md) | A native Python agent runtime first | Approved |
 | [ADR-074](./ADR-074.md) | AI access, retention and the medicine rule | Approved; deliberate exception to [ADR-049](./ADR-049.md) |
+| [ADR-075](./ADR-075.md) | Passwordless sign-in: email code (Resend), Google and Apple, for consumers and owners | Approved |
 
 > **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (all approved on 2026-12-10); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 
