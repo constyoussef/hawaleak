@@ -14,6 +14,9 @@ import {
 } from '@/components/ui'
 import { ChoiceGrid, type ChoiceOption } from './ChoiceGrid'
 import { saveErrorMessage } from '@/lib/saveError'
+import { gpsFailedMessage } from '@/lib/gpsFix'
+import { useLocale } from '@hawaleak/i18n'
+import { useStaffStrings } from '@/i18n/staff'
 import { PhotoCard } from './PhotoCard'
 import { SwitchField } from './SwitchField'
 import { FormPage } from './FormPage'
@@ -67,10 +70,14 @@ export function QuickAddForm({
   editingId,
   saved,
   extra,
-  title = 'إضافة سريعة',
-  kicker = 'فريق العمل',
+  title: titleProp,
+  kicker: kickerProp,
 }: QuickAddFormProps) {
   const { colors } = useTheme()
+  const { locale } = useLocale()
+  const f = useStaffStrings().form
+  const title = titleProp ?? f.title
+  const kicker = kickerProp ?? f.kicker
   const categories = useCategories()
   const category = categories.find((c) => c.id === draft.categoryId)
   const tiles = useMemo<ChoiceOption<string>[]>(
@@ -113,9 +120,7 @@ export function QuickAddForm({
         accuracyM: pos.coords.accuracy ?? undefined,
       })
     } catch {
-      setError(
-        'مقدرناش ناخد موقعك. اتأكد إن الـ GPS شغال واسمح للأبلكيشن بالموقع.',
-      )
+      setError(gpsFailedMessage(locale))
     } finally {
       setLocating(false)
     }
@@ -180,7 +185,7 @@ export function QuickAddForm({
         hours: { weekly },
       })
     } catch (e) {
-      setError(saveErrorMessage(e))
+      setError(saveErrorMessage(e, undefined, locale))
     } finally {
       setSaving(false)
     }
@@ -205,14 +210,14 @@ export function QuickAddForm({
           />
           {!ready ? (
             <Text variant="caption" color="ink2" style={styles.center}>
-              لازم: الفئة، الموقع، والاسم
+              {f.required}
             </Text>
           ) : null}
         </>
       }
     >
       <View style={styles.section}>
-        <Kicker>نوع المكان</Kicker>
+        <Kicker>{f.category}</Kicker>
         <ChoiceGrid
           options={tiles}
           value={draft.categoryId}
@@ -228,7 +233,7 @@ export function QuickAddForm({
       </View>
 
       <View style={styles.section}>
-        <Kicker>الموقع (وانت واقف على الباب)</Kicker>
+        <Kicker>{f.location}</Kicker>
         <Surface style={styles.gps}>
           <View style={[styles.gpsDisc, { backgroundColor: inaccurate ? colors.closingSoonSoft : colors.openSoft }]}>
             <Ionicons
@@ -241,7 +246,7 @@ export function QuickAddForm({
             {draft.lat !== undefined ? (
               <>
                 <Text variant="bodyLarge" color={inaccurate ? 'closingSoon' : 'ink'}>
-                  {draft.accuracyM !== undefined ? `دقة ± ${Math.round(draft.accuracyM)} م` : 'اتسجّل الموقع'}
+                  {draft.accuracyM !== undefined ? f.accuracy({ meters: Math.round(draft.accuracyM) }) : f.located}
                 </Text>
                 <Text variant="caption" color="ink2" style={styles.coords}>
                   {draft.lat.toFixed(5)}, {draft.lng?.toFixed(5)}
@@ -249,12 +254,12 @@ export function QuickAddForm({
               </>
             ) : (
               <Text variant="bodyLarge" color="ink2">
-                لسه ما حددناش الموقع
+                {f.notLocated}
               </Text>
             )}
           </View>
           <Button
-            label={draft.lat !== undefined ? 'تحديث الموقع' : 'استخدم موقعي'}
+            label={draft.lat !== undefined ? f.updateLocation : f.useLocation}
             variant="plain"
             loading={locating}
             onPress={locate}
@@ -270,37 +275,39 @@ export function QuickAddForm({
             onMove={(to) => update({ lat: to.lat, lng: to.lng })}
           />
         ) : null}
-        {inaccurate ? <Banner variant="warning" message="الإشارة ضعيفة. قرّب من الباب وحدّث الموقع." /> : null}
+        {inaccurate ? <Banner variant="warning" message={f.weakSignal} /> : null}
         {duplicates.length > 0 ? (
           <Banner
             variant="warning"
-            message={`فيه مكان قريب بنفس النوع: ${duplicates
-              .map((p) => `${displayName(p)} (${formatDistance(p.distanceKm ?? 0)})`)
-              .join('، ')}. متأكد إنه مكان تاني؟`}
+            message={f.duplicates({
+              names: duplicates
+                .map((p) => `${displayName(p)} (${formatDistance(p.distanceKm ?? 0, locale)})`)
+                .join(f.listJoin),
+            })}
           />
         ) : null}
       </View>
 
       <View style={styles.section}>
         <Button
-          label={showAccess ? 'إخفاء تفاصيل الوصول' : 'تفاصيل الوصول'}
+          label={showAccess ? f.hideAccess : f.access}
           variant="plain"
           icon={showAccess ? 'chevron-up' : 'chevron-down'}
-          accessibilityLabel="تفاصيل الوصول"
+          accessibilityLabel={f.access}
           onPress={() => setShowAccess((v) => !v)}
         />
         {showAccess ? (
           <>
             <TextField
-              label="علامة مميزة جنبه"
-              helper="مثلاً: جنب بنك مصر، قدام الجامع"
+              label={f.landmark}
+              helper={f.landmarkHelper}
               maxLength={120}
               value={draft.landmarkAr ?? ''}
               onChangeText={(landmarkAr) => update({ landmarkAr })}
             />
             <TextField
-              label="ملاحظات للوصول"
-              helper="مثلاً: الباب من الشارع الجانبي، الدور التاني بالأسانسير"
+              label={f.accessNotes}
+              helper={f.accessNotesHelper}
               multiline
               maxLength={300}
               value={draft.accessNotesAr ?? ''}
@@ -311,23 +318,23 @@ export function QuickAddForm({
       </View>
 
       <View style={styles.section}>
-        <Kicker>صورة الواجهة</Kicker>
+        <Kicker>{f.frontPhoto}</Kicker>
         <PhotoCard
           uri={draft.photoUri ?? draft.photoUrl}
-          emptyLabel="صوّر الواجهة واليافطة"
+          emptyLabel={f.frontPhotoEmpty}
           onPress={takePhoto}
         />
       </View>
 
       <View style={styles.section}>
         <TextField
-          label="اسم المكان *"
-          helper="زي ما مكتوب على اليافطة"
+          label={f.name}
+          helper={f.nameHelper}
           value={draft.nameAr}
           onChangeText={(nameAr) => update({ nameAr })}
         />
         <TextField
-          label="الاسم بالإنجليزي (لو موجود)"
+          label={f.nameEn}
           autoCapitalize="words"
           ltr
           value={draft.name}
@@ -337,7 +344,7 @@ export function QuickAddForm({
 
       <View style={styles.section}>
         <TextField
-          label="رقم التليفون"
+          label={f.phone}
           placeholder="01xxxxxxxxx"
           keyboardType="phone-pad"
           ltr
@@ -346,14 +353,14 @@ export function QuickAddForm({
         />
         <ListSection>
           <SwitchField
-            title="الواتساب نفس الرقم"
+            title={f.whatsappSame}
             value={draft.whatsappSameAsPhone}
             onChange={(v) => update({ whatsappSameAsPhone: v })}
           />
         </ListSection>
         {!draft.whatsappSameAsPhone ? (
           <TextField
-            label="رقم الواتساب"
+            label={f.whatsapp}
             placeholder="01xxxxxxxxx"
             keyboardType="phone-pad"
             ltr
@@ -364,13 +371,13 @@ export function QuickAddForm({
       </View>
 
       <View style={styles.section}>
-        <Kicker>المواعيد</Kicker>
+        <Kicker>{f.hours}</Kicker>
         <HoursEditor value={draft.hours} onChange={(hours) => update({ hours })} />
       </View>
 
       <ListSection>
         <SwitchField
-          title="بيوصّل للبيت"
+          title={f.delivers}
           value={draft.hasDelivery}
           onChange={(v) => update({ hasDelivery: v })}
         />
@@ -389,18 +396,18 @@ export function QuickAddForm({
 
       {hasMenu ? (
         <View style={styles.section}>
-          <Kicker>صورة المنيو</Kicker>
+          <Kicker>{f.menuPhoto}</Kicker>
           <PhotoCard
             uri={draft.menuUri ?? draft.menuUrl}
-            emptyLabel="صوّر المنيو"
+            emptyLabel={f.menuPhotoEmpty}
             onPress={takeMenuPhoto}
           />
         </View>
       ) : null}
 
       <TextField
-        label="بيقدّم إيه؟"
-        placeholder="مثلاً: بيتزا، كريب، شاورما"
+        label={f.offers}
+        placeholder={f.offersPlaceholder}
         multiline
         maxLength={300}
         value={draft.offerings ?? ''}

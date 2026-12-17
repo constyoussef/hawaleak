@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import { useLocale } from '@hawaleak/i18n'
+import { getBranchText, useBranchText } from '@/i18n/branch'
+import { useBusinessCore } from '@/i18n/businessCore'
 import { View } from 'react-native'
 import type { PublicDoctor } from '@hawaleak/types'
 import { AppText, Banner, Button, Surface, TextField } from '@/components/ui'
-import { SAVE_FAILED_MESSAGE, listClinicDoctors, saveErrorMessage, setBranchPractice } from '@/lib/ownerApi'
+import { listClinicDoctors, saveErrorMessage, saveText, setBranchPractice } from '@/lib/ownerApi'
 import { buildPracticeInput, formFromDoctor, type PracticeFormState } from '@/lib/doctorForm'
 import { phoneProblem, cleanPhone } from '@/lib/ownerPayload'
 import { space } from '@/theme'
@@ -10,37 +13,35 @@ import { Section } from './Section'
 import { SwitchRow } from './SwitchRow'
 import { useSaver } from './useSaver'
 
-export const DOCTORS_TEXT = {
-  title: 'الدكاترة',
-  none: 'لسه مفيش دكاترة متسجلين هنا',
-  staffOnly: 'عشان تضيف أو تشيل دكتور كلم فريق حواليك.',
-  loadFailed: 'مقدرناش نحمّل الدكاترة. جرّب تاني.',
-  fee: 'سعر الكشف (جنيه)',
-  byPhone: 'الحجز بالتليفون',
-  bookingPhone: 'رقم الحجز',
-  bookingHelp: 'لو مختلف عن رقم العيادة.',
-  save: 'حفظ',
-} as const
+/** Arabic copy, kept for tests and existing callers; the component follows the active language. */
+export const DOCTORS_TEXT = getBranchText('ar').doctors
 
 /** Clinics only: each doctor's fee and booking at this branch (PUT /owner/places/:id/doctors/:doctorId). */
 export function DoctorsSection({ placeId, canEdit }: { placeId: string; canEdit: boolean }) {
+  const DOCTORS_TEXT = useBranchText().doctors
+  const core = useBusinessCore()
+  const { locale } = useLocale()
   const [doctors, setDoctors] = useState<PublicDoctor[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
     listClinicDoctors(placeId)
       .then((d) => alive && setDoctors(d))
-      .catch((e) => alive && setError(saveErrorMessage(e) === SAVE_FAILED_MESSAGE ? DOCTORS_TEXT.loadFailed : saveErrorMessage(e)))
+      .catch((e) => {
+        if (!alive) return
+        const msg = saveErrorMessage(e, locale)
+        setError(msg === saveText(locale).failed ? DOCTORS_TEXT.loadFailed : msg)
+      })
     return () => {
       alive = false
     }
-  }, [placeId])
+  }, [placeId, locale, DOCTORS_TEXT.loadFailed])
 
   return (
     <Section title={DOCTORS_TEXT.title} hint={DOCTORS_TEXT.staffOnly} error={error}>
       {doctors === null && !error ? (
         <AppText variant="body" tone="ink2">
-          جاري التحميل…
+          {core.loading}
         </AppText>
       ) : null}
       {doctors?.length === 0 ? (
@@ -56,19 +57,21 @@ export function DoctorsSection({ placeId, canEdit }: { placeId: string; canEdit:
 }
 
 function DoctorCard({ placeId, doctor, canEdit }: { placeId: string; doctor: PublicDoctor; canEdit: boolean }) {
+  const DOCTORS_TEXT = useBranchText().doctors
+  const { locale } = useLocale()
   const saver = useSaver()
   const [form, setForm] = useState<PracticeFormState>(() => formFromDoctor(doctor, placeId))
   const patch = (p: Partial<PracticeFormState>) => setForm((f) => ({ ...f, ...p }))
-  const problem = phoneProblem(form.bookingPhone)
+  const problem = phoneProblem(form.bookingPhone, locale)
   return (
     <Surface style={{ gap: space.md }}>
       <AppText variant="headline">{doctor.nameAr || doctor.name}</AppText>
       <TextField
         label={DOCTORS_TEXT.fee}
         disabled={!canEdit}
-        placeholder="مثلاً 200"
+        placeholder={DOCTORS_TEXT.feePlaceholder}
         keyboardType="number-pad"
-        style={{ writingDirection: 'ltr', textAlign: 'left' }}
+        ltr
         value={form.fee}
         onChangeText={(fee) => patch({ fee })}
       />
@@ -81,7 +84,7 @@ function DoctorCard({ placeId, doctor, canEdit }: { placeId: string; doctor: Pub
         label={`${DOCTORS_TEXT.bookingPhone} (${DOCTORS_TEXT.bookingHelp})`}
         disabled={!canEdit}
         keyboardType="phone-pad"
-        style={{ writingDirection: 'ltr', textAlign: 'left' }}
+        ltr
         value={form.bookingPhone}
         onChangeText={(bookingPhone) => patch({ bookingPhone })}
       />

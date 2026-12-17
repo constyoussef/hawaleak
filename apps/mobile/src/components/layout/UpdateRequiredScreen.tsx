@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons'
 import Constants from 'expo-constants'
 import * as Updates from 'expo-updates'
 import { Button, Text } from '@/components/ui'
+import { useUpdateStrings } from '@/i18n/update'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { storeUrlFor, type UpdateUrls } from '@/lib/appVersion'
 
@@ -15,6 +16,7 @@ import { storeUrlFor, type UpdateUrls } from '@/lib/appVersion'
  */
 export function UpdateRequiredScreen() {
   const { colors } = useTheme()
+  const s = useUpdateStrings()
   const styles = useThemedStyles(makeStyles)
   const { isUpdateAvailable, isUpdatePending } = Updates.useUpdates()
   const [busy, setBusy] = useState(false)
@@ -51,24 +53,24 @@ export function UpdateRequiredScreen() {
           <Ionicons name="arrow-up-circle-outline" size={40} color={colors.brandText} />
         </View>
         <Text variant="title" style={styles.center} accessibilityRole="header">
-          فيه تحديث جديد لازم
+          {s.required.title}
         </Text>
         <Text variant="body" color="ink2" style={styles.center}>
-          النسخة دي من حواليك مبقتش شغالة. حدّث التطبيق عشان تكمل.
+          {s.required.body}
         </Text>
         {failed ? (
           <Text variant="callout" color="danger" style={styles.center} accessibilityLiveRegion="polite">
-            التحديث موصلش. اتأكد من النت وجرّب تاني.
+            {s.required.failed}
           </Text>
         ) : null}
       </View>
       <View style={styles.actions}>
         {canReload ? (
-          <Button label="حدّث دلوقتي" icon="refresh" size="lg" fullWidth loading={busy} onPress={reload} />
+          <Button label={s.required.reloadButton} icon="refresh" size="lg" fullWidth loading={busy} onPress={reload} />
         ) : null}
         {storeUrl ? (
           <Button
-            label={Platform.OS === 'ios' ? 'افتح TestFlight' : 'افتح المتجر'}
+            label={Platform.OS === 'ios' ? s.required.openTestFlight : s.required.openStore}
             variant={canReload ? 'secondary' : 'primary'}
             size="lg"
             fullWidth

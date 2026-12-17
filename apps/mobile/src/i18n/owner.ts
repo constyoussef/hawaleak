@@ -1,0 +1,548 @@
+import { createCatalogue, defineLocale, defineSource, useLocale } from '@hawaleak/i18n'
+
+export const ar = defineSource({
+  common: {
+    save: 'حفظ',
+    myPlace: 'مكاني',
+    phoneLabel: 'رقم الموبايل',
+    passwordLabel: 'كلمة السر',
+    confirmPasswordLabel: 'اكتب كلمة السر تاني',
+    passwordMismatch: 'كلمتين السر مش زي بعض',
+    loginButton: 'دخول',
+    existingAccountTab: 'عندي حساب',
+    loginPrompt: 'ادخل برقم موبايلك وكلمة السر اللي عملتها قبل كده.',
+    noteForTeamLabel: 'ملاحظة للفريق (اختياري)',
+    sendForReview: 'ابعت للمراجعة',
+    teamQuestionBanner: 'سؤال الفريق: {question}',
+    reasonLine: 'السبب: {reason}',
+    no: 'لأ',
+    notListed: 'مش مسجّل',
+    lastUpdated: 'آخر تحديث: {label}',
+  },
+
+  layout: {
+    startTitle: 'أنا صاحب مكان',
+    accountTitle: 'حسابي',
+    claimTitle: 'طلب ملكية',
+    addBusinessTitle: 'ضيف نشاطي',
+    submitTitle: 'إرسال للمراجعة',
+    answerTitle: 'الرد على الفريق',
+    myPlaceTitle: 'مكاني',
+    doctorTitle: 'دكتور',
+  },
+
+  account: {
+    signupTab: 'حساب جديد',
+    signupPrompt:
+      'الحساب ده لتقديم طلب ملكية مكان أو إضافة نشاطك. فريق حواليك بيتصل بالرقم المسجل للمكان قبل أي موافقة.',
+    passwordHelper: '{min} حروف أو أرقام على الأقل.',
+    signupSubmit: 'سجّل وكمّل',
+  },
+
+  start: {
+    claimTab: 'عندي كارت',
+    codePrompt: 'الكود مكتوب على الكارت اللي فريق حواليك إداهولك.',
+    codeLabel: 'الكود',
+    claimPasswordHelper:
+      '{min} حروف أو أرقام على الأقل. لو عندك حساب قبل كده اكتب نفس كلمة السر.',
+    addPlaceButton: 'ضيف المكان',
+    registerMyPlaceButton: 'سجّل مكاني',
+  },
+
+  index: {
+    emptyTitle: 'مفيش أماكن مربوطة بحسابك',
+    emptyHelper: 'استخدم الكارت اللي فريق حواليك إداهولك.',
+    useCardAction: 'استخدم كارت',
+    addAnotherWithCard: 'ضيف مكان تاني بكارت',
+  },
+
+  answer: {
+    notWaitingTitle: 'الطلب ده مش مستني رد',
+    sentToast: 'ردك وصل للفريق',
+    submitLabel: 'ابعت الرد',
+    noteLabel: 'ردك',
+  },
+
+  submit: {
+    sentToast: 'نشاطك اتبعت للمراجعة',
+    intro:
+      'صوّر واجهة المكان وانت فيه. الصورة والموقع بيتسجلوا وقت التصوير، وفريقنا بيتصل بالرقم اللي كتبته قبل الموافقة.',
+  },
+
+  claim: {
+    needAtPlaceTitle: 'تكون في المكان',
+    needAtPlaceSubtitle: 'الصورة والموقع بيتسجلوا وقت التصوير.',
+    needPhotoTitle: 'صورة لواجهة المكان',
+    needPhotoSubtitle: 'من الكاميرا مباشرة، مش من المعرض.',
+    needPhoneTitle: 'رقم المكان شغال',
+    needPhoneSubtitle: 'فريقنا بيتصل بالرقم المسجل للمكان قبل الموافقة.',
+    disabledTitle: 'طلب الملكية مش متاح دلوقتي',
+    disabledHelper: 'جرّب تاني بعد شوية.',
+    notFoundTitle: 'المكان غير موجود',
+    sentToast: 'طلبك اتبعت للمراجعة',
+    submitLabel: 'ابعت طلب الملكية',
+    noteHelper: 'مثلاً: انت صاحب المكان ولا مديره؟',
+    heading: 'طلب ملكية «{name}»',
+    introBody: 'عشان نتأكد إنك صاحب المكان، محتاج:',
+  },
+
+  requests: {
+    emptyTitle: 'مفيش طلبات لسه',
+    emptyHelper: 'لو مكان على حواليك بتاعك، افتحه واطلب ملكيته. ولو مش موجود، ضيف نشاطك.',
+    addBusinessAction: 'ضيف نشاطي',
+    title: 'طلباتي',
+    draftPill: 'مسودة لسه ما اتبعتتش',
+    draftBody: 'كمّل بصورة للمكان عشان نراجعه.',
+    draftContinue: 'كمّل وابعت للمراجعة',
+    claimA11y: '{name}: {label}',
+    canRetryNow: 'تقدر تقدّم طلب جديد دلوقتي.',
+    canRetryAfter: 'تقدر تقدّم تاني بعد {date}.',
+    answerAction: 'رد على الفريق',
+    editResubmitAction: 'عدّل وابعت تاني',
+    resubmitAction: 'ابعت للمراجعة تاني',
+    claimAgainAction: 'اطلب الملكية تاني',
+    withdrawAction: 'اسحب الطلب',
+    withdrawConfirmTitle: 'تسحب الطلب؟',
+    withdrawConfirmMessage: 'الطلب هيتقفل. تقدر تقدّم طلب جديد بعد كده.',
+  },
+
+  addBusiness: {
+    disabledTitle: 'إضافة نشاط مش متاحة دلوقتي',
+    disabledHelper: 'جرّب تاني بعد شوية.',
+    locationError: 'مقدرناش ناخد موقعك. شغّل الـ GPS واسمح للأبلكيشن بالموقع.',
+    sentToast: 'نشاطك اتبعت للمراجعة',
+    evidenceIntro:
+      'المسودة اتحفظت. كمّل بصورة لواجهة المكان وانت فيه (من الكاميرا مباشرة). فريقنا بيتصل بالرقم اللي كتبته قبل الموافقة. لو مش دلوقتي، تقدر تكمّل بعدين من «طلباتي».',
+    continueAddingButton: 'كمّل بإضافة نشاطي',
+    duplicatesTitle: 'ممكن المكان ده موجود أصلاً',
+    duplicatesBody:
+      'لقينا أماكن قريبة أو برقم قريب من اللي كتبته. لو واحد منهم مكانك، اطلب ملكيته بدل ما تضيفه تاني.',
+    matchPhoneReason: 'نفس رقم التليفون',
+    matchNameReason: 'اسم شبه اسمك',
+    matchMeta: '{distance} · {reason}',
+    dismissedNote: 'تمام، ده مش مكانك.',
+    thisIsMineButton: 'ده مكاني، اطلب ملكيته',
+    notMineButton: 'مش مكاني',
+    continueButton: 'كمّل',
+    requiredHint: 'لازم: النوع، الاسم بالعربي، الرقم، والموقع',
+    formIntro: 'ضيف نشاطك على حواليك. بعد المراجعة بيظهر للناس. لازم تكون في المكان وانت بتضيفه.',
+    categoryHeading: 'نوع المكان',
+    nameArLabel: 'اسم المكان بالعربي',
+    nameEnLabel: 'الاسم بالإنجليزي (اختياري)',
+    phoneLabel: 'رقم تليفون المكان',
+    phoneHelper: 'فريقنا هيتصل بالرقم ده للتأكد.',
+    locationHeading: 'الموقع',
+    updateLocationButton: 'حدّث موقعي',
+    getLocationButton: 'خد موقعي الحالي',
+    locationRecorded: 'اتسجّل الموقع. الدقة: حوالي {accuracy} متر.',
+    gpsWeakWarning: 'إشارة الـ GPS ضعيفة. اطلع في مكان مفتوح وحدّث الموقع.',
+  },
+
+  claimThisPlace: {
+    title: 'ده مكانك؟ اطلب ملكيته',
+    subtitle: 'صوّر المكان وانت فيه وفريقنا بيراجع طلبك.',
+  },
+
+  evidenceStep: {
+    defaultNoteLabel: 'ملاحظة (اختياري)',
+    needPhotoFirst: 'لازم تصوّر صورة للمكان الأول',
+    needNoteFirst: 'اكتب الملاحظة الأول',
+    emptyPhotoOptional: 'صوّر صورة جديدة (اختياري)',
+    emptyPhotoRequired: 'صوّر واجهة المكان',
+    capturedInfo: 'اتصوّرت دلوقتي. دقة الموقع: حوالي {accuracy} متر.',
+    cameraOnlyHint: 'الصورة بتتصوّر من الكاميرا بس، ومفيش اختيار من المعرض. وبنسجّل موقعك وقت التصوير.',
+    gpsWeakWarning: 'إشارة الـ GPS ضعيفة. اطلع في مكان مفتوح وصوّر تاني عشان المراجعة تبقى أسرع.',
+  },
+
+  transfers: {
+    cardA11y: '{name}: {label}',
+    fromPrefix: 'من: ',
+    toPrefix: 'إلى: ',
+    acceptButton: 'أقبل',
+    objectButton: 'أعترض',
+    cancelButton: 'الغي النقل',
+    acceptTitle: 'تقبل ملكية المكان؟',
+    acceptMessage:
+      'بعد ما تقبل، في مهلة انتظار {hours} ساعة. في المهلة دي أنت أو المالك الحالي تقدروا تعترضوا وتوقفوا النقل. بعدها الملكية بتنتقل لك لوحدها.',
+    cancelTitle: 'تلغي النقل؟',
+    cancelMessage: 'النقل هيتقفل والملكية تفضل زي ما هي.',
+    objectSheetTitle: 'اعتراض على النقل',
+    objectSheetBody: 'فريق حواليك هيراجع اعتراضك ويقرر. الملكية مش هتتغير لحد ما يقرر.',
+    objectReasonLabel: 'سبب الاعتراض',
+    objectSubmitButton: 'ابعت الاعتراض',
+  },
+
+  placeHome: {
+    openNow: 'فاتح دلوقتي',
+    closedNow: 'مقفول دلوقتي',
+    tapToClose: 'دوس لو هتقفل',
+    tapToOpen: 'دوس لو هتفتح',
+    switchA11y: '{status}، {hint}',
+    restoreRegularHours: 'رجّع للمواعيد العادية',
+    hoursRow: 'المواعيد',
+    contactRow: 'الأرقام',
+    photosRow: 'الصور',
+    detailsRow: 'بيقدّم إيه / التوصيل',
+    doctorsRow: 'الدكاترة',
+    closeUntilSheetTitle: 'مقفول لحد إمتى؟',
+    openUntilSheetTitle: 'فاتح لحد إمتى؟',
+  },
+
+  contact: {
+    title: 'الأرقام',
+    phoneLabel: 'رقم التليفون',
+    phoneHelper: 'الرقم اللي الناس بتتصل بيه.',
+    whatsappLabel: 'رقم الواتساب',
+    whatsappHelper: 'سيبه فاضي لو مفيش واتساب.',
+  },
+
+  details: {
+    title: 'بيقدّم إيه / التوصيل',
+    offeringsLabel: 'بتقدّم إيه؟',
+    offeringsHelper: 'اكتب الحاجات اللي عندكم، مثلاً: بيتزا، كريب، مشروبات. ({count}/{max})',
+    deliverySwitch: 'عندكم توصيل؟',
+    howToReachHeading: 'إزاي العميل يوصلكم',
+    landmarkArLabel: 'علامة مميزة جنبكم',
+    landmarkArHelper: 'مثلاً: جنب بنك مصر، قدام الجامع',
+    accessNotesArLabel: 'ملاحظات للوصول',
+    accessNotesArHelper: 'مثلاً: الباب من الشارع الجانبي، الدور التاني بالأسانسير',
+    hideEnglish: 'إخفاء الإنجليزي',
+    showEnglish: 'English',
+    addressLocationHeading: 'العنوان والموقع',
+    streetRow: 'الشارع',
+    buildingRow: 'رقم المبنى',
+    pinRow: 'الدبوس على الخريطة',
+    pinRecorded: 'متسجّل',
+    addressVerificationNote: 'بنراجع العنوان والموقع بنفسنا عشان يفضلوا دقيقين.',
+    contactSupportButton: 'لتعديل العنوان أو الموقع كلّمنا',
+  },
+
+  doctors: {
+    staffOnlyNote: 'عشان تضيف أو تشيل دكتور كلم فريق حواليك.',
+    title: 'الدكاترة',
+    emptyTitle: 'لسه مفيش دكاترة متسجلين هنا',
+    feeEgp: '{fee} جنيه',
+    feeLabel: 'سعر الكشف (جنيه)',
+    feePlaceholder: 'مثلاً 200',
+    bookingSwitch: 'الحجز بالتليفون',
+    bookingPhoneLabel: 'رقم الحجز',
+    bookingPhoneHelper: 'لو مختلف عن رقم العيادة.',
+    doctorHoursHeading: 'مواعيد الدكتور',
+    multiSessionNote: 'مواعيده فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها.',
+    addHoursButton: 'ضيف المواعيد',
+  },
+
+  hours: {
+    closedOption: 'مقفول',
+    customHoursOption: 'مواعيد مختلفة',
+    title: 'مواعيد الشغل',
+    multiSessionNote:
+      'مواعيدكم فيها أكتر من فترة في اليوم. كلم فريق حواليك لتعديلها، وتقدر تضيف إجازات من تحت.',
+    exceptionsHeading: 'إجازات ومواعيد خاصة',
+    exceptionsHelper: 'زي العيد أو رمضان أو يوم مقفول. بتغلب على المواعيد العادية في الأيام دي.',
+    removeExceptionA11y: 'شيل',
+    addExceptionButton: 'ضيف إجازة أو مواعيد خاصة',
+    addSheetTitle: 'إجازة أو مواعيد خاصة',
+    editSheetTitle: 'تعديل',
+    labelOptional: 'الاسم (اختياري)',
+    labelPlaceholder: 'رمضان، عيد، تجديد...',
+    fromDateLabel: 'من يوم',
+    toDateLabel: 'لحد يوم',
+    opensLabel: 'بيفتح',
+    closesLabel: 'بيقفل',
+    addButton: 'ضيف',
+    doneButton: 'تمام',
+  },
+
+  photos: {
+    uploadFailed: 'الصورة ماترفعتش. اتأكد من النت وجرّب تاني.',
+    noPhotoYet: 'لسه مفيش صورة',
+    title: 'الصور',
+    storefrontTitle: 'صورة المكان من برّه',
+    changePhoto: 'غيّر الصورة',
+    takePhoto: 'صوّر المكان',
+    menuTitle: 'صورة المنيو',
+    changeMenu: 'غيّر المنيو',
+    takeMenu: 'صوّر المنيو',
+  },
+})
+
+export const en = defineLocale<typeof ar, 'en'>()({
+  common: {
+    save: 'Save',
+    myPlace: 'My place',
+    phoneLabel: 'Mobile number',
+    passwordLabel: 'Password',
+    confirmPasswordLabel: 'Re-enter password',
+    passwordMismatch: 'Passwords do not match',
+    loginButton: 'Log in',
+    existingAccountTab: 'I have an account',
+    loginPrompt: 'Sign in with your mobile number and the password you set before.',
+    noteForTeamLabel: 'Note for the team (optional)',
+    sendForReview: 'Submit for review',
+    teamQuestionBanner: 'Team question: {question}',
+    reasonLine: 'Reason: {reason}',
+    no: 'No',
+    notListed: 'Not listed',
+    lastUpdated: 'Last updated: {label}',
+  },
+
+  layout: {
+    startTitle: 'I own a place',
+    accountTitle: 'My account',
+    claimTitle: 'Claim ownership',
+    addBusinessTitle: 'Add my business',
+    submitTitle: 'Submit for review',
+    answerTitle: 'Reply to team',
+    myPlaceTitle: 'My place',
+    doctorTitle: 'Doctor',
+  },
+
+  account: {
+    signupTab: 'New account',
+    signupPrompt:
+      'This account is for claiming a place or adding your business. The Hawaleak team calls the place’s registered number before approving.',
+    passwordHelper: 'At least {min} letters or numbers.',
+    signupSubmit: 'Sign up & continue',
+  },
+
+  start: {
+    claimTab: 'I have a card',
+    codePrompt: 'The code is printed on the card the Hawaleak team gave you.',
+    codeLabel: 'Code',
+    claimPasswordHelper:
+      'At least {min} letters or numbers. If you already have an account, enter the same password.',
+    addPlaceButton: 'Add place',
+    registerMyPlaceButton: 'Register my place',
+  },
+
+  index: {
+    emptyTitle: 'No places linked to your account',
+    emptyHelper: 'Use the card the Hawaleak team gave you.',
+    useCardAction: 'Use card',
+    addAnotherWithCard: 'Add another place with a card',
+  },
+
+  answer: {
+    notWaitingTitle: 'This request is not waiting for a reply',
+    sentToast: 'Your reply was sent to the team',
+    submitLabel: 'Send reply',
+    noteLabel: 'Your reply',
+  },
+
+  submit: {
+    sentToast: 'Your business was sent for review',
+    intro:
+      'Take a photo of the storefront while you are there. The photo and location are recorded when taken, and our team calls the number you entered before approving.',
+  },
+
+  claim: {
+    needAtPlaceTitle: 'Be at the place',
+    needAtPlaceSubtitle: 'The photo and location are recorded when taken.',
+    needPhotoTitle: 'Photo of the storefront',
+    needPhotoSubtitle: 'Taken directly from the camera, not from the gallery.',
+    needPhoneTitle: 'Working place phone',
+    needPhoneSubtitle: 'Our team calls the place’s listed number before approving.',
+    disabledTitle: 'Ownership claims are unavailable right now',
+    disabledHelper: 'Please try again later.',
+    notFoundTitle: 'Place not found',
+    sentToast: 'Your request was sent for review',
+    submitLabel: 'Send ownership request',
+    noteHelper: 'E.g. are you the owner or the manager?',
+    heading: 'Claim "{name}"',
+    introBody: 'To verify you own the place, you need to:',
+  },
+
+  requests: {
+    emptyTitle: 'No requests yet',
+    emptyHelper:
+      'If a place on Hawaleak is yours, open it and claim ownership. If it is not listed, add your business.',
+    addBusinessAction: 'Add my business',
+    title: 'My requests',
+    draftPill: 'Draft not sent yet',
+    draftBody: 'Complete with a photo of the place so we can review it.',
+    draftContinue: 'Continue & submit for review',
+    claimA11y: '{name}: {label}',
+    canRetryNow: 'You can submit a new request now.',
+    canRetryAfter: 'You can apply again after {date}.',
+    answerAction: 'Reply to team',
+    editResubmitAction: 'Edit & resubmit',
+    resubmitAction: 'Submit for review again',
+    claimAgainAction: 'Request ownership again',
+    withdrawAction: 'Withdraw request',
+    withdrawConfirmTitle: 'Withdraw request?',
+    withdrawConfirmMessage: 'The request will be closed. You can submit a new one later.',
+  },
+
+  addBusiness: {
+    disabledTitle: 'Adding a business is unavailable right now',
+    disabledHelper: 'Please try again later.',
+    locationError: 'Could not get your location. Turn on GPS and allow location access.',
+    sentToast: 'Your business was sent for review',
+    evidenceIntro:
+      'Draft saved. Continue with a photo of the storefront while you are there (directly from the camera). Our team calls the number you entered before approving. You can also finish later from "My requests".',
+    continueAddingButton: 'Continue adding my business',
+    duplicatesTitle: 'This place may already be listed',
+    duplicatesBody:
+      'We found nearby places or a similar phone number. If one of them is yours, claim it instead of adding it again.',
+    matchPhoneReason: 'Same phone number',
+    matchNameReason: 'Similar name',
+    matchMeta: '{distance} · {reason}',
+    dismissedNote: 'Got it, this is not your place.',
+    thisIsMineButton: "This is mine, claim it",
+    notMineButton: 'Not mine',
+    continueButton: 'Continue',
+    requiredHint: 'Required: category, Arabic name, phone, and location',
+    formIntro:
+      'Add your business on Hawaleak. Once reviewed, it appears to everyone. You must be at the place while adding it.',
+    categoryHeading: 'Category',
+    nameArLabel: 'Place name in Arabic',
+    nameEnLabel: 'Name in English (optional)',
+    phoneLabel: 'Place phone number',
+    phoneHelper: 'Our team will call this number to verify.',
+    locationHeading: 'Location',
+    updateLocationButton: 'Update my location',
+    getLocationButton: 'Use my current location',
+    locationRecorded: 'Location recorded. Accuracy: about {accuracy} m.',
+    gpsWeakWarning: 'GPS signal is weak. Step into an open area and update your location.',
+  },
+
+  claimThisPlace: {
+    title: 'Is this your place? Claim it',
+    subtitle: 'Take a photo while you are there and our team will review your request.',
+  },
+
+  evidenceStep: {
+    defaultNoteLabel: 'Note (optional)',
+    needPhotoFirst: 'Take a photo of the place first',
+    needNoteFirst: 'Write a note first',
+    emptyPhotoOptional: 'Take a new photo (optional)',
+    emptyPhotoRequired: 'Take a storefront photo',
+    capturedInfo: 'Photo taken. Location accuracy: about {accuracy} m.',
+    cameraOnlyHint:
+      'Photos are taken from the camera only (no gallery uploads), and your location is recorded at capture time.',
+    gpsWeakWarning:
+      'GPS signal is weak. Step into an open area and retake the photo for faster review.',
+  },
+
+  transfers: {
+    cardA11y: '{name}: {label}',
+    fromPrefix: 'From: ',
+    toPrefix: 'To: ',
+    acceptButton: 'Accept',
+    objectButton: 'Object',
+    cancelButton: 'Cancel transfer',
+    acceptTitle: 'Accept ownership?',
+    acceptMessage:
+      'After accepting, there is a {hours}-hour waiting period. During this time, you or the current owner can object and stop the transfer. Otherwise, ownership transfers automatically.',
+    cancelTitle: 'Cancel transfer?',
+    cancelMessage: 'The transfer will close and ownership will stay as is.',
+    objectSheetTitle: 'Object to transfer',
+    objectSheetBody:
+      'The Hawaleak team will review your objection and decide. Ownership will not change until then.',
+    objectReasonLabel: 'Reason for objection',
+    objectSubmitButton: 'Send objection',
+  },
+
+  placeHome: {
+    openNow: 'Open now',
+    closedNow: 'Closed now',
+    tapToClose: 'Tap if closing',
+    tapToOpen: 'Tap if opening',
+    switchA11y: '{status}, {hint}',
+    restoreRegularHours: 'Restore regular hours',
+    hoursRow: 'Hours',
+    contactRow: 'Phone numbers',
+    photosRow: 'Photos',
+    detailsRow: 'Offerings / Delivery',
+    doctorsRow: 'Doctors',
+    closeUntilSheetTitle: 'Closed until when?',
+    openUntilSheetTitle: 'Open until when?',
+  },
+
+  contact: {
+    title: 'Phone numbers',
+    phoneLabel: 'Phone number',
+    phoneHelper: 'The number people call.',
+    whatsappLabel: 'WhatsApp number',
+    whatsappHelper: 'Leave blank if there is no WhatsApp.',
+  },
+
+  details: {
+    title: 'Offerings / Delivery',
+    offeringsLabel: 'What do you offer?',
+    offeringsHelper: 'List what you offer, e.g. pizza, crepes, drinks. ({count}/{max})',
+    deliverySwitch: 'Do you deliver?',
+    howToReachHeading: 'How customers can reach you',
+    landmarkArLabel: 'Nearby landmark (Arabic)',
+    landmarkArHelper: 'E.g. next to Banque Misr, across from the mosque',
+    accessNotesArLabel: 'Directions notes (Arabic)',
+    accessNotesArHelper: 'E.g. entrance from the side street, 2nd floor by elevator',
+    hideEnglish: 'Hide English',
+    showEnglish: 'English',
+    addressLocationHeading: 'Address & location',
+    streetRow: 'Street',
+    buildingRow: 'Building number',
+    pinRow: 'Map pin',
+    pinRecorded: 'Recorded',
+    addressVerificationNote: 'We verify addresses and locations ourselves to keep them accurate.',
+    contactSupportButton: 'Contact us to edit address or location',
+  },
+
+  doctors: {
+    staffOnlyNote: 'To add or remove a doctor, contact the Hawaleak team.',
+    title: 'Doctors',
+    emptyTitle: 'No doctors listed here yet',
+    feeEgp: '{fee} EGP',
+    feeLabel: 'Consultation fee (EGP)',
+    feePlaceholder: 'E.g. 200',
+    bookingSwitch: 'Book by phone',
+    bookingPhoneLabel: 'Booking number',
+    bookingPhoneHelper: 'If different from the clinic number.',
+    doctorHoursHeading: 'Doctor hours',
+    multiSessionNote: 'Schedule has multiple sessions per day. Contact the Hawaleak team to edit.',
+    addHoursButton: 'Add hours',
+  },
+
+  hours: {
+    closedOption: 'Closed',
+    customHoursOption: 'Custom hours',
+    title: 'Business hours',
+    multiSessionNote:
+      'Your schedule has multiple sessions per day. Contact the Hawaleak team to edit it; you can still add holidays below.',
+    exceptionsHeading: 'Holidays & special hours',
+    exceptionsHelper: 'Like Eid, Ramadan, or a closed day. Overrides regular hours on those days.',
+    removeExceptionA11y: 'Remove',
+    addExceptionButton: 'Add holiday or special hours',
+    addSheetTitle: 'Holiday or special hours',
+    editSheetTitle: 'Edit',
+    labelOptional: 'Name (optional)',
+    labelPlaceholder: 'Ramadan, Eid, renovation...',
+    fromDateLabel: 'From date',
+    toDateLabel: 'To date',
+    opensLabel: 'Opens',
+    closesLabel: 'Closes',
+    addButton: 'Add',
+    doneButton: 'Done',
+  },
+
+  photos: {
+    uploadFailed: 'Photo failed to upload. Check your connection and try again.',
+    noPhotoYet: 'No photo yet',
+    title: 'Photos',
+    storefrontTitle: 'Storefront photo',
+    changePhoto: 'Change photo',
+    takePhoto: 'Take storefront photo',
+    menuTitle: 'Menu photo',
+    changeMenu: 'Change menu',
+    takeMenu: 'Take menu photo',
+  },
+})
+
+export const ownerCatalogue = createCatalogue(ar, { en })
+export const ownerStrings = ownerCatalogue.bind('ar')
+
+export function useOwnerStrings() {
+  const { locale } = useLocale()
+  return ownerCatalogue.bind(locale)
+}

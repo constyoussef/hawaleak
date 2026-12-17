@@ -51,7 +51,7 @@ export function ReviewActions({ detail, onChange }: { detail: ClaimReviewDetail;
     setReason("")
     setDuplicate("")
     setApproveNote("")
-    toast({ title: t(done), tone: "success" })
+    toast({ title: t(done as Parameters<typeof t>[0]), tone: "success" })
   }
 
   const approve = async () => {

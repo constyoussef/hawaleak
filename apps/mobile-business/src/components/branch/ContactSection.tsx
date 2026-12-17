@@ -1,26 +1,24 @@
 import { useState } from 'react'
+import { useLocale } from '@hawaleak/i18n'
+import { getBranchText, useBranchText } from '@/i18n/branch'
 import { Button, TextField } from '@/components/ui'
 import { updateBranch } from '@/lib/ownerApi'
 import { buildContactUpdate, phoneProblem } from '@/lib/ownerPayload'
 import { Section, type SectionProps } from './Section'
 import { useSaver } from './useSaver'
 
-export const CONTACT_TEXT = {
-  title: 'الأرقام',
-  phone: 'رقم التليفون',
-  phoneHelp: 'الرقم اللي الناس بتتصل بيه.',
-  whatsapp: 'رقم الواتساب',
-  whatsappHelp: 'سيبه فاضي لو مفيش واتساب.',
-  save: 'حفظ الأرقام',
-} as const
+/** Arabic copy, kept for tests and existing callers; the component follows the active language. */
+export const CONTACT_TEXT = getBranchText('ar').contact
 
 /** Phone and WhatsApp (PATCH /owner/places/:id). */
 export function ContactSection({ place, onPlace, canEdit }: SectionProps) {
+  const CONTACT_TEXT = useBranchText().contact
+  const { locale } = useLocale()
   const saver = useSaver()
   const [phone, setPhone] = useState(place.phone ?? '')
   const [whatsapp, setWhatsapp] = useState(place.whatsapp ?? '')
-  const phoneError = phoneProblem(phone)
-  const whatsappError = phoneProblem(whatsapp)
+  const phoneError = phoneProblem(phone, locale)
+  const whatsappError = phoneProblem(whatsapp, locale)
   return (
     <Section title={CONTACT_TEXT.title} error={saver.error} saved={saver.saved}>
       <TextField
@@ -29,7 +27,7 @@ export function ContactSection({ place, onPlace, canEdit }: SectionProps) {
         placeholder="01012345678"
         keyboardType="phone-pad"
         textContentType="telephoneNumber"
-        style={{ writingDirection: 'ltr', textAlign: 'left' }}
+        ltr
         value={phone}
         onChangeText={setPhone}
       />
@@ -39,7 +37,7 @@ export function ContactSection({ place, onPlace, canEdit }: SectionProps) {
         disabled={!canEdit}
         placeholder="01012345678"
         keyboardType="phone-pad"
-        style={{ writingDirection: 'ltr', textAlign: 'left' }}
+        ltr
         value={whatsapp}
         onChangeText={setWhatsapp}
       />

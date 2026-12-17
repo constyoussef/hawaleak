@@ -54,10 +54,10 @@ export function AdminShell({ email, role, reviewsOpen = 0, transfersOpen = 0, ri
 
   const sections: ShellNavSection[] = groups.map((g) => ({
     key: g.key,
-    label: t(g.key),
+    label: t(g.key as Parameters<typeof t>[0]),
     items: g.items.map((item) => ({
       href: item.href,
-      label: t(item.key),
+      label: t(item.key as Parameters<typeof t>[0]),
       icon: item.icon,
       active: item.href === current?.href,
       badge: item.href === '/reviews' ? reviewsOpen : item.href === '/transfers' ? transfersOpen : undefined,
@@ -88,7 +88,7 @@ export function AdminShell({ email, role, reviewsOpen = 0, transfersOpen = 0, ri
           logo: <Image src="/logo.png" alt="" width={36} height={36} className="rounded-[10px]" priority />,
         }}
         sections={sections}
-        title={current ? t(current.key) : t("brand")}
+        title={current ? t(current.key as Parameters<typeof t>[0]) : t("brand")}
         link={ShellLink}
         labels={{
           navigation: t("navigation"),

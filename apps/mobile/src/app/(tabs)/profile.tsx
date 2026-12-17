@@ -14,7 +14,7 @@ import { ProfileHeader } from '@/components/profile/ProfileHeader'
 import { StaffEntry } from '@/components/profile/StaffEntry'
 import { SupportSection } from '@/components/profile/SupportSection'
 import { VersionFooter } from '@/components/profile/VersionFooter'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 /**
@@ -22,6 +22,7 @@ import { space, useThemedStyles, type Theme } from '@/theme'
  * preferences, privacy, help, about, sign out. Only real, wired entries show.
  */
 export default function ProfileScreen() {
+  const account = useAccountStrings()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const tabInset = useTabBarInset()

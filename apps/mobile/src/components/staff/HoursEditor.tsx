@@ -8,12 +8,8 @@ import {
 } from '@/lib/hoursForm'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { TimeSelect } from './TimeSelect'
+import { useStaffStrings } from '@/i18n/staff'
 
-const MODES = [
-  { value: 'same', label: 'نفس المواعيد' },
-  { value: 'perDay', label: 'حسب اليوم' },
-  { value: 'always', label: '24 ساعة' },
-] as const
 
 const DEFAULT_INTERVAL: Interval = { opens: 9 * 60, closes: 23 * 60 }
 
@@ -27,6 +23,12 @@ export function HoursEditor({
 }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
+  const h = useStaffStrings().hours
+  const modes = [
+    { value: 'same', label: h.same },
+    { value: 'perDay', label: h.perDay },
+    { value: 'always', label: h.always },
+  ] as const
 
   const switchMode = (mode: HoursForm['mode']) => {
     if (mode === value.mode) return
@@ -42,7 +44,7 @@ export function HoursEditor({
 
   return (
     <View style={styles.wrap}>
-      <SegmentedControl options={MODES} value={value.mode} onChange={switchMode} />
+      <SegmentedControl options={modes} value={value.mode} onChange={switchMode} />
 
       {value.mode === 'same' ? (
         <>
@@ -51,7 +53,7 @@ export function HoursEditor({
             onChange={(interval) => onChange({ ...value, interval })}
           />
           <Text variant="label" color="ink2">
-            يوم الإجازة (لو فيه)
+            {h.dayOff}
           </Text>
           <View style={styles.days}>
             {WEEK.map(({ day, label }) => {
@@ -94,13 +96,13 @@ export function HoursEditor({
                 {interval ? (
                   <View style={styles.fields}>
                     <TimeSelect
-                      label={`${label} بيفتح`}
+                      label={h.dayOpens({ day: label })}
                       compact
                       value={interval.opens}
                       onChange={(opens) => setDay({ ...interval, opens })}
                     />
                     <TimeSelect
-                      label={`${label} بيقفل`}
+                      label={h.dayCloses({ day: label })}
                       compact
                       closing
                       value={interval.closes}
@@ -109,11 +111,11 @@ export function HoursEditor({
                   </View>
                 ) : (
                   <Text variant="body" color="ink3" style={styles.closed}>
-                    مقفول
+                    {h.closed}
                   </Text>
                 )}
                 <Switch
-                  accessibilityLabel={`${label} فاتح`}
+                  accessibilityLabel={h.dayOpenA11y({ day: label })}
                   value={!!interval}
                   onValueChange={(on) => setDay(on ? { ...DEFAULT_INTERVAL } : null)}
                   trackColor={{ true: colors.open, false: colors.surface3 }}
@@ -127,7 +129,7 @@ export function HoursEditor({
 
       {value.mode === 'always' ? (
         <Text variant="bodyLarge" color="ink2">
-          فاتح طول اليوم، كل الأيام.
+          {h.allDay}
         </Text>
       ) : null}
     </View>
@@ -142,16 +144,17 @@ function IntervalRow({
   onChange: (i: Interval) => void
 }) {
   const styles = useThemedStyles(makeStyles)
+  const h = useStaffStrings().hours
   return (
     <View style={styles.interval}>
       <View style={styles.pair}>
         <TimeSelect
-          label="بيفتح"
+          label={h.opens}
           value={interval.opens}
           onChange={(opens) => onChange({ ...interval, opens })}
         />
         <TimeSelect
-          label="بيقفل"
+          label={h.closes}
           closing
           value={interval.closes}
           onChange={(closes) => onChange({ ...interval, closes })}
@@ -159,7 +162,7 @@ function IntervalRow({
       </View>
       {pastMidnight(interval) ? (
         <Text variant="caption" color="ink2">
-          بيقفل بعد نص الليل
+          {h.pastMidnight}
         </Text>
       ) : null}
     </View>

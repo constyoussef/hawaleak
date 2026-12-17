@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import type { BusinessBranch, InviteResponse } from '@hawaleak/types'
 import { space } from '@/theme'
 import { AppText, Banner, Button, Sheet, Surface } from '@/components/ui'
@@ -12,7 +13,7 @@ import {
   shareOnWhatsApp,
   shareText,
   teamErrorMessage,
-  TEAM_TEXT,
+  teamText,
   type AssignableRole,
 } from '@/lib/team'
 
@@ -30,6 +31,8 @@ export function InviteSheet({
   branches: readonly BusinessBranch[]
   onClose: () => void
 }) {
+  const { locale } = useLocale()
+  const TEAM_TEXT = teamText(locale)
   const [role, setRole] = useState<AssignableRole>('EDITOR')
   const [placeIds, setPlaceIds] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -53,21 +56,37 @@ export function InviteSheet({
       const input = limited && placeIds.length ? { role, placeIds } : { role }
       setInvite(await createInvite(businessId, input))
     } catch (e) {
-      setError(teamErrorMessage(e))
+      setError(teamErrorMessage(e, 'member', locale))
     } finally {
       setBusy(false)
     }
   }
 
-  const text = invite ? inviteMessage({ businessName, role: invite.role, code: invite.code }) : ''
-  const run = (fn: () => Promise<void>) => () => void fn().catch(() => setError(TEAM_TEXT.unknown))
+  const text = invite
+    ? inviteMessage({
+        businessName,
+        role: invite.role,
+        code: invite.code,
+        locale,
+      })
+    : ''
+  const run = (fn: () => Promise<void>) => () =>
+    void fn().catch(() => setError(TEAM_TEXT.unknown))
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={invite ? TEAM_TEXT.codeTitle : TEAM_TEXT.inviteTitle}>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={invite ? TEAM_TEXT.codeTitle : TEAM_TEXT.inviteTitle}
+    >
       {invite ? (
         <View style={{ gap: space.md }}>
           <Surface style={{ alignItems: 'center' }}>
-            <AppText variant="largeHeading" selectable style={{ writingDirection: 'ltr' }}>
+            <AppText
+              variant="largeHeading"
+              selectable
+              style={{ writingDirection: 'ltr' }}
+            >
               {invite.code}
             </AppText>
           </Surface>
@@ -76,9 +95,20 @@ export function InviteSheet({
             {TEAM_TEXT.codeExpiry}
           </AppText>
           {error ? <Banner variant="warning" message={error} /> : null}
-          <Button label={TEAM_TEXT.share} onPress={run(() => shareText(text))} />
-          <Button label={TEAM_TEXT.whatsapp} variant="secondary" onPress={run(() => shareOnWhatsApp(text))} />
-          <Button label={TEAM_TEXT.done} variant="secondary" onPress={onClose} />
+          <Button
+            label={TEAM_TEXT.share}
+            onPress={run(() => shareText(text))}
+          />
+          <Button
+            label={TEAM_TEXT.whatsapp}
+            variant="secondary"
+            onPress={run(() => shareOnWhatsApp(text))}
+          />
+          <Button
+            label={TEAM_TEXT.done}
+            variant="secondary"
+            onPress={onClose}
+          />
         </View>
       ) : (
         <View style={{ gap: space.md }}>
@@ -91,14 +121,22 @@ export function InviteSheet({
               <AppText variant="label" tone="ink2">
                 {TEAM_TEXT.inviteBranches}
               </AppText>
-              <BranchChips branches={branches} selected={placeIds} onChange={setPlaceIds} />
+              <BranchChips
+                branches={branches}
+                selected={placeIds}
+                onChange={setPlaceIds}
+              />
               <AppText variant="caption" tone="ink3">
                 {TEAM_TEXT.inviteBranchesHint}
               </AppText>
             </>
           ) : null}
           {error ? <Banner variant="warning" message={error} /> : null}
-          <Button label={TEAM_TEXT.inviteCreate} loading={busy} onPress={() => void create()} />
+          <Button
+            label={TEAM_TEXT.inviteCreate}
+            loading={busy}
+            onPress={() => void create()}
+          />
         </View>
       )}
     </Sheet>

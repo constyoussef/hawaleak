@@ -1,13 +1,27 @@
 import { useState } from 'react'
 import { View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import type { MyBusiness } from '@hawaleak/types'
+import { useBusinessAccount } from '@/i18n/businessAccount'
 import { space } from '@/theme'
-import { AppText, Banner, Button, ConfirmSheet, Sheet, TextField } from '@/components/ui'
+import {
+  AppText,
+  Banner,
+  Button,
+  ConfirmSheet,
+  Sheet,
+  TextField,
+} from '@/components/ui'
 import { AccountGroup } from '@/components/account/AccountGroup'
 import { AccountRow } from '@/components/account/AccountRow'
-import { ACCOUNT_TEXT } from '@/lib/account'
 import { loadBusinesses } from '@/lib/businessData'
-import { PROFILE_TEXT, afterBusinessGone, buildProfileUpdate, isHiddenByOwner, nameProblem } from '@/lib/profile'
+import {
+  afterBusinessGone,
+  buildProfileUpdate,
+  isHiddenByOwner,
+  nameProblem,
+  profileText,
+} from '@/lib/profile'
 import {
   canEditProfile,
   canOwnBusiness,
@@ -24,6 +38,9 @@ type Pending = 'hide' | 'unhide' | 'archive' | 'leave' | null
 /** The business actions on the Account tab: edit, hide, archive (Owner), leave. Each risky step asks first. */
 export function BusinessProfile({ current }: { current: MyBusiness }) {
   const b = current.business
+  const { locale } = useLocale()
+  const PROFILE_TEXT = profileText(locale)
+  const ACCOUNT_TEXT = useBusinessAccount().text
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(b.name)
   const [nameAr, setNameAr] = useState(b.nameAr ?? '')
@@ -51,7 +68,7 @@ export function BusinessProfile({ current }: { current: MyBusiness }) {
   }
 
   const fail = (e: unknown, ctx: 'member' | 'business') => {
-    setError(teamErrorMessage(e, ctx))
+    setError(teamErrorMessage(e, ctx, locale))
     // A stale version or a business that is gone: show what is current.
     if (isStale(e)) void loadBusinesses()
   }
@@ -99,22 +116,53 @@ export function BusinessProfile({ current }: { current: MyBusiness }) {
   }
 
   const sheet = {
-    hide: { title: PROFILE_TEXT.hideTitle, message: PROFILE_TEXT.hideMessage, label: PROFILE_TEXT.hide },
-    unhide: { title: PROFILE_TEXT.unhideTitle, message: PROFILE_TEXT.unhideMessage, label: PROFILE_TEXT.unhide },
-    archive: { title: PROFILE_TEXT.archiveTitle, message: PROFILE_TEXT.archiveMessage, label: PROFILE_TEXT.archiveConfirm },
-    leave: { title: PROFILE_TEXT.leaveTitle, message: PROFILE_TEXT.leaveMessage, label: PROFILE_TEXT.leaveConfirm },
+    hide: {
+      title: PROFILE_TEXT.hideTitle,
+      message: PROFILE_TEXT.hideMessage,
+      label: PROFILE_TEXT.hide,
+    },
+    unhide: {
+      title: PROFILE_TEXT.unhideTitle,
+      message: PROFILE_TEXT.unhideMessage,
+      label: PROFILE_TEXT.unhide,
+    },
+    archive: {
+      title: PROFILE_TEXT.archiveTitle,
+      message: PROFILE_TEXT.archiveMessage,
+      label: PROFILE_TEXT.archiveConfirm,
+    },
+    leave: {
+      title: PROFILE_TEXT.leaveTitle,
+      message: PROFILE_TEXT.leaveMessage,
+      label: PROFILE_TEXT.leaveConfirm,
+    },
   } as const
   const active = pending ? sheet[pending] : null
 
   return (
     <>
-      {b.status === 'ARCHIVED' ? <Banner message={PROFILE_TEXT.archived} /> : null}
-      {hiddenByOwner ? <Banner variant="warning" message={PROFILE_TEXT.hidden} /> : null}
-      {hiddenByPlatform ? <Banner variant="warning" message={PROFILE_TEXT.hiddenByPlatform} /> : null}
+      {b.status === 'ARCHIVED' ? (
+        <Banner message={PROFILE_TEXT.archived} />
+      ) : null}
+      {hiddenByOwner ? (
+        <Banner variant="warning" message={PROFILE_TEXT.hidden} />
+      ) : null}
+      {hiddenByPlatform ? (
+        <Banner variant="warning" message={PROFILE_TEXT.hiddenByPlatform} />
+      ) : null}
       {done ? <Banner variant="success" message={done} /> : null}
-      {error && !editing && !pending ? <Banner variant="warning" message={error} /> : null}
+      {error && !editing && !pending ? (
+        <Banner variant="warning" message={error} />
+      ) : null}
       <AccountGroup title={ACCOUNT_TEXT.manage}>
-        {canEdit ? <AccountRow icon="create-outline" title={PROFILE_TEXT.edit} chevron onPress={openEdit} /> : null}
+        {canEdit ? (
+          <AccountRow
+            icon="create-outline"
+            title={PROFILE_TEXT.edit}
+            chevron
+            onPress={openEdit}
+          />
+        ) : null}
         {owner && !hiddenByPlatform ? (
           <AccountRow
             icon={hiddenByOwner ? 'eye-outline' : 'eye-off-outline'}
@@ -123,21 +171,54 @@ export function BusinessProfile({ current }: { current: MyBusiness }) {
             onPress={() => ask(hiddenByOwner ? 'unhide' : 'hide')}
           />
         ) : null}
-        {owner ? <AccountRow icon="archive-outline" title={PROFILE_TEXT.archive} destructive onPress={() => ask('archive')} /> : null}
-        <AccountRow icon="exit-outline" title={PROFILE_TEXT.leave} destructive onPress={() => ask('leave')} />
+        {owner ? (
+          <AccountRow
+            icon="archive-outline"
+            title={PROFILE_TEXT.archive}
+            destructive
+            onPress={() => ask('archive')}
+          />
+        ) : null}
+        <AccountRow
+          icon="exit-outline"
+          title={PROFILE_TEXT.leave}
+          destructive
+          onPress={() => ask('leave')}
+        />
       </AccountGroup>
 
-      <Sheet visible={editing} onClose={() => setEditing(false)} title={PROFILE_TEXT.edit}>
+      <Sheet
+        visible={editing}
+        onClose={() => setEditing(false)}
+        title={PROFILE_TEXT.edit}
+      >
         <View style={{ gap: space.md }}>
-          <TextField label={PROFILE_TEXT.name} value={name} onChangeText={setName} editable={!busy} maxLength={120} />
-          <TextField label={PROFILE_TEXT.nameAr} value={nameAr} onChangeText={setNameAr} editable={!busy} maxLength={120} />
-          {nameProblem(name) ? (
+          <TextField
+            label={PROFILE_TEXT.name}
+            value={name}
+            onChangeText={setName}
+            editable={!busy}
+            maxLength={120}
+          />
+          <TextField
+            label={PROFILE_TEXT.nameAr}
+            value={nameAr}
+            onChangeText={setNameAr}
+            editable={!busy}
+            maxLength={120}
+          />
+          {nameProblem(name, locale) ? (
             <AppText variant="caption" tone="danger">
-              {nameProblem(name)}
+              {nameProblem(name, locale)}
             </AppText>
           ) : null}
           {error ? <Banner variant="warning" message={error} /> : null}
-          <Button label={PROFILE_TEXT.save} disabled={!!nameProblem(name)} loading={busy} onPress={() => void save()} />
+          <Button
+            label={PROFILE_TEXT.save}
+            disabled={!!nameProblem(name, locale)}
+            loading={busy}
+            onPress={() => void save()}
+          />
         </View>
       </Sheet>
 

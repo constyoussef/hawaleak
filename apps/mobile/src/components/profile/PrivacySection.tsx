@@ -1,25 +1,28 @@
 import { Linking } from 'react-native'
 import { useRouter } from 'expo-router'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { useAreas } from '@/hooks/useArea'
 import { useAreaStore } from '@/store/useAreaStore'
+import { canClaim, useAuthStore } from '@/store/useAuthStore'
 import { NavRow } from './NavRow'
 import { ProfileGroup } from './ProfileGroup'
 import { useUsageStore } from '@/store/useUsageStore'
 
-const s = account.privacy
 
 /**
- * الخصوصية والأمان: usage-data row (opens its own screen), the device location permission (the
- * OS owns it, so the row opens Settings) and the chosen area (a separate,
- * in-app choice). Password, sessions and account deletion have no flow yet.
+ * Privacy and security: usage-data row, device location permission, chosen
+ * browsing area, and (for signed-in consumer/owner accounts) password change
+ * and account deletion (ADR-062).
  */
 export function PrivacySection() {
+  const s = useAccountStrings().privacy
   const router = useRouter()
+  const user = useAuthStore((st) => st.user)
   const slug = useAreaStore((st) => st.slug)
   const usageOn = useUsageStore((st) => st.enabled)
   const areas = useAreas()
   const area = slug ? areas.data?.find((a) => a.slug === slug) : undefined
+  const showAccountSecurity = canClaim(user)
 
   return (
     <ProfileGroup title={s.title}>
@@ -43,6 +46,21 @@ export function PrivacySection() {
         value={area?.nameAr ?? s.areaNone}
         onPress={() => router.push('/areas')}
       />
+      {showAccountSecurity ? (
+        <>
+          <NavRow
+            icon="key-outline"
+            title={s.changePassword}
+            onPress={() => router.push('/privacy/password')}
+          />
+          <NavRow
+            icon="trash-outline"
+            title={s.deleteAccount}
+            destructive
+            onPress={() => router.push('/privacy/delete-account')}
+          />
+        </>
+      ) : null}
     </ProfileGroup>
   )
 }

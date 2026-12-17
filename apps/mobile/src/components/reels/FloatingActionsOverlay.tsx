@@ -3,6 +3,7 @@ import type { PublicPlace } from '@hawaleak/types'
 import { IconButton, Text } from '@/components/ui'
 import { useLikePlace, useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
+import { useReelsStrings } from '@/i18n/reels'
 import { MEDIA, space, useTheme } from '@/theme'
 
 interface FloatingActionsOverlayProps {
@@ -17,6 +18,7 @@ interface FloatingActionsOverlayProps {
  */
 export function FloatingActionsOverlay({ place, onSharePress, onMapPress }: FloatingActionsOverlayProps) {
   const { colors } = useTheme()
+  const t = useReelsStrings()
   const isLiked = useSavedStore((s) => !!s.liked[place.id])
   const isSaved = useSavedStore((s) => !!s.saved[place.id])
   const like = useLikePlace()
@@ -28,7 +30,7 @@ export function FloatingActionsOverlay({ place, onSharePress, onMapPress }: Floa
       icon: isLiked ? 'heart' : 'heart-outline',
       color: isLiked ? MEDIA.heart : MEDIA.ink,
       label: String(place.likeCount),
-      a11y: isLiked ? 'إلغاء الإعجاب' : 'إعجاب',
+      a11y: isLiked ? t.unlikeA11y : t.likeA11y,
       onPress: () => like.mutate({ id: place.id, on: !isLiked }),
     },
     {
@@ -36,23 +38,23 @@ export function FloatingActionsOverlay({ place, onSharePress, onMapPress }: Floa
       icon: isSaved ? 'bookmark' : 'bookmark-outline',
       color: isSaved ? colors.brand : MEDIA.ink,
       label: String(place.saveCount),
-      a11y: isSaved ? 'إزالة من المحفوظات' : 'حفظ',
+      a11y: isSaved ? t.removeSavedA11y : t.saveA11y,
       onPress: () => save.mutate({ id: place.id, on: !isSaved }),
     },
     {
       key: 'share',
       icon: 'share-social-outline',
       color: MEDIA.ink,
-      label: 'مشاركة',
-      a11y: 'مشاركة',
+      label: t.shareA11y,
+      a11y: t.shareA11y,
       onPress: onSharePress,
     },
     {
       key: 'map',
       icon: 'map-outline',
       color: MEDIA.ink,
-      label: 'الخريطة',
-      a11y: 'الخريطة',
+      label: t.mapA11y,
+      a11y: t.mapA11y,
       onPress: onMapPress,
     },
   ] as const

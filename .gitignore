@@ -25,6 +25,7 @@ coverage/
 .env
 .env.postgres
 .env.backup
+.env.migrate
 .env*.local
 !.env.example
 
@@ -52,3 +53,4 @@ Thumbs.db
 # Claude Code: local settings and agent worktrees
 .claude/settings.local.json
 .claude/worktrees/
+services/ai/tests/eval/reports/

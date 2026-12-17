@@ -1,8 +1,10 @@
 import { Image, Pressable, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useLocale } from '@hawaleak/i18n'
 import type { OwnerPlace } from '@hawaleak/types'
+import { useBranchText } from '@/i18n/branch'
 import { AppText, StatusPill } from '@/components/ui'
-import { SHOP_TEXT, photoCount, todayHours } from '@/lib/shopFront'
+import { photoCount, shopText, todayHours } from '@/lib/shopFront'
 import { radius, space, useTheme } from '@/theme'
 import { Scrim } from './Scrim'
 
@@ -15,6 +17,9 @@ type IconName = React.ComponentProps<typeof Ionicons>['name']
  */
 export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; canEdit: boolean; onEdit: () => void }) {
   const { colors } = useTheme()
+  const { locale } = useLocale()
+  const SHOP_TEXT = shopText(locale)
+  const preview = useBranchText().preview
   const cover = place.coverImage ?? place.images?.[0] ?? null
   const photos = photoCount(place)
   const openNow = place.openStatus ? place.openStatus.openNow : null
@@ -22,14 +27,14 @@ export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; can
     {
       key: 'hours',
       icon: 'time-outline',
-      text: todayHours(place),
+      text: todayHours(place, new Date(), locale),
       muted: (place.hours ?? []).length === 0 && !place.isOpen24Hours,
     },
     { key: 'delivery', icon: 'bicycle-outline', text: place.hasDelivery ? SHOP_TEXT.delivers : SHOP_TEXT.noDelivery },
     {
       key: 'photos',
       icon: 'images-outline',
-      text: photos > 0 ? `${photos} صور` : SHOP_TEXT.notSet,
+      text: photos > 0 ? preview.photoCount({ count: photos }) : SHOP_TEXT.notSet,
       muted: photos === 0,
     },
   ]
@@ -58,10 +63,10 @@ export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; can
               <Image
                 source={{ uri: cover }}
                 accessibilityIgnoresInvertColors
-                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+                style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0 }}
               />
             ) : (
-              <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 56, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 56, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="storefront-outline" size={44} color={colors.brandText} />
               </View>
             )}
@@ -78,7 +83,7 @@ export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; can
                 opacity: 0.8,
               }}
             />
-            <View style={{ position: 'absolute', bottom: space.md, left: space.lg, right: space.lg, gap: space.xs }}>
+            <View style={{ position: 'absolute', bottom: space.md, start: space.lg, end: space.lg, gap: space.xs }}>
               <Pressable accessibilityRole="button" accessibilityLabel={`${SHOP_TEXT.name}: ${place.nameAr || place.name}`} onPress={onEdit}>
                 <AppText variant="heading" numberOfLines={2} style={{ color: colors.onSign }}>
                   {place.nameAr || place.name}
@@ -133,14 +138,14 @@ export function PreviewCard({ place, canEdit, onEdit }: { place: OwnerPlace; can
             >
               <Ionicons name="call" size={18} color={colors.onBrand} />
               <AppText variant="headline" style={{ color: colors.onBrand }}>
-                {place.phone ? 'اتصل' : SHOP_TEXT.notSet}
+                {place.phone ? preview.call : SHOP_TEXT.notSet}
               </AppText>
             </Pressable>
           </View>
         </View>
       </View>
       <AppText variant="caption" tone="ink3" center>
-        {canEdit ? 'دوس على أي حاجة في الصفحة عشان تعدّلها.' : 'دي صفحة محلك زي ما الناس بتشوفها.'}
+        {canEdit ? preview.editHint : preview.viewHint}
       </AppText>
     </View>
   )

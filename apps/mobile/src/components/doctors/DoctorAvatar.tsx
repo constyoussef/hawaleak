@@ -5,9 +5,11 @@ import { builtinCategory } from '@/lib/categories'
 
 const CLINIC_COLOR = builtinCategory(PlaceType.CLINIC).colorKey
 
-/** The first letter of the doctor's name, without the "د." prefix. */
+/** The first letter of the doctor's name, without the Arabic "Dr." prefix. */
 export function doctorInitial(name: string): string {
-  const base = name.replace(/^(د\.|دكتور|د\s)\s*/, '').trim()
+  const base = name
+    .replace(/^(\u062f\.|\u062f\u0643\u062a\u0648\u0631|\u062f\s)\s*/, '')
+    .trim()
   return Array.from(base)[0] ?? ''
 }
 

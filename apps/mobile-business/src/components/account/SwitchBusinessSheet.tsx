@@ -2,13 +2,20 @@ import { Pressable } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { radius, space, useTheme } from '@/theme'
 import { AppText, Sheet } from '@/components/ui'
-import { ACCOUNT_TEXT } from '@/lib/account'
+import { useBusinessAccount } from '@/i18n/businessAccount'
 import { nameOf } from '@/lib/team'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 
 /** Pick another business of the same account; the choice is remembered (useBusinessStore.select). */
-export function SwitchBusinessSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function SwitchBusinessSheet({
+  visible,
+  onClose,
+}: {
+  visible: boolean
+  onClose: () => void
+}) {
   const { colors } = useTheme()
+  const ACCOUNT_TEXT = useBusinessAccount().text
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
   const select = useBusinessStore((s) => s.select)
@@ -38,7 +45,9 @@ export function SwitchBusinessSheet({ visible, onClose }: { visible: boolean; on
             }}
           >
             <AppText variant="body">{nameOf(m.business)}</AppText>
-            {selected ? <Ionicons name="checkmark" size={20} color={colors.brandText} /> : null}
+            {selected ? (
+              <Ionicons name="checkmark" size={20} color={colors.brandText} />
+            ) : null}
           </Pressable>
         )
       })}

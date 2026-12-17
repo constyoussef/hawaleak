@@ -26,7 +26,7 @@ export function ScreenHeader({ title, subtitle, icon }: { title: string; subtitl
             backgroundColor: colors.glowBlue,
           }}
         />
-        <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
+        <View style={{ position: 'absolute', bottom: 0, start: 0, end: 0 }}>
           <Scrim color={colors.canvas} height={40} />
         </View>
       </View>

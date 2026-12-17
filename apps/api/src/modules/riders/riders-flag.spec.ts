@@ -33,7 +33,7 @@ describe('RIDERS flag', () => {
 
   it('is the first guard on every rider route, before authentication and the throttler', () => {
     const proto = RidersAuthController.prototype
-    for (const h of [proto.login, proto.changePassword]) {
+    for (const h of [proto.login, proto.changePassword, proto.deleteAccount]) {
       const guards = Reflect.getMetadata(GUARDS_METADATA, h) as { name: string }[]
       expect(guards[0]).toBe(RidersEnabledGuard)
     }

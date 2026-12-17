@@ -15,6 +15,7 @@ import {
 } from '@/components/ui'
 import { GroupedItem } from '@/components/places/GroupedItem'
 import { OpenNowRow } from '@/components/home/OpenNowRow'
+import { useSavedStrings } from '@/i18n/saved'
 import { placesCount } from '@/lib/plurals'
 import { usePlacesByIds } from '@/hooks/usePlaces'
 import { useSavePlace } from '@/hooks/usePlaceActions'
@@ -24,6 +25,7 @@ import { space, useThemedStyles, type Theme } from '@/theme'
 /** Places saved on this device (device-local until mobile accounts exist). */
 export default function SavedScreen() {
   const styles = useThemedStyles(makeStyles)
+  const s = useSavedStrings()
   const router = useRouter()
   // Select the stored object (stable reference); a fresh Object.keys() array
   // from the selector would re-render forever under zustand 5.
@@ -49,7 +51,7 @@ export default function SavedScreen() {
     <View style={styles.header}>
       <View style={styles.titleRow}>
         <AppText variant="display" accessibilityRole="header" style={styles.title}>
-          المحفوظات
+          {s.title}
         </AppText>
         {loaded && places.length > 0 ? (
           <AppText variant="heading" color="brandText">
@@ -68,10 +70,10 @@ export default function SavedScreen() {
           <View style={[styles.pad, { paddingHorizontal: margin }]}>
             {header}
             <EmptyState
-              title="لسه محفظتش أماكن."
-              helper="اضغط على علامة الحفظ في أي مكان علشان تلاقيه هنا."
+              title={s.emptyTitle}
+              helper={s.emptyHelper}
               icon="bookmark-outline"
-              action={{ label: 'دوّر على مكان', onPress: () => router.push('/search') }}
+              action={{ label: s.emptyAction, onPress: () => router.push('/search') }}
             />
           </View>
         ) : isLoading && places.length === 0 ? (
@@ -108,7 +110,7 @@ export default function SavedScreen() {
                     <SaveButton
                       saved
                       onToggle={() => save.mutate({ id: item.id, on: false })}
-                      accessibilityLabel="إزالة من المحفوظات"
+                      accessibilityLabel={s.removeSaved}
                     />
                   }
                 />

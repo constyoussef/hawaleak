@@ -6,6 +6,7 @@ import Account from '@/app/(app)/account'
 import { api, session } from '@/lib/auth'
 import { JS_BUILD, versionLabel } from '@/lib/appVersion'
 import { ACCOUNT_TEXT, businessState, categoryLabel, supportWhatsappUrl } from '@/lib/account'
+import { accountSecurity } from '@/i18n/accountSecurity'
 import { roleLabel } from '@/lib/roles'
 import { PROFILE_TEXT } from '@/lib/profile'
 import { THEME_KEY, useThemeStore } from '@/store/useThemeStore'
@@ -225,6 +226,14 @@ describe('sign out and security', () => {
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
     expect(post).toHaveBeenCalledWith('/auth/logout-all', undefined, expect.anything())
   })
+
+  it('opens the change-password and delete-account screens from the security group', () => {
+    wrap()
+    fireEvent.press(screen.getByRole('button', { name: accountSecurity.rows.changePassword }))
+    expect(mockRouter().push).toHaveBeenCalledWith('/change-password')
+    fireEvent.press(screen.getByRole('button', { name: accountSecurity.rows.deleteAccount }))
+    expect(mockRouter().push).toHaveBeenCalledWith('/delete-account')
+  })
 })
 
 describe('help and about', () => {
@@ -250,10 +259,8 @@ describe('help and about', () => {
     expect(screen.getByText(versionLabel('0.1.0', JS_BUILD))).toBeTruthy()
   })
 
-  it('offers no fake controls: no language, notifications, password or delete', () => {
+  it('offers no fake controls: no notifications yet', () => {
     wrap()
-    for (const word of ['اللغة', 'الإشعارات', 'كلمة السر', 'حذف الحساب']) {
-      expect(screen.queryByText(new RegExp(word))).toBeNull()
-    }
+    expect(screen.queryByText(/الإشعارات/)).toBeNull()
   })
 })

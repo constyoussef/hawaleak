@@ -1,15 +1,73 @@
-// Fails when en.json and ar.json don't have the same keys (rule: every key in both languages).
+// Fails when en.json and ar.json differ on keys or ICU {placeholders}.
 import { readFileSync } from "node:fs"
 
-const load = (l) => JSON.parse(readFileSync(new URL(`../src/messages/${l}.json`, import.meta.url), "utf8"))
-const keys = (o, p = "") =>
-  Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? keys(v, `${p}${k}.`) : [`${p}${k}`]))
+const load = (l) =>
+  JSON.parse(readFileSync(new URL(`../src/messages/${l}.json`, import.meta.url), "utf8"))
 
-const en = new Set(keys(load("en")))
-const ar = new Set(keys(load("ar")))
-const missingAr = [...en].filter((k) => !ar.has(k))
-const missingEn = [...ar].filter((k) => !en.has(k))
-for (const k of missingAr) console.error(`missing in ar.json: ${k}`)
-for (const k of missingEn) console.error(`missing in en.json: ${k}`)
-if (missingAr.length || missingEn.length) process.exit(1)
-console.log(`i18n ok: ${en.size} keys in both`)
+const flatten = (o, p = "") => {
+  const out = new Map()
+  for (const [k, v] of Object.entries(o)) {
+    const key = p ? `${p}.${k}` : k
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      for (const [ck, cv] of flatten(v, key)) out.set(ck, cv)
+    } else if (typeof v === "string") {
+      out.set(key, v)
+    }
+  }
+  return out
+}
+
+const placeholders = (text) => {
+  const names = new Set()
+  let depth = 0
+  let buf = ""
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === "'" && (text[i + 1] === "{" || text[i + 1] === "}" || text[i + 1] === "'")) {
+      i++
+      continue
+    }
+    if (ch === "{") {
+      if (depth === 0) buf = ""
+      depth++
+    } else if (ch === "}") {
+      depth--
+      if (depth === 0) {
+        const name = buf.split(",")[0].trim()
+        if (name) names.add(name)
+      }
+    } else if (depth === 1) {
+      buf += ch
+    }
+  }
+  return [...names].sort()
+}
+
+const en = flatten(load("en"))
+const ar = flatten(load("ar"))
+
+let failed = false
+for (const k of en.keys()) {
+  if (!ar.has(k)) {
+    console.error(`missing in ar.json: ${k}`)
+    failed = true
+  }
+}
+for (const k of ar.keys()) {
+  if (!en.has(k)) {
+    console.error(`missing in en.json: ${k}`)
+    failed = true
+  }
+}
+for (const [k, enVal] of en.entries()) {
+  if (!ar.has(k)) continue
+  const enPh = placeholders(enVal)
+  const arPh = placeholders(ar.get(k))
+  if (enPh.join(",") !== arPh.join(",")) {
+    console.error(`placeholder mismatch at ${k}: en=[${enPh.join(",")}] ar=[${arPh.join(",")}]`)
+    failed = true
+  }
+}
+
+if (failed) process.exit(1)
+console.log(`i18n ok: ${en.size} keys and placeholders match`)

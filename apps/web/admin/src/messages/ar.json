@@ -1582,7 +1582,8 @@
     "status": {
       "PENDING": "قيد الانتظار",
       "ACTIVE": "نشط",
-      "SUSPENDED": "موقوف"
+      "SUSPENDED": "موقوف",
+      "DELETED": "محذوف"
     },
     "empty": "لا يوجد مناديب بعد",
     "create": {
@@ -1762,6 +1763,7 @@
       "actor": {
         "RIDER": "المندوب",
         "ADMIN": "الإدارة",
+        "BUSINESS": "النشاط التجاري",
         "SYSTEM": "النظام"
       }
     },

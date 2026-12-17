@@ -15,13 +15,13 @@ function Stripes({ a, b, shade, highlight }: { a: string; b: string; shade: stri
           style={{
             flex: 1,
             backgroundColor: i % 2 === 0 ? a : b,
-            borderBottomLeftRadius: 18,
-            borderBottomRightRadius: 18,
+            borderBottomStartRadius: 18,
+            borderBottomEndRadius: 18,
             overflow: 'hidden',
           }}
         >
           <View style={{ height: 8, backgroundColor: highlight }} />
-          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 16, backgroundColor: shade }} />
+          <View style={{ position: 'absolute', bottom: 0, start: 0, end: 0, height: 16, backgroundColor: shade }} />
         </View>
       ))}
     </View>

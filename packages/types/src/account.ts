@@ -18,13 +18,14 @@ export interface DeleteAccountInput {
   confirm: true
 }
 
-/** Response of POST /account/delete: `{ data }`. The tokens no longer work. */
+/** Response of POST /account/delete or POST /rider/auth/delete: `{ data }`. The tokens no longer work. */
 export interface AccountDeleted {
   deleted: true
   membershipsRemoved: number
   claimsWithdrawn: number
   transfersCancelled: number
   sessionsRevoked: number
+  offersDeclined: number
 }
 
 /**
@@ -35,13 +36,17 @@ export interface AccountDeleted {
  * - 403 `INTERNAL_ACCOUNT`: a staff account.
  * - 409 `SOLE_OWNER`: owner of a business that is not archived; the body also
  *   has `businesses: SoleOwnerBusiness[]`.
- * - 409 `RIDER_ACCOUNT`: a delivery rider; closed through support for now.
+ * - 409 `ACTIVE_DELIVERY`: rider holds an active delivery task (ADR-063 D1).
+ * - 409 `UNSETTLED_BALANCE`: rider has unsettled cash or balance (ADR-063 D2).
+ * - 409 `RIDER_ACCOUNT`: legacy code before ADR-063 enabled rider deletion.
  */
 export type AccountErrorCode =
   | "INVALID_PASSWORD"
   | "PASSWORD_UNCHANGED"
   | "INTERNAL_ACCOUNT"
   | "SOLE_OWNER"
+  | "ACTIVE_DELIVERY"
+  | "UNSETTLED_BALANCE"
   | "RIDER_ACCOUNT"
 
 export interface SoleOwnerBusiness {

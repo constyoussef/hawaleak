@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { useOnlineClaims } from '@/hooks/useClaims'
 import { canClaim, isStaff, useAuthStore } from '@/store/useAuthStore'
 import { NavRow } from './NavRow'
 import { ProfileGroup } from './ProfileGroup'
 
-const s = account.business
 
 /** Where "Add my business" sends someone who is not signed in: sign up first, then the form. */
 export const ADD_BUSINESS_VIA_ACCOUNT = {
@@ -19,6 +18,8 @@ export const ADD_BUSINESS_VIA_ACCOUNT = {
  * already owners or staff; owners reach their places from «نشاطي».
  */
 export function OwnerEntry() {
+  const account = useAccountStrings()
+  const s = account.business
   const router = useRouter()
   const user = useAuthStore((st) => st.user)
   const onlineClaims = useOnlineClaims()

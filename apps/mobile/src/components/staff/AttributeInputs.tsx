@@ -4,6 +4,7 @@ import { Chip, ListSection, SectionHeader, TextField } from '@/components/ui'
 import { SwitchField } from './SwitchField'
 import type { AttributeDraft } from '@/lib/attributeForm'
 import { space } from '@/theme'
+import { useStaffStrings } from '@/i18n/staff'
 
 interface AttributeInputsProps {
   definitions: AttributeDefinition[]
@@ -12,11 +13,11 @@ interface AttributeInputsProps {
 }
 
 /** Chips for a choice field, plus any saved value that isn't an option (staff still see it). */
-function choices(def: AttributeDefinition, saved: unknown) {
+function choices(def: AttributeDefinition, saved: unknown, legacyLabel: (value: string) => string) {
   const values = Array.isArray(saved) ? saved : typeof saved === 'string' && saved ? [saved] : []
   const legacy = values
     .filter((v): v is string => typeof v === 'string' && !def.options.some((o) => o.value === v))
-    .map((v) => ({ value: v, label: `${v} (قيمة قديمة)` }))
+    .map((v) => ({ value: v, label: legacyLabel(v) }))
   return [...def.options.map((o) => ({ value: o.value, label: o.labelAr })), ...legacy]
 }
 
@@ -25,6 +26,8 @@ function choices(def: AttributeDefinition, saved: unknown) {
  * first, then the yes/no fields together as switches.
  */
 export function AttributeInputs({ definitions, value, onChange }: AttributeInputsProps) {
+  const staff = useStaffStrings()
+  const legacyLabel = (v: string) => staff.legacyValue({ value: v })
   const sorted = [...definitions].sort((a, b) => a.sort - b.sort)
   const bools = sorted.filter((d) => d.type === 'BOOL')
   const others = sorted.filter((d) => d.type !== 'BOOL')
@@ -39,7 +42,7 @@ export function AttributeInputs({ definitions, value, onChange }: AttributeInput
               <View key={def.key} style={styles.section}>
                 <SectionHeader title={def.labelAr} />
                 <View style={styles.chips}>
-                  {choices(def, v).map((o) => (
+                  {choices(def, v, legacyLabel).map((o) => (
                     <Chip
                       key={o.value}
                       label={o.label}
@@ -56,7 +59,7 @@ export function AttributeInputs({ definitions, value, onChange }: AttributeInput
               <View key={def.key} style={styles.section}>
                 <SectionHeader title={def.labelAr} />
                 <View style={styles.chips}>
-                  {choices(def, v).map((o) => {
+                  {choices(def, v, legacyLabel).map((o) => {
                     const on = selected.includes(o.value)
                     return (
                       <Chip

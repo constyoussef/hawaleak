@@ -7,6 +7,7 @@ enum RiderStatus {
   PENDING
   ACTIVE
   SUSPENDED
+  DELETED
 }
 
 /// The delivery state machine (delivery-platform §4).
@@ -101,6 +102,9 @@ model RiderProfile {
   availableChangedAt DateTime?
   /// True until the rider sets their own password after the first sign-in.
   mustChangePassword Boolean         @default(true)
+  /// Set when the rider deleted their account (ADR-063). The row stays as a
+  /// tombstone so tasks, offers and ledger history stay intact without PII.
+  deletedAt          DateTime?
   createdById        String
   createdBy          User            @relation("RiderProfileCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   tasks              DeliveryTask[]

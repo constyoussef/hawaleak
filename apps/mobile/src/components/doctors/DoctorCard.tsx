@@ -14,6 +14,7 @@ import {
   doctorName,
   todayLine,
 } from '@/lib/doctors'
+import { useDoctorsStrings } from '@/i18n/doctors'
 import { DoctorAvatar } from './DoctorAvatar'
 import { TodayLine } from './TodayLine'
 
@@ -34,6 +35,7 @@ export function DoctorCard({
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useDoctorsStrings()
   const practice = doctor.practices[0]
   const name = doctorName(doctor)
   const meta = [
@@ -60,7 +62,7 @@ export function DoctorCard({
       {practice ? <TodayLine practice={practice} /> : null}
       {fee === 0 ? (
         <Text variant="caption" color="ink2">
-          الكشف مجاني
+          {t.feeFreeA11y}
         </Text>
       ) : null}
     </View>
@@ -69,7 +71,7 @@ export function DoctorCard({
   const call = phone ? (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`اتصال بـ ${name}`}
+      accessibilityLabel={t.callA11y({ name })}
       onPress={() => callPlace(phone, practice?.place.id)}
       style={styles.call}
     >
@@ -84,7 +86,7 @@ export function DoctorCard({
       leading={<DoctorAvatar name={name} />}
       titleEnd={
         fee ? (
-          <Numeral value={String(fee)} unit="ج" accessibilityLabel={`الكشف ${fee}ج`} />
+          <Numeral value={String(fee)} unit={t.currencyUnit} accessibilityLabel={t.feeAmountA11y({ fee })} />
         ) : undefined
       }
       tall

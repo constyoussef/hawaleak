@@ -5,11 +5,12 @@ import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { AppText, IconButton } from '@/components/ui'
 import { ProfileGroup } from '@/components/profile/ProfileGroup'
 import { UsageToggle } from '@/components/profile/UsageToggle'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 /** مشاركة بيانات الاستخدام (ADR-049): the switch, what is collected and the privacy-policy link. */
 export default function UsageScreen() {
+  const account = useAccountStrings()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const insets = useSafeAreaInsets()

@@ -1,8 +1,10 @@
-import { I18nManager, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useLocale } from '@hawaleak/i18n'
 import { IconButton, SaveButton, Text } from '@/components/ui'
+import { usePlaceStrings } from '@/i18n/place'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 /** The place page's collapsed top bar: back, the name, save. Fades in through `barStyle` (see useCollapsingHeader). */
@@ -27,6 +29,8 @@ export function PlaceTopBar({
 }) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const { isRTL } = useLocale()
+  const t = usePlaceStrings()
   return (
     <Animated.View
       testID="place-top-bar"
@@ -36,9 +40,9 @@ export function PlaceTopBar({
       style={[styles.bar, { paddingTop: top, height }, barStyle]}
     >
       <IconButton
-        icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
+        icon={isRTL ? 'chevron-forward' : 'chevron-back'}
         iconSize={24}
-        accessibilityLabel="رجوع"
+        accessibilityLabel={t.back}
         onPress={() => router.back()}
       />
       <Text variant="sectionHeading" numberOfLines={1} style={styles.title}>
@@ -46,7 +50,7 @@ export function PlaceTopBar({
       </Text>
       <SaveButton
         saved={saved}
-        accessibilityLabel={saved ? 'إزالة من المحفوظات' : 'حفظ'}
+        accessibilityLabel={saved ? t.removeFromSaved : t.save}
         onToggle={onToggleSave}
       />
     </Animated.View>

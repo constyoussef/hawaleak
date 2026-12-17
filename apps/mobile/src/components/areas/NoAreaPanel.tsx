@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import { AppText, Arc, EmptyState } from '@/components/ui'
 import type { LatLng } from '@/hooks/useUserLocation'
+import { useAreasStrings } from '@/i18n/areas'
 import type { AreaStart, ListedArea } from '@/lib/areas'
 import { formatDistance } from '@/lib/format'
 import { space, useThemedStyles, type Theme } from '@/theme'
@@ -15,30 +17,35 @@ export interface NoAreaPanelProps {
 }
 
 /**
- * Home without an area (M1.3): GPS outside every live area ("حواليك لسه
- * مش في منطقتك", with the nearest one), no position and several areas, or
- * none live yet. The user can still browse any live area.
+ * Home without an area (M1.3): GPS outside every live area (showing the
+ * nearest one), no position and several areas, or none live yet. The user can
+ * still browse any live area.
  */
 export function NoAreaPanel({ start, areas, location, onSelect }: NoAreaPanelProps) {
   const styles = useThemedStyles(makeStyles)
+  const { locale } = useLocale()
+  const s = useAreasStrings()
   if (areas.length === 0) {
     return (
       <EmptyState
         icon="map-outline"
-        title="حواليك لسه مش متاح في أي منطقة."
-        helper="بنجهّز أول المناطق دلوقتي."
+        title={s.emptyTitle}
+        helper={s.emptyHelper}
       />
     )
   }
 
   const outside = start?.kind === 'outside'
-  let helper = 'اختار المنطقة اللي عايز تشوف أماكنها.'
+  let helper = s.noArea.pickHelper
   if (start?.kind === 'outside') {
     const { nearest, distanceKm } = start
-    const away = distanceKm === null ? '' : `، على بعد حوالي ${formatDistance(distanceKm)}`
+    const away = distanceKm === null ? '' : s.noArea.outsideAway({ distance: formatDistance(distanceKm) })
     helper = nearest
-      ? `أقرب منطقة ليك ${nearest.nameAr}${away}. تقدر تتفرّج على أماكنها.`
-      : 'تقدر تتفرّج على المناطق المتاحة دلوقتي.'
+      ? s.noArea.outsideNearest({
+          name: locale === 'en' ? nearest.nameEn || nearest.nameAr : nearest.nameAr,
+          away,
+        })
+      : s.noArea.outsideFallback
   }
 
   return (
@@ -52,7 +59,7 @@ export function NoAreaPanel({ start, areas, location, onSelect }: NoAreaPanelPro
       ) : null}
       <View style={styles.texts}>
         <AppText variant="largeHeading" accessibilityRole="header">
-          {outside ? 'حواليك لسه مش في منطقتك' : 'اختار منطقتك'}
+          {outside ? s.noArea.outsideTitle : s.noArea.pickTitle}
         </AppText>
         <AppText variant="body" color="ink2">
           {helper}
@@ -60,7 +67,7 @@ export function NoAreaPanel({ start, areas, location, onSelect }: NoAreaPanelPro
       </View>
       <View style={styles.hairline} />
       <AppText variant="label" color="ink2">
-        المناطق المتاحة
+        {s.noArea.availableAreas}
       </AppText>
       <AreaList areas={areas} location={location} onSelect={onSelect} />
     </View>

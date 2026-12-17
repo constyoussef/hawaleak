@@ -1,3 +1,4 @@
+import { useLocale } from '@hawaleak/i18n'
 import { FieldSelect } from '@/components/ui'
 import { cairoDayKey } from '@/lib/ownerStatus'
 import { dayLabel, dayOptions } from '@/lib/ownerHours'
@@ -15,6 +16,7 @@ export function DateSelect({
   /** First selectable day (YYYY-MM-DD); defaults to today in Cairo. */
   from?: string
 }) {
+  const { locale } = useLocale()
   const days = dayOptions(from ?? cairoDayKey(new Date()))
   // An existing exception may start before the list does; keep it visible.
   const options = days.includes(value) || !value ? days : [value, ...days]
@@ -23,7 +25,7 @@ export function DateSelect({
       label={label}
       value={value || null}
       options={options}
-      format={dayLabel}
+      format={(key) => dayLabel(key, locale)}
       onChange={onChange}
     />
   )

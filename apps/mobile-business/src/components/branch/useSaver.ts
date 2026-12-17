@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { SAVED_MESSAGE, saveErrorMessage, useBranchSync } from '@/lib/ownerApi'
+import { useLocale } from '@hawaleak/i18n'
+import { saveErrorMessage, saveText, useBranchSync } from '@/lib/ownerApi'
 
 /**
  * One save at a time for a form: tracks busy, the Arabic error (kept until
@@ -7,6 +8,7 @@ import { SAVED_MESSAGE, saveErrorMessage, useBranchSync } from '@/lib/ownerApi'
  * refetch.
  */
 export function useSaver() {
+  const { locale } = useLocale()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -28,18 +30,18 @@ export function useSaver() {
       setSaved(null)
       try {
         const out = await fn()
-        if (alive.current) setSaved(SAVED_MESSAGE)
+        if (alive.current) setSaved(saveText(locale).saved)
         useBranchSync.getState().bump()
         return out
       } catch (e) {
-        if (alive.current) setError(failure ? failure(e) : saveErrorMessage(e))
+        if (alive.current) setError(failure ? failure(e) : saveErrorMessage(e, locale))
         return undefined
       } finally {
         busy.current = false
         if (alive.current) setSaving(false)
       }
     },
-    [],
+    [locale],
   )
   return { saving, error, saved, run, clear: () => setError(null) }
 }

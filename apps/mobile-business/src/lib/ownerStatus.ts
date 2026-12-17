@@ -1,4 +1,6 @@
+import type { LocaleCode } from '@hawaleak/i18n'
 import type { OwnerPlace } from '@hawaleak/types'
+import { getHours } from '@/i18n/hours'
 
 const dayFmt = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Africa/Cairo',
@@ -17,10 +19,11 @@ const timeFmt = new Intl.DateTimeFormat('en-US', {
 export const cairoDayKey = (d: Date) => dayFmt.format(d)
 
 /** "9:00 م" for an instant, in Cairo time. */
-export function cairoTimeLabel(date: Date): string {
+export function cairoTimeLabel(date: Date, locale?: LocaleCode): string {
+  const h = getHours(locale)
   const parts = timeFmt.formatToParts(date)
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
-  return `${get('hour')}:${get('minute')} ${get('dayPeriod').toUpperCase() === 'PM' ? 'م' : 'ص'}`
+  return `${get('hour')}:${get('minute')} ${get('dayPeriod').toUpperCase() === 'PM' ? h.pm : h.am}`
 }
 
 /** The override in force right now, or null (none, or it has ended). */
@@ -38,10 +41,15 @@ export function activeOverride(
 export function overrideLabel(
   override: { status: 'OPEN' | 'CLOSED'; until: Date },
   now = new Date(),
+  locale?: LocaleCode,
 ): string {
-  const word = override.status === 'CLOSED' ? 'مقفول' : 'فاتح'
+  const h = getHours(locale)
+  const word = override.status === 'CLOSED' ? h.closed : h.open
   const tomorrow = cairoDayKey(override.until) !== cairoDayKey(now)
-  return `متسجل: ${word} لحد ${tomorrow ? 'بكرة ' : ''}${cairoTimeLabel(override.until)}`
+  return h.override({
+    word,
+    when: `${tomorrow ? h.tomorrow : ''}${cairoTimeLabel(override.until, locale)}`,
+  })
 }
 
 const HOUR = 3_600_000
@@ -52,11 +60,13 @@ const MIN_END_OF_DAY_MS = 30 * 60_000
 
 export type UntilPreset = 'hour' | 'threeHours' | 'endOfDay'
 
-export const UNTIL_PRESETS: { key: UntilPreset; label: string }[] = [
-  { key: 'hour', label: 'ساعة' },
-  { key: 'threeHours', label: '3 ساعات' },
-  { key: 'endOfDay', label: 'لحد آخر النهارده' },
-]
+const PRESET_KEYS: readonly UntilPreset[] = ['hour', 'threeHours', 'endOfDay']
+
+/** The "until" choices of the open/close sheet, labelled in `locale`. */
+export const untilPresets = (
+  locale?: LocaleCode,
+): { key: UntilPreset; label: string }[] =>
+  PRESET_KEYS.map((key) => ({ key, label: getHours(locale).until[key] }))
 
 const cairoFmt = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Africa/Cairo',
@@ -71,8 +81,17 @@ const cairoFmt = new Intl.DateTimeFormat('en-US', {
 
 /** Cairo's offset from UTC (minutes) at an instant, so Egypt's summer time is handled. */
 function cairoOffsetMin(at: Date): number {
-  const p = Object.fromEntries(cairoFmt.formatToParts(at).map((x) => [x.type, Number(x.value)]))
-  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second)
+  const p = Object.fromEntries(
+    cairoFmt.formatToParts(at).map((x) => [x.type, Number(x.value)]),
+  )
+  const asUtc = Date.UTC(
+    p.year,
+    p.month - 1,
+    p.day,
+    p.hour % 24,
+    p.minute,
+    p.second,
+  )
   return Math.round((asUtc - at.getTime()) / 60_000)
 }
 
@@ -106,5 +125,7 @@ export function overrideUntil(preset: UntilPreset, now = new Date()): string {
     }
     until = end.getTime()
   }
-  return new Date(Math.min(until, now.getTime() + MAX_OVERRIDE_MS)).toISOString()
+  return new Date(
+    Math.min(until, now.getTime() + MAX_OVERRIDE_MS),
+  ).toISOString()
 }

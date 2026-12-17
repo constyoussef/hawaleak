@@ -1,5 +1,6 @@
-import { I18nManager, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useLocale } from '@hawaleak/i18n'
 import { Text, type IconName } from '@/components/ui'
 import { space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
@@ -18,6 +19,7 @@ export function NavRow({
   onPress: () => void
 }) {
   const { colors } = useTheme()
+  const { isRTL } = useLocale()
   const styles = useThemedStyles(makeStyles)
   return (
     <Pressable
@@ -45,7 +47,7 @@ export function NavRow({
         </Text>
       ) : null}
       <Ionicons
-        name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'}
+        name={isRTL ? 'chevron-back' : 'chevron-forward'}
         size={20}
         color={colors.ink2}
       />

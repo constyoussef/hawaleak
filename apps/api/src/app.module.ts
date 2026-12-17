@@ -25,6 +25,7 @@ import { PlanModule } from './modules/plan/plan.module';
 import { JobsModule } from './modules/jobs/jobs.module';
 import { TransfersModule } from './modules/transfers/transfers.module';
 import { RidersModule } from './modules/riders/riders.module';
+import { AiModule } from './modules/ai/ai.module';
 import { AppVersionMiddleware } from './common/app-version.middleware';
 
 @Module({
@@ -53,6 +54,7 @@ import { AppVersionMiddleware } from './common/app-version.middleware';
     BusinessModule,
     TransfersModule,
     RidersModule,
+    AiModule,
     UsageModule,
     TargetsModule,
     PlanModule,

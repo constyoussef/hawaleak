@@ -1,6 +1,6 @@
 import type { ExpoConfig, ConfigContext } from 'expo/config'
 
-const APP_VERSION = '1.0.0'
+const APP_VERSION = '1.1.0'
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -21,10 +21,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     bundleIdentifier: 'com.hawaleak.app',
     infoPlist: {
-      // Arabic-only: iOS then lays out the whole app (text alignment, inputs,
-      // system UI) right-to-left even on an English device.
+      // Arabic is the default; English is opt-in (ADR-061). Declaring both
+      // lets iOS switch keyboards, share sheets and system dialogs per locale.
       CFBundleDevelopmentRegion: 'ar',
-      CFBundleLocalizations: ['ar'],
+      CFBundleLocalizations: ['ar', 'en'],
       // Only HTTPS and the Keychain (Apple's own encryption, exempt): skips
       // App Store Connect's export-compliance question on every build.
       ITSAppUsesNonExemptEncryption: false,

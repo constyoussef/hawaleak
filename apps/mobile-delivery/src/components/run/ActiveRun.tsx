@@ -4,31 +4,24 @@ import type { RiderTaskView } from '@hawaleak/types'
 import { AppText, Banner, Button, RouteLine, Screen, SlideToConfirm, Surface } from '@/components/ui'
 import { callNumber, openDirections } from '@/lib/maps'
 import { nextAction, RUN_STEPS } from '@/lib/run'
-import { ACTION_LABEL, STR } from '@/lib/strings'
+import { useDeliveryStrings } from '@/i18n/delivery'
 import { useRiderStore } from '@/store/useRiderStore'
 import { space, useTheme } from '@/theme'
 import { ProblemReport } from './ProblemReport'
 
-const HINT = {
-  ASSIGNED: STR.runHintAssigned,
-  AT_PICKUP: STR.runHintAtPickup,
-  PICKED_UP: STR.runHintPickedUp,
-  AT_DROPOFF: STR.runHintAtDropoff,
-} as const
-
 /** Steps that cannot be undone are a slide (with a plain button beside it). */
 const SLIDES = new Set(['PICKED_UP', 'DELIVERED'])
 
-/** A pill that says where the rider is: "الخطوة 2 من 4", as dots and words. */
 function StepDots({ status }: { status: string }) {
   const { colors } = useTheme()
-  const at = Math.max(0, RUN_STEPS.findIndex((s) => s === status))
+  const s = useDeliveryStrings()
+  const at = Math.max(0, RUN_STEPS.findIndex((st) => st === status))
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       <View style={{ flexDirection: 'row', gap: space.xs }}>
-        {RUN_STEPS.map((s, i) => (
+        {RUN_STEPS.map((st, i) => (
           <View
-            key={s}
+            key={st}
             style={{
               width: i === at ? 32 : 14,
               height: 14,
@@ -39,7 +32,7 @@ function StepDots({ status }: { status: string }) {
         ))}
       </View>
       <AppText variant="headline" tone="ink2">
-        {STR.runStep(at + 1, RUN_STEPS.length)}
+        {s.runStep({ n: at + 1, total: RUN_STEPS.length })}
       </AppText>
     </View>
   )
@@ -47,13 +40,20 @@ function StepDots({ status }: { status: string }) {
 
 /** The whole screen while a run is on: route line, one action at the bottom. */
 export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boolean }) {
-  const act = useRiderStore((s) => s.act)
+  const s = useDeliveryStrings()
+  const act = useRiderStore((st) => st.act)
   const [problem, setProblem] = useState(false)
   const action = nextAction(task)
   const canFail = task.allowedNext.includes('FAILED')
   const place = task.pickup.nameAr || task.pickup.name
   const pickedUp = task.status === 'PICKED_UP' || task.status === 'AT_DROPOFF'
-  const hint = HINT[task.status as keyof typeof HINT]
+  const hints = {
+    ASSIGNED: s.runHintAssigned,
+    AT_PICKUP: s.runHintAtPickup,
+    PICKED_UP: s.runHintPickedUp,
+    AT_DROPOFF: s.runHintAtDropoff,
+  } as const
+  const hint = hints[task.status as keyof typeof hints]
 
   if (problem) {
     return (
@@ -74,7 +74,7 @@ export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boo
           <View style={{ flex: 1 }}>
             <Button
               label={task.pickup.phone}
-              a11yLabel={STR.call}
+              a11yLabel={s.call}
               icon="call"
               variant="secondary"
               onPress={() => void callNumber(task.pickup.phone!)}
@@ -82,18 +82,18 @@ export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boo
           </View>
         ) : null}
         <View style={{ flex: 1 }}>
-          <Button label={STR.openMap} icon="navigate" variant="secondary" onPress={() => void openDirections(task)} />
+          <Button label={s.openMap} icon="navigate" variant="secondary" onPress={() => void openDirections(task)} />
         </View>
       </View>
       {action && SLIDES.has(action) ? (
         <>
-          <SlideToConfirm label={ACTION_LABEL[action]} onConfirm={() => void act(action)} />
-          <Button label={STR.slideHint} a11yLabel={ACTION_LABEL[action]} variant="text" onPress={() => void act(action)} />
+          <SlideToConfirm label={s.actionLabel[action]} onConfirm={() => void act(action)} />
+          <Button label={s.slideHint} a11yLabel={s.actionLabel[action]} variant="text" onPress={() => void act(action)} />
         </>
       ) : action ? (
-        <Button label={ACTION_LABEL[action]} onPress={() => void act(action)} />
+        <Button label={s.actionLabel[action]} onPress={() => void act(action)} />
       ) : null}
-      {canFail ? <Button label={ACTION_LABEL.FAILED} variant="danger" onPress={() => setProblem(true)} /> : null}
+      {canFail ? <Button label={s.actionLabel.FAILED} variant="danger" onPress={() => setProblem(true)} /> : null}
     </>
   )
 
@@ -103,7 +103,7 @@ export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boo
         <StepDots status={task.status} />
         {hint ? <AppText variant="display" accessibilityRole="header">{hint}</AppText> : null}
       </View>
-      {pending ? <Banner kind="warn" text={STR.pending} /> : null}
+      {pending ? <Banner kind="warn" text={s.pending} /> : null}
       <Surface style={{ padding: space.xl, flex: 1, justifyContent: 'center' }}>
         <RouteLine
           large
@@ -111,12 +111,12 @@ export function ActiveRun({ task, pending }: { task: RiderTaskView; pending: boo
           stops={[
             {
               kind: 'pickup',
-              caption: STR.pickup,
+              caption: s.pickup,
               title: place,
               lines: task.pickup.address ? [task.pickup.address] : undefined,
               done: pickedUp,
             },
-            { kind: 'dropoff', caption: STR.dropoff, title: task.dropoff.label, dim: !pickedUp },
+            { kind: 'dropoff', caption: s.dropoff, title: task.dropoff.label, dim: !pickedUp },
           ]}
         />
       </Surface>

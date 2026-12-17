@@ -6,7 +6,9 @@ import { BuildingStep } from '@/components/staff/BuildingStep'
 import { QuickAddForm } from '@/components/staff/QuickAddForm'
 import { ErrorState, useToast } from '@/components/ui'
 import { ScreenSkeleton } from '@/components/states/ListStates'
-import { SAVED_MESSAGE } from '@/hooks/useSaveFeedback'
+import { useStaffStrings } from '@/i18n/staff'
+import { useUiStrings } from '@/i18n/ui'
+import { useLocale } from '@hawaleak/i18n'
 import { space } from '@/theme'
 import { usePlace } from '@/hooks/usePlaces'
 import { useSavePlaceEntry } from '@/hooks/useStaffPlaces'
@@ -23,6 +25,9 @@ export default function EditPlaceScreen() {
   const { data: place, isLoading, isError, refetch } = usePlace(id)
   const save = useSavePlaceEntry()
   const toast = useToast()
+  const t = useStaffStrings().edit
+  const ui = useUiStrings()
+  const { locale } = useLocale()
   const [draft, setDraft] = useState<QuickAddDraft | null>(null)
 
   useEffect(() => {
@@ -62,22 +67,22 @@ export default function EditPlaceScreen() {
   return (
     <QuickAddForm
       draft={draft}
-      title="تعديل مكان"
+      title={t.title}
       editingId={id}
       saved={place ? { categoryId: place.categoryId, attributes: place.attributes ?? {} } : undefined}
       extra={
         place ? (
           <>
-            <BuildingStep placeId={id} lat={place.lat} lng={place.lng} current={currentLinkSummary(place)} />
+            <BuildingStep placeId={id} lat={place.lat} lng={place.lng} current={currentLinkSummary(place, locale)} />
             {placeCategory(place).supportsDoctors ? <PlaceDoctors placeId={id} staff /> : null}
           </>
         ) : null
       }
       update={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))}
-      submitLabel="حفظ التعديلات"
+      submitLabel={t.submit}
       onSubmit={async (input) => {
         await save.mutateAsync({ id, input })
-        toast.show(SAVED_MESSAGE)
+        toast.show(ui.savedToast)
         router.back()
       }}
     />

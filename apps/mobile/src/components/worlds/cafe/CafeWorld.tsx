@@ -3,6 +3,7 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Chip, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useArea } from '@/hooks/useArea'
@@ -20,19 +21,20 @@ import { useWorldFilters, useWorldList } from '../shared/useWorldFilters'
 import { WorldFlatList } from '../shared/WorldFlatList'
 import { WorldTopBar } from '../shared/WorldTopBar'
 import { SteamMotif } from '../motifs'
+import { useWorldsStrings } from '@/i18n/worlds'
 import { NoiseMeter } from './NoiseMeter'
 
 type Icon = keyof typeof Ionicons.glyphMap
 
 /** The moods a visit can be about: yes/no fields, offered only when the admin made them filterable. */
-const MOODS: { key: string; icon: Icon; line: string }[] = [
-  { key: 'goodForWork', icon: 'laptop-outline', line: 'مكان هادي تركّز فيه' },
-  { key: 'freeWifi', icon: 'wifi', line: 'نت من غير ما تدفع' },
-  { key: 'chargingSpots', icon: 'flash-outline', line: 'شاحن جنبك' },
+const MOOD_DEFS: { key: string; icon: Icon; lineKey: 'moodGoodForWork' | 'moodFreeWifi' | 'moodChargingSpots' }[] = [
+  { key: 'goodForWork', icon: 'laptop-outline', lineKey: 'moodGoodForWork' },
+  { key: 'freeWifi', icon: 'wifi', lineKey: 'moodFreeWifi' },
+  { key: 'chargingSpots', icon: 'flash-outline', lineKey: 'moodChargingSpots' },
 ]
 
 /**
- * "عايز تقعد فين؟": mood first. A few big mood choices (from the filterable
+ * "Where do you want to sit?": mood first. A few big mood choices (from the filterable
  * yes/no fields), then full-width photo cards, one to a row, each with a
  * drawn noise meter, the drink price band and sockets. Warm and unhurried;
  * a place with no photo gets a calm steam-and-cup panel, not a grey box.
@@ -40,43 +42,46 @@ const MOODS: { key: string; icon: Icon; line: string }[] = [
 export function CafeWorld({ category, openNowParam }: WorldListProps) {
   const styles = useThemedStyles(makeStyles)
   const area = useArea()
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const tint = useTint(category.colorKey)
   const count = useCategoryCount(category.slug)
   const filters = useWorldFilters({ openNowParam, openNowDefault: false })
   const { flags, attrs, toggleFlag, setAttr, clear, anyFilter } = filters
   const list = useWorldList(category, filters)
   const collecting = isCollecting({ count, pending: list.query.isPending, loaded: list.items.length })
-  const moods = MOODS.flatMap((m) => {
+  const moods = MOOD_DEFS.flatMap((m) => {
     const def = filterDefinition(category.attributes, m.key)
-    return def ? [{ ...m, def }] : []
+    return def ? [{ ...m, def, line: t.cafe[m.lineKey] }] : []
   })
   const type = filterDefinition(category.attributes, 'cafeType')
+  const areaName = area.data ? (locale === 'en' ? area.data.nameEn || area.data.nameAr : area.data.nameAr) : null
 
   const header = (
     <View style={styles.header}>
       <WorldTopBar solid />
       <View style={styles.pad}>
-        <View accessible accessibilityRole="header" accessibilityLabel="عايز تقعد فين؟">
-          <Text variant="display">عايز تقعد</Text>
+        <View accessible accessibilityRole="header" accessibilityLabel={t.cafe.headerA11y}>
+          <Text variant="display">{t.cafe.headlineLine1}</Text>
           <Text variant="display" style={{ color: tint.fg }}>
-            فين؟
+            {t.cafe.headlineLine2}
           </Text>
         </View>
-        {area.data ? <Text variant="body" color="ink2">{`في ${area.data.nameAr}`}</Text> : null}
+        {areaName ? <Text variant="body" color="ink2">{t.common.inArea({ area: areaName })}</Text> : null}
       </View>
       {collecting ? null : (
         <>
           {moods.length > 0 ? (
             <View>
               <Text variant="sectionHeading" accessibilityRole="header" style={[styles.pad, styles.sectionTitle]}>
-                مزاجك إيه؟
+                {t.cafe.moodHeading}
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moods}>
                 {moods.map((m) => (
                   <Mood
                     key={m.key}
                     icon={m.icon}
-                    label={m.def.labelAr}
+                    label={locale === 'en' ? m.def.labelEn || m.def.labelAr : m.def.labelAr}
                     line={m.line}
                     on={attrs[m.key] === 'true'}
                     tint={tint}
@@ -87,12 +92,12 @@ export function CafeWorld({ category, openNowParam }: WorldListProps) {
             </View>
           ) : null}
           <View style={[styles.pad, styles.chipRow]}>
-            <Chip label="فاتح دلوقتي" selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
+            <Chip label={t.common.openNow} selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
             {type
               ? type.options.map((o) => (
                   <Chip
                     key={o.value}
-                    label={o.labelAr}
+                    label={locale === 'en' ? o.labelEn || o.labelAr : o.labelAr}
                     selected={attrs.cafeType === o.value}
                     onPress={() => setAttr('cafeType', attrs.cafeType === o.value ? null : o.value)}
                   />
@@ -117,9 +122,9 @@ export function CafeWorld({ category, openNowParam }: WorldListProps) {
       skeleton="cards"
       renderItem={(p) => <CafeCard place={p} tint={tint} />}
       empty={{
-        title: 'مفيش كافيهات مطابقة',
-        helper: 'جرّب تدوّر باسم الكافيه.',
-        helperFiltered: 'جرّب تشيل فلتر علشان تشوف كافيهات أكتر.',
+        title: t.cafe.emptyTitle,
+        helper: t.cafe.emptyHelper,
+        helperFiltered: t.cafe.emptyFilteredHelper,
       }}
     />
   )
@@ -170,6 +175,7 @@ function Mood({
 function CafeCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useWorldsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   const [failed, setFailed] = useState(false)
   const defs: AttributeDefinition[] = definitionsFor(useCategories(), placeCategory(place).id)
@@ -186,9 +192,9 @@ function CafeCard({ place, tint }: { place: PublicPlace; tint: Tint }) {
     <View style={styles.card}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, headline, caption, price, noiseLabel ? `الضوضاء ${noiseLabel}` : null, sockets?.label]
+        accessibilityLabel={[name, headline, caption, price, noiseLabel ? t.cafe.noiseA11y({ noise: noiseLabel }) : null, sockets?.label]
           .filter(Boolean)
-          .join('، ')}
+          .join(t.common.commaSeparator)}
         onPress={() => router.push(`/place/${place.id}`)}
         {...handlers}
         style={[styles.cardBody, animatedStyle]}

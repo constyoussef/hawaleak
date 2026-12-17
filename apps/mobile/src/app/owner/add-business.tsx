@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as Location from 'expo-location'
 import { useQueryClient } from '@tanstack/react-query'
+import { useLocale } from '@hawaleak/i18n'
+import { useOwnerStrings } from '@/i18n/owner'
 import {
   AppText,
   Banner,
@@ -49,6 +51,8 @@ export default function AddBusinessScreen() {
   const router = useRouter()
   const qc = useQueryClient()
   const toast = useToast()
+  const { locale } = useLocale()
+  const t = useOwnerStrings()
   const enabled = useOnlineClaims()
   const categories = useCategories()
   const [step, setStep] = useState<Step>('form')
@@ -66,18 +70,18 @@ export default function AddBusinessScreen() {
         .sort((a, b) => a.sort - b.sort)
         .map((c) => ({
           value: c.id,
-          label: c.nameAr,
+          label: locale === 'en' ? c.nameEn || c.nameAr : c.nameAr,
           icon: isIconName(c.icon) ? c.icon : 'ellipse-outline',
           colorKey: c.colorKey,
         })),
-    [categories],
+    [categories, locale],
   )
   const patch = (p: Partial<BusinessForm>) => setForm((f) => ({ ...f, ...p }))
 
   if (!enabled) {
     return (
       <View style={styles.pad}>
-        <EmptyState title="إضافة نشاط مش متاحة دلوقتي" helper="جرّب تاني بعد شوية." icon="time-outline" />
+        <EmptyState title={t.addBusiness.disabledTitle} helper={t.addBusiness.disabledHelper} icon="time-outline" />
       </View>
     )
   }
@@ -91,7 +95,7 @@ export default function AddBusinessScreen() {
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest })
       patch({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: Math.round(pos.coords.accuracy ?? 0) })
     } catch {
-      setError('مقدرناش ناخد موقعك. شغّل الـ GPS واسمح للأبلكيشن بالموقع.')
+      setError(t.addBusiness.locationError)
     } finally {
       setLocating(false)
     }
@@ -151,15 +155,15 @@ export default function AddBusinessScreen() {
     const submit = async ({ photo, note }: { photo?: EvidencePayload; note: string }) => {
       await api.post(`/businesses/${encodeURIComponent(businessId)}/submit`, { ...photo, note: note || undefined })
       await qc.invalidateQueries({ queryKey: claimKeys.all })
-      toast.show('نشاطك اتبعت للمراجعة')
+      toast.show(t.addBusiness.sentToast)
       router.replace('/owner/requests')
     }
     return (
       <EvidenceStep
-        submitLabel="ابعت للمراجعة"
+        submitLabel={t.common.sendForReview}
         onSubmit={submit}
-        noteLabel="ملاحظة للفريق (اختياري)"
-        intro="المسودة اتحفظت. كمّل بصورة لواجهة المكان وانت فيه (من الكاميرا مباشرة). فريقنا بيتصل بالرقم اللي كتبته قبل الموافقة. لو مش دلوقتي، تقدر تكمّل بعدين من «طلباتي»."
+        noteLabel={t.common.noteForTeamLabel}
+        intro={t.addBusiness.evidenceIntro}
       />
     )
   }
@@ -171,7 +175,7 @@ export default function AddBusinessScreen() {
         error={error}
         footer={
           <Button
-            label="كمّل بإضافة نشاطي"
+            label={t.addBusiness.continueAddingButton}
             size="lg"
             fullWidth
             loading={busy}
@@ -182,10 +186,10 @@ export default function AddBusinessScreen() {
       >
         <View style={styles.block}>
           <AppText variant="sectionHeading" accessibilityRole="header">
-            ممكن المكان ده موجود أصلاً
+            {t.addBusiness.duplicatesTitle}
           </AppText>
           <AppText variant="bodyLarge" color="ink2">
-            لقينا أماكن قريبة أو برقم قريب من اللي كتبته. لو واحد منهم مكانك، اطلب ملكيته بدل ما تضيفه تاني.
+            {t.addBusiness.duplicatesBody}
           </AppText>
         </View>
         {matches.map((m) => {
@@ -196,22 +200,25 @@ export default function AddBusinessScreen() {
                 <ListRow
                   icon="storefront-outline"
                   title={m.nameAr || m.name}
-                  subtitle={`${formatDistance(m.distanceM / 1000)} · ${m.reason === 'phone' ? 'نفس رقم التليفون' : 'اسم شبه اسمك'}`}
+                  subtitle={t.addBusiness.matchMeta({
+                    distance: formatDistance(m.distanceM / 1000),
+                    reason: m.reason === 'phone' ? t.addBusiness.matchPhoneReason : t.addBusiness.matchNameReason,
+                  })}
                 />
               </ListSection>
               {isDismissed ? (
                 <AppText variant="caption" color="ink2">
-                  تمام، ده مش مكانك.
+                  {t.addBusiness.dismissedNote}
                 </AppText>
               ) : (
                 <View style={styles.row}>
                   <Button
-                    label="ده مكاني، اطلب ملكيته"
+                    label={t.addBusiness.thisIsMineButton}
                     style={styles.grow}
                     onPress={() => router.push({ pathname: '/owner/claim/[placeId]', params: { placeId: m.id } })}
                   />
                   <Button
-                    label="مش مكاني"
+                    label={t.addBusiness.notMineButton}
                     variant="secondary"
                     onPress={() => setDismissed((d) => [...d, m.id])}
                   />
@@ -230,27 +237,27 @@ export default function AddBusinessScreen() {
       error={error}
       footer={
         <>
-          <Button label="كمّل" size="lg" fullWidth loading={busy} disabled={!businessFormReady(form)} onPress={check} />
+          <Button label={t.addBusiness.continueButton} size="lg" fullWidth loading={busy} disabled={!businessFormReady(form)} onPress={check} />
           {!businessFormReady(form) ? (
             <AppText variant="caption" color="ink2" style={styles.center}>
-              لازم: النوع، الاسم بالعربي، الرقم، والموقع
+              {t.addBusiness.requiredHint}
             </AppText>
           ) : null}
         </>
       }
     >
       <AppText variant="bodyLarge" color="ink2">
-        ضيف نشاطك على حواليك. بعد المراجعة بيظهر للناس. لازم تكون في المكان وانت بتضيفه.
+        {t.addBusiness.formIntro}
       </AppText>
       <View style={styles.block}>
-        <SectionHeader title="نوع المكان" />
+        <SectionHeader title={t.addBusiness.categoryHeading} />
         <ChoiceGrid options={tiles} value={form.categoryId} onChange={(categoryId) => patch({ categoryId })} />
       </View>
-      <TextField label="اسم المكان بالعربي" value={form.nameAr} onChangeText={(nameAr) => patch({ nameAr })} />
-      <TextField label="الاسم بالإنجليزي (اختياري)" ltr value={form.name} onChangeText={(name) => patch({ name })} />
+      <TextField label={t.addBusiness.nameArLabel} value={form.nameAr} onChangeText={(nameAr) => patch({ nameAr })} />
+      <TextField label={t.addBusiness.nameEnLabel} ltr value={form.name} onChangeText={(name) => patch({ name })} />
       <TextField
-        label="رقم تليفون المكان"
-        helper="فريقنا هيتصل بالرقم ده للتأكد."
+        label={t.addBusiness.phoneLabel}
+        helper={t.addBusiness.phoneHelper}
         placeholder="01012345678"
         keyboardType="phone-pad"
         ltr
@@ -258,9 +265,9 @@ export default function AddBusinessScreen() {
         onChangeText={(phone) => patch({ phone })}
       />
       <View style={styles.block}>
-        <SectionHeader title="الموقع" />
+        <SectionHeader title={t.addBusiness.locationHeading} />
         <Button
-          label={form.lat !== null ? 'حدّث موقعي' : 'خد موقعي الحالي'}
+          label={form.lat !== null ? t.addBusiness.updateLocationButton : t.addBusiness.getLocationButton}
           variant="secondary"
           icon="locate"
           loading={locating}
@@ -268,11 +275,11 @@ export default function AddBusinessScreen() {
         />
         {form.lat !== null ? (
           <AppText variant="caption" color="ink2">
-            {`اتسجّل الموقع. الدقة: حوالي ${form.accuracyM ?? 0} متر.`}
+            {t.addBusiness.locationRecorded({ accuracy: form.accuracyM ?? 0 })}
           </AppText>
         ) : null}
         {inaccurate ? (
-          <Banner variant="warning" message="إشارة الـ GPS ضعيفة. اطلع في مكان مفتوح وحدّث الموقع." />
+          <Banner variant="warning" message={t.addBusiness.gpsWeakWarning} />
         ) : null}
       </View>
     </FormPage>

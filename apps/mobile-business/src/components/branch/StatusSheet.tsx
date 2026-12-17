@@ -1,11 +1,14 @@
 import { Pressable, View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
+import { getBranchText, useBranchText } from '@/i18n/branch'
 import { AppText, Banner, Sheet } from '@/components/ui'
-import { UNTIL_PRESETS, type UntilPreset } from '@/lib/ownerStatus'
+import { untilPresets, type UntilPreset } from '@/lib/ownerStatus'
 import { radius, space, useTheme } from '@/theme'
 
+/** Arabic copy, kept for existing callers; the sheet follows the active language. */
 export const STATUS_SHEET_TEXT = {
-  closeUntil: 'مقفول لحد إمتى؟',
-  openUntil: 'فاتح لحد إمتى؟',
+  closeUntil: getBranchText('ar').status.closeUntil,
+  openUntil: getBranchText('ar').status.openUntil,
 } as const
 
 /** "For how long?" presets for an open/closed override. */
@@ -25,6 +28,8 @@ export function StatusSheet({
   onPick: (key: UntilPreset) => void
 }) {
   const { colors } = useTheme()
+  const { locale } = useLocale()
+  const STATUS_SHEET_TEXT = useBranchText().status
   return (
     <Sheet
       visible={visible}
@@ -32,7 +37,7 @@ export function StatusSheet({
       title={isOpen ? STATUS_SHEET_TEXT.closeUntil : STATUS_SHEET_TEXT.openUntil}
     >
       <View style={{ gap: space.sm }}>
-        {UNTIL_PRESETS.map((p) => (
+        {untilPresets(locale).map((p) => (
           <Pressable
             key={p.key}
             accessibilityRole="button"

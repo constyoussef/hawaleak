@@ -42,7 +42,7 @@ export function TaskDetail({ initial, riders }: { initial: AdminTaskDetail; ride
     setTask(res.data)
     setCancelOpen(false)
     setReason("")
-    toast({ title: t(`done.${done}`), tone: "success" })
+    toast({ title: t(`done.${done}` as Parameters<typeof t>[0]), tone: "success" })
     router.refresh()
   }
 

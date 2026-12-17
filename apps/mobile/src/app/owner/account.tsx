@@ -6,14 +6,10 @@ import { signInOwner, signUpOwner } from '@/lib/ownerAccount'
 import { MIN_PASSWORD, ownerAuthError } from '@/lib/ownerAuth'
 import { signupError } from '@/lib/ownerClaims'
 import { canClaim, useAuthStore } from '@/store/useAuthStore'
+import { useOwnerStrings } from '@/i18n/owner'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 type Mode = 'signup' | 'login'
-
-const MODES = [
-  { value: 'signup', label: 'حساب جديد' },
-  { value: 'login', label: 'عندي حساب' },
-] as const
 
 /**
  * Where "Claim this place" and "Add my business" start for someone who is
@@ -25,6 +21,7 @@ const MODES = [
 export default function OwnerAccountScreen() {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useOwnerStrings()
   const params = useLocalSearchParams<{ next?: string; mode?: Mode }>()
   const next = params.next || '/owner/requests'
   const setSession = useAuthStore((s) => s.setSession)
@@ -67,14 +64,19 @@ export default function OwnerAccountScreen() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <SegmentedControl options={MODES} value={mode} onChange={switchMode} />
+        <SegmentedControl
+          options={[
+            { value: 'signup', label: t.account.signupTab },
+            { value: 'login', label: t.common.existingAccountTab },
+          ]}
+          value={mode}
+          onChange={switchMode}
+        />
         <AppText variant="bodyLarge" color="ink2">
-          {signup
-            ? 'الحساب ده لتقديم طلب ملكية مكان أو إضافة نشاطك. فريق حواليك بيتصل بالرقم المسجل للمكان قبل أي موافقة.'
-            : 'ادخل برقم موبايلك وكلمة السر اللي عملتها قبل كده.'}
+          {signup ? t.account.signupPrompt : t.common.loginPrompt}
         </AppText>
         <TextField
-          label="رقم الموبايل"
+          label={t.common.phoneLabel}
           placeholder="01012345678"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
@@ -84,8 +86,8 @@ export default function OwnerAccountScreen() {
           onChangeText={setPhone}
         />
         <TextField
-          label="كلمة السر"
-          helper={signup ? `${MIN_PASSWORD} حروف أو أرقام على الأقل.` : undefined}
+          label={t.common.passwordLabel}
+          helper={signup ? t.account.passwordHelper({ min: MIN_PASSWORD }) : undefined}
           secureTextEntry
           autoCapitalize="none"
           textContentType={signup ? 'newPassword' : 'password'}
@@ -96,8 +98,8 @@ export default function OwnerAccountScreen() {
         />
         {signup ? (
           <TextField
-            label="اكتب كلمة السر تاني"
-            error={mismatch ? 'كلمتين السر مش زي بعض' : undefined}
+            label={t.common.confirmPasswordLabel}
+            error={mismatch ? t.common.passwordMismatch : undefined}
             secureTextEntry
             autoCapitalize="none"
             textContentType="newPassword"
@@ -109,7 +111,7 @@ export default function OwnerAccountScreen() {
         ) : null}
         {error ? <Banner variant="warning" message={error} /> : null}
         <Button
-          label={signup ? 'سجّل وكمّل' : 'دخول'}
+          label={signup ? t.account.signupSubmit : t.common.loginButton}
           size="lg"
           fullWidth
           onPress={submit}

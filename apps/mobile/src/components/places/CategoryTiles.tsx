@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
 import type { Category } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import { Arc, CategoryIcon, Text, useCategoryAccent } from '@/components/ui'
+import { usePlaceStrings } from '@/i18n/place'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 const COLUMNS = 4
@@ -35,6 +37,8 @@ export function CategoryTiles({
   featured?: string
 }) {
   const styles = useThemedStyles(makeStyles)
+  const { locale } = useLocale()
+  const t = usePlaceStrings()
   const [width, setWidth] = useState(0)
   const firstDoctors = onDoctorsPress
     ? categories.find((x) => x.supportsDoctors)?.id
@@ -42,7 +46,7 @@ export function CategoryTiles({
   const items = categories.flatMap((c): TileItem[] => {
     const main: TileItem = {
       key: c.slug,
-      label: c.pluralAr,
+      label: locale === 'en' ? c.pluralEn || c.pluralAr : c.pluralAr,
       icon: c.icon,
       colorKey: c.colorKey,
       onPress: () => onPress(c),
@@ -50,7 +54,7 @@ export function CategoryTiles({
     if (!onDoctorsPress || c.id !== firstDoctors) return [main]
     return [
       main,
-      { key: DOCTORS, label: 'دكاترة', icon: 'people', colorKey: c.colorKey, onPress: onDoctorsPress },
+      { key: DOCTORS, label: t.doctorsTile, icon: 'people', colorKey: c.colorKey, onPress: onDoctorsPress },
     ]
   })
   const lead = featured ? items.find((i) => i.key === featured) : undefined

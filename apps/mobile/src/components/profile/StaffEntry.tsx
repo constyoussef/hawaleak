@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native'
 import { useRouter } from 'expo-router'
 import { AppText } from '@/components/ui'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { canClaim, isStaff, useAuthStore } from '@/store/useAuthStore'
 import { space } from '@/theme'
 
@@ -11,6 +11,7 @@ import { space } from '@/theme'
  * live under «مساحة العمل» (ActivitySection).
  */
 export function StaffEntry() {
+  const account = useAccountStrings()
   const router = useRouter()
   const user = useAuthStore((st) => st.user)
   if (isStaff(user) || canClaim(user)) return null

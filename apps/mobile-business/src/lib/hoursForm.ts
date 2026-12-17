@@ -1,15 +1,16 @@
+import type { LocaleCode } from '@hawaleak/i18n'
 import type { PlaceHoursRow } from '@hawaleak/types'
+import { getHours, weekdayName } from '@/i18n/hours'
 
 /** Egyptian week order for display: Saturday first. Values are JS weekdays. */
-export const WEEK = [
-  { day: 6, label: 'السبت' },
-  { day: 0, label: 'الأحد' },
-  { day: 1, label: 'الاثنين' },
-  { day: 2, label: 'الثلاثاء' },
-  { day: 3, label: 'الأربعاء' },
-  { day: 4, label: 'الخميس' },
-  { day: 5, label: 'الجمعة' },
-] as const
+const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5] as const
+
+/** The week in display order with each day's name in `locale`. */
+export const weekDays = (locale?: LocaleCode) =>
+  WEEK_ORDER.map((day) => ({ day, label: weekdayName(day, locale) }))
+
+/** The week in display order, Arabic names (kept for existing callers and tests). */
+export const WEEK = weekDays('ar')
 
 export type Interval = { opens: number; closes: number } // minutes from midnight
 
@@ -63,13 +64,14 @@ export function fromWeekly(rows: PlaceHoursRow[]): HoursForm {
   return { mode: 'perDay', days }
 }
 
-/** 540 → "9:00 ص", 1290 → "9:30 م", 0/1440 → "12:00 ص". */
-export function timeLabel(min: number): string {
+/** 540 → "9:00 ص" ("9:00 AM" in English), 1290 → "9:30 م", 0/1440 → "12:00 ص". */
+export function timeLabel(min: number, locale?: LocaleCode): string {
+  const h = getHours(locale)
   const m = ((min % 1440) + 1440) % 1440
   const h24 = Math.floor(m / 60)
   const mm = String(m % 60).padStart(2, '0')
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12
-  return `${h12}:${mm} ${h24 < 12 ? 'ص' : 'م'}`
+  return `${h12}:${mm} ${h24 < 12 ? h.am : h.pm}`
 }
 
 /** Closing at or before opening means it runs past midnight. */
@@ -79,13 +81,14 @@ export const pastMidnight = (i: Interval) => i.closes <= i.opens && !(i.opens ==
 export const TIME_SLOTS = Array.from({ length: 48 }, (_, k) => k * 30)
 
 /** One weekday of a weekly schedule: "إجازة", "24 ساعة" or "9:00 ص - 2:00 م ، 5:00 م - 9:00 م". */
-export function dayHoursLabel(rows: PlaceHoursRow[], weekday: number): string {
+export function dayHoursLabel(rows: PlaceHoursRow[], weekday: number, locale?: LocaleCode): string {
+  const h = getHours(locale)
   const day = rows
     .filter((r) => r.weekday === weekday)
     .sort((a, b) => a.opensMin - b.opensMin)
-  if (day.length === 0) return 'إجازة'
-  if (day.some((r) => r.opensMin === 0 && r.closesMin === 1440)) return '24 ساعة'
+  if (day.length === 0) return h.dayOff
+  if (day.some((r) => r.opensMin === 0 && r.closesMin === 1440)) return h.allDay
   return day
-    .map((r) => `${timeLabel(r.opensMin)} - ${timeLabel(r.closesMin)}`)
-    .join(' ، ')
+    .map((r) => `${timeLabel(r.opensMin, locale)} - ${timeLabel(r.closesMin, locale)}`)
+    .join(h.listSeparator)
 }

@@ -1,8 +1,11 @@
-import { CODE_MESSAGES, GENERIC_SAVE_ERROR, errorCode } from '@/lib/buildingLink'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { errorText } from '@/i18n/errorText'
+import { buildingCodeMessage, errorCode } from '@/lib/buildingLink'
 
-export const NETWORK_SAVE_MESSAGE =
-  'الحفظ فشل. البيانات محفوظة على الموبايل، جرّب تاني لما النت يرجع.'
-export const PHOTO_UPLOAD_MESSAGE = 'الصورة مترفعتش. البيانات محفوظة، جرّب تاني.'
+/** Arabic facades for tests and older callers (prefer `saveErrorMessage`). */
+export const NETWORK_SAVE_MESSAGE = errorText('ar').save.network
+export const PHOTO_UPLOAD_MESSAGE = errorText('ar').save.photo
 
 interface ApiErrorShape {
   message?: unknown
@@ -30,39 +33,41 @@ function trimmed(text: string): string {
 export function saveErrorMessage(
   error: unknown,
   { draftKept = true }: { draftKept?: boolean } = {},
+  locale: LocaleCode = currentLocale(),
 ): string {
-  const network = draftKept ? NETWORK_SAVE_MESSAGE : GENERIC_SAVE_ERROR
+  const t = errorText(locale).save
+  const network = draftKept ? t.network : t.failed
   const e = (error ?? {}) as ApiErrorShape
   const status = e.response?.status
   if (status === undefined) {
     return typeof e.message === 'string' && e.message.startsWith('Photo upload')
-      ? PHOTO_UPLOAD_MESSAGE
+      ? t.photo
       : network
   }
   const msg = serverMessage(e)
   if (status === 400) {
     if (/outside every area/i.test(msg)) {
-      return 'المكان ده برّه مناطق حواليك (فاقوس وغيرها). اتأكد إنك واقف عند المكان، أو كلّم الأدمن يضيفه.'
+      return t.outsideArea
     }
-    if (/category is not active/i.test(msg)) return 'الفئة دي مش متاحة دلوقتي.'
+    if (/category is not active/i.test(msg)) return t.categoryInactive
     return msg
-      ? `في بيانات مش مظبوطة: ${trimmed(msg)}`
-      : 'في بيانات مش مظبوطة. راجعها وجرّب تاني.'
+      ? t.invalidWith({ detail: trimmed(msg) })
+      : t.invalid
   }
   if (status === 401) {
     return draftKept
-      ? 'انتهت الجلسة. سجّل دخول تاني والبيانات هتفضل محفوظة.'
-      : 'انتهت الجلسة. سجّل دخول تاني.'
+      ? t.sessionKept
+      : t.session
   }
-  if (status === 403) return 'حسابك مش مسموح له يعمل كده.'
+  if (status === 403) return t.forbidden
   if (status === 409) {
     const code = errorCode(error)
-    return (code && CODE_MESSAGES[code]) || 'في مكان شبهه متسجّل قبل كده.'
+    return (code && buildingCodeMessage(code, locale)) || t.duplicate
   }
   if (status >= 500) {
     return draftKept
-      ? 'في مشكلة في السيرفر. البيانات محفوظة، جرّب كمان شوية.'
-      : 'في مشكلة في السيرفر. جرّب كمان شوية.'
+      ? t.serverKept
+      : t.server
   }
   return network
 }

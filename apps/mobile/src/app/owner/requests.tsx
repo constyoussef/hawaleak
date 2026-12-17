@@ -25,14 +25,15 @@ import {
   reasonText,
   retryAfter,
   type ClaimSummary,
-  type ClaimTone,
 } from '@/lib/ownerClaims'
+import { useOwnerStrings } from '@/i18n/owner'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
-/** "طلباتي": the user's claims and draft businesses, each with its state and what they can do next. */
+/** "My requests": the user's claims and draft businesses, each with its state and what they can do next. */
 export default function RequestsScreen() {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useOwnerStrings()
   const enabled = useOnlineClaims()
   const claims = useMyClaims()
   const drafts = useMyDrafts()
@@ -79,10 +80,10 @@ export default function RequestsScreen() {
     return (
       <View style={styles.pad}>
         <EmptyState
-          title="مفيش طلبات لسه"
-          helper="لو مكان على حواليك بتاعك، افتحه واطلب ملكيته. ولو مش موجود، ضيف نشاطك."
+          title={t.requests.emptyTitle}
+          helper={t.requests.emptyHelper}
           icon="document-text-outline"
-          action={enabled ? { label: 'ضيف نشاطي', onPress: () => router.push('/owner/add-business') } : undefined}
+          action={enabled ? { label: t.requests.addBusinessAction, onPress: () => router.push('/owner/add-business') } : undefined}
         />
       </View>
     )
@@ -91,7 +92,7 @@ export default function RequestsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text variant="largeHeading" accessibilityRole="header">
-        طلباتي
+        {t.requests.title}
       </Text>
       {error ? <Banner variant="warning" message={error} /> : null}
 
@@ -105,12 +106,12 @@ export default function RequestsScreen() {
               {d.business.nameAr || d.business.name}
             </Text>
           </View>
-          <ClaimPill tone="action" label="مسودة لسه ما اتبعتتش" />
+          <ClaimPill tone="action" label={t.requests.draftPill} />
           <Text variant="bodySmall" color="ink2">
-            كمّل بصورة للمكان عشان نراجعه.
+            {t.requests.draftBody}
           </Text>
           <Button
-            label="كمّل وابعت للمراجعة"
+            label={t.requests.draftContinue}
             onPress={() => router.push({ pathname: '/owner/submit/[businessId]', params: { businessId: d.business.id } })}
           />
         </Surface>
@@ -123,7 +124,7 @@ export default function RequestsScreen() {
         const draft = draftOfPlace.get(c.placeId)
         const canRetryNow = !!retry && retry.getTime() <= Date.now()
         return (
-          <Surface key={c.id} style={styles.card} accessibilityLabel={`${c.placeNameAr || c.placeName}: ${state.label}`}>
+          <Surface key={c.id} style={styles.card} accessibilityLabel={t.requests.claimA11y({ name: c.placeNameAr || c.placeName, label: state.label })}>
             <View style={styles.head}>
               <CategoryIcon icon="storefront-outline" size={40} />
               <Text variant="headline" style={styles.name}>
@@ -136,26 +137,26 @@ export default function RequestsScreen() {
             </Text>
             {c.status === 'MORE_INFO_REQUIRED' && c.infoRequest ? (
               <View style={styles.question}>
-                <Text variant="bodySmall">{`سؤال الفريق: ${c.infoRequest}`}</Text>
+                <Text variant="bodySmall">{t.common.teamQuestionBanner({ question: c.infoRequest })}</Text>
               </View>
             ) : null}
-            {reason ? <Text variant="bodySmall">{`السبب: ${reason}`}</Text> : null}
+            {reason ? <Text variant="bodySmall">{t.common.reasonLine({ reason })}</Text> : null}
             {retry && !draft ? (
               <Text variant="caption" color="ink2">
-                {canRetryNow ? 'تقدر تقدّم طلب جديد دلوقتي.' : `تقدر تقدّم تاني بعد ${dateLabel(retry)}.`}
+                {canRetryNow ? t.requests.canRetryNow : t.requests.canRetryAfter({ date: dateLabel(retry) })}
               </Text>
             ) : null}
 
             <View style={styles.actions}>
               {c.status === 'MORE_INFO_REQUIRED' ? (
                 <Button
-                  label="رد على الفريق"
+                  label={t.requests.answerAction}
                   onPress={() => router.push({ pathname: '/owner/answer/[id]', params: { id: c.id } })}
                 />
               ) : null}
               {(c.status === 'REJECTED' || c.status === 'WITHDRAWN') && draft && draft.business.verification !== 'PENDING' ? (
                 <Button
-                  label={c.status === 'REJECTED' ? 'عدّل وابعت تاني' : 'ابعت للمراجعة تاني'}
+                  label={c.status === 'REJECTED' ? t.requests.editResubmitAction : t.requests.resubmitAction}
                   onPress={() =>
                     router.push({ pathname: '/owner/submit/[businessId]', params: { businessId: draft.business.id } })
                   }
@@ -163,12 +164,12 @@ export default function RequestsScreen() {
               ) : null}
               {c.status === 'REJECTED' && !draft && canRetryNow ? (
                 <Button
-                  label="اطلب الملكية تاني"
+                  label={t.requests.claimAgainAction}
                   onPress={() => router.push({ pathname: '/owner/claim/[placeId]', params: { placeId: c.placeId } })}
                 />
               ) : null}
               {isOpenClaim(c.status) ? (
-                <Button label="اسحب الطلب" variant="plain" onPress={() => setConfirming(c)} />
+                <Button label={t.requests.withdrawAction} variant="plain" onPress={() => setConfirming(c)} />
               ) : null}
             </View>
           </Surface>
@@ -177,10 +178,10 @@ export default function RequestsScreen() {
 
       <ConfirmDialog
         visible={!!confirming}
-        title="تسحب الطلب؟"
-        message="الطلب هيتقفل. تقدر تقدّم طلب جديد بعد كده."
-        confirmLabel="اسحب الطلب"
-        cancelLabel="لأ"
+        title={t.requests.withdrawConfirmTitle}
+        message={t.requests.withdrawConfirmMessage}
+        confirmLabel={t.requests.withdrawAction}
+        cancelLabel={t.common.no}
         destructive
         loading={withdraw.isPending}
         onConfirm={doWithdraw}

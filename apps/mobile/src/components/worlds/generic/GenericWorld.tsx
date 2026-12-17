@@ -3,6 +3,7 @@ import { FlatList, Image, ScrollView, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Stack, useRouter } from 'expo-router'
 import type { PublicPlace } from '@hawaleak/types'
+import { useLocale } from '@hawaleak/i18n'
 import {
   ArcRefresh,
   ArcRefreshIndicator,
@@ -31,6 +32,7 @@ import { useWorldFilters, useWorldList } from '../shared/useWorldFilters'
 import { WorldTopBar } from '../shared/WorldTopBar'
 import { WorldFlatList } from '../shared/WorldFlatList'
 import { useArea } from '@/hooks/useArea'
+import { useWorldsStrings } from '@/i18n/worlds'
 
 /** Size of the big glyph that bleeds off the hero's corner. */
 const HERO_GLYPH = 150
@@ -48,6 +50,8 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
   const { colors } = useTheme()
   const router = useRouter()
   const area = useArea()
+  const { locale } = useLocale()
+  const t = useWorldsStrings()
   const tint = useTint(category.colorKey)
   const count = useCategoryCount(category.slug)
   const filters = useWorldFilters({ openNowParam })
@@ -57,6 +61,8 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
   const chips = useMemo(() => attributeFilterChips(category.attributes), [category])
   const collecting = isCollecting({ count, pending: query.isPending, loaded: items.length })
   const glyph = isIconName(category.icon) ? category.icon : 'ellipse-outline'
+  const categoryLabel = locale === 'en' ? category.pluralEn || category.pluralAr : category.pluralAr
+  const areaName = area.data ? (locale === 'en' ? area.data.nameEn || area.data.nameAr : area.data.nameAr) : null
 
   const header = (
     <View style={styles.header}>
@@ -68,13 +74,13 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
           color={tint.fg}
           style={styles.heroGlyph}
         />
-        <View accessible accessibilityRole="header" accessibilityLabel={category.pluralAr}>
-          {area.data ? (
+        <View accessible accessibilityRole="header" accessibilityLabel={categoryLabel}>
+          {areaName ? (
             <Text variant="label" color="ink2">
-              {`في ${area.data.nameAr}`}
+              {t.common.inArea({ area: areaName })}
             </Text>
           ) : null}
-          <Text variant="display">{category.pluralAr}</Text>
+          <Text variant="display">{categoryLabel}</Text>
         </View>
         {!query.isPending && total > 0 ? (
           <Text variant="heading">{placesCount(total)}</Text>
@@ -86,13 +92,13 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
             solid
             radius={radius.pill}
             accessibilityRole="search"
-            accessibilityLabel={`دوّر في ${category.pluralAr}`}
+            accessibilityLabel={t.generic.searchInCategory({ category: categoryLabel })}
             onPress={() => router.push('/search')}
             style={styles.search}
           >
             <Ionicons name="search" size={22} color={colors.ink2} />
             <Text variant="body" color="ink2" numberOfLines={1} style={styles.flex}>
-              {`دوّر في ${category.pluralAr}`}
+              {t.generic.searchInCategory({ category: categoryLabel })}
             </Text>
           </Glass>
           <ScrollView
@@ -101,7 +107,7 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
             style={styles.chipsScroll}
             contentContainerStyle={styles.chips}
           >
-            <Chip label="فاتح دلوقتي" selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
+            <Chip label={t.common.openNow} selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
             {chips.map((chip) => (
               <Chip
                 key={chip.id}
@@ -115,7 +121,7 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
             <View style={styles.note}>
               <Ionicons name="location-outline" size={14} color={colors.ink2} />
               <Text variant="caption" color="ink2">
-                فعّل الموقع علشان نرتّب بالأقرب
+                {t.common.enableLocationToSort}
               </Text>
             </View>
           ) : null}
@@ -144,9 +150,9 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
         />
       )}
       empty={{
-        title: `مفيش ${category.pluralAr} مطابقة`,
-        helper: 'جرّب تدوّر باسم المكان.',
-        helperFiltered: 'جرّب تشيل فلتر علشان تشوف أماكن أكتر.',
+        title: t.generic.emptyTitle({ category: categoryLabel }),
+        helper: t.generic.emptyHelper,
+        helperFiltered: t.generic.emptyFilteredHelper,
       }}
     />
   )
@@ -182,6 +188,7 @@ function GenericPlace({
 function PhotoPlace({ place, tint, onError }: { place: PublicPlace; tint: Tint; onError: () => void }) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useWorldsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   const name = displayName(place)
   const closed = place.openStatus?.openNow === false
@@ -192,7 +199,7 @@ function PhotoPlace({ place, tint, onError }: { place: PublicPlace; tint: Tint; 
     <View style={styles.card}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, headline, caption].filter(Boolean).join('، ')}
+        accessibilityLabel={[name, headline, caption].filter(Boolean).join(t.common.commaSeparator)}
         onPress={() => router.push(`/place/${place.id}`)}
         {...handlers}
         style={[styles.cardBody, animatedStyle]}

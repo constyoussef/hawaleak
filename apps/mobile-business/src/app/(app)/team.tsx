@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { RefreshControl, ScrollView, View } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import type { BusinessMember } from '@hawaleak/types'
+import { useBusinessCore } from '@/i18n/businessCore'
 import { useTabBarClearance } from '@/lib/useTabBarClearance'
 import { space } from '@/theme'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
@@ -8,12 +10,15 @@ import { AppText, Banner, Button, EmptyState } from '@/components/ui'
 import { InviteSheet } from '@/components/team/InviteSheet'
 import { MemberRow } from '@/components/team/MemberRow'
 import { MemberSheet } from '@/components/team/MemberSheet'
-import { canManageMembers, fetchMembers, nameOf, TEAM_TEXT, teamErrorMessage } from '@/lib/team'
+import { canManageMembers, fetchMembers, nameOf, teamErrorMessage, teamText } from '@/lib/team'
 import { selectCurrent, useBusinessStore } from '@/store/useBusinessStore'
 
 /** The members of the current business, and the invite flow (Owner and Admin). */
 export default function Team() {
   const clearance = useTabBarClearance()
+  const { locale } = useLocale()
+  const core = useBusinessCore()
+  const TEAM_TEXT = teamText(locale)
   const items = useBusinessStore((s) => s.items)
   const currentId = useBusinessStore((s) => s.currentId)
   const current = selectCurrent({ items, currentId })
@@ -42,9 +47,9 @@ export default function Team() {
       setMembers(list)
       setError(null)
     } catch (e) {
-      if (alive.current) setError(teamErrorMessage(e))
+      if (alive.current) setError(teamErrorMessage(e, 'member', locale))
     }
-  }, [businessId])
+  }, [businessId, locale])
 
   useEffect(() => {
     setMembers(null)
@@ -55,7 +60,7 @@ export default function Team() {
   if (!current) {
     return (
       <AppText variant="body" tone="ink2" center style={{ padding: space.xxl }}>
-        جاري التحميل…
+        {core.loading}
       </AppText>
     )
   }
@@ -90,7 +95,7 @@ export default function Team() {
         <Button label={TEAM_TEXT.invite} onPress={() => setInviting(true)} />
         {members === null ? (
           <AppText variant="body" tone="ink2">
-            جاري التحميل…
+            {core.loading}
           </AppText>
         ) : members.length === 0 ? (
           <AppText variant="body" tone="ink2">

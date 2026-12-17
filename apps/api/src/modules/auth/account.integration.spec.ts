@@ -120,7 +120,7 @@ suite('account deletion and password change on a real Postgres', () => {
     const db = prisma as unknown as PrismaService
     const config = { get: (_k: string, d: unknown) => d, getOrThrow: () => 'test-secret' }
     sessions = new SessionsService(db, new JwtService({ secret: 'test-secret' }), config as never)
-    account = new AccountService(db, sessions)
+    account = new AccountService(db, sessions, { deleteUserData: async () => true } as never)
     auth = new AuthService(db, sessions, {} as MfaService)
     strategy = new JwtStrategy(config as never, sessions)
     const suffix = randomUUID().slice(0, 8)
@@ -143,6 +143,7 @@ suite('account deletion and password change on a real Postgres', () => {
     try {
       await prisma.placeChange.deleteMany({ where: { placeId: { in: placeIds } } })
       await prisma.claimRequest.deleteMany({ where: { businessId: { in: businessIds } } })
+      await prisma.riderProfile.deleteMany({ where: { userId: { in: userIds } } })
       await prisma.place.deleteMany({ where: { id: { in: placeIds } } })
       await prisma.business.deleteMany({ where: { id: { in: businessIds } } })
       await prisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } })
@@ -340,6 +341,36 @@ suite('account deletion and password change on a real Postgres', () => {
       const row = await prisma.user.findUniqueOrThrow({ where: { id: u.id } })
       expect(row.deletedAt).not.toBeNull()
       expect(row.phone).toBeNull()
+    })
+
+    it('tombstones a rider account (ADR-063) and blocks deletion when holding an active task', async () => {
+      const admin = await makeUser(UserRole.ADMIN, { email: `it-rider-adm-${randomUUID().slice(0, 8)}@example.test` })
+      const riderUser = await makeUser(UserRole.USER)
+      const biz = await makeBusiness()
+      const place = await prisma.place.create({
+        data: { name: 'Rider IT place', categoryId: CATEGORY, areaId: AREA, lat: 30, lng: 31, businessId: biz },
+        select: { id: true },
+      })
+      placeIds.push(place.id)
+      const profile = await prisma.riderProfile.create({
+        data: { userId: riderUser.id, displayName: 'Rider IT', status: 'ACTIVE', available: true, createdById: admin.id },
+        select: { id: true },
+      })
+      const task = await prisma.deliveryTask.create({
+        data: { pickupPlaceId: place.id, dropoffLabel: 'Drop', dropoffLat: 30, dropoffLng: 31, status: 'ASSIGNED', riderId: profile.id, createdById: admin.id },
+        select: { id: true },
+      })
+      expect(await code(account.deleteAccount({ sub: riderUser.id, role: UserRole.USER }, { password: PASSWORD, confirm: true }))).toMatchObject({
+        status: 409,
+        code: 'ACTIVE_DELIVERY',
+      })
+      await prisma.deliveryTask.update({ where: { id: task.id }, data: { status: 'DELIVERED' } })
+      const res = await account.deleteAccount({ sub: riderUser.id, role: UserRole.USER }, { password: PASSWORD, confirm: true })
+      expect(res.data).toMatchObject({ deleted: true, offersDeclined: 0 })
+      const freshProfile = await prisma.riderProfile.findUniqueOrThrow({ where: { id: profile.id } })
+      expect(freshProfile).toMatchObject({ status: 'DELETED', available: false, displayName: 'Deleted rider' })
+      expect(freshProfile.deletedAt).toBeInstanceOf(Date)
+      await prisma.deliveryTask.delete({ where: { id: task.id } })
     })
   })
 })

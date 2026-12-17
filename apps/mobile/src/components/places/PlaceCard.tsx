@@ -9,6 +9,7 @@ import { displayName, distanceParts, formatDistance, keyAttribute } from '@/lib/
 import { callPlace } from '@/lib/contact'
 import { definitionsFor, placeCategory } from '@/lib/categories'
 import { useCategories } from '@/hooks/useCategories'
+import { usePlaceStrings } from '@/i18n/place'
 
 interface PlaceCardProps {
   place: PublicPlace
@@ -38,6 +39,7 @@ export function PlaceCard({
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = usePlaceStrings()
   const compact = variant === 'compact'
   const closed = place.openStatus?.openNow === false
   const distance =
@@ -61,7 +63,7 @@ export function PlaceCard({
   const call = place.phone ? (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`اتصال بـ ${name}`}
+      accessibilityLabel={t.callPlaceA11y({ name })}
       onPress={() => callPlace(place.phone!, place.id)}
       style={[styles.call, compact ? styles.callCompact : styles.callList]}
     >

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  I18nManager,
   Image,
   Linking,
   Modal,
@@ -9,6 +8,7 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import Animated, {
   Extrapolation,
   interpolate,
@@ -65,6 +65,7 @@ import {
   statusHeadline,
 } from '@/lib/format'
 import { isImageUrl } from '@/lib/media'
+import { usePlaceStrings } from '@/i18n/place'
 import {
   DARK,
   radius,
@@ -83,8 +84,6 @@ const ENTER_OFFSET = 12
 const COVER_FALLBACK = 232
 /** Scroll distance over which the top bar fades in. */
 const FADE_DISTANCE = 48
-
-const backIcon = () => (I18nManager.isRTL ? 'chevron-forward' : 'chevron-back')
 
 /** `?from=` carries a category slug; the first release used the plural for restaurants. */
 const fromSlug = (from: string | undefined) => (from === 'restaurants' ? 'restaurant' : from)
@@ -123,14 +122,17 @@ function PlaceState({
 }) {
   const router = useRouter()
   const styles = useThemedStyles(makeStyles)
+  const t = usePlaceStrings()
+  const { isRTL } = useLocale()
+  const backIcon = isRTL ? 'chevron-forward' : 'chevron-back'
   return (
     <View style={framed ? styles.fill : styles.screen}>
       <ScreenSafeArea>
         <View style={styles.stateBar}>
           <IconButton
-            icon={backIcon()}
+            icon={backIcon}
             iconSize={24}
-            accessibilityLabel="رجوع"
+            accessibilityLabel={t.back}
             onPress={() => router.back()}
           />
         </View>
@@ -139,12 +141,12 @@ function PlaceState({
         ) : (
           <View style={styles.statePad}>
             {error ? (
-              <ErrorState onRetry={onRetry} title="تعذر تحميل المكان" />
+              <ErrorState onRetry={onRetry} title={t.loadErrorTitle} />
             ) : (
               <EmptyState
-                title="المكان غير موجود"
+                title={t.placeNotFound}
                 icon="help-circle-outline"
-                action={{ label: 'رجوع', onPress: () => router.back() }}
+                action={{ label: t.back, onPress: () => router.back() }}
               />
             )}
           </View>
@@ -173,16 +175,20 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
   const insets = useSafeAreaInsets()
   const { colors } = useTheme()
   const { reduced, timing } = useMotion()
+  const t = usePlaceStrings()
+  const { locale, isRTL } = useLocale()
+  const backIcon = isRTL ? 'chevron-forward' : 'chevron-back'
   const save = useSavePlace()
   const saved = useSavedStore((s) => !!s.saved[place.id])
   const category = placeCategory(place)
+  const categoryLabel = locale === 'en' ? category.nameEn || category.nameAr : category.nameAr
   const colorKey = category.colorKey
   const accent = useCategoryAccent(colorKey)
   const whatsappNumber = place.whatsapp || place.phone
   const categories = useCategories()
   const chips = useMemo(
-    () => detailChips(place, definitionsFor(categories, category.id)),
-    [place, categories, category.id],
+    () => detailChips(place, definitionsFor(categories, category.id), t),
+    [place, categories, category.id, t],
   )
   const [menuOpen, setMenuOpen] = useState(false)
   usePlaceView(place.id)
@@ -192,7 +198,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
   const name = displayName(place)
   const hasPhoto = !!place.coverImage
   const onToggleSave = () => save.mutate({ id: place.id, on: !saved })
-  const saveLabel = saved ? 'إزالة من المحفوظات' : 'حفظ'
+  const saveLabel = saved ? t.removeFromSaved : t.save
 
   // Collapsing header: the solid top bar fades in as the cover scrolls away.
   const [coverHeight, setCoverHeight] = useState(COVER_FALLBACK)
@@ -212,18 +218,18 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
             imageUrl={place.coverImage}
             colorKey={colorKey}
             icon={category.icon}
-            categoryWord={category.nameAr}
+            categoryWord={categoryLabel}
           >
             <View
               pointerEvents="box-none"
               style={[styles.coverButtons, { paddingTop: insets.top + space.sm }]}
             >
               <IconButton
-                icon={backIcon()}
+                icon={backIcon}
                 iconSize={24}
                 variant={hasPhoto ? 'media' : 'default'}
                 style={hasPhoto ? undefined : styles.disc}
-                accessibilityLabel="رجوع"
+                accessibilityLabel={t.back}
                 onPress={() => router.back()}
               />
               <View style={hasPhoto ? undefined : styles.disc}>
@@ -243,7 +249,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
             <View style={styles.kicker}>
               <View style={[styles.kickerDot, { backgroundColor: accent.fg }]} />
               <AppText variant="label" color="ink2">
-                {category.nameAr}
+                {categoryLabel}
               </AppText>
             </View>
             <AppText variant="largeHeading" accessibilityRole="header">
@@ -254,14 +260,14 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
           <StatusBlock place={place} />
 
           <View style={styles.section}>
-            <SectionHeader title="المواعيد" />
+            <SectionHeader title={t.hoursSection} />
             <HoursSection place={place} />
           </View>
 
           {chips.length > 0 ? (
             <View style={styles.section}>
               <SectionHeader
-                title={category.slug === 'pharmacy' ? 'الخدمات' : 'تفاصيل'}
+                title={category.slug === 'pharmacy' ? t.servicesSection : t.detailsSection}
               />
               <View>
                 {chips.map((c, i) => (
@@ -273,7 +279,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
 
           {offerings ? (
             <View style={styles.section}>
-              <SectionHeader title="بيقدّم" />
+              <SectionHeader title={t.offersHeading} />
               <AppText variant="body" color="ink2">
                 {offerings}
               </AppText>
@@ -282,22 +288,22 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
 
           {place.menuUrl ? (
             <View style={styles.section}>
-              <SectionHeader title="المنيو" />
+              <SectionHeader title={t.menuHeading} />
               <Surface variant="card" radius={radius.lg} style={styles.menuCard}>
                 {isImageUrl(place.menuUrl) ? (
                   <ListRow
                     leading={<Thumbnail uri={place.menuUrl} size={56} />}
-                    title="المنيو"
-                    subtitle="اضغط لعرض المنيو"
+                    title={t.menuHeading}
+                    subtitle={t.tapToViewMenu}
                     chevron
-                    accessibilityLabel="فتح المنيو"
+                    accessibilityLabel={t.openMenuA11y}
                     onPress={() => setMenuOpen(true)}
                   />
                 ) : (
                   <ListRow
                     icon="open-outline"
                     colorKey={colorKey}
-                    title="افتح المنيو"
+                    title={t.openMenuButton}
                     chevron
                     onPress={() => Linking.openURL(place.menuUrl!)}
                   />
@@ -314,7 +320,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
                     style={styles.menuBackdrop}
                     onPress={() => setMenuOpen(false)}
                     accessibilityRole="button"
-                    accessibilityLabel="إغلاق"
+                    accessibilityLabel={t.close}
                   >
                     <Image
                       source={{ uri: place.menuUrl }}
@@ -333,7 +339,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
 
           {access.length > 0 ? (
             <View style={styles.section} testID="place-access">
-              <SectionHeader title="إزاي توصل" />
+              <SectionHeader title={t.howToReach} />
               <View style={styles.bleed}>
                 {access.map((r) => (
                   <ListRow
@@ -350,14 +356,14 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
 
           {address ? (
             <View style={styles.section}>
-              <SectionHeader title="العنوان" />
+              <SectionHeader title={t.addressLabel} />
               <View style={styles.bleed}>
                 <ListRow
                   icon="location-outline"
                   colorKey={colorKey}
                   title={address}
                   chevron
-                  accessibilityLabel={`الاتجاهات إلى ${address}`}
+                  accessibilityLabel={t.directionsTo({ address })}
                   onPress={() => openDirections(place)}
                 />
               </View>
@@ -367,7 +373,7 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
           <ClaimThisPlace place={place} />
 
           <AppText variant="caption" color="ink2">
-            آخر تحديث: {relativeUpdateLabel(place.updatedAt)}
+            {t.lastUpdated({ label: relativeUpdateLabel(place.updatedAt) })}
           </AppText>
         </Animated.View>
       </Animated.ScrollView>
@@ -391,23 +397,23 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
       >
         {place.phone ? (
           <Button
-            label="اتصل"
+            label={t.call}
             icon="call"
             style={styles.primaryAction}
-            accessibilityLabel={`اتصال بـ ${name}`}
+            accessibilityLabel={t.callPlaceA11y({ name })}
             onPress={() => callPlace(place.phone!, place.id)}
           />
         ) : null}
         {whatsappNumber ? (
           <Button
-            label="واتساب"
+            label={t.whatsapp}
             variant="secondary"
             style={styles.secondaryAction}
             onPress={() => whatsappPlace(whatsappNumber, place.id)}
           />
         ) : null}
         <Button
-          label="الاتجاهات"
+          label={t.directions}
           variant="secondary"
           style={styles.secondaryAction}
           onPress={() => openDirections(place)}
@@ -455,13 +461,17 @@ function FactRow({
 }
 
 /**
- * The "تفاصيل" list: 24 h and delivery (shared columns), then the category's
+ * The details list: 24 h and delivery (shared columns), then the category's
  * fields with a public value (see attributeChips).
  */
-function detailChips(place: PublicPlace, definitions: AttributeDefinition[]): string[] {
+function detailChips(
+  place: PublicPlace,
+  definitions: AttributeDefinition[],
+  t: Pick<ReturnType<typeof usePlaceStrings>, 'open24Hours' | 'delivers'>,
+): string[] {
   return [
-    place.isOpen24Hours ? '24 ساعة' : null,
-    place.hasDelivery ? 'بيوصّل' : null,
+    place.isOpen24Hours ? t.open24Hours : null,
+    place.hasDelivery ? t.delivers : null,
     ...attributeChips(definitions, place.attributes),
   ].filter((c): c is string => !!c)
 }

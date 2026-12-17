@@ -9,6 +9,7 @@ import { useCategories } from '@/hooks/useCategories'
 import { attributeFilterChips } from '@/lib/categories'
 import { todayDefaultOn } from '@/lib/doctors'
 import { doctorsCount, placesCount } from '@/lib/plurals'
+import { useWorldsStrings } from '@/i18n/worlds'
 import { space, useThemedStyles, type Theme } from '@/theme'
 import type { WorldListProps } from '../world'
 import { isCollecting, useCategoryCount } from '../shared/Collecting'
@@ -32,7 +33,7 @@ export function ClinicsWorld({ category, openNowParam }: WorldListProps) {
 }
 
 /**
- * "عايز تكشف؟": choose by need. One world with two entries (`/doctors` opens
+ * "Who do you need to see?": choose by need. One world with two entries (`/doctors` opens
  * the doctors tab, `/category/clinic` the clinics tab). One list stays
  * mounted: the tab only switches its data, rows and filters, so a tap never
  * throws the user back to the top. Both queries and both filter states live
@@ -48,6 +49,7 @@ export function ClinicsExperience({
   openNowParam?: string
 }) {
   const styles = useThemedStyles(makeStyles)
+  const t = useWorldsStrings()
   const [tab, setTab] = useState<ClinicsTab>(initialTab)
   const tint = useTint(category.colorKey)
   const count = useCategoryCount(category.slug)
@@ -66,7 +68,7 @@ export function ClinicsExperience({
       {collecting ? null : tab === 'clinics' ? (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
-            <Chip label="فاتح دلوقتي" selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
+            <Chip label={t.common.openNow} selected={flags.openNow} onPress={() => toggleFlag('openNow')} />
             {chips.map((c) => (
               <Chip key={c.id} label={c.label} selected={attrs[c.key] === c.value} onPress={() => toggleAttr(c)} />
             ))}
@@ -79,7 +81,7 @@ export function ClinicsExperience({
         </>
       ) : (
         <View style={styles.chips}>
-          <Chip label="بيكشف النهارده" selected={today} onPress={() => setToday((v) => !v)} />
+          <Chip label={t.clinics.seeingTodayChip} selected={today} onPress={() => setToday((v) => !v)} />
           {!doctorQuery.isPending && doctorData.total > 0 ? (
             <Text variant="caption" color="ink2">
               {doctorsCount(doctorData.total)}
@@ -116,9 +118,9 @@ export function ClinicsExperience({
           </GroupedItem>
         )}
         empty={{
-          title: 'مفيش عيادات مطابقة',
-          helper: 'جرّب تدوّر باسم العيادة أو الدكتور.',
-          helperFiltered: 'جرّب تشيل فلتر علشان تشوف عيادات أكتر.',
+          title: t.clinics.emptyClinicsTitle,
+          helper: t.clinics.emptyClinicsHelper,
+          helperFiltered: t.clinics.emptyClinicsFilteredHelper,
         }}
       />
     )
@@ -139,9 +141,9 @@ export function ClinicsExperience({
         </GroupedItem>
       )}
       empty={{
-        title: 'لسه مفيش دكاترة متسجلين',
-        helper: 'جرّب تدوّر باسم الدكتور.',
-        helperFiltered: 'مفيش دكاترة بيكشفوا النهارده. جرّب تشيل الفلتر.',
+        title: t.clinics.emptyDoctorsTitle,
+        helper: t.clinics.emptyDoctorsHelper,
+        helperFiltered: t.clinics.emptyDoctorsFilteredHelper,
       }}
     />
   )

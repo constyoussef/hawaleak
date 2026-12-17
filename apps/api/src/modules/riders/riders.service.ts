@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { RiderStatus } from '@prisma/client'
 import * as bcrypt from 'bcryptjs'
 import { PrismaService } from '../../prisma.service'
@@ -36,7 +36,7 @@ export class RidersService {
     const user = await this.prisma.user.findUnique({ where: { phone }, include: { riderProfile: true } })
     const ok = await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH)
     const profile = user?.riderProfile
-    if (!user || !ok || !profile || profile.status !== RiderStatus.ACTIVE) {
+    if (!user || user.deletedAt || !ok || !profile || profile.deletedAt || profile.status !== RiderStatus.ACTIVE) {
       throw new UnauthorizedException('Invalid credentials')
     }
     const tokens = await this.sessions.start(
@@ -88,6 +88,9 @@ export class RidersService {
   async suspend(riderId: string, actorId: string, reason?: string) {
     const profile = await this.prisma.riderProfile.findUnique({ where: { id: riderId } })
     if (!profile) throw new NotFoundException('Rider not found')
+    if (profile.deletedAt || profile.status === RiderStatus.DELETED) {
+      throw new ConflictException({ statusCode: 409, error: 'Conflict', code: 'RIDER_DELETED', message: 'This rider account was deleted' })
+    }
     if (profile.status !== RiderStatus.SUSPENDED) {
       await this.prisma.$transaction(async (tx) => {
         await tx.riderProfile.update({ where: { id: riderId }, data: { status: RiderStatus.SUSPENDED } })
