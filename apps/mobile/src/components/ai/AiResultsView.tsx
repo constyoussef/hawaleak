@@ -2,20 +2,28 @@ import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import type { PublicPlace } from '@hawaleak/types'
-import { SectionHeader } from '@/components/ui'
+import { SectionHeader, Text } from '@/components/ui'
 import { AiSegmented } from './AiSegmented'
 import { PlacesMap } from '@/components/map/PlacesMap'
 import { ai, aiKey } from '@/i18n/ai'
 import { useCategories } from '@/hooks/useCategories'
 import { haptics } from '@/lib/haptics'
 import { loadMapbox } from '@/lib/mapbox'
+import {
+  filterCards,
+  filtersActive,
+  NO_FILTERS,
+  type ResultFilters,
+} from '@/lib/ai/filters'
 import { radius, space } from '@/theme'
 import type {
   ActionProposalItem,
   MapPayload,
   PlaceCardItem,
 } from '@/lib/ai/types'
+import { AiChip } from './AiChip'
 import { AiMapFallback } from './AiMapFallback'
+import { AiResultFilters } from './AiResultFilters'
 import { AiPlaceResults } from './AiPlaceResults'
 import { useAiMotion } from './motion'
 
@@ -60,6 +68,8 @@ export interface AiResultsViewProps {
   view: ResultsView
   onSelect: (placeId: string) => void
   onAction: (item: ActionProposalItem) => void
+  /** Filter chips show on the latest results only. */
+  filterable?: boolean
 }
 
 /** place_cards with the list and map views: a segmented control, a rounded map card, and the cards below (the picked pin highlights its card). */
@@ -73,16 +83,24 @@ export function AiResultsView({
   view,
   onSelect,
   onAction,
+  filterable = false,
 }: AiResultsViewProps) {
   const { fadeIn, fadeOut, layout } = useAiMotion()
   const [mode, setMode] = useState<ResultsView>(view)
   const [picked, setPicked] = useState<string | null>(null)
   useEffect(() => setMode(view), [view])
   const categories = useCategories()
+  // Filters live in this component only: no run, no storage; a new answer is a new component.
+  const [filters, setFilters] = useState<ResultFilters>(NO_FILTERS)
+  const shown = useMemo(() => filterCards(items, filters), [items, filters])
+  const filtered = filtersActive(filters)
   const mapPlaces = useMemo(
-    () => items.map((c) => toMapPlace(c, categories)),
-    [items, categories],
+    () => shown.map((c) => toMapPlace(c, categories)),
+    [shown, categories],
   )
+  useEffect(() => {
+    if (picked && !shown.some((c) => c.placeId === picked)) setPicked(null)
+  }, [shown, picked])
   const Mapbox = map ? loadMapbox() : null
 
   return (
@@ -125,15 +143,33 @@ export function AiResultsView({
               onMapPress={() => setPicked(null)}
               userLocation={map.showUserLocation ? userLocation : null}
               padding={{ top: space.xl, bottom: space.xl }}
+              fitToPlaces
             />
           ) : (
-            <AiMapFallback payload={map} cards={items} />
+            <AiMapFallback payload={map} cards={shown} />
           )}
         </Animated.View>
       ) : null}
 
+      {filterable ? (
+        <AiResultFilters cards={items} value={filters} onChange={setFilters} />
+      ) : null}
+
+      {filtered && shown.length === 0 ? (
+        <Animated.View entering={fadeIn} style={styles.empty}>
+          <Text variant="body" color="ink2">
+            {ai.filter.empty}
+          </Text>
+          <AiChip
+            label={ai.filter.clear}
+            icon="close-circle-outline"
+            onPress={() => setFilters(NO_FILTERS)}
+          />
+        </Animated.View>
+      ) : null}
+
       <AiPlaceResults
-        items={items}
+        items={shown}
         headingKey={map ? undefined : headingKey}
         hideConfidence={hideConfidence}
         onSelect={onSelect}
@@ -150,5 +186,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   title: { flex: 1 },
   segments: { flex: 1 },
+  empty: { alignItems: 'flex-start', gap: space.sm },
   mapCard: { height: 280, borderRadius: radius.xl, overflow: 'hidden' },
 })

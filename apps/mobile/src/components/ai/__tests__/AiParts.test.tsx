@@ -164,6 +164,7 @@ describe('part renderers (real backend shapes)', () => {
     fireEvent.press(getByText(ai.action.call))
     expect(onAction).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'call', placeId: 'a' }),
+      expect.objectContaining({ placeId: 'a' }),
     )
     expect(queryByText(ai.action.whatsapp)).toBeNull()
   })

@@ -111,13 +111,6 @@ export function AiWorkspace({
         : n,
     0,
   )
-  const latestCards = lastParts.flatMap((p) =>
-    p.type === 'place_cards'
-      ? (p as Extract<UserPart, { type: 'place_cards' }>).payload.items
-      : [],
-  )
-  const cardsRef = useRef(latestCards)
-  cardsRef.current = latestCards
   const hasMap = lastParts.some((p) => p.type === 'map')
   const nothingFound = lastParts.some(
     (p) =>
@@ -200,13 +193,11 @@ export function AiWorkspace({
     [sample, prototype, onOpenPlace],
   )
   const runAction = useCallback(
-    (item: ActionProposalItem) => {
+    (item: ActionProposalItem, place: PlaceCardItem) => {
       if (sample) return prototype()
-      // Only an action for a place that has a card in the latest answer runs (spec section 17).
-      const place = cardsRef.current.find((c) => c.placeId === item.placeId)
-      if (place) onRunAction?.(item, place)
+      // AiMessage already checked the place is a card of the same message as the proposal.
+      onRunAction?.(item, place)
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [sample, prototype, onRunAction],
   )
 

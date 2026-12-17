@@ -50,6 +50,12 @@ interface PlacesMapProps {
   padding: { top: number; bottom: number }
   /** Called when the camera settles, with the visible rectangle (feeds `/places/in-bounds`). */
   onRegionChange?: (region: Bbox) => void
+  /**
+   * Fit the camera to every pin (and the user) whenever the pins change. For
+   * a fixed result set (the AI answer); the Map tab leaves it off, because
+   * there the view drives the results.
+   */
+  fitToPlaces?: boolean
 }
 
 /** Where the map opens without a GPS fix: Faqous, the pilot area. */
@@ -75,7 +81,16 @@ const FLY_MS = 500
  */
 export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
   function PlacesMap(
-    { places, selectedId, onSelect, onMapPress, userLocation, padding, onRegionChange },
+    {
+      places,
+      selectedId,
+      onSelect,
+      onMapPress,
+      userLocation,
+      padding,
+      onRegionChange,
+      fitToPlaces = false,
+    },
     ref,
   ) {
     const Mapbox = loadMapbox()!.default
@@ -120,6 +135,25 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
         animationDuration: 0,
       })
     }, [userLocation])
+
+    // A fixed result set: the camera frames every pin and the user, inside the
+    // padding. Passed as the camera's `bounds`, so it applies once the map is ready.
+    const fitBounds = useMemo(() => {
+      if (!fitToPlaces) return undefined
+      const points = places.map((p) => [p.lng, p.lat] as const)
+      if (userLocation) points.push([userLocation.lng, userLocation.lat])
+      if (points.length < 2) return undefined
+      const lngs = points.map((pt) => pt[0])
+      const lats = points.map((pt) => pt[1])
+      return {
+        ne: [Math.max(...lngs), Math.max(...lats)],
+        sw: [Math.min(...lngs), Math.min(...lats)],
+        paddingTop: padding.top + EDGE,
+        paddingBottom: padding.bottom + EDGE,
+        paddingLeft: EDGE,
+        paddingRight: EDGE,
+      }
+    }, [fitToPlaces, places, userLocation, padding.top, padding.bottom])
 
     useImperativeHandle(ref, () => ({
       recenter: (to) =>
@@ -182,6 +216,8 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
             zoomLevel: START_ZOOM,
           }}
           maxZoomLevel={19}
+          bounds={fitBounds}
+          animationDuration={fitBounds ? FLY_MS : undefined}
         />
         {glyphsReady && iconNames.length > 0 ? (
           <Mapbox.Images>

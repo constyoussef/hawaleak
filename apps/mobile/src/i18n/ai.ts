@@ -68,6 +68,8 @@ export const ar = defineSource({
     call: 'اتصال',
     whatsapp: 'واتساب',
     save_place: 'حفظ',
+    saved: 'محفوظ',
+    savedNote: 'الأماكن المحفوظة بتفضل على موبايلك بس.',
     forPlace: '{action}: {name}',
   },
   category: {
@@ -231,6 +233,14 @@ export const ar = defineSource({
     map: 'وريني على الخريطة',
     area: 'دوّر في منطقة تانية',
   },
+  filter: {
+    label: 'فلترة النتائج',
+    openNow: 'مفتوح دلوقتي',
+    within1: 'لحد 1 كم',
+    within3: 'لحد 3 كم',
+    empty: 'مفيش نتيجة بالفلاتر دي.',
+    clear: 'شيل الفلاتر',
+  },
   view: {
     list: 'قائمة',
     map: 'خريطة',
@@ -329,6 +339,8 @@ export const en = defineLocale<typeof ar, 'en'>()({
     call: 'Call',
     whatsapp: 'WhatsApp',
     save_place: 'Save',
+    saved: 'Saved',
+    savedNote: 'Saved places stay on this phone only.',
     forPlace: '{action}: {name}',
   },
   category: {
@@ -487,6 +499,14 @@ export const en = defineLocale<typeof ar, 'en'>()({
     nearest: 'The closest one',
     map: 'Show me on the map',
     area: 'Search another area',
+  },
+  filter: {
+    label: 'Filter results',
+    openNow: 'Open now',
+    within1: 'Within 1 km',
+    within3: 'Within 3 km',
+    empty: 'No results match these filters.',
+    clear: 'Clear filters',
   },
   view: {
     list: 'List',
