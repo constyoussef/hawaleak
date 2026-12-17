@@ -94,8 +94,8 @@ Repo rules this spec keeps:
 | Path | What | Status |
 | :--- | :--- | :--- |
 | `apps/api/src/modules/ai/` | NestJS AI gateway module: public `/ai/*` routes, SSE proxy, internal tool controllers under `/internal/ai-tools/*` | [PROPOSED] |
-| `services/ai/` | FastAPI AI service (Python, `uv`, `pyproject.toml`). It sits outside the pnpm workspace globs (`apps/*`, `apps/web/*`, `packages/*`), so pnpm and turbo ignore it | [PROPOSED] |
-| `services/ai/migrations/` | Alembic migrations for the `ai` schema only | [PROPOSED] |
+| `services/ai/` | FastAPI AI service (Python, `uv`, `pyproject.toml`). It sits outside the pnpm workspace globs (`apps/*`, `apps/web/*`, `packages/*`), so pnpm and turbo ignore it. Phase 1 built: settings, contracts base and error envelope, assertion verifier, `/healthz`, `/readyz`, JSON logging, Dockerfile, role SQL. Phase 2 built: `app/providers/` (adapter Protocol, `fake`, OpenAI over httpx, router, pricing), `app/runtime/` (states, planner, agent loop, policy, executor, run manager), `app/tools/` (registry, executor), `app/core/{limits,budget,cancel,circuit,events}.py`, `app/persistence/` (models, run stores, Redis store) | [EXISTING] Phase 1 (`services/ai/`); the rest [PROPOSED] |
+| `services/ai/migrations/` | Alembic migrations for the `ai` schema only. `0001_baseline` creates no tables; `0002_runtime_tables` creates `conversations`, `messages`, `agent_runs`, `tool_executions` | [EXISTING] Phase 1 and 2 (`services/ai/migrations/versions/`) |
 | `packages/types/src/ai/` | TypeScript mirror of the public contracts: events, message parts, DTOs. The Pydantic models in `services/ai/app/contracts/` are the source; a CI contract test compares the JSON Schema exported by both sides | [PROPOSED] |
 | `apps/mobile/src/` (layered, like the rest of the app): `app/ai/`, `components/ai/`, `hooks/useAi*.ts`, `store/useAiWorkspaceStore.ts`, `lib/ai/`, `i18n/ai.ts` | Consumer workspace: routes, client, stores, renderers ([expo-workspace-integration.md § 2](./expo-workspace-integration.md#2-folder-layout-decision-proposed)) | [PROPOSED] |
 
@@ -222,8 +222,9 @@ never stored as a user-visible part and never streamed.
 | Active runs per service instance | `AI_MAX_ACTIVE_RUNS` | 20 |
 | Input tokens per run | `AI_MAX_INPUT_TOKENS` | 60000 |
 | Output tokens per run | `AI_MAX_OUTPUT_TOKENS` | 4000 |
-| Cost per run (USD micro-units) | `AI_MAX_RUN_COST_MICROS` | 50000 (= $0.05) [OPEN: budget] |
-| Cost per user per day | `AI_MAX_USER_DAILY_COST_MICROS` | 500000 (= $0.50) [OPEN: budget] |
+| Cost per run (USD micro-units) | `AI_MAX_RUN_COST_MICROS` | 10000 (= $0.01). **Decided 2026-12-16** (founder: OpenAI, $5 per month in total) |
+| Cost per user per day | `AI_MAX_USER_DAILY_COST_MICROS` | 50000 (= $0.05). Decided 2026-12-16 |
+| Cost for everyone per day | `AI_MAX_GLOBAL_DAILY_COST_MICROS` | 160000 (= $0.16; 31 days = $4.96, under the $5 monthly budget). Decided 2026-12-16 |
 | User message length | (NestJS DTO) | 1000 characters |
 | Messages per user per minute | (NestJS throttle) | 10 |
 | Messages per user per day | `AI_MAX_USER_DAILY_MESSAGES` | 100 |
@@ -345,6 +346,7 @@ available.
 | `AI_CURSOR_EXPIRED` | 410: resume cursor older than the event buffer | FastAPI |
 | `AI_LOCATION_INVALID` | 400 | NestJS |
 | `AI_IDEMPOTENCY_KEY_INVALID` | 400: `Idempotency-Key` missing or not a uuid | NestJS |
+| `AI_NOT_IMPLEMENTED` | 501: the route exists and the guards pass, but its behaviour is built in a later phase (Phase 1 only). The five discovery tool routes no longer answer it (Phase 3, NestJS half, 2026-12-16); the public `/ai/*` routes still do until Phase 4 | NestJS |
 
 FastAPI-internal codes, never sent to the app (NestJS maps them):
 `AI_UNAUTHENTICATED` (bad, expired or replayed assertion → 502),
@@ -367,11 +369,15 @@ FastAPI-internal codes, never sent to the app (NestJS maps them):
 | `AI_MIGRATION_DATABASE_URL` | ai (migrate job) | `ai_migrator` role, direct (non-pooled) host |
 | `AI_REDIS_URL` | ai | `redis://redis:6379/0` |
 | `AI_API_BASE_URL` | ai | `http://api:4700` (tool calls) |
-| `AI_PROVIDER_PRIMARY`, `AI_PROVIDER_FALLBACK` | ai | Provider adapter names. `fake` in tests [OPEN: which providers] |
-| `AI_PROVIDER_<NAME>_API_KEY` | ai | Provider credentials |
+| `AI_PROVIDER_PRIMARY`, `AI_PROVIDER_FALLBACK` | ai | Provider adapter names: `openai` (decided 2026-12-16) or `fake` (tests and dev; refused when `SENTRY_ENVIRONMENT=production`). Fallback unset: the fallback is `AI_MODEL_FALLBACK` on the primary provider |
+| `OPENAI_API_KEY` | ai | OpenAI credential. Replaces the unbuilt `AI_PROVIDER_<NAME>_API_KEY` pattern: with one provider the vendor's own name is clearer. Required when `openai` is used; never logged or committed |
+| `OPENAI_BASE_URL` | ai | API base URL, default `https://api.openai.com/v1` |
+| `AI_MODEL_SMALL`, `AI_MODEL_LARGE`, `AI_MODEL_FALLBACK` | ai | Model ids per router tier (routine steps, first plan and answer, fallback route). Config, never code |
+| `AI_MODEL_PRICES` | ai | JSON object, per model id: `input_micros_per_mtok`, `output_micros_per_mtok`, optional `cached_input_micros_per_mtok` and `as_of`. USD micro-units per 1,000,000 tokens. Every configured model needs an entry or the service will not start |
+| `AI_PROVIDER_TIMEOUT_S` | ai | Per model-call timeout (default 15), never more than the time left in the run |
 | `AI_EVENT_TTL_S` | ai | Event buffer TTL after a run ends (900) |
 | `AI_RUN_DEADLINE_S` | api, ai | Run deadline (40). The api reads it to set the tool token lifetime |
-| `AI_MAX_GLOBAL_DAILY_COST_MICROS` | ai | Platform-wide daily cost cap. Past it, new runs get `AI_BUDGET_EXCEEDED` [OPEN: budget] |
+| `AI_MAX_GLOBAL_DAILY_COST_MICROS` | ai | Platform-wide daily cost cap (default 160000). Past it, new runs get `AI_BUDGET_EXCEEDED` before any provider call |
 | `AI_SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE` | ai | Errors |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | ai, api | Optional trace export; unset means tracing stays off and costs nothing |
 | `AI_*` limits | ai | See [Limits](#limits-defaults-all-configurable-by-env-in-servicesai) |
@@ -400,7 +406,7 @@ that nobody defines them twice.
 | Part payload schemas (`PlaceCardItem`, `MapPayload`, `ComparisonRow`, `ActionProposalPayload`, `ClarificationPayload`, `NoticePayload`, …) and `fallbackText` | [streaming-protocol.md](./streaming-protocol.md) |
 | Notice keys (`medicineUnknown`, `availabilityUnknown`, `partialResults`, `radiusWidened`, `hoursUnknown`, `nothingFound`, `resultsOutsideArea`, `categoryNotAvailable`, `locationApproximate`) and the `ai.*` i18n keys | [streaming-protocol.md](./streaming-protocol.md), [expo-workspace-integration.md](./expo-workspace-integration.md) |
 | `LocationContext` (`gps` / `area` / `none`) | [location-and-search.md § 2](./location-and-search.md#2-location-context-contract-proposed) |
-| Redis keys: `ai:run:<runId>:events`, `ai:active:<userId>`, `ai:cancel:<runId>`, `ai:jti:<jti>`, `ai:budget:<userId>:<yyyymmdd>`, `ai:dup:<userId>:<hash>`, `ai:user:<userId>:deleted` | [fastapi-service-specification.md](./fastapi-service-specification.md), [security-and-permissions.md](./security-and-permissions.md) |
+| Redis keys: `ai:run:<runId>:events`, `ai:active:<userId>`, `ai:cancel:<runId>`, `ai:jti:<jti>`, `ai:budget:<userId>:<yyyymmdd>` (and `ai:budget:global:<yyyymmdd>`, `ai:msgs:<userId>:<yyyymmdd>`, UTC days, 2-day TTL), `ai:dup:<userId>:<hash>`, `ai:user:<userId>:deleted` | [fastapi-service-specification.md](./fastapi-service-specification.md), [security-and-permissions.md](./security-and-permissions.md) |
 | Agent models (`IntentFrame`, `Plan`, `Candidate`, …), evidence classes 0–3, expansion rules E1–E5, stop rules S1–S6 | [agent-runtime.md](./agent-runtime.md) |
 | Ranking and merging keys | [location-and-search.md § 8](./location-and-search.md), applied in [agent-runtime.md § 3.8](./agent-runtime.md) |
 | Tool registry types (`ToolSpec`, `ToolKind`, `ToolErrorType`) and tool output views (`AiPlaceView`, `AiPlaceDetail`, …) | [tool-contracts.md](./tool-contracts.md) |
@@ -429,7 +435,7 @@ Each document links back here. Nothing in this list blocks writing the
 spec. Items marked **(phase gate)** block the phase named.
 
 1. **Consumer sign-in** (phase gate: Phase 5): build ADR-039 customer sign-in, or reuse the owner-mode phone and password account (`/auth/owner/login`, `/auth/owner/signup`)?
-2. **Model providers and budget** (phase gate: Phase 2): which providers are evaluated, and with what monthly budget? Arabic (Egyptian dialect) quality, tool calling, structured output, latency from the VPS, and data-use terms (no training on user data) are the criteria. The spec commits to none.
+2. ~~**Model providers and budget** (phase gate: Phase 2)~~ **Decided 2026-12-16 (founder): provider OpenAI, total model budget $5 per month.** Defaults: global $0.16 per day, per user $0.05 per day, per run $0.01 (see Limits). Still open, to be measured with a real key: Arabic (Egyptian dialect) quality, tool-calling reliability, latency from the VPS and data-use terms for the chosen models. Model ids and prices stay config.
 3. **Where AI sits in the ADR-060 order** (phase gate: Phase 1): AI isn't in the 3-month plan, so the founder picks the step.
 4. **Privacy page and store answers** (phase gate: release): they must state that AI conversations are linked to the account and kept until deleted, and how to delete them. Legal review under Egypt's law 151/2020 (already an ADR-049 future item).
 5. **React Native SSE client** (phase gate: Phase 5): Expo's `expo/fetch` streaming versus a small SSE library. The app has no streaming client today, and choosing one adds a dependency, which needs approval.

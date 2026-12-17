@@ -523,3 +523,197 @@ Roll back newest first (P2.9, then P2.4, P2.3, P2.1). Dropping
 `OwnershipTransfer` loses the transfers, including finished ones; the role
 changes themselves stay as memberships and `AuditEvent` rows. Businesses
 already suspended or archived stay so until changed back in the admin.
+
+---
+
+## 13. Hawaleak AI (Phase 1: service foundation, Phase 2: runtime and providers)
+
+Spec: `docs/architecture/hawaleak-ai/` (`infrastructure-and-deployment.md`
+§ 3 to § 9, `database-design.md` § 10 and § 11). Phase 1 ships an **empty but
+deployable** service: `ai` (FastAPI, port 4710) and `redis`, both on the
+compose network only (no `ports:`), plus an `ai` schema with no tables. The
+API's `AI` flag stays `off` (the default) until the founder turns it on, and
+nothing in the core depends on these containers.
+
+AI is **opt-in per server**. CD turns on the Compose profile `ai` and runs
+the `ai` schema migration only when `services/ai/.env` exists. Without that
+file, nothing in this section runs and a deploy is exactly as before.
+
+### 13.1 One time per Neon branch: roles and schema (operator, by hand)
+
+The app never creates roles. Do it on the Neon **dev** branch first, then on
+`production`. Use the **direct** host (no `-pooler`) and the project owner
+role (`neondb_owner`). Generate three passwords (`openssl rand -hex 32`;
+hex is URL-safe) and keep them in the password manager.
+
+```bash
+# from a checkout; psql 16+ on your laptop or `docker run --rm -i postgres:18-alpine psql ...`
+export OWNER_URL='postgresql://neondb_owner:...@ep-xxxx.../neondb?sslmode=require'   # DIRECT host
+psql "$OWNER_URL" -v ON_ERROR_STOP=1 \
+  -v ai_migrator_password="$AI_MIGRATOR_PASSWORD" \
+  -v ai_app_password="$AI_APP_PASSWORD" \
+  -v backup_ro_password="$BACKUP_RO_PASSWORD" \
+  -v owner_role=neondb_owner \
+  -f services/ai/db/roles.sql
+```
+
+`roles.sql` is idempotent and reviewed in the repo. It creates `ai_migrator`
+(owns schema `ai`), `ai_app` (read/write on `ai` only; no access to
+`public`) and, when `backup_ro_password` is given, `backup_ro`
+(`pg_read_all_data`, read only). Existing roles keep their passwords:
+rotate those in the Neon console. Then, after the first migration (13.3),
+check the result:
+
+```bash
+psql "$OWNER_URL" -v ON_ERROR_STOP=1 -v owner_role=neondb_owner -f services/ai/db/verify_roles.sql
+# expect: NOTICE:  roles verified
+```
+
+**Open (README question 11): confirm on the Neon dev branch before
+production** that the project owner can run `roles.sql` end to end
+(`CREATE SCHEMA ... AUTHORIZATION ai_migrator` and
+`GRANT pg_read_all_data`). It was verified against local Postgres only.
+
+**Backups.** Once `ai` has tables, the daily dump must connect as
+`backup_ro`: edit `/opt/hawaleak/.env.backup` (`POSTGRES_USER=backup_ro`
+and its password), run `docker compose exec -T postgres-backup /backup.sh`,
+and confirm `zcat backups/postgres/last/*-latest.sql.gz | grep -c '^CREATE TABLE ai\.'`
+is above zero. Phase 1 has no `ai` tables yet, so the switch can wait for
+Phase 4, but do it **before** the first table exists.
+
+### 13.2 Env files (never committed, `chmod 600`)
+
+```bash
+cd /opt/hawaleak
+cp services/ai/.env.example services/ai/.env
+cp services/ai/.env.migrate.example services/ai/.env.migrate
+chmod 600 services/ai/.env services/ai/.env.migrate
+# services/ai/.env: AI_SERVICE_SECRET (openssl rand -base64 48, the SAME value as in
+#   apps/api/.env), AI_DATABASE_URL (role ai_app, POOLED host).
+# services/ai/.env.migrate: AI_MIGRATION_DATABASE_URL (role ai_migrator, DIRECT host).
+```
+
+`AI_SERVICE_SECRET` must differ from `JWT_SECRET` and `AI_TOOLS_SECRET`.
+`ai` never gets `DATABASE_URL` or `JWT_SECRET`.
+
+### 13.3 Deploy order (CD does this when `services/ai/.env` exists)
+
+`git pull`, **`docker compose build`** (with `COMPOSE_PROFILES=ai`), back up,
+core `prisma migrate deploy`, then **`docker compose run --rm ai-migrate`**,
+then `docker compose up -d`. **Migrate before up**, for the `ai` schema too
+(see the 2026-12-15 outage). To run it by hand:
+
+```bash
+export COMPOSE_PROFILES=ai
+docker compose build
+docker compose run --rm ai-migrate      # alembic upgrade head, as ai_migrator
+docker compose up -d
+```
+
+### 13.4 nginx
+
+`deploy/vps/nginx/hawaleak.com.conf` now has `location /internal/ { return 404; }`
+in the `api.hawaleak.com` block, so the internal AI tool routes can never be
+reached through the public host. Re-install the file, `sudo nginx -t`, reload.
+If certbot already added a TLS server block for `api.hawaleak.com`, add the
+same three lines there too (certbot copied the old block).
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://api.hawaleak.com/internal/ai-tools/places-search   # 404
+```
+
+### 13.5 Check, turn off, logs
+
+```bash
+docker compose --profile ai ps                      # ai and redis: healthy
+docker compose --profile ai logs ai --tail 100      # one JSON object per line
+# Readiness (database + Redis), from inside the compose network; ai has no published port:
+docker compose exec -T ai python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:4710/readyz').read())"
+docker stats --no-stream $(docker compose --profile ai ps -q ai redis)   # idle memory
+```
+
+`/healthz` is liveness only (the process answers; Docker uses it).
+`/readyz` is 200 only when Postgres and Redis answer, otherwise 503; a 503
+means "send no runs here", not "restart me".
+
+Turn AI off fast: set `AI=off` in `apps/api/.env` and
+`docker compose up -d api`. To stop the AI containers as well:
+`docker compose --profile ai stop ai redis`. The core is unaffected either
+way. Rotating `AI_SERVICE_SECRET`: update both env files, then
+`docker compose up -d api ai`.
+
+### 13.6 Phase 2: OpenAI key, models, prices and the $5 budget (operator)
+
+Phase 2 adds the agent runtime and the OpenAI adapter. It has **no HTTP run
+route yet** (Phase 4), so setting these changes nothing a user can reach; they
+are needed for the manual check below and for Phase 4. The founder decided on
+2026-12-16: provider OpenAI, **$5 per month in total**.
+
+Add to `services/ai/.env` (`chmod 600`; the key is only ever here):
+
+```bash
+AI_PROVIDER_PRIMARY=openai
+OPENAI_API_KEY=sk-...                  # your own key; never commit, paste in chat or log it
+AI_MODEL_SMALL=...                     # model ids are config: copy them from the OpenAI models page
+AI_MODEL_LARGE=...
+AI_MODEL_FALLBACK=...
+AI_MODEL_PRICES='{"<model-id>":{"input_micros_per_mtok":200000,"output_micros_per_mtok":1250000,"cached_input_micros_per_mtok":20000,"as_of":"2026-12-16"}, ...}'
+```
+
+Quote `AI_MODEL_PRICES` in single quotes: `source .env` strips the JSON's double
+quotes otherwise. The service does not read `.env` by itself, so load it
+(`set -a && source .env && set +a`) before any `uv run` command; without it the
+settings are empty and start-up fails with "Field required". Settings also
+require `AI_SERVICE_SECRET` and `AI_DATABASE_URL` even for the manual check;
+on a laptop any local values do (the check makes no database call).
+
+The service **refuses to start** if `openai` is chosen without a key, both
+tier models, or a price for each model. Prices are USD micro-units per
+1,000,000 tokens (US$1 = 1000000); copy them from
+https://developers.openai.com/api/docs/pricing and set `as_of`; a price older
+than 90 days logs a warning at start-up, so re-check prices every quarter.
+`services/ai/.env.example` has the 2026-12-16 Standard-tier numbers as an example.
+
+Budget defaults (no change needed): `AI_MAX_GLOBAL_DAILY_COST_MICROS=160000`
+($0.16 a day, $4.96 in a 31-day month), `AI_MAX_USER_DAILY_COST_MICROS=50000`,
+`AI_MAX_RUN_COST_MICROS=10000`. To see today's spend (UTC day):
+
+```bash
+docker compose exec -T redis redis-cli GET ai:budget:global:$(date -u +%Y%m%d)      # micros
+docker compose exec -T redis redis-cli --scan --pattern 'ai:budget:*'               # per user
+```
+
+When the global counter reaches the cap, new runs answer `AI_BUDGET_EXCEEDED`
+until the next UTC day. The numbers are **estimates** from token counts and the
+configured prices, not the invoice: compare with the OpenAI usage page monthly
+(open item). Turn AI off at any time with `AI=off` (13.5).
+
+**Manual real-key check (first time, and after changing models or prices).**
+Nothing in CI or in the tests calls OpenAI; this does, once, with four tiny
+requests (expected cost: under $0.01), through the same router the service uses:
+
+```bash
+cd services/ai
+set -a && source .env && set +a
+uv run python -m app.providers.manual_check            # dry run: prints nothing real
+uv run python -m app.providers.manual_check --yes      # 4 real calls
+```
+
+Expect four lines (chat, tool call with `fake.echo` and `{'q': 'pen'}`,
+structured `Verdict(verdict='yes')`, stream with characters received) and a
+`TOTAL cost_micros=...` line. It prints no key, no prompt and no reply text.
+A `ProviderError` kind in the traceback names the problem: `auth` (key or
+quota), `bad_request` (a model id the key cannot use, or a parameter that
+model rejects, for example `temperature`), `rate_limited`, `timeout`.
+
+**Phase 2 database tests (developers).** `services/ai/tests/integration/` needs
+Postgres 18 and Redis 7 and is skipped unless the variables are set. Throwaway
+containers, roles from `db/roles.sql`, then:
+
+```bash
+export AI_TEST_DATABASE_URL=postgresql://ai_app:...@localhost:55432/neondb      # ai_app
+export AI_TEST_MIGRATION_URL=postgresql://ai_migrator:...@localhost:55432/neondb
+export AI_TEST_REDIS_URL=redis://localhost:56379/5                               # this DB is flushed
+AI_MIGRATION_DATABASE_URL=$AI_TEST_MIGRATION_URL uv run alembic upgrade head
+uv run pytest tests/integration
+```

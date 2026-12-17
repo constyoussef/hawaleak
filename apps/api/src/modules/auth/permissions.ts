@@ -54,6 +54,8 @@ export const PLATFORM_PERMISSIONS = [
   'business.access',
   // Own phone-and-password account: change password, delete (ADR-062). Never staff.
   'account.manage',
+  // The AI assistant (hawaleak-ai): consumer app only (the route also checks aud=app). Never staff, never admin-audience-only.
+  'ai.use',
 ] as const
 
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number]
@@ -72,11 +74,11 @@ const STAFF: PlatformPermission[] = [
 
 const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<PlatformPermission>> = {
   [UserRole.ADMIN]: new Set(
-    PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access' && p !== 'claims.submit' && p !== 'business.create_draft' && p !== 'transfers.respond' && p !== 'business.mine' && p !== 'account.manage'),
+    PLATFORM_PERMISSIONS.filter((p) => p !== 'owner.places' && p !== 'business.access' && p !== 'claims.submit' && p !== 'business.create_draft' && p !== 'transfers.respond' && p !== 'business.mine' && p !== 'account.manage' && p !== 'ai.use'),
   ),
   [UserRole.DATA_ENTRY]: new Set(STAFF),
-  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign', 'claims.submit', 'business.create_draft', 'transfers.respond', 'business.mine', 'account.manage']),
-  [UserRole.USER]: new Set(['claims.submit', 'business.create_draft', 'transfers.respond', 'business.mine', 'account.manage']),
+  [UserRole.PLACE_OWNER]: new Set(['owner.places', 'business.access', 'uploads.presign', 'claims.submit', 'business.create_draft', 'transfers.respond', 'business.mine', 'account.manage', 'ai.use']),
+  [UserRole.USER]: new Set(['claims.submit', 'business.create_draft', 'transfers.respond', 'business.mine', 'account.manage', 'ai.use']),
 }
 
 /**

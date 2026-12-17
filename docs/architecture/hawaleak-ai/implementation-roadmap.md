@@ -55,6 +55,8 @@ Phases 2 and 3 can go in either order after Phase 1. Phase 4 comes before Phase 
 
 ## Phase 1: Infrastructure and service foundation
 
+**Status (2026-12-16): the Python service and infrastructure half is [EXISTING]**: `services/ai/` (`app/main.py`, `app/config.py`, `app/contracts/`, `app/core/auth.py`, `app/core/logging.py`, `app/api/health.py`), `services/ai/Dockerfile`, `services/ai/migrations/versions/0001_baseline.py`, `services/ai/db/roles.sql` and `verify_roles.sql`, the `ai`, `redis` and `ai-migrate` services in `docker-compose.yaml`, the nginx `/internal/` 404, the `test-ai-service` job in `ci.yml`, the `ai-migrate` step in `cd.yml`, `services/ai/.env*.example`, and RUNBOOK section 13. Still open: Neon connection count (needs the Neon dev branch), VPS memory (local figures only: `ai` 69 MiB, `redis` 10 MiB idle), confirming `roles.sql` on Neon.
+
 **Scope.** An empty but deployable AI service that cannot hurt the core.
 
 **Dependencies.** Phase 0 (slot). Open questions 6 and 7 measured here.
@@ -88,6 +90,8 @@ Phases 2 and 3 can go in either order after Phase 1. Phase 4 comes before Phase 
 
 ## Phase 2: Runtime and providers
 
+**Status (2026-12-16): built [EXISTING]** in `services/ai/` (see [fastapi-service-specification.md § 0.1](./fastapi-service-specification.md)). Provider **OpenAI**, total model budget **$5 per month**, decided by the founder the same day (README open question 2). Unit tests (fake provider, `respx` for the OpenAI adapter, `fakeredis`) need no network; persistence tests run against Postgres 18 and Redis 7 when `AI_TEST_*` is set. Not done, by design: **a real-key check** (nobody has called the OpenAI API; the founder runs `RUNBOOK.md` section 13.6 with their own key).
+
 **Scope.** The agent loop, with a fake provider first and then real providers. No app data yet.
 
 **Dependencies.** Phase 1. Provider and budget from Phase 0.
@@ -112,6 +116,8 @@ Phases 2 and 3 can go in either order after Phase 1. Phase 4 comes before Phase 
 **Definition of Done.** PR merged; runtime has no network need in CI; no secrets in the repo; docs updated.
 
 ## Phase 3: Discovery integration
+
+**Status (2026-12-16): NestJS half built [EXISTING]** (`apps/api/src/modules/ai/internal/`; as-built notes in [tool-contracts.md §15](./tool-contracts.md#15-as-built-nestjs-phase-3-2026-12-16)): five tool endpoints, `InternalAiGuard` finished (deleted-user check, 40-call run ceiling), HTTP-level Jest specs, `curl` checks against the Neon dev database. Not done: PostGIS integration tests for the tools (the existing `place-geo.integration.spec.ts` covers `findNearby`), the paper-and-pen test on a test database, and the FastAPI half (separate).
 
 **Scope.** The read-only tools over real Hawaleak data, through NestJS.
 

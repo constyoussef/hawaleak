@@ -1,6 +1,6 @@
 # Agent runtime (F) and provider abstraction (L)
 
-Status: **[PROPOSED]**, specification 2026-12-16. Nothing here is built.
+Status: **[PROPOSED]**, specification 2026-12-16. Sections 5, 6 and 9 are built in Phase 2 (limits, retries, cancellation, providers, router, fake provider; deviations in [fastapi-service-specification.md § 0.1](./fastapi-service-specification.md)). The Hawaleak-specific loop (intent, expansion, ranking, medicine rule) is Phase 3.
 Run states, phases, limits, env vars, events and error codes are in the
 [README canonical core](./README.md) and are not redefined here. The module
 layout is in [fastapi-service-specification.md](./fastapi-service-specification.md).
@@ -1024,5 +1024,27 @@ class ScriptedTurn(BaseModel):
 | `ai.notice.partialResults`, `ai.notice.radiusWidened`, `ai.notice.medicineUnknown` | i18n keys |
 | `ai:active:<userId>`, `ai:cancel:<runId>` | Redis keys (the event stream key is the README's) |
 | `limit_hit` | proposed column on `ai.agent_runs`, see [database-design.md](./database-design.md) |
-| `services/ai/config/models.toml` | provider capabilities, tiers and prices |
+| `services/ai/config/models.toml` | **Not built**: tiers and prices are env (`AI_MODEL_SMALL`, `AI_MODEL_LARGE`, `AI_MODEL_FALLBACK`, `AI_MODEL_PRICES`), see [fastapi-service-specification.md § 0.1](./fastapi-service-specification.md) |
 | `run.failed` reasons | the one list is `RunFailReason` in [streaming-protocol.md](./streaming-protocol.md) |
+
+## 11. Phase 3 as built [EXISTING] (2026-12-16)
+
+The Hawaleak loop of sections 2 to 4 is `app/runtime/discovery.py` (`DiscoveryPipeline`), with `intent.py` (understanding), `search.py` (plan steps, evidence, merge, stop rules, expansion, ranking, confidence), `response.py` (`ResponseBuilder`), `medicine.py` and `texts.py`. `AgentLoop(discovery=True)` runs it; the Phase 2 plan loop stays for tests with fake tools. `build_run_manager` turns it on whenever it builds the real registry.
+
+What differs from the text above:
+
+| Spec said | Built | Why |
+| :--- | :--- | :--- |
+| Iteration 1 plan from a large-tier model | Deterministic plan (`first_plan`); no planner model call | $5 a month. A run costs one small-tier call (intent), plus at most one judge call |
+| Phrasings made by the model when E4 fires | The intent call returns up to 3 `alt_phrasings` per need | One call instead of one per E4 |
+| `places.nearby` for radius with no category | The ladder runs only for categories (valid hints, or the pharmacy slug for medicine). With none, E3 does not apply and E4 may | `places.search` is bounded by its area, so a radius adds nothing to a text search; a nearby call with no category returns every kind of place |
+| Text written by the large tier | A fixed template by default. `AI_ANSWER_WITH_MODEL=true` adds one answer call (`ANSWER_SYSTEM_PROMPT`, 200 tokens); its text goes through `evaluate_text` and `ground_text` and falls back to the template | Cost |
+| Class 2 is class 0 for a `place` need | For `place` and `medicine` needs the sort value is name 0, category 0.5, offering 0.9 | Keeps "name first" and counts the category as strong evidence |
+| `urgency = open_now` closed places counted in a notice | Closed places are removed from the list when an open or unknown one exists; there is no notice key for the count | `NoticeKey` has no such key |
+| Phases `understanding`, `retrieving_context` | Emitted. `retrieving_context` is emitted before the no-tool clarification gate, so a request with no location ends after it with zero tool calls | |
+| Result parts | Built (text, place_cards, map, action_proposal, notice, clarification) and returned in `AgentOutcome.parts`. Not persisted or sent: that is Phase 4 | `message_parts` and `workspace.updated` are Phase 4 |
+| Tool output to the model | `observation()` and the judge and answer prompts use the compact projection of [tool-contracts.md § 8.2](./tool-contracts.md#82-the-model-facing-projection-fastapi) in a `<tool_result>` block | |
+
+Medicine enforcement points (all in code, none needs the model to behave): (1) the intent frame, then `enforce_medicine` with the keyword list in `medicine.py` (Arabic dialect, MSA, English, Franco-Arabic) flags every need it touches and sets `urgency=open_now`; (2) `first_plan` never puts a medicine need text in `q` and searches only the pharmacy category from `categories.list`; (3) `DefaultPolicyEngine.check_tool_call` refuses (`medicine_rule`) any `places.search` whose `q` is a medicine word or a flagged need text; (4) `evaluate_text` replaces any text that mentions availability, stock, selling or holding (negations included) with a template, for model text and templates alike; (5) `guard_parts` re-checks every text part, forces every card to `availability: unknown`, and adds `medicineUnknown` if missing. No pharmacy category in `categories.list`: no search, notices `categoryNotAvailable` and `medicineUnknown`. For every other request the same check blocks affirmative availability claims while allowing "not confirmed, call first".
+
+Errors: `unauthorized` (401, 403) ends the run `tool_auth`; `rate_limited` (429) stops tool calls and ends with what exists; all searches failing ends `tools_unavailable`. Tool events carry the tool name, a status key (`ai.status.retrievingContext` for `categories.list` and `areas.resolve`, `ai.status.searching` otherwise), duration, `ok`, a result count from `items` and a failure kind. Never arguments.

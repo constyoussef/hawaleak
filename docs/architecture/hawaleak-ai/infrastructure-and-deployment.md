@@ -39,7 +39,20 @@ The limits are a starting guess for a small VPS. They are not measurements.
 [README open question 6](./README.md#open-questions) says Phase 1 measures
 real memory next to `api`, `web-landing` and `web-admin` and may change them.
 
-## 3. Compose additions (snippet, not applied) [PROPOSED]
+## 3. Compose additions [EXISTING] (built in Phase 1, `docker-compose.yaml`) with these changes to the snippet
+
+- `ai-migrate` has its own profile `ai-migrate`, not `ai`: with `COMPOSE_PROFILES=ai`, `up -d` would otherwise start the one-shot job on every deploy. `docker compose run --rm ai-migrate` turns its profile on by itself.
+- The uvicorn command lives in the Dockerfile `CMD` (and `HEALTHCHECK`), not in compose; compose repeats the healthcheck.
+- The Redis image is pinned by digest; the `ai` Dockerfile pins `python:3.12-slim` and `uv 0.13.16` by digest (the old `uv:0.5` tag in section 6 is replaced).
+- The build has no `config/` directory (nothing to copy yet).
+- `ai-migrate` also gets `cpus: 0.5`.
+- CD (`cd.yml`) sets `COMPOSE_PROFILES=ai` and runs `ai-migrate` only when `services/ai/.env` exists, and fails if `services/ai/.env.migrate` is missing then.
+- nginx: `location /internal/ { return 404; }` is in `deploy/vps/nginx/hawaleak.com.conf` [EXISTING]. The SSE locations of section 4.1 and the bundled `nginx/conf.d` sample (which has no api block) are not changed yet [CHANGE, Phase 4].
+- Open items left: Redis `requirepass` (not set; Redis has no published port), read-only root filesystem (not tried).
+
+Original proposal follows.
+
+## 3a. Compose snippet as proposed
 
 ```yaml
 # Proposed additions to docker-compose.yaml. NOT APPLIED.

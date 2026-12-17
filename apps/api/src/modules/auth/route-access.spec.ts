@@ -221,6 +221,25 @@ POST /platform/location/:targetType/:id/resolve | JwtAuthGuard,PermissionGuard |
 GET /places/:id/location-history | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
+/** Hawaleak AI (docs/architecture/hawaleak-ai): behind the AI flag; public routes also need ai.use and aud=app. */
+const AI = `
+POST /ai/conversations | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard | PLACE_OWNER,USER
+GET /ai/conversations | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard | PLACE_OWNER,USER
+GET /ai/conversations/:conversationId | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard | PLACE_OWNER,USER
+PATCH /ai/conversations/:conversationId | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard | PLACE_OWNER,USER
+DELETE /ai/conversations/:conversationId | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard | PLACE_OWNER,USER
+DELETE /ai/conversations | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard | PLACE_OWNER,USER
+POST /ai/conversations/:conversationId/messages | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard,AiUserThrottlerGuard | PLACE_OWNER,USER
+GET /ai/runs/:runId | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard | PLACE_OWNER,USER
+POST /ai/runs/:runId/cancel | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard,AiUserThrottlerGuard | PLACE_OWNER,USER
+GET /ai/runs/:runId/events | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard,AiUserThrottlerGuard | PLACE_OWNER,USER
+POST /internal/ai-tools/places-search | AiEnabledGuard,InternalAiGuard | -
+POST /internal/ai-tools/places-nearby | AiEnabledGuard,InternalAiGuard | -
+POST /internal/ai-tools/place-details | AiEnabledGuard,InternalAiGuard | -
+POST /internal/ai-tools/categories-list | AiEnabledGuard,InternalAiGuard | -
+POST /internal/ai-tools/areas-resolve | AiEnabledGuard,InternalAiGuard | -
+`
+
 type Route = { key: string; guards: string; handler: object; controller: object }
 
 function routes(): Route[] {
@@ -275,7 +294,7 @@ function admits(r: Route, role: UserRole, aud?: string | string[]): boolean {
 
 const ROLES = Object.values(UserRole)
 const expected = new Map(
-  [BEFORE, ADDED, BUILDINGS, ACCOUNT]
+  [BEFORE, ADDED, BUILDINGS, ACCOUNT, AI]
     .join('\n')
     .trim()
     .split('\n')
@@ -493,7 +512,7 @@ describe('permission map', () => {
     for (const p of PLATFORM_PERMISSIONS) {
       if (p === 'owner.places' || p === 'business.access') continue
       // Staff never claim a business.
-      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine' || p === 'account.manage') {
+      if (p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine' || p === 'account.manage' || p === 'ai.use') {
         expect(roleHas(UserRole.ADMIN, p)).toBe(false)
         expect(roleHas(UserRole.DATA_ENTRY, p)).toBe(false)
         continue
@@ -527,6 +546,11 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('account.manage')).toBe(false)
   })
 
+  it('ai.use is held by PLACE_OWNER and USER only: never staff, and not admin-audience-only (the route also needs aud=app)', () => {
+    for (const role of ROLES) expect(roleHas(role, 'ai.use')).toBe(role === UserRole.PLACE_OWNER || role === UserRole.USER)
+    expect(ADMIN_AUDIENCE_ONLY.has('ai.use')).toBe(false)
+  })
+
   it('plan.manage is ADMIN only, from the admin app', () => {
     for (const role of ROLES) expect(roleHas(role, 'plan.manage')).toBe(role === UserRole.ADMIN)
     expect(ADMIN_AUDIENCE_ONLY.has('plan.manage')).toBe(true)
@@ -537,10 +561,10 @@ describe('permission map', () => {
     expect(ADMIN_AUDIENCE_ONLY.has('transfers.decide')).toBe(true)
   })
 
-  it('USER holds nothing but claims.submit, business.create_draft, transfers.respond, business.mine and account.manage', () => {
+  it('USER holds nothing but claims.submit, business.create_draft, transfers.respond, business.mine account.manage and ai.use', () => {
     for (const p of PLATFORM_PERMISSIONS)
       expect(roleHas(UserRole.USER, p)).toBe(
-        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine' || p === 'account.manage',
+        p === 'claims.submit' || p === 'business.create_draft' || p === 'transfers.respond' || p === 'business.mine' || p === 'account.manage' || p === 'ai.use',
       )
     expect(roleHas(undefined, 'places.write')).toBe(false)
   })
