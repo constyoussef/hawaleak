@@ -136,24 +136,24 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
       })
     }, [userLocation])
 
-    // A fixed result set: the camera frames every pin and the user, inside the
-    // padding. Passed as the camera's `bounds`, so it applies once the map is ready.
-    const fitBounds = useMemo(() => {
-      if (!fitToPlaces) return undefined
+    // A fixed result set: frame every pin and the user once the map has
+    // loaded (the camera ignores calls before that), and again when they change.
+    const [mapReady, setMapReady] = useState(false)
+    useEffect(() => {
+      if (!fitToPlaces || !mapReady) return
       const points = places.map((p) => [p.lng, p.lat] as const)
       if (userLocation) points.push([userLocation.lng, userLocation.lat])
-      if (points.length < 2) return undefined
+      if (points.length < 2) return
       const lngs = points.map((pt) => pt[0])
       const lats = points.map((pt) => pt[1])
-      return {
-        ne: [Math.max(...lngs), Math.max(...lats)],
-        sw: [Math.min(...lngs), Math.min(...lats)],
-        paddingTop: padding.top + EDGE,
-        paddingBottom: padding.bottom + EDGE,
-        paddingLeft: EDGE,
-        paddingRight: EDGE,
-      }
-    }, [fitToPlaces, places, userLocation, padding.top, padding.bottom])
+      // Padding as [top, end, bottom, start] in screen space: symmetric sides.
+      camera.current?.fitBounds(
+        [Math.max(...lngs), Math.max(...lats)],
+        [Math.min(...lngs), Math.min(...lats)],
+        [padding.top + EDGE, EDGE, padding.bottom + EDGE, EDGE],
+        FLY_MS,
+      )
+    }, [fitToPlaces, mapReady, places, userLocation, padding.top, padding.bottom])
 
     useImperativeHandle(ref, () => ({
       recenter: (to) =>
@@ -203,6 +203,7 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
         localizeLabels={{ locale: 'ar' }}
         {...ornaments}
         onPress={onMapPress}
+        onDidFinishLoadingMap={() => setMapReady(true)}
         onMapIdle={(state) =>
           onRegionChange?.(
             bboxFromCorners(state.properties.bounds.ne, state.properties.bounds.sw),
@@ -216,8 +217,6 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(
             zoomLevel: START_ZOOM,
           }}
           maxZoomLevel={19}
-          bounds={fitBounds}
-          animationDuration={fitBounds ? FLY_MS : undefined}
         />
         {glyphsReady && iconNames.length > 0 ? (
           <Mapbox.Images>
