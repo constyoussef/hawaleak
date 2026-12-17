@@ -10,6 +10,7 @@ import type {
   ActionProposalItem,
   ClarificationOption,
   PlaceCardItem,
+  TraceStep,
   UnknownPart,
   UserPart,
 } from '@/lib/ai/types'
@@ -39,7 +40,16 @@ export interface AiWorkspaceProps {
 }
 
 /** The screen body: the conversation, the live trace and radar while a run streams, the follow-up chips after it. */
-export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettings }: AiWorkspaceProps = {}) {
+/** A conversational answer runs one step only (understanding): no trace chip for it. */
+const understandingOnly = (steps: ReadonlyArray<TraceStep>) =>
+  steps.every((s) => s.kind === 'thinking' && s.phase === 'understanding')
+
+export function AiWorkspace({
+  onOpenPlace,
+  onRunAction,
+  onPickArea,
+  onOpenSettings,
+}: AiWorkspaceProps = {}) {
   const toast = useToast()
   const { reduced } = useMotion()
   const { layout } = useAiMotion()
@@ -102,7 +112,9 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
     0,
   )
   const latestCards = lastParts.flatMap((p) =>
-    p.type === 'place_cards' ? (p as Extract<UserPart, { type: 'place_cards' }>).payload.items : [],
+    p.type === 'place_cards'
+      ? (p as Extract<UserPart, { type: 'place_cards' }>).payload.items
+      : [],
   )
   const cardsRef = useRef(latestCards)
   cardsRef.current = latestCards
@@ -130,7 +142,10 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
   const scrollToStart = useCallback(() => {
     const top = lastId ? tops.current.get(lastId) : undefined
     if (top !== undefined)
-      scroll.current?.scrollTo({ y: Math.max(0, top - space.sm), animated: !reduced })
+      scroll.current?.scrollTo({
+        y: Math.max(0, top - space.sm),
+        animated: !reduced,
+      })
   }, [lastId, reduced])
   useEffect(() => {
     if (streaming || workspace.status === 'idle' || !lastId) return
@@ -151,7 +166,9 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
   // Stable callbacks keep the memoised message and cards from re-rendering on every streamed word.
   const prototype = useCallback(() => toast.show(ai.prototypeToast), [toast])
   const lastText = () =>
-    [...useAiWorkspaceStore.getState().messages].reverse().find((m) => m.role === 'user')?.text
+    [...useAiWorkspaceStore.getState().messages]
+      .reverse()
+      .find((m) => m.role === 'user')?.text
   const openArea = useCallback(
     (reason: 'missing' | 'switch') => {
       if (sample) return prototype()
@@ -172,7 +189,8 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
       }
       // The agent asked where the person is: the answer is the same question with the new location.
       if (option.id === 'use_location') void shareLocation()
-      else if (option.id === 'pick_area' || option.id === 'choose_area') openArea('missing')
+      else if (option.id === 'pick_area' || option.id === 'choose_area')
+        openArea('missing')
       else send(label)
     },
     [sample, send, prototype, shareLocation, openArea],
@@ -252,7 +270,9 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
       style={styles.fill}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      onContentSizeChange={() => (Date.now() < settleUntil.current ? scrollToStart() : follow())}
+      onContentSizeChange={() =>
+        Date.now() < settleUntil.current ? scrollToStart() : follow()
+      }
       onScrollBeginDrag={() => {
         settleUntil.current = 0
       }}
@@ -275,7 +295,7 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
             {isLast && radarOn ? (
               <AiRadar radiusKm={workspace.searchRadiusKm} />
             ) : null}
-            {isLast ? (
+            {isLast && !understandingOnly(workspace.trace) ? (
               <AiAgentTrace
                 steps={workspace.trace}
                 running={streaming}
@@ -293,13 +313,18 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
               onSelectPlace={selectPlace}
               onAction={runAction}
               onChoose={choose}
+              onSuggest={(text) => send(text)}
             />
             {isLast ? <AiFollowUps items={followUps} /> : null}
           </Animated.View>
         )
       })}
-      {loadingHistory ? <AiStatusLine statusKey="ai.connection.loading" /> : null}
-      {sending && !streaming ? <AiStatusLine statusKey="ai.status.understanding" /> : null}
+      {loadingHistory ? (
+        <AiStatusLine statusKey="ai.connection.loading" />
+      ) : null}
+      {sending && !streaming ? (
+        <AiStatusLine statusKey="ai.status.understanding" />
+      ) : null}
       {streaming && workspace.statusKey && workspace.trace.length === 0 ? (
         <AiStatusLine statusKey={workspace.statusKey} />
       ) : null}
@@ -313,7 +338,11 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
           <Text variant="body" color="ink2">
             {ai.connection.lost}
           </Text>
-          <AiChip label={ai.connection.checkAgain} icon="refresh-outline" onPress={() => void recover()} />
+          <AiChip
+            label={ai.connection.checkAgain}
+            icon="refresh-outline"
+            onPress={() => void recover()}
+          />
         </View>
       ) : null}
       {awaitingLocation?.reason === 'missing' ? (
@@ -336,7 +365,11 @@ export function AiWorkspace({ onOpenPlace, onRunAction, onPickArea, onOpenSettin
         <AiErrorState
           errorKey={failed.errorKey}
           retryable={failed.retryable}
-          onRetry={lastUserText ? () => (sample ? send(lastUserText) : retry()) : undefined}
+          onRetry={
+            lastUserText
+              ? () => (sample ? send(lastUserText) : retry())
+              : undefined
+          }
         />
       ) : null}
       <View style={styles.end} />

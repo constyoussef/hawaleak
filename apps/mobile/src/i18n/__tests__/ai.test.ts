@@ -1,4 +1,4 @@
-import { ai, aiCatalogue, aiKey, ar, en } from '../ai'
+import { ai, aiCatalogue, aiKey, aiKeyIn, ar, en } from '../ai'
 
 /** Every leaf path of a catalogue tree. */
 const isPlural = (node: unknown): node is Record<string, string> =>
@@ -73,5 +73,22 @@ describe('ai catalogue', () => {
   it('resolves wire keys, and shows the last segment for an unknown key', () => {
     expect(aiKey('ai.notice.radiusWidened', { radiusKm: 3 })).toBe('وسّعنا البحث لحد 3 كم.')
     expect(aiKey('ai.status.nope')).toBe('nope')
+  })
+
+  it('never shows a raw {placeholder}: every string with empty params, in both languages', () => {
+    for (const locale of ['ar', 'en'] as const) {
+      for (const path of leaves(ar)) {
+        const out = aiKeyIn(locale, `ai.${path}`, {})
+        expect({ locale, path, out }).toEqual({ locale, path, out: expect.not.stringMatching(/[{}]/) })
+        expect(out.trim()).not.toBe('')
+      }
+    }
+  })
+
+  it('a missing param falls back to the variant without the number', () => {
+    expect(aiKey('ai.notice.nothingFound')).toBe(ar.notice.nothingFoundPlain)
+    expect(aiKey('ai.notice.nothingFound', {})).toBe(ar.notice.nothingFoundPlain)
+    expect(aiKeyIn('en', 'ai.notice.radiusWidened')).toBe(en.notice.radiusWidenedPlain)
+    expect(aiKey('ai.notice.nothingFound', { radiusKm: 7 })).toBe('دوّرنا لحد 7 كم.')
   })
 })

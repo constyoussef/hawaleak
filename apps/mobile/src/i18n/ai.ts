@@ -109,7 +109,9 @@ export const ar = defineSource({
       'مفيش نوع مكان مطابق لطلبك عندنا. دي أماكن عامة ممكن يكون عندها.',
     locationApproximate: 'موقعك تقريبي، فالمسافات تقريبية.',
     nothingFound: 'دوّرنا لحد {radiusKm} كم.',
+    nothingFoundPlain: 'دوّرنا في المنطقة وملقيناش حاجة مناسبة.',
     radiusWidened: 'وسّعنا البحث لحد {radiusKm} كم.',
+    radiusWidenedPlain: 'وسّعنا البحث.',
     hoursUnknown: 'مواعيد الشغل مش معروفة لبعض الأماكن.',
   },
   part: {
@@ -120,6 +122,7 @@ export const ar = defineSource({
     firstUse: 'اسأل عن أي حاجة محتاجها حواليك.',
     noResults:
       'ملقيناش نتايج لحد {radiusKm} كم. جرّب كلمة تانية أو منطقة تانية.',
+    noResultsPlain: 'ملقيناش نتايج. جرّب كلمة تانية أو منطقة تانية.',
     suggestionsTitle: 'جرّب تسأل',
   },
   suggestion: {
@@ -368,7 +371,9 @@ export const en = defineLocale<typeof ar, 'en'>()({
       'We have no place type that matches this. These are general shops that might have it.',
     locationApproximate: 'Your location is approximate, so distances are too.',
     nothingFound: 'We searched up to {radiusKm} km.',
+    nothingFoundPlain: 'We searched the area and found nothing suitable.',
     radiusWidened: 'We widened the search to {radiusKm} km.',
+    radiusWidenedPlain: 'We widened the search.',
     hoursUnknown: 'Opening hours are unknown for some places.',
   },
   part: {
@@ -378,6 +383,7 @@ export const en = defineLocale<typeof ar, 'en'>()({
     greeting: 'Hi! What do you need today?',
     firstUse: 'Ask for anything you need nearby.',
     noResults: 'No results within {radiusKm} km. Try another word or area.',
+    noResultsPlain: 'No results. Try another word or area.',
     suggestionsTitle: 'Try asking',
   },
   suggestion: {
@@ -526,27 +532,70 @@ export const aiCatalogue = createCatalogue(ar, { en })
 /** Today's strings: Arabic. `ai.distance.about({ km })` fills placeholders. */
 export const ai = aiCatalogue.bind('ar')
 
-const translate = aiCatalogue.translator('ar')
+const translators = {
+  ar: aiCatalogue.translator('ar'),
+  en: aiCatalogue.translator('en'),
+}
 
-const lookup = (path: string): unknown =>
+const lookup = (path: string, tree: unknown = ar): unknown =>
   path.split('.').reduce<unknown>((node, part) => {
     if (typeof node !== 'object' || node === null) return undefined
     return (node as Record<string, unknown>)[part]
-  }, ar)
+  }, tree)
+
+const isPluralNode = (node: unknown): node is Record<string, string> =>
+  typeof node === 'object' &&
+  node !== null &&
+  typeof (node as { other?: unknown }).other === 'string'
+
+/** Every wording of a leaf (a plural entry has one per form). */
+const wordings = (node: unknown): string[] =>
+  typeof node === 'string'
+    ? [node]
+    : isPluralNode(node)
+      ? Object.values(node).filter((v): v is string => typeof v === 'string')
+      : []
 
 /**
- * Resolve a wire key (`ai.status.searching`) to Arabic text. A key this
- * build does not know shows its last segment, never a blank (spec section 9).
+ * Resolve a wire key (`ai.status.searching`) to text. A key this build does
+ * not know shows its last segment, never a blank (spec section 9). A string
+ * is never shown with a raw `{name}`: when a param the string uses is missing,
+ * the `<key>Plain` variant is used if there is one, else the placeholder and
+ * the space before it are dropped.
  */
-export function aiKey(
+function resolveKey(
+  locale: 'ar' | 'en',
   key: string,
   params?: Record<string, string | number>,
 ): string {
   const path = key.startsWith('ai.') ? key.slice(3) : key
   const node = lookup(path)
-  const isText =
-    typeof node === 'string' ||
-    (typeof node === 'object' && node !== null && typeof (node as { other?: unknown }).other === 'string')
-  if (!isText) return path.split('.').pop() ?? path
-  return translate(path as never, params as never) as string
+  const forms = wordings(node)
+  if (forms.length === 0) return path.split('.').pop() ?? path
+  const used = new Set(
+    forms.flatMap((f) => [...f.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '')),
+  )
+  const missing = [...used].filter((name) => params?.[name] === undefined)
+  if (missing.length === 0)
+    return translators[locale](path as never, params as never) as string
+  if (wordings(lookup(`${path}Plain`)).length > 0)
+    return resolveKey(locale, `${path}Plain`, params)
+  const leaf = lookup(path, locale === 'ar' ? ar : en)
+  const localised = isPluralNode(leaf) ? (leaf.other ?? '') : typeof leaf === 'string' ? leaf : ''
+  return localised
+    .replace(/\s*\{(\w+)\}/g, (_m, name: string) =>
+      params?.[name] === undefined ? '' : ` ${params[name]}`,
+    )
+    .replace(/\s+([.،,:؟?])/g, '$1')
+    .trim()
 }
+
+export function aiKey(
+  key: string,
+  params?: Record<string, string | number>,
+): string {
+  return resolveKey('ar', key, params)
+}
+
+/** Same as `aiKey` for a chosen language (used to check both catalogues). */
+export const aiKeyIn = resolveKey

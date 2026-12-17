@@ -21,6 +21,7 @@ from app.core.cancel import RunCancelled
 from app.core.run_context import RunContext
 from app.providers.base import ChatMessage, ChatRequest, ProviderError, StructuredRequest
 from app.providers.router import AllProvidersFailed, CallContext, DeadlineReached, ModelRouter
+from app.runtime.chitchat import NON_SEARCH, RequestKind, detect_kind
 from app.runtime.medicine import is_medicine_request, normalise
 from app.runtime.prompts import INTENT_PROMPT
 
@@ -62,6 +63,9 @@ class IntentFrame(BaseModel):
     urgency: Urgency = "none"
     ambiguity: Literal["none", "low", "high"] = "none"
     clarifying_question_key: str | None = None
+    # `search` runs the discovery pipeline; any other kind is answered from a fixed template
+    # with no tool call (agent-runtime.md 3.1). Defaults are stripped for strict mode.
+    request_kind: RequestKind = "search"
 
 
 def fallback_frame(text: str, locale: Literal["ar", "en"]) -> IntentFrame:
@@ -75,6 +79,23 @@ def fallback_frame(text: str, locale: Literal["ar", "en"]) -> IntentFrame:
         language=locale,
         urgency="open_now" if kind == "medicine" else "none",
     )
+
+
+def apply_request_kind(frame: IntentFrame, text: str) -> IntentFrame:
+    """The keyword check backs up the model's `request_kind`: a medicine word is always a
+    search, a clear identity, greeting, thanks or off-topic phrase is never one."""
+    if any(n.kind == "medicine" for n in frame.needs) or is_medicine_request(text):
+        return frame.model_copy(update={"request_kind": "search"})
+    kind = detect_kind(text)
+    if kind is None or kind == frame.request_kind:
+        return frame
+    if kind == "search":
+        return frame
+    return frame.model_copy(update={"request_kind": kind})
+
+
+def is_conversational(frame: IntentFrame) -> bool:
+    return frame.request_kind in NON_SEARCH
 
 
 def enforce_medicine(frame: IntentFrame, text: str) -> IntentFrame:
@@ -152,7 +173,7 @@ async def understand(
     ):
         log.info("intent fell back", extra={"fields": {"event": "intent.fallback"}})
         frame = fallback_frame(text, ctx.locale)
-    return enforce_medicine(frame, text)
+    return apply_request_kind(enforce_medicine(frame, text), text)
 
 
 def keyword_hints(need_text: str, categories: list[tuple[str, list[str]]]) -> list[str]:

@@ -203,6 +203,7 @@ def intent(
     ambiguity: str = "none",
     key: str | None = None,
     area_text: str | None = None,
+    request_kind: str = "search",
 ) -> ScriptedTurn:
     return ScriptedTurn(
         task="intent",
@@ -214,6 +215,7 @@ def intent(
             "urgency": urgency,
             "ambiguity": ambiguity,
             "clarifying_question_key": key,
+            "request_kind": request_kind,
         },
         usage=Usage(input_tokens=200, output_tokens=100),
     )

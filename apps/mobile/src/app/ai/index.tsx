@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { claimEntry } from '@/lib/ai/entries'
 import {
   AppState,
   I18nManager,
@@ -69,7 +70,6 @@ function AiScreen({ sampleOnly = false }: { sampleOnly?: boolean }) {
     c?: string
     t?: string
   }>()
-  const handled = useRef<string | undefined>(undefined)
 
   // Sample data is a dev-only mode: it never survives into the real screen.
   useEffect(() => {
@@ -81,9 +81,8 @@ function AiScreen({ sampleOnly = false }: { sampleOnly?: boolean }) {
 
   // Entry points (and screenshots) open /ai?q=...; history opens /ai?c=...: a new value starts fresh, once.
   useEffect(() => {
-    const key = c ? `c:${c}:${t ?? ''}` : q ? `q:${q}` : undefined
-    if (!key || handled.current === key) return
-    handled.current = key
+    const key = c ? `c:${c}:${t ?? ''}` : q ? `q:${q}:${t ?? ''}` : undefined
+    if (!key || !claimEntry(key)) return
     const store = useAiWorkspaceStore.getState()
     if (c) void store.openConversation(c)
     else if (q) {

@@ -12,6 +12,7 @@ import { useAreaStore } from '@/store/useAreaStore'
 import { useAuthStore } from '@/store/useAuthStore'
 import AiRoute from '../index'
 import AiSignInScreen from '../sign-in'
+import { resetEntriesForTests } from '@/lib/ai/entries'
 
 const mockRedirect = jest.fn()
 const mockPush = jest.fn()
@@ -67,6 +68,7 @@ const wrap = (ui: React.ReactElement) =>
 
 let backend: ReturnType<typeof fakeBackend>
 beforeEach(() => {
+  resetEntriesForTests()
   backend = fakeBackend()
   setAiBackendForTests(backend)
   useAiWorkspaceStore.getState().reset()
@@ -128,6 +130,32 @@ describe('/ai gating', () => {
       text: 'صيدلية',
       location: { mode: 'area', areaSlug: 'faqous' },
     })
+  })
+})
+
+describe('entry handling', () => {
+  it('a remount with the same ?q= entry never sends twice (simulator bug, 2026-12-17)', async () => {
+    useAreaStore.setState({ slug: 'faqous', start: null })
+    mockParams = { q: 'أنت مين؟', t: '1' }
+    const first = wrap(<AiRoute />)
+    await flush()
+    first.unmount()
+    wrap(<AiRoute />)
+    await flush()
+    expect(backend.opened).toHaveLength(1)
+    expect(backend.cancelRun).not.toHaveBeenCalled()
+  })
+
+  it('a new tap (new t) with the same words starts a new run', async () => {
+    useAreaStore.setState({ slug: 'faqous', start: null })
+    mockParams = { q: 'صيدلية', t: '1' }
+    const first = wrap(<AiRoute />)
+    await flush()
+    first.unmount()
+    mockParams = { q: 'صيدلية', t: '2' }
+    wrap(<AiRoute />)
+    await flush()
+    expect(backend.opened).toHaveLength(2)
   })
 })
 
@@ -196,7 +224,7 @@ describe('sign-in sheet', () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith({
         pathname: '/ai',
-        params: { q: 'دوا' },
+        params: expect.objectContaining({ q: 'دوا' }),
       }),
     )
     expect(mockSignUp).toHaveBeenCalledWith('01012345678', 'secret123')

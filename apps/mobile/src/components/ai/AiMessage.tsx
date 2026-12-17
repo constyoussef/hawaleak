@@ -15,6 +15,7 @@ import type {
   UserPart,
 } from '@/lib/ai/types'
 import { AiActionBar } from './AiActionBar'
+import { AiChip } from './AiChip'
 import { AiClarification } from './AiClarification'
 import { AiErrorState } from './AiErrorState'
 import { AiMapFallback } from './AiMapFallback'
@@ -39,6 +40,8 @@ export interface AiMessageProps {
   onSelectPlace: (placeId: string) => void
   onAction: (item: ActionProposalItem) => void
   onChoose: (option: ClarificationOption, label: string) => void
+  /** A tapped suggestion chip sends that text as a new message. */
+  onSuggest?: (text: string) => void
   onRetry?: () => void
 }
 
@@ -54,6 +57,7 @@ export const AiMessage = memo(function AiMessage({
   onSelectPlace,
   onAction,
   onChoose,
+  onSuggest,
   onRetry,
 }: AiMessageProps) {
   const styles = useThemedStyles(makeStyles)
@@ -126,9 +130,10 @@ export const AiMessage = memo(function AiMessage({
           }
         >
           {part.type === 'text' && part.schemaVersion === 1 ? (
-            <AiStreamingText
-              text={(part as Extract<UserPart, { type: 'text' }>).payload.text}
-              streaming={false}
+            <TextBlock
+              payload={(part as Extract<UserPart, { type: 'text' }>).payload}
+              active={active}
+              onSuggest={onSuggest}
             />
           ) : (
             <PartView
@@ -157,6 +162,37 @@ export const AiMessage = memo(function AiMessage({
     </View>
   )
 })
+
+/** The assistant's words, and for a conversational answer its example prompts as chips (a tap sends that text). */
+function TextBlock({
+  payload,
+  active,
+  onSuggest,
+}: {
+  payload: { text: string; suggestions?: string[] }
+  active: boolean
+  onSuggest?: (text: string) => void
+}) {
+  const styles = useThemedStyles(makeStyles)
+  const suggestions = payload.suggestions ?? []
+  return (
+    <View style={styles.assistant}>
+      <AiStreamingText text={payload.text} streaming={false} />
+      {suggestions.length > 0 ? (
+        <View testID="ai-suggestions" style={styles.suggestions}>
+          {suggestions.map((text) => (
+            <AiChip
+              key={text}
+              label={text}
+              disabled={!active || !onSuggest}
+              onPress={() => onSuggest?.(text)}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  )
+}
 
 function PartView({
   part,
@@ -259,4 +295,5 @@ const makeStyles = (t: Theme) =>
     },
     assistant: { gap: space.lg },
     voice: { alignSelf: 'flex-start' },
+    suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   })

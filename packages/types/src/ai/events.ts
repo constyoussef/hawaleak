@@ -121,6 +121,7 @@ export type AiRunOutcome =
   | 'partial_results'
   | 'no_results'
   | 'clarification'
+  | 'conversational' // not a search (who are you, hello, thanks, off-topic): a fixed answer with suggestions
 
 export interface AiRunCompletedPayload {
   state: 'completed'

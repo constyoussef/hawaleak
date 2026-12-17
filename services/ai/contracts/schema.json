@@ -1691,7 +1691,8 @@
             "answered",
             "partial_results",
             "no_results",
-            "clarification"
+            "clarification",
+            "conversational"
           ],
           "title": "Outcome",
           "type": "string"
@@ -2234,6 +2235,24 @@
     "TextPayload": {
       "additionalProperties": false,
       "properties": {
+        "suggestions": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestions"
+        },
         "text": {
           "maxLength": 4000,
           "minLength": 1,

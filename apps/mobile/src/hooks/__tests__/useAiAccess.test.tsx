@@ -58,7 +58,7 @@ describe('the entry point', () => {
     result.current.open('دوا')
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/ai/sign-in',
-      params: { q: 'دوا' },
+      params: expect.objectContaining({ q: 'دوا' }),
     })
     expect(mockGet.mock.calls.every(([path]) => path === '/health')).toBe(true)
   })

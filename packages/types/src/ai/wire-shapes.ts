@@ -198,7 +198,10 @@ export const AI_WIRE_SHAPES: Readonly<Record<string, AiWireShape>> = {
     hasPartialParts: 'required',
     failedAt: 'required',
   }),
-  AiTextPayload: shape<AiTextPayload>()(['TextPayload'], { text: 'required' }),
+  AiTextPayload: shape<AiTextPayload>()(['TextPayload'], {
+    text: 'required',
+    suggestions: 'optional',
+  }),
   AiPlaceCardItem: shape<AiPlaceCardItem>()(['PlaceCardItem'], {
     placeId: 'required',
     name: 'required',

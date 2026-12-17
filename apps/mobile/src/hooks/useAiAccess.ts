@@ -47,7 +47,8 @@ export function useAiEntry(): { visible: boolean; open: (q?: string) => void } {
   const open = useCallback(
     (q?: string) => {
       const signedIn = !!useAuthStore.getState().token
-      const params = q ? { q } : undefined
+      // `t` makes every tap a new entry, so the same words can be asked again.
+      const params = q ? { q, t: String(Date.now()) } : undefined
       router.push({ pathname: signedIn ? '/ai' : '/ai/sign-in', params })
     },
     [router],

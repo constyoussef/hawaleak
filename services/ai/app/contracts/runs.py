@@ -54,7 +54,9 @@ RunFailReason = Literal[
     "service_shutdown",
 ]
 
-RunOutcome = Literal["answered", "partial_results", "no_results", "clarification"]
+# `conversational`: the message was not a search (who are you, hello, thanks, off-topic) and was
+# answered from a fixed template with suggestions, no tool called.
+RunOutcome = Literal["answered", "partial_results", "no_results", "clarification", "conversational"]
 
 
 class ClientContext(ContractModel):

@@ -246,6 +246,35 @@ describe('part renderers (real backend shapes)', () => {
     expect(getByText(words)).toBeTruthy()
   })
 
+  it('notice with a missing param shows the variant without the number, never {radiusKm}', () => {
+    const { getByText, queryByText } = render([
+      part('notice', 0, { noticeKey: 'nothingFound', level: 'info', params: null }),
+    ])
+    expect(getByText(ai.notice.nothingFoundPlain)).toBeTruthy()
+    expect(queryByText(/\{/)).toBeNull()
+  })
+
+  it('conversational text: the answer and its suggestion chips; a tap sends that text', () => {
+    const onSuggest = jest.fn()
+    const { getByText, getByLabelText } = render(
+      [
+        part('text', 0, {
+          text: 'أنا مساعد حواليك.',
+          suggestions: ['عايز ورق وقلم', 'صيدلية فاتحة قريبة مني', 'أقرب مكتبة ليا'],
+        }),
+      ],
+      { onSuggest },
+    )
+    expect(getByLabelText('أنا مساعد حواليك.')).toBeTruthy()
+    fireEvent.press(getByText('صيدلية فاتحة قريبة مني'))
+    expect(onSuggest).toHaveBeenCalledWith('صيدلية فاتحة قريبة مني')
+  })
+
+  it('a text part without suggestions renders no chips', () => {
+    const { queryByTestId } = render([part('text', 0, { text: 'دي أماكن.' })])
+    expect(queryByTestId('ai-suggestions')).toBeNull()
+  })
+
   it('error: the words of its key, retry only when retryable', () => {
     const onRetry = jest.fn()
     const retryable = render(

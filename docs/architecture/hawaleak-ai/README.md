@@ -297,7 +297,7 @@ Rules:
 - **Persistence.** Final user-visible parts are persisted in `ai.message_parts`; `message.delta` text is persisted only as the final text part.
 - **Decoupling.** The run is an asyncio task that keeps going when the client or NestJS disconnects.
 - **Heartbeat.** One every 15 s. It carries `seq: 0` and **no SSE `id:` line**, so it never moves the client's cursor and is not stored in the Redis stream.
-- **Terminal events.** Every run ends with exactly one: `run.completed` (state `completed`, with `outcome` one of `answered`, `partial_results`, `no_results`, `clarification`), or `run.failed` (with `state` one of `failed`, `cancelled`, `interrupted`, and a `reason`).
+- **Terminal events.** Every run ends with exactly one: `run.completed` (state `completed`, with `outcome` one of `answered`, `partial_results`, `no_results`, `clarification`, `conversational`), or `run.failed` (with `state` one of `failed`, `cancelled`, `interrupted`, and a `reason`).
 - **Wire casing.** Every JSON body and SSE payload is camelCase on every wire. Pydantic models use snake_case attributes with a `to_camel` alias ([fastapi-service-specification.md](./fastapi-service-specification.md)), so NestJS forwards without renaming.
 
 The envelope:

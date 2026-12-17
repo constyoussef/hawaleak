@@ -22,7 +22,7 @@ export default function AiSignInScreen() {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const client = useQueryClient()
-  const { q } = useLocalSearchParams<{ q?: string }>()
+  const { q, t } = useLocalSearchParams<{ q?: string; t?: string }>()
   const setSession = useAuthStore((s) => s.setSession)
   const signedIn = useAuthStore((s) => !!s.token)
   const [mode, setMode] = useState<Mode>('signup')
@@ -37,7 +37,10 @@ export default function AiSignInScreen() {
   const ready = signup
     ? phone.trim() !== '' && password.length >= MIN_PASSWORD && confirm === password
     : phone.trim() !== '' && password !== ''
-  const next = { pathname: '/ai', params: q ? { q } : undefined } as const
+  const next = {
+    pathname: '/ai',
+    params: q ? { q, t: t ?? String(Date.now()) } : undefined,
+  } as const
 
   if (signedIn && !busy) return <Redirect href={next} />
 
