@@ -152,3 +152,42 @@ def test_stale_prices_log_a_warning(
     with caplog.at_level("WARNING"):
         build_price_table(s, today=date(2027, 6, 1))
     assert any("price is old" in r.message for r in caplog.records)
+
+
+async def test_fake_provider_in_service_mode_answers_by_itself_after_the_delay() -> None:
+    """`AI_FAKE_AUTO_DELAY_S` (the load test): no script, the intent is the message itself."""
+    import time
+
+    from app.config import Settings
+    from app.providers.base import ChatMessage, ChatRequest, StructuredRequest
+    from app.providers.factory import build_adapters
+    from app.runtime.intent import IntentFrame
+
+    http = httpx.AsyncClient()
+    try:
+        settings = Settings(  # type: ignore[call-arg]
+            AI_SERVICE_SECRET="s" * 40,
+            AI_DATABASE_URL="postgresql://u:p@localhost/db",
+            AI_FAKE_AUTO_DELAY_S=0.05,
+        )
+        fake = build_adapters(settings, http)["fake"]
+        chat = ChatRequest(
+            messages=[ChatMessage(role="user", content="locale: ar\nmessage:\nورق وقلم")],
+            max_output_tokens=100,
+            task="intent",
+        )
+        t0 = time.monotonic()
+        res = await fake.structured(
+            StructuredRequest[IntentFrame](chat=chat, output_model=IntentFrame)
+        )
+        assert time.monotonic() - t0 >= 0.05
+        assert (
+            res.value.needs[0].text_normalised == "ورق وقلم" and res.value.request_kind == "search"
+        )
+        answer = await fake.chat(chat.model_copy(update={"task": "answer"}))
+        assert answer.text == "ok"
+    finally:
+        await http.aclose()
+    # without the setting a scripted provider still refuses to invent an answer
+    with pytest.raises(ProviderError):
+        await FakeProvider().chat(chat)
