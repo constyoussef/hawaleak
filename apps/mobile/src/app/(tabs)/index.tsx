@@ -5,6 +5,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useLocale } from '@hawaleak/i18n'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
+import { AiAskCard } from '@/components/ai/AiAskCard'
+import { useAiEntry } from '@/hooks/useAiAccess'
 import {
   AppText,
   ArcRefresh,
@@ -50,6 +52,7 @@ export default function HomeScreen() {
   const s = useHomeStrings()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const aiEntry = useAiEntry()
   const tabInset = useTabBarInset()
   const { width } = useWindowDimensions()
   const margin = width >= WIDE_SCREEN ? space.xl : space.lg
@@ -170,6 +173,9 @@ export default function HomeScreen() {
             <Slogan />
 
             <HomeSearch placeholder={s.searchPlaceholder} onPress={() => router.push('/search')} />
+            {aiEntry.visible ? (
+              <AiAskCard variant="home" onPress={() => aiEntry.open()} />
+            ) : null}
 
 
             {area.isPending ? (

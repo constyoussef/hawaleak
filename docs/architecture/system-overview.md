@@ -28,7 +28,7 @@ this page is the big picture they implement.
 | Area | Choice | ADR |
 | :--- | :--- | :--- |
 | Apps | One mobile app with modes; admin; website. Owner web dashboard retired | 010, 014 |
-| Backend | NestJS modular monolith, one PostgreSQL | 001 |
+| Backend | NestJS modular monolith, one PostgreSQL; AI agent in a separate FastAPI service ([spec](./hawaleak-ai/README.md), not built) | 001, 044, 065 |
 | Categories | `Category` + `AttributeDefinition`; values in `Place.attributes` (JSONB) | 026 |
 | Areas | Managed `Area` (centre + radius, collecting/live); one `areaId` per place | 015, 016, 032 |
 | Search | In code, scoped per area, cached per area | 027 |

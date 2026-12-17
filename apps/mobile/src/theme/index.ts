@@ -4,6 +4,7 @@ export { useThemedStyles } from './useThemedStyles'
 export {
   timing,
   saveSpring,
+  springs,
   useMotion,
   type DurationKind,
   type EasingKind,

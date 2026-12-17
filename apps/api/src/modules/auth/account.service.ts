@@ -19,6 +19,8 @@ import type { AccountDeleted, PasswordChanged } from '@hawaleak/types';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma.service';
+import { aiEnabled } from '../ai/ai-enabled.guard';
+import { AiGatewayService } from '../ai/ai-gateway.service';
 import { audit, lockBusiness } from '../business/memberships';
 import { ACTIVE_STATUSES } from '../riders/rider-state-machine';
 import type { ChangePasswordDto, DeleteAccountDto } from './dto/account.dto';
@@ -44,6 +46,7 @@ export class AccountService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
+    private readonly ai: AiGatewayService,
   ) {}
 
   /** The account behind a request, refused when gone, deleted or internal. */
@@ -281,6 +284,10 @@ export class AccountService {
         offersDeclined,
       };
     });
+    // ADR-062: the account is gone, now its AI conversations. Not awaited and
+    // never failing the request: `deleteUserData` retries three times and the
+    // daily `ai-user-data-reconcile` job repeats it. Skipped while AI is off.
+    if (aiEnabled()) void this.ai.deleteUserData(user.id, auth.sid).catch(() => undefined);
     return { data: { deleted: true, ...counts } };
   }
 }

@@ -88,6 +88,7 @@ Read extra docs only when relevant — don't load all of them for every task:
 - **Unclear domain terms** → [`glossary.md`](./glossary.md)
 - **Product scope, features, priorities, "should we build X?"** → [`docs/product/`](../product/README.md) (vision, use cases, feature status, search spec, data-model proposals, market, roadmap)
 - **Delivery or Business app work** → [`delivery-plan.md`](../plans/delivery-plan.md), [`business-plan.md`](../plans/business-plan.md)
+- **Hawaleak AI (agent, `/ai/*`, `services/ai`, tools, streaming, AI privacy)** → [`docs/architecture/hawaleak-ai/README.md`](../architecture/hawaleak-ai/README.md) (canonical core first); decisions [ADR-064](../decisions/ADR-064.md)–[ADR-074](../decisions/ADR-074.md). Specification only until approved and scheduled in the [ADR-060](../decisions/ADR-060.md) order.
 - **Approved product/architecture decisions (ADRs)** → [`docs/decisions/`](../decisions/README.md) — a decision there changes only through a new ADR that supersedes it
 
 ## Rules that apply to every task, regardless of category

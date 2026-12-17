@@ -19,6 +19,8 @@ import {
   SectionHeader,
   SkeletonRow,
 } from '@/components/ui'
+import { AiAskCard } from '@/components/ai/AiAskCard'
+import { useAiEntry } from '@/hooks/useAiAccess'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { CategoryShortcuts } from '@/components/search/CategoryShortcuts'
 import { OpenNowRow } from '@/components/home/OpenNowRow'
@@ -60,10 +62,7 @@ export default function SearchScreen() {
   const categories = allCategories
   const query = useBrowse({ q, openNow, delivery }, { enabled: q.length > 0 })
   const items = useMemo(() => flattenBrowse(query.data).items, [query.data])
-  const doctorsQuery = useDoctors(
-    { q, pageSize: 6 },
-    { enabled: q.length > 0 },
-  )
+  const doctorsQuery = useDoctors({ q, pageSize: 6 }, { enabled: q.length > 0 })
   // Doctors lead, then places, then places that offer it (the prototype order).
   const sections = useMemo(() => {
     const d = flattenDoctors(doctorsQuery.data)
@@ -74,6 +73,17 @@ export default function SearchScreen() {
     ]
   }, [items, doctorsQuery.data])
   const searching = text.trim().length > 0
+  const resultTotal = sections.reduce((n, s) => n + s.data.length, 0)
+  // A thin result list offers to ask the assistant instead (when the API has it on).
+  const aiEntry = useAiEntry()
+  const askAi = aiEntry.visible && resultTotal <= 2
+  const aiCard = (
+    <AiAskCard
+      variant="search"
+      query={q}
+      onPress={() => aiEntry.open(text.trim())}
+    />
+  )
   useSearchTracking({
     query: q,
     settled:
@@ -222,6 +232,7 @@ export default function SearchScreen() {
                       : { label: s.clearSearch, onPress: () => setText('') }
                   }
                 />
+                {askAi ? aiCard : null}
               </View>
             }
             ListFooterComponent={
@@ -230,6 +241,8 @@ export default function SearchScreen() {
                   color={colors.brandText}
                   style={styles.footer}
                 />
+              ) : askAi && resultTotal > 0 ? (
+                <View style={styles.pad}>{aiCard}</View>
               ) : null
             }
           />
@@ -257,7 +270,11 @@ const makeStyles = (t: Theme) =>
       elevation: 0,
     },
     pad: { paddingHorizontal: space.lg },
-    shortcuts: { paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.md },
+    shortcuts: {
+      paddingHorizontal: space.lg,
+      paddingTop: space.lg,
+      gap: space.md,
+    },
     chips: {
       flexDirection: 'row',
       gap: space.sm,

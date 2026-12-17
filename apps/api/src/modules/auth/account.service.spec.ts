@@ -35,6 +35,7 @@ describe('AccountService', () => {
     $transaction: jest.fn(),
   };
   const sessions = { revokeOthers: jest.fn(), revokeAll: jest.fn() };
+  const ai = { deleteUserData: jest.fn() };
   let service: AccountService;
 
   const account = (over = {}) => ({ id: 'u1', role: UserRole.PLACE_OWNER, password: hash, deletedAt: null, ...over });
@@ -55,8 +56,9 @@ describe('AccountService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new AccountService(prisma as never, sessions as never);
+    service = new AccountService(prisma as never, sessions as never, ai as never);
     prisma.user.findUnique.mockResolvedValue(account());
+    ai.deleteUserData.mockResolvedValue(true);
     prisma.$transaction.mockImplementation((fn) => fn(tx));
     tx.user.updateMany.mockResolvedValue({ count: 1 });
     tx.businessMembership.findMany.mockResolvedValue([]);
@@ -156,6 +158,42 @@ describe('AccountService', () => {
       expect(res.data.membershipsRemoved).toBe(3);
       // Each business is locked once, in sorted order.
       expect(tx.$executeRaw).toHaveBeenCalledTimes(3);
+    });
+
+    describe('AI data (ADR-062)', () => {
+      const saved = process.env.AI;
+      afterEach(() => {
+        if (saved === undefined) delete process.env.AI;
+        else process.env.AI = saved;
+      });
+
+      it('deletes the AI data after the commit when AI is on, with the revoked session id', async () => {
+        process.env.AI = 'on';
+        await service.deleteAccount(auth, dto);
+        expect(ai.deleteUserData).toHaveBeenCalledWith('u1', 's1');
+        expect(prisma.$transaction.mock.invocationCallOrder[0]).toBeLessThan(ai.deleteUserData.mock.invocationCallOrder[0]);
+      });
+
+      it('does not call the AI service while AI is off', async () => {
+        delete process.env.AI;
+        await service.deleteAccount(auth, dto);
+        expect(ai.deleteUserData).not.toHaveBeenCalled();
+      });
+
+      it('still deletes the account when the AI call rejects, and does not wait for it', async () => {
+        process.env.AI = 'on';
+        ai.deleteUserData.mockReturnValue(new Promise(() => undefined)); // never settles
+        await expect(service.deleteAccount(auth, dto)).resolves.toMatchObject({ data: { deleted: true } });
+        ai.deleteUserData.mockRejectedValue(new Error('down'));
+        await expect(service.deleteAccount(auth, dto)).resolves.toMatchObject({ data: { deleted: true } });
+      });
+
+      it('does not call the AI service when the deletion is refused (SOLE_OWNER)', async () => {
+        process.env.AI = 'on';
+        tx.businessMembership.findMany.mockResolvedValue([membership({ role: 'OWNER' })]);
+        await service.deleteAccount(auth, dto).catch(() => undefined);
+        expect(ai.deleteUserData).not.toHaveBeenCalled();
+      });
     });
 
     it('blocks the Owner of a business that is not archived with 409 SOLE_OWNER and changes nothing', async () => {

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { AiModule } from '../ai/ai.module';
 import { AccountController } from './account.controller';
 import { AccountService } from './account.service';
 import { AuthService } from './auth.service';
@@ -13,6 +14,7 @@ import { SessionsService } from './sessions.service';
 
 @Module({
   imports: [
+    AiModule,
     PassportModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
