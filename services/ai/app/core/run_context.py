@@ -30,6 +30,9 @@ class RunContext:
     tool_token: str = field(default="", repr=False)  # forwarded to tools, never logged
     # The validated LocationContext of the message (location-and-search.md 2). Never logged.
     location: GpsLocation | AreaLocation | NoLocation = field(default=NONE, repr=False)
+    # The assistant message this run writes (Phase 4: created when the run starts running), so
+    # the deltas and the persisted parts name the same message. Empty in unit tests.
+    assistant_message_id: str = ""
 
     async def emit(self, event_type: AiEventType, payload: BaseModel) -> int:
         seq = await self.sink.emit(self.run_id, self.conversation_id, event_type, payload)

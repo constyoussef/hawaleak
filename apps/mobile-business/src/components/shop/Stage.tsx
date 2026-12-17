@@ -32,7 +32,7 @@ export function Stage({ lit, children }: { lit: boolean; children: React.ReactNo
           {circle(360, colors.glowLive, -30)}
           {circle(240, colors.glowLive, 30)}
         </Animated.View>
-        <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
+        <View style={{ position: 'absolute', bottom: 0, start: 0, end: 0 }}>
           <Scrim color={colors.canvas} height={56} />
         </View>
       </View>

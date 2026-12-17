@@ -24,6 +24,16 @@ export const saveSpring = {
 }
 
 /**
+ * iOS-like springs (Reanimated 4 `duration` + `dampingRatio` form): `move` settles
+ * calmly with a hint of overshoot (layout, entrances, panels); `press` is the
+ * snappy one for touch feedback. Callers skip them under Reduce Motion.
+ */
+export const springs = {
+  move: { duration: 500, dampingRatio: 0.86 },
+  press: { duration: 260, dampingRatio: 0.9 },
+} as const
+
+/**
  * Motion config that respects Reduce Motion: `timing()` is instant (0 ms)
  * and `spring` is null, so callers set the value directly instead of
  * animating. `reduced` lets a component skip decorative motion entirely.

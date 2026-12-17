@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router'
 import { PlaceType } from '@hawaleak/types'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { displayName, isNightInCairo, openStatusLabel } from '@/lib/format'
+import { usePlaceStrings } from '@/i18n/place'
 import { ContextCard } from './ContextCard'
 
 /**
@@ -13,6 +14,7 @@ import { ContextCard } from './ContextCard'
 export function NightPharmacyCard() {
   const night = isNightInCairo()
   const router = useRouter()
+  const t = usePlaceStrings()
   const { data } = useBrowse(
     { type: PlaceType.PHARMACY, openNow: true, pageSize: 1 },
     { enabled: night },
@@ -24,8 +26,8 @@ export function NightPharmacyCard() {
   return (
     <ContextCard
       icon="moon"
-      kicker="بالليل"
-      title="صيدليات فاتحة دلوقتي"
+      kicker={t.nightKicker}
+      title={t.nightPharmaciesTitle}
       caption={`${displayName(place)} · ${openStatusLabel(place.openStatus).text}`}
       onPress={() => router.push('/category/pharmacy?openNow=1')}
     />

@@ -10,6 +10,8 @@ Founder budget (2026-12-16): $5 per month in total. Global 160000 micros/day x 3
 
 from __future__ import annotations
 
+import hashlib
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -18,9 +20,14 @@ from typing import Literal
 import redis.asyncio as aioredis
 
 from app.core.limits import RunBudget
+from app.observability.hooks import add_breadcrumb
 from app.providers.base import Usage
 
+log = logging.getLogger(__name__)
+
 DAY_TTL_S = 2 * 86400  # outlives the UTC day so a late settle still lands on a live key
+NEAR_CAP_PERCENT = 80  # infrastructure-and-deployment.md 11: alert from 80 percent of a cap
+ALERT_LEVELS = (NEAR_CAP_PERCENT, 100)
 
 
 class BudgetExhausted(Exception):
@@ -42,6 +49,33 @@ class DailyBudgetExceeded(Exception):
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
+
+
+@dataclass(frozen=True)
+class SpendSnapshot:
+    """What a user and everyone together have spent today (UTC), against the caps."""
+
+    user_micros: int
+    global_micros: int
+    user_cap_micros: int
+    global_cap_micros: int
+
+    @property
+    def user_percent(self) -> float:
+        return _percent(self.user_micros, self.user_cap_micros)
+
+    @property
+    def global_percent(self) -> float:
+        return _percent(self.global_micros, self.global_cap_micros)
+
+
+def _percent(spent: int, cap: int) -> float:
+    return round(100 * spent / cap, 1) if cap > 0 else 0.0
+
+
+def user_hash(user_id: str) -> str:
+    """A short stable tag for a user in an alert: enough to tell two users apart, no identity."""
+    return hashlib.sha256(user_id.encode()).hexdigest()[:8]
 
 
 class BudgetLedger:
@@ -78,6 +112,56 @@ class BudgetLedger:
 
     async def spent_today(self, user_id: str) -> tuple[int, int]:
         return await self._get(self.user_key(user_id)), await self._get(self.global_key())
+
+    async def snapshot(self, user_id: str) -> SpendSnapshot:
+        user, glob = await self.spent_today(user_id)
+        return SpendSnapshot(user, glob, self.user_cap, self.global_cap)
+
+    def alert_key(self, scope: str, level: int) -> str:
+        return f"ai:alert:{scope}:{self._day()}:{level}"
+
+    async def raise_alerts(self, user_id: str, snap: SpendSnapshot | None = None) -> list[str]:
+        """Warn once per day, per scope and level, when spend reaches 80 percent (and again at
+        100 percent) of the global or the per-user daily cap. The log event is
+        `ai.budget.near_cap`; a Sentry breadcrumb follows when Sentry is configured. Returns the
+        scopes that alerted now. Never raises: a Redis problem must not touch a run."""
+        try:
+            snap = snap or await self.snapshot(user_id)
+            fired: list[str] = []
+            for scope, percent, spent, cap, who in (
+                ("global", snap.global_percent, snap.global_micros, snap.global_cap_micros, None),
+                ("user", snap.user_percent, snap.user_micros, snap.user_cap_micros, user_id),
+            ):
+                level = max((lv for lv in ALERT_LEVELS if percent >= lv), default=None)
+                if level is None:
+                    continue
+                tag = scope if who is None else f"user:{user_hash(who)}"
+                first = await self._r.set(self.alert_key(tag, level), "1", nx=True, ex=DAY_TTL_S)
+                if not first:
+                    continue
+                fields: dict[str, object] = {
+                    "event": "ai.budget.near_cap",
+                    "scope": scope,
+                    "percent": percent,
+                    "thresholdPercent": level,
+                    "capReached": level >= 100,
+                    "spentMicros": spent,
+                    "capMicros": cap,
+                    "day": self._day(),
+                }
+                if who is not None:
+                    fields["userTag"] = user_hash(who)
+                log.warning("daily budget near cap", extra={"fields": fields})
+                add_breadcrumb(
+                    "ai.budget", "ai.budget.near_cap", {k: str(v) for k, v in fields.items()}
+                )
+                fired.append(scope)
+            return fired
+        except Exception:
+            log.warning(
+                "budget alert failed", extra={"fields": {"event": "ai.budget.alert_failed"}}
+            )
+            return []
 
     async def check_admission(self, user_id: str) -> None:
         """Fail fast, before any provider call, when a daily cap is already used up."""

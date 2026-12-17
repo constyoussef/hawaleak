@@ -28,8 +28,8 @@ export class AdminRiderSuspendDto {
 /** GET /platform/riders */
 export class AdminRiderListQueryDto {
   @IsOptional()
-  @IsIn(['PENDING', 'ACTIVE', 'SUSPENDED'])
-  status?: 'PENDING' | 'ACTIVE' | 'SUSPENDED'
+  @IsIn(['PENDING', 'ACTIVE', 'SUSPENDED', 'DELETED'])
+  status?: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'DELETED'
 
   @IsOptional()
   @Transform(toBool)

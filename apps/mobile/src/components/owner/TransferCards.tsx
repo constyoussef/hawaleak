@@ -12,7 +12,8 @@ import {
 } from '@/components/ui'
 import { ClaimPill } from './ClaimPill'
 import { useMyTransfers, useTransferAction } from '@/hooks/useTransfers'
-import { COOLING_OFF_HOURS, transferError, transferView, type TransferTone } from '@/lib/ownerTransfers'
+import { COOLING_OFF_HOURS, transferError, transferView } from '@/lib/ownerTransfers'
+import { useOwnerStrings } from '@/i18n/owner'
 import { radius, space } from '@/theme'
 
 type Pending = { kind: 'accept' | 'object' | 'cancel'; transfer: MyTransfer } | null
@@ -23,6 +24,7 @@ type Pending = { kind: 'accept' | 'object' | 'cancel'; transfer: MyTransfer } | 
  * period, cancel their own offer. Shows nothing when there are none.
  */
 export function TransferCards() {
+  const txt = useOwnerStrings()
   const transfers = useMyTransfers()
   const act = useTransferAction()
   const [pending, setPending] = useState<Pending>(null)
@@ -59,12 +61,12 @@ export function TransferCards() {
         const view = transferView(t)
         const name = t.business.nameAr || t.business.name
         return (
-          <Surface key={t.id} style={styles.card} accessibilityLabel={`${name}: ${view.label}`}>
+          <Surface key={t.id} style={styles.card} accessibilityLabel={txt.transfers.cardA11y({ name, label: view.label })}>
             <AppText variant="headline">{name}</AppText>
             <ClaimPill tone={view.tone} label={view.label} />
             {t.otherPartyPhoneMasked ? (
               <AppText variant="bodyLarge" color="ink2">
-                {t.direction === 'incoming' ? 'من: ' : 'إلى: '}
+                {t.direction === 'incoming' ? txt.transfers.fromPrefix : txt.transfers.toPrefix}
                 <AppText variant="bodyLarge" color="ink2" style={styles.ltr}>
                   {t.otherPartyPhoneMasked}
                 </AppText>
@@ -74,18 +76,18 @@ export function TransferCards() {
               {view.helper}
             </AppText>
             {t.reason && t.status === 'DISPUTED' ? (
-              <AppText variant="caption" color="ink2">{`السبب: ${t.reason}`}</AppText>
+              <AppText variant="caption" color="ink2">{txt.common.reasonLine({ reason: t.reason })}</AppText>
             ) : null}
             {view.actions.length > 0 ? (
               <View style={styles.actions}>
                 {view.actions.includes('accept') ? (
-                  <Button label="أقبل" onPress={() => setPending({ kind: 'accept', transfer: t })} />
+                  <Button label={txt.transfers.acceptButton} onPress={() => setPending({ kind: 'accept', transfer: t })} />
                 ) : null}
                 {view.actions.includes('object') ? (
-                  <Button label="أعترض" variant="secondary" onPress={() => setPending({ kind: 'object', transfer: t })} />
+                  <Button label={txt.transfers.objectButton} variant="secondary" onPress={() => setPending({ kind: 'object', transfer: t })} />
                 ) : null}
                 {view.actions.includes('cancel') ? (
-                  <Button label="الغي النقل" variant="plain" onPress={() => setPending({ kind: 'cancel', transfer: t })} />
+                  <Button label={txt.transfers.cancelButton} variant="plain" onPress={() => setPending({ kind: 'cancel', transfer: t })} />
                 ) : null}
               </View>
             ) : null}
@@ -95,32 +97,32 @@ export function TransferCards() {
 
       <ConfirmDialog
         visible={pending?.kind === 'accept'}
-        title="تقبل ملكية المكان؟"
-        message={`بعد ما تقبل، في مهلة انتظار ${COOLING_OFF_HOURS} ساعة. في المهلة دي أنت أو المالك الحالي تقدروا تعترضوا وتوقفوا النقل. بعدها الملكية بتنتقل لك لوحدها.`}
-        confirmLabel="أقبل"
-        cancelLabel="لأ"
+        title={txt.transfers.acceptTitle}
+        message={txt.transfers.acceptMessage({ hours: COOLING_OFF_HOURS })}
+        confirmLabel={txt.transfers.acceptButton}
+        cancelLabel={txt.common.no}
         loading={act.isPending}
         onConfirm={run}
         onCancel={close}
       />
       <ConfirmDialog
         visible={pending?.kind === 'cancel'}
-        title="تلغي النقل؟"
-        message="النقل هيتقفل والملكية تفضل زي ما هي."
-        confirmLabel="الغي النقل"
-        cancelLabel="لأ"
+        title={txt.transfers.cancelTitle}
+        message={txt.transfers.cancelMessage}
+        confirmLabel={txt.transfers.cancelButton}
+        cancelLabel={txt.common.no}
         destructive
         loading={act.isPending}
         onConfirm={run}
         onCancel={close}
       />
-      <Sheet visible={pending?.kind === 'object'} onClose={close} title="اعتراض على النقل">
+      <Sheet visible={pending?.kind === 'object'} onClose={close} title={txt.transfers.objectSheetTitle}>
         <View style={styles.sheet}>
           <AppText variant="bodyLarge" color="ink2">
-            فريق حواليك هيراجع اعتراضك ويقرر. الملكية مش هتتغير لحد ما يقرر.
+            {txt.transfers.objectSheetBody}
           </AppText>
-          <TextField label="سبب الاعتراض" value={reason} onChangeText={setReason} multiline maxLength={500} />
-          <Button label="ابعت الاعتراض" loading={act.isPending} disabled={!reason.trim()} onPress={run} />
+          <TextField label={txt.transfers.objectReasonLabel} value={reason} onChangeText={setReason} multiline maxLength={500} />
+          <Button label={txt.transfers.objectSubmitButton} loading={act.isPending} disabled={!reason.trim()} onPress={run} />
         </View>
       </Sheet>
     </View>

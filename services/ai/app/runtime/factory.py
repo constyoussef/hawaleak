@@ -51,7 +51,8 @@ def build_run_manager(
         register_discovery_tools(registry, NestToolClient(http, settings.AI_API_BASE_URL))
     router = router or build_router(settings, http)
     limits = RunLimits.from_settings(settings)
-    sink = RedisEventSink(redis)
+    # Safety net for a stream that is never closed: run deadline plus the buffer time plus slack.
+    sink = RedisEventSink(redis, int(limits.deadline_s) + settings.AI_EVENT_TTL_S + 60)
     ledger = BudgetLedger(
         redis,
         user_cap_micros=settings.AI_MAX_USER_DAILY_COST_MICROS,

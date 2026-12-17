@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { PlaceType, type DoctorPracticeInfo, type PublicDoctor } from '@hawaleak/types'
-import { I18nManager } from 'react-native'
+import { useLocale } from '@hawaleak/i18n'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
@@ -34,16 +34,19 @@ import {
 import { cairoDay, displayName, formatDistance } from '@/lib/format'
 import { WEEK, dayHoursLabel } from '@/lib/hoursForm'
 import { useTint } from '@/components/worlds/shared/tint'
+import { useDoctorsStrings } from '@/i18n/doctors'
 import { radius, space, useThemedStyles, type Theme } from '@/theme'
 
 const CLINIC_COLOR = builtinCategory(PlaceType.CLINIC).colorKey
-const backIcon = () => (I18nManager.isRTL ? 'chevron-forward' : 'chevron-back')
 
 /** Doctor profile: who, then per clinic when and where, and a sticky call / WhatsApp / directions bar. */
 export default function DoctorScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
   const styles = useThemedStyles(makeStyles)
+  const t = useDoctorsStrings()
+  const { isRTL } = useLocale()
+  const backIcon = isRTL ? 'chevron-forward' : 'chevron-back'
   const { data, isPending, isError, refetch } = useDoctor(id)
 
   if (isPending || isError || !data) {
@@ -53,9 +56,9 @@ export default function DoctorScreen() {
         <ScreenSafeArea>
           <View style={styles.stateBar}>
             <IconButton
-              icon={backIcon()}
+              icon={backIcon}
               iconSize={24}
-              accessibilityLabel="رجوع"
+              accessibilityLabel={t.back}
               onPress={() => router.back()}
             />
           </View>
@@ -69,12 +72,12 @@ export default function DoctorScreen() {
           ) : (
             <View style={styles.statePad}>
               {isError ? (
-                <ErrorState onRetry={refetch} title="تعذر تحميل الدكتور" />
+                <ErrorState onRetry={refetch} title={t.loadErrorTitle} />
               ) : (
                 <EmptyState
-                  title="الدكتور غير موجود"
+                  title={t.doctorNotFound}
                   icon="help-circle-outline"
-                  action={{ label: 'رجوع', onPress: () => router.back() }}
+                  action={{ label: t.back, onPress: () => router.back() }}
                 />
               )}
             </View>
@@ -90,6 +93,9 @@ function DoctorProfile({ doctor }: { doctor: PublicDoctor }) {
   const router = useRouter()
   const styles = useThemedStyles(makeStyles)
   const insets = useSafeAreaInsets()
+  const t = useDoctorsStrings()
+  const { isRTL } = useLocale()
+  const backIcon = isRTL ? 'chevron-forward' : 'chevron-back'
   const name = doctorName(doctor)
   const meta = SPECIALTY_META[doctor.specialty]
   const single = doctor.practices.length === 1 ? doctor.practices[0] : null
@@ -101,9 +107,9 @@ function DoctorProfile({ doctor }: { doctor: PublicDoctor }) {
       <ScreenSafeArea>
         <View style={styles.stateBar}>
           <IconButton
-            icon={backIcon()}
+            icon={backIcon}
             iconSize={24}
-            accessibilityLabel="رجوع"
+            accessibilityLabel={t.back}
             onPress={() => router.back()}
           />
         </View>
@@ -128,7 +134,7 @@ function DoctorProfile({ doctor }: { doctor: PublicDoctor }) {
 
           {doctor.practices.length === 0 ? (
             <EmptyState
-              title="مش متسجل في عيادة دلوقتي"
+              title={t.noClinicsRegistered}
               icon="medkit-outline"
             />
           ) : (
@@ -168,28 +174,29 @@ function PracticeActions({
   sticky?: boolean
 }) {
   const styles = useThemedStyles(makeStyles)
+  const t = useDoctorsStrings()
   const { place } = practice
   const phone = callNumber(practice)
   const whatsapp = place.whatsapp || phone
   return (
     <View style={sticky ? styles.actionRow : styles.inlineActions}>
       <Button
-        label="اتصل"
+        label={t.call}
         icon="call"
         disabled={!phone}
         style={styles.primaryAction}
-        accessibilityLabel={`اتصال بـ ${name}`}
+        accessibilityLabel={t.callA11y({ name })}
         onPress={() => phone && callPlace(phone, place.id)}
       />
       <Button
-        label="واتساب"
+        label={t.whatsapp}
         variant="secondary"
         disabled={!whatsapp}
         style={styles.secondaryAction}
         onPress={() => whatsapp && whatsappPlace(whatsapp, place.id)}
       />
       <Button
-        label="الطريق"
+        label={t.route}
         variant="secondary"
         style={styles.secondaryAction}
         onPress={() => openDirections(place)}
@@ -208,6 +215,7 @@ function PracticeSection({
 }) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useDoctorsStrings()
   const { place } = practice
   const fee = practice.fee ?? null
   const today = cairoDay(new Date()).weekday
@@ -231,16 +239,16 @@ function PracticeSection({
         {fee !== null ? (
           <View
             accessible
-            accessibilityLabel={fee === 0 ? 'الكشف مجاني' : `الكشف ${fee}ج`}
+            accessibilityLabel={fee === 0 ? t.feeFreeA11y : t.feeAmountA11y({ fee })}
             style={styles.feeRow}
           >
             <Text variant="body" color="ink2">
-              الكشف
+              {t.feeLabel}
             </Text>
             {fee === 0 ? (
-              <Text variant="sectionHeading">مجاني</Text>
+              <Text variant="sectionHeading">{t.freeLabel}</Text>
             ) : (
-              <Numeral size="lg" value={String(fee)} unit="ج" />
+              <Numeral size="lg" value={String(fee)} unit={t.currencyUnit} />
             )}
           </View>
         ) : null}
@@ -257,29 +265,29 @@ function PracticeSection({
           title={clinicName}
           subtitle={[address, distance].filter(Boolean).join(' · ') || undefined}
           chevron
-          accessibilityLabel={`فتح ${clinicName}`}
+          accessibilityLabel={t.openClinicA11y({ clinicName })}
           onPress={() => router.push(`/place/${place.id}`)}
         />
         {practice.bookingByPhone ? (
           <ListRow
             icon="call-outline"
             colorKey={CLINIC_COLOR}
-            title="الحجز بالتليفون"
+            title={t.bookingByPhone}
           />
         ) : null}
       </ListSection>
 
-      <SectionHeader title="المواعيد" />
+      <SectionHeader title={t.hoursHeading} />
       {practice.hours.length === 0 ? (
         <ListSection>
-          <ListRow icon="time-outline" title="المواعيد مش متسجلة" />
+          <ListRow icon="time-outline" title={t.hoursNotRegistered} />
         </ListSection>
       ) : (
         <ListSection>
           {WEEK.map(({ day, label }) => (
             <View key={day} style={day === today ? styles.today : undefined}>
               <ListRow
-                title={day === today ? `النهارده (${label})` : label}
+                title={day === today ? t.todayWithDay({ day: label }) : label}
                 value={dayHoursLabel(practice.hours, day)}
               />
             </View>

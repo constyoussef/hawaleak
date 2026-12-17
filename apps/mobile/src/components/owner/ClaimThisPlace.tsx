@@ -4,6 +4,7 @@ import type { PublicPlace } from '@hawaleak/types'
 import { ListRow, ListSection } from '@/components/ui'
 import { useOnlineClaims } from '@/hooks/useClaims'
 import { canClaim, isStaff, useAuthStore } from '@/store/useAuthStore'
+import { useOwnerStrings } from '@/i18n/owner'
 
 /**
  * "Is this your place? Claim it" on the place page. Shown only while online
@@ -20,6 +21,7 @@ export function ClaimThisPlace({
   frame?: (row: ReactElement) => ReactElement
 }) {
   const router = useRouter()
+  const t = useOwnerStrings()
   const enabled = useOnlineClaims()
   const user = useAuthStore((s) => s.user)
   if (!enabled || isStaff(user)) return null
@@ -38,8 +40,8 @@ export function ClaimThisPlace({
     <ListSection>
       <ListRow
         icon="shield-checkmark-outline"
-        title="ده مكانك؟ اطلب ملكيته"
-        subtitle="صوّر المكان وانت فيه وفريقنا بيراجع طلبك."
+        title={t.claimThisPlace.title}
+        subtitle={t.claimThisPlace.subtitle}
         chevron
         onPress={open}
       />

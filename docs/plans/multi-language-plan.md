@@ -1,6 +1,6 @@
 # Multi-language plan: Arabic and English in every Hawaleak app (extensible)
 
-- **Status:** Approved by the founder (2026-12-16). P0 and the code of P1 are implemented (PR feat/i18n-p0; spikes recorded in that PR). Decision record: [ADR-061](../decisions/ADR-061.md).
+- **Status:** Approved by the founder (2026-12-16). P0 and P1 code are implemented (PR feat/i18n-p0; spikes recorded in that PR). P2 native startup/locale code and the shared `@hawaleak/i18n/expo-rtl-plugin` are prepared on branch and waiting for the next native build per app. Decision record: [ADR-061](../decisions/ADR-061.md).
 - **Author's note:** every number below was measured on `origin/dev` at 440ca74 (2026-12-16) with the commands described in "How the counts were made". Where a claim needs a device or a spike to confirm, it says so.
 
 ## 1. Goal and non-goals

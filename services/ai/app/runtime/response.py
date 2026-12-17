@@ -238,7 +238,25 @@ def build_result_parts(
     return parts
 
 
+def conversational_parts(
+    message_id: str, text: str, suggestions: list[str], *, text_part_id: str | None = None
+) -> list[UserPart]:
+    """One text part carrying the fixed answer and its example prompts."""
+    return [
+        TextPart(
+            part_id=text_part_id or _id(),
+            message_id=message_id,
+            ordinal=0,
+            created_at=_now(),
+            payload=TextPayload(text=text, suggestions=suggestions[:3] or None),
+        )
+    ]
+
+
 def clarification_parts(message_id: str, key: str, text: str, ask_for: str) -> list[UserPart]:
+    """Only the clarification part: its question is the one question of the message. The
+    template text rides in `payload.text` as the wording for a client that lacks the key
+    (streaming-protocol.md 5.1 rule 7), not as a second text part."""
     options: list[ClarificationOption] = []
     if key == "ai.clarify.whereAreYou":
         options = [
@@ -248,20 +266,14 @@ def clarification_parts(message_id: str, key: str, text: str, ask_for: str) -> l
     payload = ClarificationPayload(
         ask_for="location" if ask_for == "location" else ("item" if ask_for == "item" else "other"),
         question_key=key,
+        text=text[:300],
         options=options,
         allow_free_text=key != "ai.clarify.whereAreYou",
     )
     return [
-        TextPart(
-            part_id=_id(),
-            message_id=message_id,
-            ordinal=0,
-            created_at=_now(),
-            payload=TextPayload(text=text),
-        ),
         ClarificationPart(
-            part_id=_id(), message_id=message_id, ordinal=1, created_at=_now(), payload=payload
-        ),
+            part_id=_id(), message_id=message_id, ordinal=0, created_at=_now(), payload=payload
+        )
     ]
 
 

@@ -54,8 +54,13 @@ class FakeProvider:
         *,
         name: str = "fake",
         repeat_last: bool = False,
+        auto_delay_s: float | None = None,
     ) -> None:
         self.name = name
+        # Service mode (`AI_FAKE_AUTO_DELAY_S`): with no script, answer every call by itself
+        # after this delay. Used by the load test (testing-and-evaluation.md 3.9). A scripted
+        # provider (tests, evaluation) never sets it.
+        self._auto_delay_s = auto_delay_s
         self._script = list(script or [])
         self._repeat_last = repeat_last
         self._last: ScriptedTurn | None = None
@@ -70,7 +75,38 @@ class FakeProvider:
                 return turn
         if self._repeat_last and self._last is not None:
             return self._last
+        if self._auto_delay_s is not None:
+            return self._auto_turn(req)
         raise ProviderError("bad_request", "fake provider script exhausted")
+
+    def _auto_turn(self, req: ChatRequest) -> ScriptedTurn:
+        """One canned answer per task: the intent is the message itself as one search need."""
+        usage = Usage(input_tokens=650, output_tokens=180)
+        delay = self._auto_delay_s or 0.0
+        if req.task != "intent":
+            return ScriptedTurn(text="ok", usage=usage, delay_s=delay)
+        last = next((m.content for m in reversed(req.messages) if m.role == "user"), "")
+        message = last.split("message:\n", 1)[-1].strip()[:60] or "?"
+        frame: dict[str, object] = {
+            "needs": [
+                {
+                    "id": "n1",
+                    "text_original": message,
+                    "text_normalised": message,
+                    "kind": "product",
+                    "category_hints": [],
+                    "alt_phrasings": [],
+                }
+            ],
+            "location": {"kind": "near_me", "area_text": None},
+            "language": "ar",
+            "dialect": "egyptian",
+            "urgency": "none",
+            "ambiguity": "none",
+            "clarifying_question_key": None,
+            "request_kind": "search",
+        }
+        return ScriptedTurn(task="intent", structured=frame, usage=usage, delay_s=delay)
 
     async def _run_turn(self, turn: ScriptedTurn, req: ChatRequest) -> None:
         if turn.delay_s:

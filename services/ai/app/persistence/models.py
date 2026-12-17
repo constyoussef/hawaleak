@@ -1,10 +1,8 @@
-"""SQLAlchemy models for the `ai` tables Phase 2 needs (database-design.md section 6).
+"""SQLAlchemy models for the `ai` tables (database-design.md section 6).
 
-Phase 2 creates `conversations`, `messages`, `agent_runs` and `tool_executions`:
-`agent_runs` has foreign keys to the first two, and `tool_executions` hangs off the run.
-`message_parts`, `conversation_context`, `action_approvals` arrive with Phase 4.
-The Alembic revision `0002_runtime_tables` is written by hand and must match this file
-(`alembic check` in CI compares them).
+Phase 2 created `conversations`, `messages`, `agent_runs` and `tool_executions`; Phase 4 adds
+`message_parts`, `conversation_context` and `action_approvals` (revision `0003`). The Alembic
+revisions are written by hand and must match this file (`alembic check` compares them).
 """
 
 from __future__ import annotations
@@ -20,6 +18,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     SmallInteger,
     Text,
     func,
@@ -196,3 +195,114 @@ class ToolExecution(Base):
     started_at: Mapped[datetime] = _ts()
     finished_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
     latency_ms: Mapped[int | None] = mapped_column(Integer)
+
+
+PART_TYPES_SQL = (
+    "'text','status','tool_call','tool_result','place_cards','product_cards','map',"
+    "'comparison','action_proposal','clarification','notice','error'"
+)
+
+
+class MessagePart(Base):
+    __tablename__ = "message_parts"
+    __table_args__ = (
+        CheckConstraint(f"part_type IN ({PART_TYPES_SQL})", name="part_type"),
+        CheckConstraint("visibility IN ('user','internal')", name="visibility"),
+        CheckConstraint(
+            "part_type NOT IN ('tool_call','tool_result') OR visibility = 'internal'",
+            name="internal_types",
+        ),
+        CheckConstraint("schema_version >= 1", name="schema_version"),
+        CheckConstraint("jsonb_typeof(payload) = 'object'", name="payload_object"),
+        CheckConstraint("pg_column_size(payload) <= 262144", name="payload_size"),
+        Index("uq_message_parts_message_ordinal", "message_id", "ordinal", unique=True),
+        Index("ix_message_parts_conversation_id", "conversation_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid7)
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai.messages.id", ondelete="CASCADE"), nullable=False
+    )
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai.conversations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(Text, nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    part_type: Mapped[str] = mapped_column(Text, nullable=False)
+    schema_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="1")
+    visibility: Mapped[str] = mapped_column(Text, nullable=False, server_default="user")
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = _ts()
+
+
+class ConversationContext(Base):
+    __tablename__ = "conversation_context"
+    __table_args__ = (
+        CheckConstraint("location_mode IN ('none','gps','area')", name="mode"),
+        CheckConstraint("locale IN ('ar','en')", name="locale"),
+        CheckConstraint(
+            "(location_mode = 'gps') = (lat IS NOT NULL AND lng IS NOT NULL)", name="gps"
+        ),
+        CheckConstraint("(location_mode = 'area') = (area_slug IS NOT NULL)", name="area"),
+        CheckConstraint(
+            "lat IS NULL OR (lat BETWEEN -90 AND 90 AND lng BETWEEN -180 AND 180)", name="range"
+        ),
+        CheckConstraint(
+            "area_slug IS NULL OR area_slug ~ '^[a-z][a-z0-9-]{1,39}$'", name="area_slug"
+        ),
+        CheckConstraint("summary_upto_message_seq >= 0", name="summary_seq"),
+    )
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai.conversations.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[str] = mapped_column(Text, nullable=False)
+    location_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default="none")
+    area_slug: Mapped[str | None] = mapped_column(Text)
+    lat: Mapped[float | None] = mapped_column(Numeric(7, 3))
+    lng: Mapped[float | None] = mapped_column(Numeric(7, 3))
+    location_updated_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    locale: Mapped[str] = mapped_column(Text, nullable=False, server_default="ar")
+    summary: Mapped[str | None] = mapped_column(Text)
+    summary_upto_message_seq: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0"
+    )
+    updated_at: Mapped[datetime] = _ts()
+    schema_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="1")
+
+
+class ActionApproval(Base):
+    """Unused in v1 (no tool needs approval); created so the state machine has a home."""
+
+    __tablename__ = "action_approvals"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending','approved','rejected','expired','executed','failed')",
+            name="status",
+        ),
+        CheckConstraint("jsonb_typeof(payload) = 'object'", name="payload_object"),
+        CheckConstraint("status <> 'pending' OR decided_at IS NULL", name="decided"),
+        Index("ix_action_approvals_run", "run_id"),
+        Index(
+            "ix_action_approvals_pending_expiry",
+            "expires_at",
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index("ix_action_approvals_conversation", "conversation_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid7)
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai.agent_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai.conversations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(Text, nullable=False)
+    action_type: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="pending")
+    expires_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _ts()

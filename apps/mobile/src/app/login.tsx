@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { isAxiosError } from 'axios'
 import { AppText, Banner, Button, TextField, Wordmark } from '@/components/ui'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
+import { useAuthStrings } from '@/i18n/auth'
 import { api } from '@/lib/api'
 import type { AuthResponse } from '@hawaleak/types'
 import { isStaff, useAuthStore } from '@/store/useAuthStore'
@@ -12,6 +13,7 @@ import { space, useThemedStyles, type Theme } from '@/theme'
 /** Staff sign-in (field collection). Owners will sign in here too later. */
 export default function LoginScreen() {
   const styles = useThemedStyles(makeStyles)
+  const s = useAuthStrings()
   const router = useRouter()
   const setSession = useAuthStore((s) => s.setSession)
   const [email, setEmail] = useState('')
@@ -34,8 +36,8 @@ export default function LoginScreen() {
       const status = isAxiosError(e) ? e.response?.status : undefined
       setError(
         status === 401 || status === 403 || (e as Error).message === 'not-staff'
-          ? 'البريد أو كلمة المرور غير صحيحة، أو الحساب مش من فريق العمل.'
-          : 'تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول تاني.',
+          ? s.errors.invalidCredentials
+          : s.errors.network,
       )
     } finally {
       setBusy(false)
@@ -55,14 +57,14 @@ export default function LoginScreen() {
             </View>
             <View style={styles.heading}>
               <AppText variant="largeHeading" accessibilityRole="header">
-                دخول فريق العمل
+                {s.title}
               </AppText>
               <AppText variant="bodyLarge" color="ink2">
-                لإضافة الأماكن وتعديلها من الشارع.
+                {s.subtitle}
               </AppText>
             </View>
             <TextField
-              label="البريد الإلكتروني"
+              label={s.emailLabel}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
@@ -72,7 +74,7 @@ export default function LoginScreen() {
               onChangeText={setEmail}
             />
             <TextField
-              label="كلمة المرور"
+              label={s.passwordLabel}
               secureTextEntry
               textContentType="password"
               ltr
@@ -82,7 +84,7 @@ export default function LoginScreen() {
             />
             {error ? <Banner variant="warning" message={error} /> : null}
             <Button
-              label="دخول"
+              label={s.submit}
               size="lg"
               fullWidth
               loading={busy}

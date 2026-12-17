@@ -8,6 +8,7 @@ import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { useCategories } from '@/hooks/useCategories'
 import { definitionsFor, placeCategory } from '@/lib/categories'
 import { displayName, distanceParts, formatDistance, keyAttribute, statusHeadline } from '@/lib/format'
+import { useWorldsSharedStrings } from '@/i18n/worldsShared'
 import { space, useThemedStyles, type Theme } from '@/theme'
 import { CallButton } from './CallButton'
 import type { Tint } from './tint'
@@ -35,6 +36,7 @@ export interface PlaceRowProps {
 export const PlaceRow = memo(function PlaceRow({ place, tint, leading, href, extra, trailing }: PlaceRowProps) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const t = useWorldsSharedStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   const defs = definitionsFor(useCategories(), placeCategory(place).id)
   const name = displayName(place)
@@ -46,7 +48,7 @@ export const PlaceRow = memo(function PlaceRow({ place, tint, leading, href, ext
     <View style={styles.row}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, headline, caption].filter(Boolean).join('، ')}
+        accessibilityLabel={[name, headline, caption].filter(Boolean).join(t.commaSeparator)}
         onPress={() => router.push(href ?? `/place/${place.id}`)}
         {...handlers}
         style={[styles.body, animatedStyle]}

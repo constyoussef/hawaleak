@@ -188,10 +188,11 @@ GET /businesses/:businessId/deliveries/:id | RidersEnabledGuard,JwtAuthGuard,Per
 POST /businesses/:businessId/deliveries/:id/cancel | RidersEnabledGuard,JwtAuthGuard,PermissionGuard | PLACE_OWNER
 `
 
-/** Own account (ADR-062): owners and plain users only, behind the sign-in limit. */
+/** Own account (ADR-062, ADR-063): owners and plain users only, behind the sign-in limit; riders use /rider/auth/delete. */
 const ACCOUNT = `
 POST /account/password | JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER,USER
 POST /account/delete | JwtAuthGuard,PermissionGuard,ThrottlerGuard | PLACE_OWNER,USER
+POST /rider/auth/delete | RidersEnabledGuard,JwtAuthGuard,RiderGuard,ThrottlerGuard | -
 `
 
 /** Buildings (ADR-052, BL1.5): staff only; archive and restore are ADMIN. Location review (BL2a) is ADMIN. */
@@ -398,7 +399,7 @@ describe('rider routes (P7.0.3)', () => {
   const profile = (mustChangePassword: boolean) => ({ id: 'r1', userId: 'u1', displayName: 'R', status: 'ACTIVE', mustChangePassword })
 
   it('only the rider routes exist under /rider, all behind the flag guard first', () => {
-    expect(riderRoutes.length).toBe(12)
+    expect(riderRoutes.length).toBe(13)
     for (const r of riderRoutes) expect(r.guards.split(',')[0]).toBe('RidersEnabledGuard')
   })
 
@@ -409,7 +410,7 @@ describe('rider routes (P7.0.3)', () => {
     }
   })
 
-  it('mustChangePassword gives 403 everywhere except GET /rider/me and the password change', async () => {
+  it('mustChangePassword gives 403 everywhere except GET /rider/me, password change and account deletion', async () => {
     const open: string[] = []
     for (const r of riderRoutes) {
       const { rg, c } = ctxFor(r, profile(true))
@@ -420,7 +421,7 @@ describe('rider routes (P7.0.3)', () => {
         expect(e).toBeInstanceOf(ForbiddenException)
       }
     }
-    expect(open.sort()).toEqual(['GET /rider/me', 'POST /rider/auth/password'])
+    expect(open.sort()).toEqual(['GET /rider/me', 'POST /rider/auth/delete', 'POST /rider/auth/password'])
   })
 
   it('a suspended rider gets 401 on every rider route', async () => {

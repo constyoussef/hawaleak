@@ -200,7 +200,7 @@ export type RunFailReason =
 export interface RunCompletedPayload {
   state: 'completed';
   assistantMessageId: string;
-  outcome: 'answered' | 'partial_results' | 'no_results' | 'clarification';
+  outcome: 'answered' | 'partial_results' | 'no_results' | 'clarification' | 'conversational';
   toolCalls: number;
   durationMs: number;
   completedAt: string;
@@ -393,7 +393,7 @@ class ApprovalRequiredPayload(WireModel):
 class RunCompletedPayload(WireModel):
     state: Literal["completed"]
     assistant_message_id: str
-    outcome: Literal["answered", "partial_results", "no_results", "clarification"]
+    outcome: Literal["answered", "partial_results", "no_results", "clarification", "conversational"]
     tool_calls: int = Field(ge=0)
     duration_ms: int = Field(ge=0)
     completed_at: datetime
@@ -543,7 +543,7 @@ export interface UnknownPart {
 4. The service keeps a Pydantic model for **every version ever stored**, so it can validate and read old rows. Removing a version model needs a data migration first.
 5. A client keeps a renderer for every version it shipped with ([expo-workspace-integration.md](./expo-workspace-integration.md): registry keyed by type and version). Old versions stay renderable because the stored payload and the old renderer both still exist.
 6. **Client fallback.** A type or version the client doesn't know decodes to `UnknownPart`. It renders as a `notice` row with key `ai.part.unsupported` ("update the app to see this"), never crashes, never hides the rest of the message. If the same message has a `text` part, that part still shows.
-7. New part **types** are additive: old clients show the fallback. A new type that carries the main answer must therefore always travel with a `text` part that says the same thing in words.
+7. New part **types** are additive: old clients show the fallback. A new type that carries the main answer must therefore always travel with a `text` part that says the same thing in words. Exception (2026-12-17): a `clarification` is the one question of its message, so it travels alone, never with a second `text` part that also asks; its `payload.text` holds the same question in words for a client that lacks the key.
 8. Untrusted text. Any string that came from a place, a business or a model (names, offerings, the model's `text`) is **plain text**. The app renders it as text only: no markdown, no HTML, no links that open on their own ([security-and-permissions.md](./security-and-permissions.md)).
 
 ### 5.2 Payload schemas
@@ -552,6 +552,10 @@ export interface UnknownPart {
 // ---- text -----------------------------------------------------------------
 export interface TextPayload {
   text: string;   // plain text, max 4000 characters
+  /** Conversational answers only (`outcome = 'conversational'`): up to 3 example prompts
+   *  (each 1..120 chars) the app shows as chips; a tap sends that text as a new message.
+   *  Absent, never null, on every other text part. */
+  suggestions?: string[];
 }
 
 // ---- status: a lasting note, e.g. "searched wider" -------------------------
@@ -727,6 +731,7 @@ NoticeKey = Literal[
 
 class TextPayload(WireModel):
     text: str = Field(min_length=1, max_length=4000)
+    suggestions: list[str] | None = Field(default=None, max_length=3)  # omitted when None
 
 
 class StatusPayload(WireModel):
@@ -1070,7 +1075,9 @@ response** ([ADR-070](../../decisions/ADR-070.md)).
 - Upstream silent for 45 s: close upstream and end the client stream ([§ 2](#heartbeat-proposed)).
 - The throttler and the active-run limits are checked before the stream opens.
 
-### 9.2 nginx [CHANGE]
+**As built (2026-12-17).** `ai-stream.ts` `relayStream` does the list above except the `visibility` check. It sets the four headers and calls `flushHeaders()` before the first byte; it reads the upstream web stream with a reader and writes each chunk with `res.write`, waiting for `drain` when the socket is full; `res.on('close')` aborts the upstream fetch (never the run); a 45 s silence timer, re-armed on every chunk, aborts the upstream and ends the response with no event of its own. Errors before the stream (pre-flight JSON from FastAPI, or a 200 without `text/event-stream`) are thrown as the normal JSON error before any header is sent. `Last-Event-ID` is forwarded as a header, else `?after=`; a `Last-Event-ID` of another run or a bad format is 400 `AI_CURSOR_INVALID`. 410 `AI_CURSOR_EXPIRED` is passed through. See [nestjs-api-specification.md § 15](./nestjs-api-specification.md#15-as-built-nestjs-phase-4-2026-12-17).
+
+### 9.2 nginx [EXISTING] (2026-12-17, in `deploy/vps/nginx/hawaleak.com.conf`; reload needed on the VPS)
 
 `deploy/vps/nginx/hawaleak.com.conf` today has no stream-aware settings.
 Add a location for the two stream routes, in front of the general `api`
@@ -1391,3 +1398,12 @@ See [§ 13](#13-cancellation).
 | Idle timeout of 40 s and NestJS 45 s upstream silence | [OPEN] proposed values, to be tested |
 | Heartbeat takes no `seq` | [PROPOSED] decision of this document, to confirm with [fastapi-service-specification.md](./fastapi-service-specification.md) |
 | `product_cards` and `approval.required` payloads | [FUTURE] sketched only |
+
+## 17. As built in Phase 4 [EXISTING] (2026-12-17)
+
+- **Bytes.** A stream starts `retry: 3000\n: stream-open\n\n`. An event is `id: <runId>:<seq>\nevent: <type>\ndata: <one-line camelCase JSON envelope>\n\n`. A heartbeat is `event: heartbeat\ndata: {...,"seq":0,"payload":{}}\n\n` with **no `id:` line**. Headers: `Content-Type: text/event-stream; charset=utf-8`, `Cache-Control: no-store`, `X-Accel-Buffering: no`.
+- **One path.** `POST .../runs` and `GET .../events` both tail the Redis stream `ai:run:<runId>:events` (entry id `<seq>-0`). `Last-Event-ID` (`<runId>:<seq>`, another run's id is 400 `AI_CURSOR_INVALID`) wins over `?after=`. A cursor needs event `after + 1` still buffered, else 410 `AI_CURSOR_EXPIRED`; no cursor on a finished run with an empty buffer is also 410.
+- **Order at the end of a run.** Parts are committed with the terminal state, then one `workspace.updated` `upsert_part` per part, then the terminal event.
+- **Delta ordinals** are 0, 1, 2 ... per `partId`.
+- Not emitted in v1: `approval.required`, `set_layout`, `remove_part`.
+- The wire contract is exported to `services/ai/contracts/schema.json`.

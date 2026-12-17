@@ -69,6 +69,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-060](./ADR-060.md) | Plan of record: Delivery, Business and the consumer redesign in one order | Approved |
 | [ADR-061](./ADR-061.md) | Multi-language support (Arabic and English) in every app, with a shared typed i18n package | Approved |
 | [ADR-062](./ADR-062.md) | Account management: change password, account deletion, notification preferences | Approved |
+| [ADR-063](./ADR-063.md) | Rider account deletion (ADR-062 Decision D) | Approved |
 | [ADR-064](./ADR-064.md) | NestJS is the only backend the mobile apps talk to (AI included) | Approved |
 | [ADR-065](./ADR-065.md) | A dedicated FastAPI service runs the AI agent | Approved; supersedes [ADR-044](./ADR-044.md) in part |
 | [ADR-066](./ADR-066.md) | The AI service owns conversation data; NestJS owns identity | Approved |

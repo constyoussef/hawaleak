@@ -5,19 +5,22 @@ import { Ionicons } from '@expo/vector-icons'
 import { typeScale, useTheme } from '@/theme'
 import { loadBusinesses } from '@/lib/businessData'
 import { AppHeader } from '@/components/layout/AppHeader'
+import { useAccountSecurity } from '@/i18n/accountSecurity'
+import { useBusinessCore } from '@/i18n/businessCore'
 
 type IconName = React.ComponentProps<typeof Ionicons>['name']
 
-const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: 'النهارده', icon: 'storefront-outline' },
-  { name: 'branches', title: 'الفروع', icon: 'location-outline' },
-  { name: 'catalog', title: 'الكتالوج', icon: 'list-outline' },
-  { name: 'team', title: 'الفريق', icon: 'people-outline' },
-  { name: 'account', title: 'الحساب', icon: 'person-circle-outline' },
-]
-
 export default function AppLayout() {
   const { colors } = useTheme()
+  const core = useBusinessCore()
+  const sec = useAccountSecurity()
+  const tabs: { name: string; title: string; icon: IconName }[] = [
+    { name: 'index', title: core.tabs.shop, icon: 'storefront-outline' },
+    { name: 'branches', title: core.tabs.branches, icon: 'location-outline' },
+    { name: 'catalog', title: core.tabs.catalog, icon: 'list-outline' },
+    { name: 'team', title: core.tabs.team, icon: 'people-outline' },
+    { name: 'account', title: core.tabs.account, icon: 'person-circle-outline' },
+  ]
   useEffect(() => {
     void loadBusinesses()
     const sub = AppState.addEventListener('change', (s) => {
@@ -52,7 +55,7 @@ export default function AppLayout() {
         tabBarLabelStyle: { fontFamily: typeScale.label.fontFamily, fontSize: typeScale.micro.fontSize },
       }}
     >
-      {TABS.map((t) => (
+      {tabs.map((t) => (
         <Tabs.Screen
           key={t.name}
           name={t.name}
@@ -63,7 +66,10 @@ export default function AppLayout() {
         />
       ))}
       {/* Reached from a branch card, not a tab. */}
-      <Tabs.Screen name="branch/[id]" options={{ href: null, title: 'الفرع' }} />
+      <Tabs.Screen name="branch/[id]" options={{ href: null, title: core.branchTitle }} />
+      {/* Reached from the account security group, not tabs. */}
+      <Tabs.Screen name="change-password" options={{ href: null, title: sec.password.title }} />
+      <Tabs.Screen name="delete-account" options={{ href: null, title: sec.delete.title }} />
     </Tabs>
   )
 }

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal, Protocol
 
@@ -25,6 +25,19 @@ class ConversationMissing(Exception):
 
 
 @dataclass(frozen=True)
+class ContextWrite:
+    """What a run request tells `ai.conversation_context` (database-design.md 4.6).
+
+    `lat` and `lng` are already rounded to 3 decimals (about 110 m)."""
+
+    location_mode: Literal["none", "gps", "area"]
+    locale: Literal["ar", "en"]
+    area_slug: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+
+
+@dataclass(frozen=True)
 class NewRun:
     run_id: str
     conversation_id: str
@@ -34,6 +47,45 @@ class NewRun:
     request_id: str | None
     created_at: datetime
     deadline_at: datetime
+    text: str = ""  # the user's message: stored as its one `text` part
+    context: ContextWrite | None = None
+
+
+@dataclass(frozen=True)
+class PartRecord:
+    """One `ai.message_parts` row, payload already validated by the Pydantic part model."""
+
+    id: str
+    ordinal: int
+    part_type: str
+    schema_version: int
+    visibility: Literal["user", "internal"]
+    payload: dict[str, Any]
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class MessageRecord:
+    id: str
+    seq: int
+    role: Literal["user", "assistant"]
+    status: AssistantStatus
+    run_id: str | None
+    created_at: datetime
+    parts: list[PartRecord]
+
+
+@dataclass(frozen=True)
+class ConversationRow:
+    id: str
+    user_id: str
+    title: str | None
+    title_source: Literal["auto", "user", "model"]
+    status: Literal["active", "archived"]
+    created_at: datetime
+    updated_at: datetime
+    last_message_at: datetime
+    message_count: int
 
 
 @dataclass(frozen=True)
@@ -78,6 +130,9 @@ class FinishData:
     model_route: dict[str, Any] | None = None
     last_event_seq: int = 0
     assistant_status: AssistantStatus = "partial"
+    # Written in the same transaction as the state change (streaming-protocol.md 7: a part is
+    # persisted before the event that announces it).
+    parts: list[PartRecord] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -89,6 +144,57 @@ class SweptRun:
 
 class RunStore(Protocol):
     async def create_conversation(self, user_id: str, title: str | None = None) -> str: ...
+
+    async def new_conversation(self, user_id: str, title: str | None = None) -> ConversationRow: ...
+
+    async def get_conversation(
+        self, user_id: str, conversation_id: str
+    ) -> ConversationRow | None: ...
+
+    async def list_conversations(
+        self,
+        user_id: str,
+        status: str,
+        after: tuple[datetime, str] | None,
+        limit: int,
+    ) -> list[ConversationRow]:
+        """Newest activity first, keyset `(last_message_at, id) < after`. Returns up to `limit`
+        rows; the caller asks for one more than it shows to know whether a next page exists."""
+        ...
+
+    async def update_conversation(
+        self, user_id: str, conversation_id: str, title: str | None, status: str | None
+    ) -> ConversationRow | None:
+        """A rename sets `title_source = 'user'`. None when the conversation is not the user's."""
+        ...
+
+    async def list_messages(
+        self, user_id: str, conversation_id: str, before_seq: int | None, limit: int
+    ) -> tuple[list[MessageRecord], bool]:
+        """A page of messages ending before `before_seq` (oldest first), with only the
+        `visibility = 'user'` parts, and whether older messages exist."""
+        ...
+
+    async def message_seq(
+        self, user_id: str, conversation_id: str, message_id: str
+    ) -> int | None: ...
+
+    async def active_run_ids(
+        self, user_id: str, conversation_id: str | None = None
+    ) -> list[str]: ...
+
+    async def delete_conversation(self, user_id: str, conversation_id: str) -> list[str] | None:
+        """Hard delete (cascade). Returns the ids of its runs (for the Redis keys), or None
+        when the conversation is not the user's."""
+        ...
+
+    async def delete_user_data(self, user_id: str) -> list[str]:
+        """Every conversation of the user, with everything under it. Returns the run ids."""
+        ...
+
+    async def clear_stale_locations(self, older_than: datetime) -> int:
+        """Minimisation job (database-design.md 4.6): drop stored coordinates."""
+        ...
 
     async def conversation_exists(self, user_id: str, conversation_id: str) -> bool: ...
 

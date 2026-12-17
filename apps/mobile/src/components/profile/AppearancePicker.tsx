@@ -1,20 +1,20 @@
 import { View, StyleSheet } from 'react-native'
 import { AppText, SegmentedControl, type SegmentOption } from '@/components/ui'
-import { account } from '@/i18n/account'
+import { useAccountStrings } from '@/i18n/account'
 import { space } from '@/theme'
 import { ProfileGroup } from './ProfileGroup'
 import { RowIcon } from './RowIcon'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
 
-const s = account.prefs
-const OPTIONS: readonly SegmentOption<ThemePreference>[] = [
-  { value: 'system', label: s.system, icon: 'phone-portrait-outline' },
-  { value: 'light', label: s.light, icon: 'sunny-outline' },
-  { value: 'dark', label: s.dark, icon: 'moon-outline' },
-]
 
 /** Preferences: System / Light / Dark, applied at once and remembered (useThemeStore). */
 export function AppearancePicker() {
+  const s = useAccountStrings().prefs
+  const OPTIONS: readonly SegmentOption<ThemePreference>[] = [
+  { value: 'system', label: s.system, icon: 'phone-portrait-outline' },
+  { value: 'light', label: s.light, icon: 'sunny-outline' },
+  { value: 'dark', label: s.dark, icon: 'moon-outline' },
+  ]
   const preference = useThemeStore((st) => st.preference)
   const setPreference = useThemeStore((st) => st.setPreference)
 

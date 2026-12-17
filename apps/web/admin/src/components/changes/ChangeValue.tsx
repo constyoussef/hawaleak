@@ -31,7 +31,7 @@ export function ChangeValue({
 }) {
   const t = useTranslations('admin.changes.value')
   const locale = useLocale()
-  const tag = locale === 'ar' ? 'ar-EG' : 'en-GB'
+  const tag = locale === 'ar' ? 'ar-EG-u-nu-latn-ca-gregory' : 'en-GB-u-nu-latn'
 
   if (
     value === null ||

@@ -3,12 +3,26 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { BusinessRole, BusinessStatus, ClaimStatus, MembershipStatus, TransferStatus, UserRole } from '@prisma/client';
+import {
+  BusinessRole,
+  BusinessStatus,
+  ClaimStatus,
+  DeliveryActorKind,
+  DeliveryOfferStatus,
+  DeliveryRequestStatus,
+  MembershipStatus,
+  RiderStatus,
+  TransferStatus,
+  UserRole,
+} from '@prisma/client';
 import type { AccountDeleted, PasswordChanged } from '@hawaleak/types';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../../prisma.service';
+import { aiEnabled } from '../ai/ai-enabled.guard';
+import { AiGatewayService } from '../ai/ai-gateway.service';
 import { audit, lockBusiness } from '../business/memberships';
+import { ACTIVE_STATUSES } from '../riders/rider-state-machine';
 import type { ChangePasswordDto, DeleteAccountDto } from './dto/account.dto';
 import type { JwtPayload } from './jwt-payload';
 import { STAFF_ROLES } from './permissions';
@@ -32,6 +46,7 @@ export class AccountService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
+    private readonly ai: AiGatewayService,
   ) {}
 
   /** The account behind a request, refused when gone, deleted or internal. */
@@ -76,19 +91,18 @@ export class AccountService {
   }
 
   /**
-   * POST /account/delete: real, immediate, in one transaction.
-   * - Refused for staff (403 INTERNAL_ACCOUNT), riders (409 RIDER_ACCOUNT) and
-   *   the Owner of a business that is not archived (409 SOLE_OWNER).
-   * - The row stays as a tombstone: phone, email and the password hash are
-   *   gone, so the phone can register again; records that point at the row
-   *   (changes, claims, delivery history) keep working without a person.
+   * POST /account/delete and POST /rider/auth/delete: real, immediate, in one
+   * transaction (ADR-062, ADR-063).
+   * - Refused for staff (403 INTERNAL_ACCOUNT), the Owner of a business that
+   *   is not archived (409 SOLE_OWNER), and a rider holding an active delivery
+   *   task (409 ACTIVE_DELIVERY). Pending OFFERED offers are declined.
+   * - Both `User` and `RiderProfile` stay as tombstones: phone, email, name
+   *   and password hash are cleared, so the phone can register again while
+   *   records that point at the rows keep working without a person.
    */
   async deleteAccount(auth: JwtPayload, dto: DeleteAccountDto): Promise<{ data: AccountDeleted }> {
     const user = await this.account(auth.sub);
     await this.checkPassword(dto.password, user.password);
-    if (await this.prisma.riderProfile.findUnique({ where: { userId: user.id }, select: { id: true } })) {
-      throw coded(409, 'RIDER_ACCOUNT', 'Rider accounts are closed through support for now');
-    }
     const now = new Date();
     // Unusable on purpose: no one knows the plain text, and the phone is gone.
     const dead = await bcrypt.hash(randomBytes(32).toString('hex'), 4);
@@ -117,6 +131,33 @@ export class AccountService {
         );
       }
 
+      const rider = await tx.riderProfile.findUnique({
+        where: { userId: user.id },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      const liveRider = rider && !rider.deletedAt && rider.status !== RiderStatus.DELETED ? rider : null;
+      if (liveRider) {
+        // Lock requests first (sorted), then the rider row (delivery-core lock order).
+        const preOffers = await tx.deliveryOffer.findMany({
+          where: { riderId: liveRider.id, status: DeliveryOfferStatus.OFFERED },
+          select: { id: true, requestId: true },
+        });
+        for (const reqId of [...new Set(preOffers.map((o) => o.requestId))].sort()) {
+          await tx.$executeRaw`SELECT 1 FROM "DeliveryRequest" WHERE id = ${reqId} FOR UPDATE`;
+        }
+        await tx.$executeRaw`SELECT 1 FROM "RiderProfile" WHERE id = ${liveRider.id} FOR UPDATE`;
+
+        // ADR-063 D1: cannot delete while carrying or assigned to an active run.
+        const activeTasks = await tx.deliveryTask.count({
+          where: { riderId: liveRider.id, status: { in: ACTIVE_STATUSES } },
+        });
+        if (activeTasks > 0) {
+          throw coded(409, 'ACTIVE_DELIVERY', 'Finish or release your active delivery before deleting your account');
+        }
+        // ADR-063 D2 (unsettled cash/ledger balance) and D3 (30-day R2 document purge)
+        // attach here when Phase 6 ledger and Phase 5 rider documents exist.
+      }
+
       // Only one of two racing deletions gets past this (the row lock queues
       // the other, which then finds it deleted and is refused).
       const claimed = await tx.user.updateMany({ where: { id: user.id, deletedAt: null }, data: { deletedAt: now } });
@@ -131,6 +172,74 @@ export class AccountService {
           before: { status: m.status, role: m.role },
           after: { status: MembershipStatus.REMOVED, role: m.role },
           reason: 'Account deleted',
+        });
+      }
+
+      let offersDeclined = 0;
+      if (liveRider) {
+        const openOffers = await tx.deliveryOffer.findMany({
+          where: { riderId: liveRider.id, status: DeliveryOfferStatus.OFFERED },
+          select: { id: true, requestId: true },
+        });
+        offersDeclined = openOffers.length;
+        if (openOffers.length > 0) {
+          await tx.deliveryOffer.updateMany({
+            where: { id: { in: openOffers.map((o) => o.id) } },
+            data: { status: DeliveryOfferStatus.DECLINED, respondedAt: now },
+          });
+          for (const reqId of [...new Set(openOffers.map((o) => o.requestId))].sort()) {
+            const req = await tx.deliveryRequest.findUnique({
+              where: { id: reqId },
+              select: { id: true, status: true },
+            });
+            if (!req) continue;
+            const remaining = await tx.deliveryOffer.count({
+              where: { requestId: reqId, status: DeliveryOfferStatus.OFFERED },
+            });
+            const nextStatus =
+              req.status === DeliveryRequestStatus.OFFERING && remaining === 0
+                ? DeliveryRequestStatus.PENDING
+                : req.status;
+            if (nextStatus !== req.status) {
+              await tx.deliveryRequest.update({
+                where: { id: req.id },
+                data: { status: nextStatus, version: { increment: 1 } },
+              });
+            }
+            await tx.deliveryRequestEvent.create({
+              data: {
+                requestId: req.id,
+                from: req.status,
+                to: nextStatus,
+                action: 'delivery_offer.declined',
+                actorKind: DeliveryActorKind.RIDER,
+                actorId: user.id,
+                note: 'account-deleted',
+              },
+            });
+            await audit(tx, { id: user.id, domain: 'rider' }, 'delivery_offer.declined', { type: 'DeliveryRequest', id: req.id }, {
+              before: { status: req.status },
+              after: { status: nextStatus },
+              reason: 'Account deleted',
+            });
+          }
+        }
+
+        await tx.riderProfile.update({
+          where: { id: liveRider.id },
+          data: {
+            status: RiderStatus.DELETED,
+            available: false,
+            availableChangedAt: now,
+            mustChangePassword: false,
+            displayName: 'Deleted rider',
+            deletedAt: now,
+          },
+        });
+        await audit(tx, { id: user.id, domain: 'rider' }, 'rider.deleted', { type: 'RiderProfile', id: liveRider.id }, {
+          before: { status: liveRider.status },
+          after: { status: RiderStatus.DELETED, deletedAt: now.toISOString() },
+          reason: 'Deleted by the account holder',
         });
       }
 
@@ -172,8 +281,13 @@ export class AccountService {
         claimsWithdrawn: claims.count,
         transfersCancelled: transfers.count,
         sessionsRevoked: sessions.count,
+        offersDeclined,
       };
     });
+    // ADR-062: the account is gone, now its AI conversations. Not awaited and
+    // never failing the request: `deleteUserData` retries three times and the
+    // daily `ai-user-data-reconcile` job repeats it. Skipped while AI is off.
+    if (aiEnabled()) void this.ai.deleteUserData(user.id, auth.sid).catch(() => undefined);
     return { data: { deleted: true, ...counts } };
   }
 }

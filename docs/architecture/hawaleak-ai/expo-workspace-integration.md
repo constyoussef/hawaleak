@@ -1,6 +1,6 @@
 # Expo workspace integration (consumer app)
 
-Status: **Specification, 2026-12-16. Not built.** Covers brief § J. Scope is
+Status: **Specification, 2026-12-16. Built in Phase 5 (2026-12-17); see § 20 for what was built and where it differs.** Covers brief § J. Scope is
 the consumer app, `apps/mobile`, only. Hawaleak Business and Hawaleak
 Delivery get no AI in v1 ([README](./README.md#decisions-this-spec-stands-on),
 ADR-074 answer 3).
@@ -845,3 +845,45 @@ Acceptance criteria for these are in
 | `ensureFreshAccessToken` export | [CHANGE] in `src/lib/api.ts` |
 | README layout row | Updated to the layered layout in [§ 2](#2-folder-layout-decision-proposed) (2026-12-16) |
 | Approval screen and product results | [FUTURE] |
+
+## 20. As built in Phase 5 [EXISTING] (2026-12-17)
+
+Branch `feat/ai-phase5-mobile`. Sign-in decision: phone + password reuse (README open question 1).
+
+| Spec said | Built | Why |
+| :--- | :--- | :--- |
+| `/ai` is history, `/ai/[conversationId]` the workspace, `/ai/new` new | `/ai` stays the workspace (`?q=` starts a conversation, `?c=` opens one, `?sample=1` dev sample data), `/ai/history` is the list, `/ai/sign-in` the sheet | The prototype route already existed; fewer route files |
+| Files `streamClient.ts`, `sseParser.ts`, `decode.ts`, `api.ts`, `errors.ts`, `locationContext.ts` | Same names in `src/lib/ai/`, plus `backend.ts` (live), `sampleBackend.ts` (scripted client), `history.ts` (`workspaceFromHistory`, `settleFromRun`), `traceLabels.ts`, `ids.ts` | The store depends on one `AiBackend` interface; tests and the dev toggle swap it |
+| `expo/fetch` or an SSE library | `expo/fetch` (streams `response.body`; Expo's `TextDecoder` polyfill decodes). No new dependency | Founder decision |
+| Idle 40 s | 45 s (task decision; the API relay's own watchdog is 45 s) | |
+| `SseTransport` abstraction | Not built: `StreamFetch` is the seam, tests inject a fake | One transport only |
+| `useAiRun`, `useAiConversation`, `useAiLocation` hooks | The store holds send, cancel, retry, resume, recover; `useAiConversations` (TanStack, list + deletes) and `useAiAccess` (flag + entry) are hooks | The store already owns the run |
+| Client gap detection by the reducer (`needsResume`) | The stream client drops duplicates and re-attaches by cursor on any gap, so the reducer never sees one | Resume can never duplicate a card |
+| Trace labels from the event | The real events carry only safe fields. `traceLabels.ts` derives `ai.trace.*` keys from phase, tool name, `ok` and `resultCount`; the radar needs a radius, which the wire has no field for, so it does not show on real runs | Keeps the reducer unchanged and the wire contract |
+| Location: agent asks, `useAiLocation` | Send resolves: granted permission and a fix, else the chosen area; with neither, the words are held and a gate card offers "use my location", "choose an area", "continue without a location". The app never asks for permission on send | Founder: picker when denied, `none` only on skip |
+| "Use my location" / "pick area" answers | Re-send the user's original text with the new location (not the label) | The agent reads one message at a time |
+| Entry points open `/login` | Sign-in sheet `/ai/sign-in` (sign-up and sign-in tabs, `signUpOwner`/`signInOwner`) | Open question 1 decided |
+| Flag | `GET /health` `ai: true`, query `['config','ai']`, in dev and production. `AI_PREVIEW` removed | |
+| Background | Stream closed after 5 s in the background, re-attached from `lastSeq` on foreground; screen leave closes, never cancels | |
+| `ensureFreshAccessToken` | Added to `lib/api.ts` (single-flight refresher), plus a forced refresh after a 401 on the stream | |
+
+Conversational answers (2026-12-17): a text part may carry `suggestions` (up to 3). `AiMessage` renders them as `AiChip`s under the text, tappable on the latest message, and a tap sends that text as a new user message. When the trace has only the `understanding` step (a conversational run) no trace chip is shown. `aiKey` never renders a raw `{param}`: when a param is missing it uses the `<key>Plain` variant (`notice.nothingFoundPlain`, `notice.radiusWidenedPlain`, `empty.noResultsPlain`), else drops the placeholder; a test renders every `ai.*` string with empty params in both languages. A clarification now arrives as one `clarification` part with no text part before it.
+
+Trace and counts (after the first simulator run): rows with the same step are one row (a search that runs in rounds is one "searching" row showing its highest count; a repeated phase is not added again), so the chip counts distinct rows. Counts in `ai.*` use the `@hawaleak/i18n` plural entries (`trace.done.found`, `trace.chip`; Arabic one/two/few/many). The trace-only sample strings `trace.checked` and `trace.filterOpen` still take two plain numbers. The map fallback names its cause (no Mapbox token) in development only.
+
+Not built: rename and archive in the history list (API calls exist in `lib/ai/api.ts`), older-message paging in a long conversation, a profile-tab entry for history (it is reachable from the workspace header), the radar for real runs, `comparison` and `product_cards` renderers (not emitted in v1), `approval.required`. History wording (`ai.history.linked`) still needs the founder's privacy review.
+
+## 21. As built in Phase 6 [EXISTING] (2026-12-17)
+
+Branch `feat/ai-phase6-actions`. All client-side; the agent never runs an action; no server write and no contract change.
+
+| Area | Built |
+| :--- | :--- |
+| Validation | `src/lib/ai/actions.ts` `validProposals(cards, proposals)` is the one gate. `AiMessage` passes the cards of its own message only, so a proposal for an unknown place or a place from an older message is never rendered. It also drops unknown actions, duplicates (same place and action), and `call`/`whatsapp` on a card with no number. `AiActionBar` is no longer rendered (the file is unused). |
+| Running | `runClientAction(item, place, ctx)` (moved out of the route). `open_place` pushes `/place/:id`; `directions` uses `openDirections`; `call` and `whatsapp` use `callPlace` and `whatsappPlace`; `save_place` toggles `useSavedStore` (device-local; tap again removes; the pill shows "saved"). The first save on a device (no saved places yet) shows the toast `ai.action.savedNote`. `AiMessage` hands `onAction(item, place)` the card of the same message, so an older message's action works and is not checked against the latest answer. |
+| Usage events (ADR-049) | The same helpers as a place screen record `CALL`, `WHATSAPP`, `DIRECTIONS` (once the link opened). `UsageEventInput` has no source field, so there is no "from AI" marker; adding one needs a backend and contract change and was not done. Save and open_place record nothing, as on the place screen. |
+| Filters | `src/lib/ai/filters.ts` (pure) and `AiResultFilters`: open now, within 1 km, within 3 km (tap again for all; cards with no distance are out of a distance limit), and one category chip per category present (shown when there are 2 or more). Shown on the latest settled message with 2 or more cards. State is local to `AiResultsView` and persists nowhere. The list, the map pins and the map fallback follow the filtered cards; a filter with no match shows `ai.filter.empty` and a "clear filters" chip. No new run. |
+| Strings | `ai.action.saved`, `ai.action.savedNote`, `ai.filter.*` in ar and en. Chips use `AiChip` (selected state, haptics) and the card pills' existing motion; the empty state fades in only when Reduce Motion is off. |
+| Tests | `lib/ai/__tests__/actions.test.ts`, `filters.test.ts`, `components/ai/__tests__/AiActions.test.tsx`. |
+
+Not done: a real-device check of the five actions; a "from AI" usage marker (needs a contract change); the approval framework (still [FUTURE]).

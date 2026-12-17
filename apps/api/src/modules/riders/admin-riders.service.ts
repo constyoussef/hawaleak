@@ -95,6 +95,9 @@ export class AdminRidersService {
   /** POST /platform/riders/:id/activate: PENDING or SUSPENDED to ACTIVE; repeating it changes nothing. */
   async activate(id: string, actorId: string) {
     const profile = await this.find(id)
+    if (profile.deletedAt || profile.status === RiderStatus.DELETED) {
+      throw this.riderDeleted()
+    }
     if (profile.status !== RiderStatus.ACTIVE) {
       await this.prisma.$transaction(async (tx) => {
         await tx.riderProfile.update({ where: { id }, data: { status: RiderStatus.ACTIVE } })
@@ -119,6 +122,9 @@ export class AdminRidersService {
    */
   async resetPassword(id: string, actorId: string) {
     const profile = await this.find(id)
+    if (profile.deletedAt || profile.status === RiderStatus.DELETED) {
+      throw this.riderDeleted()
+    }
     const oneTimePassword = generateOneTimePassword()
     const password = await bcrypt.hash(oneTimePassword, BCRYPT_COST)
     await this.prisma.$transaction(async (tx) => {
@@ -141,6 +147,15 @@ export class AdminRidersService {
       error: 'Conflict',
       code: 'PHONE_IN_USE',
       message: 'An account with this phone number already exists',
+    })
+  }
+
+  private riderDeleted() {
+    return new ConflictException({
+      statusCode: 409,
+      error: 'Conflict',
+      code: 'RIDER_DELETED',
+      message: 'This rider account was deleted',
     })
   }
 

@@ -2,8 +2,6 @@ import { CallHandler, ExecutionContext, HttpException } from '@nestjs/common'
 import { of } from 'rxjs'
 import { AiAvailabilityInterceptor } from './ai-availability.interceptor'
 import { AiServiceClient } from './ai-service.client'
-import { aiNotImplemented } from './ai-error'
-import { AiController } from './ai.controller'
 
 describe('AI availability', () => {
   const saved = { ...process.env }
@@ -34,13 +32,6 @@ describe('AI availability', () => {
     const { result, next } = await run(true)
     await result
     expect(next.handle).toHaveBeenCalled()
-  })
-
-  it('the not-yet-built answer is 501 AI_NOT_IMPLEMENTED', () => {
-    const e = aiNotImplemented()
-    expect(e.getStatus()).toBe(501)
-    expect(e.getResponse()).toMatchObject({ code: 'AI_NOT_IMPLEMENTED' })
-    expect(() => new AiController().list()).toThrow(HttpException)
   })
 
   describe('AiServiceClient probe', () => {

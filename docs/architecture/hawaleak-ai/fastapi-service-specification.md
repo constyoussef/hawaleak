@@ -27,7 +27,7 @@ Differences from the text below:
 | Starlette 404/405 | also use the envelope, code `AI_INVALID_REQUEST` |
 | `/readyz` 200 body | `{ "db", "redis", "accepting" }`; each probe has a 2 s timeout |
 | `build_container` opens connections | engine and Redis connect lazily, so `/healthz` answers with Neon or Redis down |
-| `lifespan` runs `sweep_stale()` | no runs exist yet; added in Phase 4 |
+| `lifespan` runs `sweep_stale()` | Phase 4: runs before `accepting` (retried until the database answers) |
 | Redis pool | `max_connections=40`, 2 s socket timeouts, `decode_responses=True` |
 | Postgres 18 service in CI (section 12) | Phase 1 tests need no database (stubbed engine, `fakeredis`). Phase 2 adds `tests/integration/` (Postgres 18 and Redis 7), skipped unless `AI_TEST_DATABASE_URL`, `AI_TEST_MIGRATION_URL` and `AI_TEST_REDIS_URL` are set; the CI job does not set them yet, so CI stays network-free [OPEN: add Postgres and Redis services to the `test-ai-service` job] |
 
@@ -75,6 +75,31 @@ Built: `app/tools/{schemas,client,discovery,untrusted}.py`; `app/runtime/{intent
 | Iteration 1 plan by the large model; phrasings by a model call | Deterministic plan, phrasings from the intent call | Budget; see [agent-runtime.md § 11](./agent-runtime.md#11-phase-3-as-built-existing-2026-12-16) |
 | `AgentOutcome` in `agent.py` | `runtime/outcome.py`, with `parts` | Shared with the pipeline |
 | Parts persisted and sent | Returned only | Phase 4 |
+
+### 0.3 Phase 4 as built [EXISTING] (2026-12-17) and its deviations
+
+Built: `app/api/v1/{conversations,runs,users,sse}.py` (all `/v1/*` routes), `app/streaming/tail.py` (the one Redis reader behind both the live stream and resume), `app/runtime/conversations.py` (use cases, list cursor), `app/runtime/titles.py`, `app/persistence/parts.py`, `app/core/tombstone.py`, `app/contracts/{conversations,export}.py`, the lifespan sweep and shutdown, migration `0003_conversation_tables` (`message_parts`, `conversation_context`, `action_approvals`; no explicit grants: `roles.sql` default privileges give `ai_app` DML only), and `contracts/schema.json` (the JSON Schema of every wire model; `uv run python -m app.contracts.export`, `--check` for CI; a pytest fails when it is stale). No new dependency.
+
+| Spec said | Built | Why |
+| :--- | :--- | :--- |
+| `ConversationOut` without `titleSource`, `messageCount`; `title` max 120; `last_message_at` nullable | Follows nestjs-api-specification.md 4: adds `titleSource`, `messageCount`; `title` 1 to 80; `lastMessageAt` never null | The column and the app type win (database-design.md 4.1) |
+| `RunStatusOut` with `run_id`, `cost_micros` | The `AiRunStatus` shape (`id`, `phase`, `createdAt`, `deadlineAt`, `userMessageId`, `assistantMessageId`, `lastEventSeq`, `usage{...}`), **no cost** | The app never sees money |
+| `ConversationDetail` = conversation + messages | `{conversation, messages, hasMoreBefore}`; parts use the same `UserPart` envelope as `workspace.updated` (`partId`, `messageId`, `type`, `schemaVersion`, `payload`, `createdAt`) | One reducer reads live events and history; differs from the draft `AiMessagePart` of the NestJS spec |
+| Code for a malformed cursor | New `AI_CURSOR_INVALID` 400 (list cursor, `beforeMessageId`, `Last-Event-ID` of another run) | Not an expired cursor |
+| User deleted | New internal `AI_USER_DELETED` 403 for 24 h after `DELETE /v1/users/{id}/data?accountDeleted=true` | database-design.md 9 step 5a |
+| One route for delete-all and account deletion | Same route. `?accountDeleted=true` also sets the tombstone and removes the user's cost counters; without it (what NestJS sends today) the tombstone is not set and cost counters are kept, so delete-all cannot reset the daily cap | The two cases differ and the route cannot tell them apart otherwise |
+| Stream entry ids | `XADD <seq>-0`, per-run lock around INCR and XADD (parallel tools); initial safety TTL (deadline + buffer + 60 s) on the first event | Exact `XREAD` cursors; no key without an expiry |
+| Replay of an existing run whose buffer expired: "sends persisted final events" | 410 `AI_CURSOR_EXPIRED` (streaming-protocol.md 11.3 rule 9) | The client recovers from history |
+| Heartbeat | A dedicated Redis pool for tails (`XREAD BLOCK` in 1 s slices, or the heartbeat interval if shorter); `AI_SSE_HEARTBEAT_S` (default 15) so tests can lower it | Socket timeout is 2 s |
+| Tail end | Ends after the terminal event; if the run is terminal in the database and no event comes for 1.5 s, it ends too | Redis lost the terminal event |
+| `message.delta` ordinal | Now 0, 1, 2 ... per part (Phase 2/3 sent 0 for every chunk) | Streaming-protocol.md 6.5 |
+| Parts of a run | Persisted in the same transaction as the terminal state, then announced with `workspace.updated` `upsert_part`, then the terminal event. A failed or interrupted run stores an `error` part; a cancelled run stores none | Streaming 7 and 6.9 |
+| `set_layout`, `approval.required`, `remove_part` | Modelled in the contract, never emitted in v1 | |
+| `/readyz` shows breaker state | Still not wired | Not needed by NestJS |
+| `conversation_context` | Written at admission (mode, area slug, point rounded to 3 decimals, locale); nothing reads it yet. An hourly job clears coordinates older than 24 h | database-design.md 4.6 |
+| Retry-After | 429 answers carry `Retry-After` (5 s for the active-run limit, else seconds to UTC midnight) | NestJS passes it on |
+
+Time to first event is logged once per stream as `event: sse.first_event`, field `ttfeMs` (first real event, from the request arriving).
 
 ## 1. Stack [PROPOSED]
 

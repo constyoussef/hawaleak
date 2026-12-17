@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native'
 import * as Updates from 'expo-updates'
 import { madaPalettes } from '@hawaleak/tokens'
 import { Arc, Text } from '@/components/ui'
+import { useUpdateStrings } from '@/i18n/update'
 import { space } from '@/theme'
 import type { StartupUpdatePhase } from '@/lib/startupUpdate'
 
@@ -23,11 +24,12 @@ export const percentOf = (progress?: number) =>
  */
 export function StartupUpdateScreen({ phase }: { phase: StartupUpdatePhase }) {
   const { downloadProgress } = Updates.useUpdates()
+  const s = useUpdateStrings()
   const applying = phase === 'applying'
   const percent = applying ? 100 : percentOf(downloadProgress)
   const label = applying
-    ? 'جاري تطبيق التحديث…'
-    : `جاري تحميل التحديث… ${percent}%`
+    ? s.startup.applying
+    : s.startup.downloading({ percent })
   return (
     <View style={styles.root}>
       <View
@@ -36,7 +38,7 @@ export function StartupUpdateScreen({ phase }: { phase: StartupUpdatePhase }) {
         importantForAccessibility="no-hide-descendants"
       >
         <Text variant="wordmark" style={styles.word}>
-          حواليك
+          {s.brandName}
         </Text>
         <Arc size={22} thickness={2.5} rotate={-20} dot={8} tint={FILL} />
       </View>

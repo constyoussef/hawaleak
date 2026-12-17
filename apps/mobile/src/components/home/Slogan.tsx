@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui'
+import { useHomeStrings } from '@/i18n/home'
 import { LOGO_GRADIENT, radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { linear } from '@/theme/gradients'
 
@@ -9,23 +10,21 @@ const STROKE = 6
 const DOT = 12
 
 /**
- * The slogan as the home's hero: "محتاج حاجة؟" in ink, "هتلاقيها حواليك." in
- * the action colour, two lines at `display`. The dot-and-arc motif sits at
- * the end of the first line and its dot lands on the last word. One
- * accessible header carries the whole sentence. The logo gradient is used
- * here and nowhere else on the screen: on the arch.
+ * The slogan as the home's hero: two lines at `display`. The dot-and-arc motif
+ * sits at the end of the first line and its dot lands on the last word.
  */
 export function Slogan() {
   const styles = useThemedStyles(makeStyles)
+  const s = useHomeStrings()
   return (
     <View
       accessible
       accessibilityRole="header"
-      accessibilityLabel="محتاج حاجة؟ هتلاقيها حواليك."
+      accessibilityLabel={s.slogan.full}
       style={styles.box}
     >
       <Text variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-        محتاج حاجة؟
+        {s.slogan.line1}
       </Text>
       <Text
         variant="display"
@@ -34,7 +33,7 @@ export function Slogan() {
         adjustsFontSizeToFit
         minimumFontScale={0.7}
       >
-        هتلاقيها حواليك.
+        {s.slogan.line2}
       </Text>
       <Motif />
     </View>

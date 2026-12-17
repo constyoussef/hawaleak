@@ -1,8 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
+import { useLocale } from '@hawaleak/i18n'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import {
   AppText,
@@ -16,6 +27,8 @@ import {
   SkeletonRow,
   Wordmark,
 } from '@/components/ui'
+import { AiAskCard } from '@/components/ai/AiAskCard'
+import { useAiEntry } from '@/hooks/useAiAccess'
 import { buildGridItems, CategoryGrid } from '@/components/home/CategoryGrid'
 import { pickLead } from '@/components/home/layout'
 import { HomeSearch } from '@/components/home/HomeSearch'
@@ -31,11 +44,19 @@ import { useAreaStore } from '@/store/useAreaStore'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { useCategories } from '@/hooks/useCategories'
+import { useHomeStrings } from '@/i18n/home'
 import { isDoctorsCardHours } from '@/lib/doctors'
 import { placeCategory } from '@/lib/categories'
-import { radius, space, useMotion, useTheme, useThemedStyles, type Theme } from '@/theme'
+import {
+  radius,
+  space,
+  useMotion,
+  useTheme,
+  useThemedStyles,
+  type Theme,
+} from '@/theme'
 
-/** First open places shown on home; "الكل" opens the full list. */
+/** First open places shown on home; "All" opens the full list. */
 const OPEN_NOW_LIMIT = 5
 
 /** Screen margin: 20 on 360dp and wider, 16 below. */
@@ -44,8 +65,11 @@ const WIDE_SCREEN = 360
 /** Home: where am I, what do I need, what is open now. */
 export default function HomeScreen() {
   const { colors } = useTheme()
+  const { locale } = useLocale()
+  const s = useHomeStrings()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const aiEntry = useAiEntry()
   const tabInset = useTabBarInset()
   const { width } = useWindowDimensions()
   const margin = width >= WIDE_SCREEN ? space.xl : space.lg
@@ -72,14 +96,19 @@ export default function HomeScreen() {
   const open = useMemo(() => flattenBrowse(openNow.data).items, [openNow.data])
   const doctorsQuery = useDoctors({ pageSize: 1 }, { enabled: !!area.data })
   // Unknown (not 0) until the request answers, so a loading tile is not shown as "coming".
-  const doctorsTotal = doctorsQuery.data ? flattenDoctors(doctorsQuery.data).total : undefined
+  const doctorsTotal = doctorsQuery.data
+    ? flattenDoctors(doctorsQuery.data).total
+    : undefined
 
   // The time-relevant tile leads: doctors by day, pharmacies at night (same
   // Cairo-hour rule as the context card), only when that tile exists.
   const daytime = isDoctorsCardHours()
   const supportsDoctors = categories.some((c) => c.supportsDoctors)
   const counts = useMemo(
-    () => Object.fromEntries((area.data?.categories ?? []).map((c) => [c.slug, c.count])),
+    () =>
+      Object.fromEntries(
+        (area.data?.categories ?? []).map((c) => [c.slug, c.count]),
+      ),
     [area.data],
   )
   const gridItems = useMemo(
@@ -88,10 +117,11 @@ export default function HomeScreen() {
         categories,
         counts,
         doctorsTotal,
+        locale,
         onCategory: (c) => router.push(`/category/${c.slug}`),
         onDoctors: supportsDoctors ? () => router.push('/doctors') : undefined,
       }),
-    [categories, counts, doctorsTotal, supportsDoctors, router],
+    [categories, counts, doctorsTotal, locale, supportsDoctors, router],
   )
   // Open places per category among the loaded open-now rows: the fallback lead.
   const openCounts = useMemo(() => {
@@ -107,11 +137,21 @@ export default function HomeScreen() {
   const refresh = async () => {
     setRefreshing(true)
     try {
-      await Promise.all([area.refetch(), openNow.refetch(), doctorsQuery.refetch()])
+      await Promise.all([
+        area.refetch(),
+        openNow.refetch(),
+        doctorsQuery.refetch(),
+      ])
     } finally {
       setRefreshing(false)
     }
   }
+
+  const areaName = area.data
+    ? locale === 'en'
+      ? area.data.nameEn || area.data.nameAr
+      : area.data.nameAr
+    : ''
 
   return (
     <View style={styles.screen}>
@@ -123,7 +163,9 @@ export default function HomeScreen() {
             { paddingHorizontal: margin, paddingBottom: tabInset },
           ]}
           showsVerticalScrollIndicator={false}
-          refreshControl={<ArcRefresh refreshing={refreshing} onRefresh={refresh} />}
+          refreshControl={
+            <ArcRefresh refreshing={refreshing} onRefresh={refresh} />
+          }
         >
           <View style={styles.top}>
             <Wordmark />
@@ -132,14 +174,14 @@ export default function HomeScreen() {
                 style={styles.location}
                 onPress={() => router.push('/areas')}
                 accessibilityRole="button"
-                accessibilityLabel={`المنطقة: ${area.data.nameAr}`}
-                accessibilityHint="غيّر المنطقة"
+                accessibilityLabel={s.areaButtonLabel({ name: areaName })}
+                accessibilityHint={s.areaButtonHint}
                 hitSlop={8}
               >
                 {/* The prototype's peach dot marks a GPS-chosen area; the store
                     does not record how the area was chosen, so it is omitted. */}
                 <AppText variant="label" color="ink2" dense numberOfLines={1}>
-                  {area.data.nameAr}
+                  {areaName}
                 </AppText>
                 <Ionicons name="chevron-down" size={16} color={colors.ink2} />
               </Pressable>
@@ -158,7 +200,10 @@ export default function HomeScreen() {
             <>
             <Slogan />
 
-            <HomeSearch placeholder="دوا، أكل، دكتور، حلاق…" onPress={() => router.push('/search')} />
+            <HomeSearch placeholder={s.searchPlaceholder} onPress={() => router.push('/search')} />
+            {aiEntry.visible ? (
+              <AiAskCard variant="home" onPress={() => aiEntry.open()} />
+            ) : null}
 
 
             {area.isPending ? (
@@ -171,38 +216,34 @@ export default function HomeScreen() {
               <ErrorState onRetry={area.refetch} />
             ) : categories.length === 0 ? (
               <EmptyState
-                title="لسه مفيش أماكن في المنطقة دي."
+                title={s.emptyAreaTitle}
                 icon="storefront-outline"
               />
             ) : (
               <>
                 <View style={styles.section}>
-                  <SectionHeader title="كل اللي حواليك" />
+                  <SectionHeader title={s.aroundYouTitle} />
                   <CategoryGrid
                     items={gridItems}
                     lead={lead?.key}
                     leadKicker={
                       lead?.reason === 'busiest'
-                        ? 'الأكتر فتح دلوقتي'
+                        ? s.kickerBusiest
                         : daytime
-                          ? 'الأنسب دلوقتي، بالنهار'
-                          : 'الأنسب دلوقتي، بالليل'
+                          ? s.kickerDaytime
+                          : s.kickerNight
                     }
                     leadIcon={lead?.reason === 'busiest' ? 'flash' : daytime ? 'sunny' : 'moon'}
                   />
-                </View>
-                {/* One contextual card at a time: doctors by day, pharmacies at night. */}
-                {daytime ? (
-                  <DoctorsTodayCard />
                 ) : (
                   <NightPharmacyCard />
                 )}
                 <View style={styles.section}>
                   <SectionHeader
-                    title="فاتح دلوقتي قريب منك"
+                    title={s.openNowTitle}
                     action={
                       open.length > OPEN_NOW_LIMIT && !showAll
-                        ? { label: 'الكل', onPress: () => setShowAll(true) }
+                        ? { label: s.allAction, onPress: () => setShowAll(true) }
                         : undefined
                     }
                   />
@@ -218,11 +259,11 @@ export default function HomeScreen() {
                     <ErrorState onRetry={openNow.refetch} />
                   ) : open.length === 0 ? (
                     <EmptyState
-                      title="مفيش أماكن فاتحة دلوقتي."
-                      helper="جرّب تدوّر باسم المكان أو النوع."
+                      title={s.noOpenTitle}
+                      helper={s.noOpenHelper}
                       icon="moon-outline"
                       action={{
-                        label: 'ابحث',
+                        label: s.searchAction,
                         onPress: () => router.push('/search'),
                       }}
                     />
@@ -236,8 +277,6 @@ export default function HomeScreen() {
                 </View>
               </>
             )}
-            </>
-          )}
           </Animated.View>
         </ScrollView>
         <ArcRefreshIndicator refreshing={refreshing} />

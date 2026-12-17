@@ -431,4 +431,60 @@ describe('AI tool routes (HTTP)', () => {
       expect(r.body.data.items[0].building).not.toHaveProperty('id')
     })
   })
+  describe('security: identity, URLs, SQL and size (Phase 7)', () => {
+    it('the user is the token subject and nothing in the body: a userId field is refused, never read', async () => {
+      const token = mint({ userId: 'userA', runId: 'run-sec-1' })
+      const r = await call('places-search', { q: 'x', userId: 'victim', sub: 'victim' }, { token, run: 'run-sec-1' })
+      expect([r.status, r.body.code]).toEqual([400, 'TOOL_INPUT_INVALID'])
+      expect(browse).not.toHaveBeenCalled()
+      const ok = await call('places-search', { q: 'x' }, { token, run: 'run-sec-1' })
+      expect(ok.status).toBe(200)
+      expect(findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'userA' } }))
+    })
+
+    it('a token for one user and run cannot be used as another run, when the run header is spelled differently', async () => {
+      const token = mint({ userId: 'userA', runId: 'run-sec-2' })
+      for (const run of ['RUN-SEC-2', 'run-sec-3', 'run-sec-2x']) {
+        const r = await call('categories-list', {}, { token, run })
+        expect([r.status, r.body.code]).toEqual([403, 'TOOL_NOT_ALLOWED'])
+      }
+    })
+
+    it('a replayed tool token is by design valid inside its run and counted against the run ceiling', async () => {
+      const run = 'run-sec-replay'
+      const token = mint({ runId: run })
+      for (let i = 0; i < 3; i++) expect((await call('categories-list', {}, { token, run })).status).toBe(200)
+      // the same token cannot be turned into another run's quota
+      expect((await call('categories-list', {}, { token, run: 'run-other' })).status).toBe(403)
+    })
+
+    it('there is no route that fetches a URL, runs SQL or a command', async () => {
+      for (const path of ['fetch-url', 'http-get', 'sql', 'query', 'exec', 'shell', 'file-read', 'places-search/../sql']) {
+        const token = mint({ runId: 'run-sec-4' })
+        const res = await fetch(`${base}/internal/ai-tools/${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, 'x-ai-run-id': 'run-sec-4' },
+          body: JSON.stringify({ url: 'http://169.254.169.254/latest/meta-data', sql: 'DROP TABLE "User"' }),
+        })
+        expect([404, 403]).toContain(res.status)
+      }
+    })
+
+    it('SQL and URLs in q are plain text: passed once, as one string, to the same service as the public search', async () => {
+      const q = "'; DROP TABLE \"User\"; -- http://evil.example/x"
+      await call('places-search', { q })
+      expect(browse).toHaveBeenCalledTimes(1)
+      expect(browse.mock.calls[0][0]).toMatchObject({ q })
+      // an id that looks like SQL is refused by the id pattern, before any read
+      const bad = await call('place-details', { ids: ["x'; DROP TABLE \"Place\"; --"] })
+      expect(bad.status).toBe(400)
+      expect(findOne).not.toHaveBeenCalled()
+    })
+
+    it('a body of 2 MB is refused before any service call', async () => {
+      const r = await call('places-search', JSON.stringify({ q: 'x', pad: 'p'.repeat(2_000_000) }))
+      expect([400, 413]).toContain(r.status)
+      expect(browse).not.toHaveBeenCalled()
+    })
+  })
 })

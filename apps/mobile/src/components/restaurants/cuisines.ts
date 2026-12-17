@@ -1,6 +1,8 @@
 import type { MaterialCommunityIcons } from '@expo/vector-icons'
 import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
 import { attributeChips } from '@/lib/categories'
+import { restaurantsCatalogue } from '@/i18n/restaurants'
 
 /** A MaterialCommunityIcons glyph name (food glyphs live there, not in Ionicons). */
 export type CuisineGlyph = keyof typeof MaterialCommunityIcons.glyphMap
@@ -38,19 +40,29 @@ export function cuisineValue(place: Pick<PublicPlace, 'attributes'>): string | n
 export function placeCuisine(
   place: Pick<PublicPlace, 'attributes'>,
   defs: AttributeDefinition[],
+  locale: LocaleCode = 'ar',
 ): { value: string; label: string; glyph: CuisineGlyph } | null {
   const value = cuisineValue(place)
   const option = cuisineDefinition(defs)?.options.find((o) => o.value === value)
-  return value && option ? { value, label: option.labelAr, glyph: cuisineGlyph(value) } : null
+  return value && option
+    ? {
+        value,
+        label: locale === 'en' ? option.labelEn || option.labelAr : option.labelAr,
+        glyph: cuisineGlyph(value),
+      }
+    : null
 }
 
-/** "100-200ج": the option label of the `mealPrice` field; null when unset. */
+/** Price band: the option label of the `mealPrice` field; null when unset. */
 export function mealPriceLabel(
   place: Pick<PublicPlace, 'attributes'>,
   defs: AttributeDefinition[],
+  locale: LocaleCode = 'ar',
 ): string | null {
   const v = place.attributes?.mealPrice
-  return attr(defs, 'mealPrice')?.options.find((o) => o.value === v)?.labelAr ?? null
+  const option = attr(defs, 'mealPrice')?.options.find((o) => o.value === v)
+  if (!option) return null
+  return locale === 'en' ? option.labelEn || option.labelAr : option.labelAr
 }
 
 export interface RestaurantFeature {
@@ -74,10 +86,12 @@ const SHOWN_ELSEWHERE = new Set(['cuisine', 'mealPrice'])
 export function restaurantFeatures(
   place: Pick<PublicPlace, 'attributes' | 'hasDelivery' | 'isOpen24Hours'>,
   defs: AttributeDefinition[],
+  locale: LocaleCode = 'ar',
 ): RestaurantFeature[] {
+  const t = restaurantsCatalogue.bind(locale)
   const out: RestaurantFeature[] = []
-  if (place.hasDelivery) out.push({ key: 'delivery', label: 'بيوصّل', icon: FEATURE_ICON.delivery })
-  if (place.isOpen24Hours) out.push({ key: 'open24', label: '24 ساعة', icon: FEATURE_ICON.open24 })
+  if (place.hasDelivery) out.push({ key: 'delivery', label: t.deliversFeature, icon: FEATURE_ICON.delivery })
+  if (place.isOpen24Hours) out.push({ key: 'open24', label: t.open24HoursFeature, icon: FEATURE_ICON.open24 })
   for (const def of [...defs].sort((a, b) => a.sort - b.sort)) {
     if (SHOWN_ELSEWHERE.has(def.key)) continue
     attributeChips([def], place.attributes).forEach((label, i) =>

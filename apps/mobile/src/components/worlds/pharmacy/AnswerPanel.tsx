@@ -5,6 +5,7 @@ import type { PublicPlace } from '@hawaleak/types'
 import { Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { displayName, distanceParts, formatDistance, statusHeadline } from '@/lib/format'
+import { useWorldsStrings } from '@/i18n/worlds'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 import { CallButton } from '../shared/CallButton'
 import { statusColor } from '../shared/StatusText'
@@ -31,11 +32,12 @@ export function AnswerPanel({
   const styles = useThemedStyles(makeStyles)
   const { colors } = useTheme()
   const router = useRouter()
+  const t = useWorldsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   const name = displayName(place)
   const parts = usedLocation && place.distanceKm !== undefined ? distanceParts(place.distanceKm) : null
   const { headline, caption, tone } = statusHeadline(place.openStatus)
-  const unitWord = parts ? (parts.unit === 'كم' ? 'كيلو' : 'متر') : null
+  const unitWord = parts ? (parts.unit === '\u0643\u0645' ? t.pharmacy.unitKmWord : t.pharmacy.unitMeterWord) : null
   const color = statusColor(tone)
   const hollow = tone === 'closed' || tone === 'unknown'
   return (
@@ -45,12 +47,12 @@ export function AnswerPanel({
         accessibilityLabel={[
           kicker,
           name,
-          parts ? `حوالي ${formatDistance(place.distanceKm!)}` : null,
+          parts ? t.common.approxDistance({ distance: formatDistance(place.distanceKm!) }) : null,
           headline,
           caption,
         ]
           .filter(Boolean)
-          .join('، ')}
+          .join(t.common.commaSeparator)}
         onPress={() => router.push(`/place/${place.id}`)}
         {...handlers}
         style={[styles.panelBody, animatedStyle]}
@@ -91,12 +93,12 @@ export function AnswerPanel({
           name={name}
           tint={tint}
           variant="wide"
-          label="اتصل واسأل على الدوا"
+          label={t.pharmacy.callToAskMedicine}
           style={styles.call}
         />
       ) : (
         <Text variant="bodySmall" color="ink2">
-          مفيش رقم متسجل للصيدلية دي.
+          {t.pharmacy.noPhone}
         </Text>
       )}
     </View>

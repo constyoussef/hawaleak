@@ -80,9 +80,10 @@ export class RiderGuard implements CanActivate {
         displayName: true,
         status: true,
         mustChangePassword: true,
+        deletedAt: true,
       },
     })
-    if (!profile || profile.status !== RiderStatus.ACTIVE)
+    if (!profile || profile.deletedAt || profile.status !== RiderStatus.ACTIVE)
       throw new UnauthorizedException('Session ended')
     const allowed = this.reflector.getAllAndOverride<boolean | undefined>(
       ALLOW_PASSWORD_CHANGE_KEY,

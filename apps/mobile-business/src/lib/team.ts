@@ -9,6 +9,8 @@ import type {
   InviteResponse,
   UpdateMemberInput,
 } from '@hawaleak/types'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { getTeam } from '@/i18n/team'
 import { api } from '@/lib/auth'
 import { roleLabel } from '@/lib/roles'
 
@@ -39,73 +41,48 @@ export const canEditProfile = (role: BusinessRole): boolean =>
 /** Hide, unhide, archive (business.hide, business.archive): Owner only. */
 export const canOwnBusiness = (role: BusinessRole): boolean => role === 'OWNER'
 
-export const TEAM_TEXT = {
-  title: 'الفريق',
-  me: 'أنت',
-  allBranches: 'كل الفروع',
-  invite: 'دعوة عضو جديد',
-  empty: 'مفيش أعضاء ظاهرين',
-  loadError: 'مقدرناش نحمّل الفريق',
-  retry: 'حاول تاني',
-  viewerOnly: 'قايمة الفريق بتظهر لصاحب النشاط والمدير بس.',
-  stale: 'القائمة اتغيرت، حدّث',
-  refresh: 'تحديث',
-  forbidden: 'مش مسموح ليك بالعملية دي.',
-  gone: 'العضو أو النشاط مش موجود. حدّث القائمة.',
-  ownerCannotLeave:
-    'صاحب النشاط مينفعش يسيب النشاط أو يتشال. لازم تنقل الملكية الأول.',
-  network: 'مفيش اتصال بالإنترنت. اتأكد من الشبكة وجرّب تاني.',
-  unknown: 'حصلت مشكلة. جرّب تاني.',
-  inviteRole: 'الصلاحية',
-  inviteBranches: 'الفروع (اختياري)',
-  inviteBranchesHint: 'لو مخترتش فرع، العضو هيشوف كل الفروع.',
-  inviteCreate: 'اعمل كود الدعوة',
-  inviteTitle: 'دعوة عضو جديد',
-  codeTitle: 'كود الدعوة',
-  codeOnce: 'الكود ده بيظهر مرة واحدة بس. انسخه أو ابعته دلوقتي.',
-  codeExpiry: 'صالح 7 أيام ويتستخدم مرة واحدة.',
-  share: 'مشاركة',
-  whatsapp: 'ابعت على واتساب',
-  done: 'تمام',
-  editMember: 'تعديل العضو',
-  save: 'حفظ',
-  remove: 'إزالة من الفريق',
-  removeTitle: 'إزالة العضو',
-  removeConfirm: 'إزالة',
-} as const
+/** Arabic team strings, kept for tests; screens use `teamText(locale)`. */
+export const TEAM_TEXT = getTeam('ar').text
 
-export const removeMessage = (phone: string) =>
-  `هتشيل العضو ${phone} من الفريق. هيفقد الوصول للنشاط فوراً، وتقدر تدعوه تاني بكود جديد.`
+/** Team strings in the active language (catalogue: `src/i18n/team.ts`). */
+export const teamText = (locale?: LocaleCode) => getTeam(locale).text
+
+export const removeMessage = (phone: string, locale?: LocaleCode) =>
+  getTeam(locale).removeMessage({ phone })
 
 /** Branch names of a member; empty limit means every branch. */
 export function memberBranchNames(
   placeIds: readonly string[],
   branches: readonly BusinessBranch[],
+  locale?: LocaleCode,
 ): string {
-  if (placeIds.length === 0) return TEAM_TEXT.allBranches
+  const t = getTeam(locale)
+  if (placeIds.length === 0) return t.text.allBranches
   return placeIds
     .map((id) => {
       const b = branches.find((x) => x.id === id)
       return b ? b.nameAr || b.name : null
     })
     .filter((n): n is string => !!n)
-    .join('، ')
+    .join(t.listSeparator)
 }
 
 export const nameOf = (b: { name: string; nameAr: string | null }): string =>
   b.nameAr || b.name
 
-/** The Arabic message the invitee gets, with the code and how to use it. */
+/** The message the invitee gets, with the code and how to use it, in the sender's language. */
 export function inviteMessage(args: {
   businessName: string
   role: BusinessRole
   code: string
+  locale?: LocaleCode
 }): string {
+  const inv = getTeam(args.locale).invite
   return [
-    `اتدعيت تنضم لفريق «${args.businessName}» على حواليك بيزنس بصلاحية ${roleLabel(args.role)}.`,
-    `كود الدعوة: ${args.code}`,
-    'الخطوات: نزّل تطبيق «حواليك بيزنس»، واختار «عندي كود دعوة»، وادخل الكود ورقم موبايلك وكلمة سر.',
-    'الكود صالح 7 أيام ويتستخدم مرة واحدة.',
+    inv.intro({ business: args.businessName, role: roleLabel(args.role, args.locale) }),
+    inv.code({ code: args.code }),
+    inv.steps,
+    inv.expiry,
   ].join('\n')
 }
 
@@ -130,11 +107,13 @@ export async function shareText(text: string): Promise<void> {
 
 export type TeamErrorContext = 'member' | 'business'
 
-/** Arabic message for a failed team or profile call; 409 is a stale version unless the API says Owner. */
+/** Message for a failed team or profile call; 409 is a stale version unless the API says Owner. */
 export function teamErrorMessage(
   e: unknown,
   ctx: TeamErrorContext = 'member',
+  locale?: LocaleCode,
 ): string {
+  const TEAM_TEXT = getTeam(locale).text
   if (!axios.isAxiosError(e)) return TEAM_TEXT.unknown
   if (!e.response) return TEAM_TEXT.network
   const apiMessage = String(
@@ -149,9 +128,9 @@ export function teamErrorMessage(
       if (/owner/i.test(apiMessage)) return TEAM_TEXT.ownerCannotLeave
       return ctx === 'member'
         ? TEAM_TEXT.stale
-        : 'النشاط اتغير. حدّث وجرّب تاني.'
+        : TEAM_TEXT.businessStale
     case 429:
-      return 'محاولات كتير. استنى دقيقة وجرّب تاني.'
+      return TEAM_TEXT.tooMany
     default:
       return TEAM_TEXT.unknown
   }

@@ -13,6 +13,7 @@ export type LanguageStore = UseBoundStore<StoreApi<LanguageState>> & {
   persist: {
     hasHydrated: () => boolean
     onFinishHydration: (fn: (state: LanguageState) => void) => () => void
+    rehydrate: () => Promise<void> | void
   }
 }
 

@@ -1,17 +1,21 @@
-import { I18nManager, Platform, StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackHeaderProps } from 'expo-router'
+import { useLocale } from '@hawaleak/i18n'
 import { AppText, IconButton } from '@/components/ui'
+import { useNavigationStrings } from '@/i18n/navigation'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 /**
  * Stack header drawn in JS so it looks the same on iOS and Android: a solid
- * back (or close, for modals) button at the RTL start, the title centred,
+ * back (or close, for modals) button at the start edge, the title centred,
  * over the canvas (no bar fill of its own).
  * Never the system back button, which shows the previous route's name.
  */
 export function AppHeader({ navigation, options, back }: NativeStackHeaderProps) {
   const styles = useThemedStyles(makeStyles)
+  const { isRTL } = useLocale()
+  const s = useNavigationStrings()
   const insets = useSafeAreaInsets()
   const modal = options.presentation === 'modal'
   // An iOS modal is a sheet below the status bar; everything else starts under it.
@@ -24,8 +28,8 @@ export function AppHeader({ navigation, options, back }: NativeStackHeaderProps)
         {back || modal || navigation.canGoBack() ? (
           <IconButton
             // RTL: "back" points to the right edge, so the glyph flips with the layout.
-            icon={modal ? 'close' : I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
-            accessibilityLabel={modal ? 'إغلاق' : 'رجوع'}
+            icon={modal ? 'close' : isRTL ? 'chevron-forward' : 'chevron-back'}
+            accessibilityLabel={modal ? s.close : s.back}
             onPress={navigation.goBack}
           />
         ) : null}

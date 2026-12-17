@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 /** Why the sign-in screen is showing a notice above the form. */
-export type SessionNotice = 'expired' | 'noBusiness' | null
+export type SessionNotice = 'expired' | 'noBusiness' | 'deleted' | null
 
 interface SessionState {
   /** restoring: reading the device storage at launch (the splash stays up). */

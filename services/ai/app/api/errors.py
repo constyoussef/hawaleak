@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime, timedelta
 from typing import cast
 
 from fastapi import FastAPI, Request
@@ -19,9 +20,20 @@ log = logging.getLogger(__name__)
 __all__ = ["AiError", "error_response", "register_error_handlers"]
 
 
+def retry_after_s(code: str, now: datetime | None = None) -> int:
+    """Seconds NestJS should pass on in `Retry-After` for a 429: a few seconds for the active-run
+    limit, the time to the next UTC midnight for the daily counters."""
+    if code == "AI_TOO_MANY_ACTIVE_RUNS":
+        return 5
+    now = now or datetime.now(UTC)
+    midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return max(1, int((midnight - now).total_seconds()))
+
+
 def error_response(code: str, status: int, message: str) -> JSONResponse:
     body = ErrorBody(code=code, message=message)
-    return JSONResponse(status_code=status, content=body.model_dump(by_alias=True))
+    headers = {"Retry-After": str(retry_after_s(code))} if status == 429 else None
+    return JSONResponse(status_code=status, content=body.model_dump(by_alias=True), headers=headers)
 
 
 async def _ai_error(_: Request, exc: Exception) -> JSONResponse:

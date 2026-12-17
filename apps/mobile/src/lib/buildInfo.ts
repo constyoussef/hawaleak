@@ -1,4 +1,7 @@
 import Constants from 'expo-constants'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { formatText } from '@/i18n/formatText'
 import * as Updates from 'expo-updates'
 import { JS_BUILD } from './appVersion'
 
@@ -9,8 +12,12 @@ const PDI = '⁩'
 export const ltr = (text: string): string => `${LRI}${text}${PDI}`
 
 /** "الإصدار 1.0.0 · بناء 9", Western digits, each number isolated from the Arabic. */
-export function versionLabel(nativeVersion: string | undefined, jsBuild: number = JS_BUILD): string {
-  return `الإصدار ${ltr(nativeVersion || '0.0.0')} · بناء ${ltr(String(jsBuild))}`
+export function versionLabel(
+  nativeVersion: string | undefined,
+  jsBuild: number = JS_BUILD,
+  locale: LocaleCode = currentLocale(),
+): string {
+  return formatText(locale).build.version({ version: ltr(nativeVersion || '0.0.0'), build: ltr(String(jsBuild)) })
 }
 
 export interface UpdatesInfo {
@@ -38,9 +45,9 @@ export function formatUpdateDate(date: Date | null): string {
 }
 
 /** Support/debug facts about the running bundle: short update id (or "مدمج"), channel, runtime, date. */
-export function buildDetails(info: UpdatesInfo): BuildDetails {
+export function buildDetails(info: UpdatesInfo, locale: LocaleCode = currentLocale()): BuildDetails {
   return {
-    updateId: info.isEmbeddedLaunch || !info.updateId ? 'مدمج' : info.updateId.slice(0, 8),
+    updateId: info.isEmbeddedLaunch || !info.updateId ? formatText(locale).build.embedded : info.updateId.slice(0, 8),
     channel: info.channel || NONE,
     runtimeVersion: info.runtimeVersion || NONE,
     updateDate: formatUpdateDate(info.createdAt),
@@ -48,12 +55,13 @@ export function buildDetails(info: UpdatesInfo): BuildDetails {
 }
 
 /** Multi-line text for the long-press alert. */
-export function buildDetailsText(details: BuildDetails): string {
+export function buildDetailsText(details: BuildDetails, locale: LocaleCode = currentLocale()): string {
+  const t = formatText(locale).build
   return [
-    `التحديث: ${ltr(details.updateId)}`,
-    `القناة: ${ltr(details.channel)}`,
-    `نسخة التشغيل: ${ltr(details.runtimeVersion)}`,
-    `تاريخ التحديث: ${ltr(details.updateDate)}`,
+    t.update({ value: ltr(details.updateId) }),
+    t.channel({ value: ltr(details.channel) }),
+    t.runtime({ value: ltr(details.runtimeVersion) }),
+    t.updateDate({ value: ltr(details.updateDate) }),
   ].join('\n')
 }
 

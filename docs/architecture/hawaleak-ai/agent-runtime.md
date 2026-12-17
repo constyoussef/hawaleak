@@ -439,7 +439,8 @@ repeat of a tried `q`. The planner returns them as structured output.
 ### 4.4 Ask a clarifying question
 
 At most **one** clarification per run, and the run **ends** after it. The
-answer arrives as the next user message.
+answer arrives as the next user message. The message holds the `clarification`
+part only: its question is the one question, never repeated by a `text` part.
 
 | Condition | Question key | Part |
 | :--- | :--- | :--- |
@@ -1041,6 +1042,8 @@ What differs from the text above:
 | Text written by the large tier | A fixed template by default. `AI_ANSWER_WITH_MODEL=true` adds one answer call (`ANSWER_SYSTEM_PROMPT`, 200 tokens); its text goes through `evaluate_text` and `ground_text` and falls back to the template | Cost |
 | Class 2 is class 0 for a `place` need | For `place` and `medicine` needs the sort value is name 0, category 0.5, offering 0.9 | Keeps "name first" and counts the category as strong evidence |
 | `urgency = open_now` closed places counted in a notice | Closed places are removed from the list when an open or unknown one exists; there is no notice key for the count | `NoticeKey` has no such key |
+| Messages that are not searches (2026-12-17) | `IntentFrame.request_kind` (`search`, `about_assistant`, `greeting`, `thanks`, `out_of_scope`) comes from the same intent call; `chitchat.detect_kind` (Egyptian, MSA, English, Franco keywords) backs it up and wins over the model, and a medicine word always means `search`. Any other kind skips tools and the location gate and ends with one fixed-template `text` part (`CHAT_TEXTS`, ar and en) carrying 3 `suggestions` (`CHAT_SUGGESTIONS`), and `run.completed.outcome = conversational`. One intent call, no judge call. The about answer says who the assistant is and that availability is not confirmed, and never names a model or a company | A greeting used to run a full search or two questions |
+| `nothingFound` notice | Carries `radiusKm`, the widest radius that actually ran; without one it carries no params and the app shows its `nothingFoundPlain` wording | The raw `{radiusKm}` showed in the app |
 | Phases `understanding`, `retrieving_context` | Emitted. `retrieving_context` is emitted before the no-tool clarification gate, so a request with no location ends after it with zero tool calls | |
 | Result parts | Built (text, place_cards, map, action_proposal, notice, clarification) and returned in `AgentOutcome.parts`. Not persisted or sent: that is Phase 4 | `message_parts` and `workspace.updated` are Phase 4 |
 | Tool output to the model | `observation()` and the judge and answer prompts use the compact projection of [tool-contracts.md § 8.2](./tool-contracts.md#82-the-model-facing-projection-fastapi) in a `<tool_result>` block | |

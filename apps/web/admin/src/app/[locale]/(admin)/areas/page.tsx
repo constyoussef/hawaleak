@@ -17,7 +17,10 @@ import { getAreas, placeTotal } from "@/lib/areas"
 
 export default async function AreasPage({ params }: { params: Promise<{ locale: string }> }) {
   const [{ locale }, t, areas] = await Promise.all([params, getTranslations("admin.areas"), getAreas()])
-  const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium" })
+  const date = new Intl.DateTimeFormat(
+    locale === "ar" ? "ar-EG-u-nu-latn-ca-gregory" : "en-GB-u-nu-latn",
+    { dateStyle: "medium" },
+  )
 
   return (
     <>

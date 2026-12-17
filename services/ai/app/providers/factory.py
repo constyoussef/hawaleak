@@ -22,7 +22,7 @@ def build_adapters(settings: Settings, http: httpx.AsyncClient) -> dict[str, Pro
     adapters: dict[str, ProviderAdapter] = {}
     wanted = {settings.AI_PROVIDER_PRIMARY, settings.AI_PROVIDER_FALLBACK} - {None}
     if "fake" in wanted:
-        adapters["fake"] = FakeProvider()
+        adapters["fake"] = FakeProvider(auto_delay_s=settings.AI_FAKE_AUTO_DELAY_S)
     if "openai" in wanted:
         assert settings.OPENAI_API_KEY is not None  # Settings validated it  # noqa: S101
         adapters["openai"] = OpenAIAdapter(

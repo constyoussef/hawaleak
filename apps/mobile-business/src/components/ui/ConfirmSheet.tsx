@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { useBusinessAuth } from '@/i18n/businessAuth'
 import { space } from '@/theme'
 import { AppText } from './AppText'
 import { Button } from './Button'
@@ -29,7 +30,7 @@ export function ConfirmSheet({
   title,
   message,
   confirmLabel,
-  cancelLabel = 'إلغاء',
+  cancelLabel,
   destructive,
   busy,
   typeToConfirm,
@@ -37,6 +38,8 @@ export function ConfirmSheet({
   onConfirm,
   onCancel,
 }: Props) {
+  const auth = useBusinessAuth()
+  const resolvedCancel = cancelLabel ?? auth.ui.cancel
   const [typed, setTyped] = useState('')
   useEffect(() => {
     if (!visible) setTyped('')
@@ -49,7 +52,7 @@ export function ConfirmSheet({
       </AppText>
       {typeToConfirm !== undefined ? (
         <TextField
-          label={`اكتب «${typeToConfirm}» للتأكيد`}
+          label={auth.ui.typeToConfirmPrompt({ text: typeToConfirm })}
           value={typed}
           onChangeText={setTyped}
           editable={!busy}
@@ -68,7 +71,7 @@ export function ConfirmSheet({
           loading={busy}
           onPress={onConfirm}
         />
-        <Button label={cancelLabel} variant="secondary" disabled={busy} onPress={onCancel} />
+        <Button label={resolvedCancel} variant="secondary" disabled={busy} onPress={onCancel} />
       </View>
     </Sheet>
   )

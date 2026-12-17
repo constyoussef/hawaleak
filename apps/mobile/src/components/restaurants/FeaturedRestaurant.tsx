@@ -12,13 +12,15 @@ import { GLASS, radius, space, useTheme, useThemedStyles, type Theme } from '@/t
 import { BrandButton } from '@/components/worlds/shared/BrandButton'
 import { Glass } from '@/components/worlds/shared/Glass'
 import { linear } from '@/theme/gradients'
+import { useLocale } from '@hawaleak/i18n'
+import { useRestaurantsStrings } from '@/i18n/restaurants'
 import { MenuViewer } from './MenuViewer'
 import { StatusText, statusSpeech } from '@/components/worlds/shared/StatusText'
 import { placeHref } from './href'
 
 export interface FeaturedRestaurantProps {
   place: PublicPlace
-  /** The list was sorted by the user's position: "الأقرب ليك وفاتح". */
+  /** The list was sorted by the user's position: "Nearest & open". */
   usedLocation: boolean
 }
 
@@ -32,6 +34,8 @@ export function FeaturedRestaurant({ place, usedLocation }: FeaturedRestaurantPr
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
+  const { locale } = useLocale()
+  const t = useRestaurantsStrings()
   const { handlers, animatedStyle } = useAnimatedPress()
   const [failed, setFailed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -53,9 +57,13 @@ export function FeaturedRestaurant({ place, usedLocation }: FeaturedRestaurantPr
     <View testID="featured-restaurant" style={styles.card}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={[name, statusSpeech(place.openStatus), parts ? `حوالي ${distance}` : null]
+        accessibilityLabel={[
+          name,
+          statusSpeech(place.openStatus, locale),
+          distance ? t.approxDistance({ distance }) : null,
+        ]
           .filter(Boolean)
-          .join('، ')}
+          .join(t.commaSeparator)}
         onPress={() => router.push(placeHref(place.id))}
         {...handlers}
         style={[styles.body, animatedStyle]}
@@ -73,7 +81,7 @@ export function FeaturedRestaurant({ place, usedLocation }: FeaturedRestaurantPr
         <Glass bar radius={radius.pill} style={styles.kicker}>
           <Ionicons name="flame" size={14} color={colors.brandText} />
           <Text variant="label" color="brandText" dense numberOfLines={1}>
-            {usedLocation ? 'الأقرب ليك وفاتح' : 'فاتح دلوقتي'}
+            {usedLocation ? t.nearestAndOpen : t.openNow}
           </Text>
         </Glass>
         <View style={[styles.text, hasButtons && styles.textAboveButtons]}>
@@ -93,10 +101,10 @@ export function FeaturedRestaurant({ place, usedLocation }: FeaturedRestaurantPr
         <View style={styles.buttons}>
           {phone ? (
             <BrandButton
-              label="اتصل"
+              label={t.call}
               icon="call"
               size="md"
-              accessibilityLabel={`اتصال بـ ${name}`}
+              accessibilityLabel={t.callPlaceA11y({ name })}
               onPress={() => callPlace(phone, place.id)}
               style={styles.button}
             />
@@ -105,13 +113,13 @@ export function FeaturedRestaurant({ place, usedLocation }: FeaturedRestaurantPr
             <Glass
               strong
               radius={radius.pill}
-              accessibilityLabel={`المنيو، ${name}`}
+              accessibilityLabel={t.menuForPlaceA11y({ name })}
               onPress={openMenu}
               style={[styles.button, styles.menuButton]}
             >
               <Ionicons name="restaurant-outline" size={20} color={colors.ink} />
               <Text variant="label" dense numberOfLines={1}>
-                المنيو
+                {t.menu}
               </Text>
             </Glass>
           ) : null}

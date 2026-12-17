@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { AppText, Button, Screen, TextField } from '@/components/ui'
-import { STR } from '@/lib/strings'
+import { useDeliveryStrings } from '@/i18n/delivery'
 import { radius, space, useTheme } from '@/theme'
 
 /** "إيه المشكلة؟": a reason from the list or in the rider's own words (3 letters at least). */
 export function ProblemReport({ onSend, onCancel }: { onSend: (reason: string) => void; onCancel: () => void }) {
   const { colors } = useTheme()
+  const s = useDeliveryStrings()
   const [reason, setReason] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const ok = reason.trim().length >= 3
@@ -14,20 +15,26 @@ export function ProblemReport({ onSend, onCancel }: { onSend: (reason: string) =
     setPicked(text)
     setReason(text ?? '')
   }
-  const options: (string | null)[] = [...STR.problemReasons, null]
+  const options: (string | null)[] = [
+    s.problemReasons.r1,
+    s.problemReasons.r2,
+    s.problemReasons.r3,
+    s.problemReasons.r4,
+    null,
+  ]
   return (
     <Screen
       footer={
         <>
-          <Button label={STR.send} disabled={!ok} onPress={() => onSend(reason.trim())} />
-          <Button label={STR.cancel} variant="text" onPress={onCancel} />
+          <Button label={s.send} disabled={!ok} onPress={() => onSend(reason.trim())} />
+          <Button label={s.cancel} variant="text" onPress={onCancel} />
         </>
       }
     >
-      <View accessibilityLabel={STR.problemTitle} style={{ gap: space.sm }}>
-        <AppText variant="heading">{STR.problemTitle}</AppText>
+      <View accessibilityLabel={s.problemTitle} style={{ gap: space.sm }}>
+        <AppText variant="heading">{s.problemTitle}</AppText>
         <AppText variant="body" tone="ink2">
-          {STR.problemHint}
+          {s.problemHint}
         </AppText>
       </View>
       <View style={{ gap: space.sm }}>
@@ -38,7 +45,7 @@ export function ProblemReport({ onSend, onCancel }: { onSend: (reason: string) =
               key={text ?? 'other'}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              accessibilityLabel={text ?? STR.problemOther}
+              accessibilityLabel={text ?? s.problemOther}
               onPress={() => choose(text)}
               style={{
                 flexDirection: 'row',
@@ -66,16 +73,16 @@ export function ProblemReport({ onSend, onCancel }: { onSend: (reason: string) =
                 {selected ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brandText }} /> : null}
               </View>
               <AppText variant="headline" style={{ flex: 1 }}>
-                {text ?? STR.problemOther}
+                {text ?? s.problemOther}
               </AppText>
             </Pressable>
           )
         })}
       </View>
-      <TextField label={STR.reasonLabel} value={reason} onChangeText={(t) => { setReason(t); setPicked(null) }} multiline maxLength={500} />
+      <TextField label={s.reasonLabel} value={reason} onChangeText={(t) => { setReason(t); setPicked(null) }} multiline maxLength={500} />
       {!ok && reason.length > 0 ? (
         <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">
-          {STR.reasonTooShort}
+          {s.reasonTooShort}
         </AppText>
       ) : null}
     </Screen>

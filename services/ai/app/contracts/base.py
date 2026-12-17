@@ -12,4 +12,11 @@ class ContractModel(BaseModel):
     Serialise with `by_alias=True` (FastAPI does it for response models).
     """
 
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+        extra="forbid",
+        # A field with a default is always present on the wire: the exported response schema
+        # marks it required, so the TypeScript mirror gets `kind: 'x'`, not `kind?: 'x'`.
+        json_schema_serialization_defaults_required=True,
+    )

@@ -2,27 +2,25 @@ import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useLocale } from '@hawaleak/i18n'
 import { radius, space, useTheme } from '@/theme'
 import { AppText, Button, TextField } from '@/components/ui'
 import { ShopSign } from '@/components/shop/ShopSign'
 import { Stage } from '@/components/shop/Stage'
-import {
-  NO_BUSINESS_MESSAGE,
-  SIGN_IN_ERRORS,
-  signIn,
-  type SignInFailure,
-} from '@/lib/auth'
+import { signIn, type SignInFailure } from '@/lib/auth'
 import { useSessionStore } from '@/store/useSessionStore'
 import { currentVersionLabel } from '@/lib/appVersion'
+import { useAccountSecurity } from '@/i18n/accountSecurity'
+import { getBusinessAuth, useBusinessAuth } from '@/i18n/businessAuth'
 
-export const FORGOT_PASSWORD_MESSAGE =
-  'مفيش استعادة لكلمة السر من التطبيق دلوقتي. كلّم الدعم على واتساب وهنساعدك.'
-
-const EXPIRED_MESSAGE = 'انتهت جلستك. سجّل الدخول تاني.'
+export const FORGOT_PASSWORD_MESSAGE = getBusinessAuth('ar').signIn.forgotMessage
 
 /** Phone + password sign-in for place owners (POST /auth/owner/login). */
 export default function SignIn() {
   const { colors } = useTheme()
+  const { locale } = useLocale()
+  const auth = useBusinessAuth()
+  const sec = useAccountSecurity()
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const notice = useSessionStore((s) => s.notice)
@@ -49,10 +47,12 @@ export default function SignIn() {
 
   const noticeText =
     notice === 'noBusiness'
-      ? NO_BUSINESS_MESSAGE
+      ? auth.signInErrors.noBusiness
       : notice === 'expired'
-        ? EXPIRED_MESSAGE
-        : null
+        ? auth.signIn.expiredMessage
+        : notice === 'deleted'
+          ? sec.signIn.accountDeleted
+          : null
 
   return (
     <ScrollView
@@ -66,71 +66,73 @@ export default function SignIn() {
     >
       <View style={{ paddingTop: insets.top, gap: space.sm }}>
         <Stage lit>
-          <ShopSign name="حواليك بيزنس" subtitle="محلك قدام الناس" lit />
+          <ShopSign name={auth.brandName} subtitle={auth.brandSubtitle} lit />
         </Stage>
       </View>
       <View style={{ paddingHorizontal: space.xxl, gap: space.lg }}>
-      {noticeText ? (
-        <View
-          accessibilityRole="alert"
-          style={{
-            backgroundColor: colors.surface2,
-            borderRadius: radius.md,
-            padding: space.lg,
-          }}
-        >
-          <AppText variant="bodySmall">{noticeText}</AppText>
+        {noticeText ? (
+          <View
+            accessibilityRole="alert"
+            style={{
+              backgroundColor: colors.surface2,
+              borderRadius: radius.md,
+              padding: space.lg,
+            }}
+          >
+            <AppText variant="bodySmall">{noticeText}</AppText>
+          </View>
+        ) : null}
+        <View style={{ gap: space.md }}>
+          <TextField
+            label={auth.signIn.phone}
+            ltr
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            value={phone}
+            onChangeText={setPhone}
+            editable={!busy}
+          />
+          <TextField
+            label={auth.signIn.password}
+            ltr
+            secureTextEntry
+            autoComplete="current-password"
+            textContentType="password"
+            value={password}
+            onChangeText={setPassword}
+            editable={!busy}
+            onSubmitEditing={submit}
+          />
         </View>
-      ) : null}
-      <View style={{ gap: space.md }}>
-        <TextField
-          label="رقم الموبايل"
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          textContentType="telephoneNumber"
-          value={phone}
-          onChangeText={setPhone}
-          editable={!busy}
+        {error && error !== 'noBusiness' ? (
+          <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">
+            {auth.signInErrors[error]}
+          </AppText>
+        ) : null}
+        <Button
+          label={busy ? auth.signIn.submitting : auth.signIn.submit}
+          disabled={!canSubmit}
+          onPress={submit}
         />
-        <TextField
-          label="كلمة السر"
-          secureTextEntry
-          autoComplete="current-password"
-          textContentType="password"
-          value={password}
-          onChangeText={setPassword}
-          editable={!busy}
-          onSubmitEditing={submit}
+        <Button
+          label={auth.signIn.hasInvite}
+          variant="secondary"
+          onPress={() => router.push('/invite')}
         />
-      </View>
-      {error && error !== 'noBusiness' ? (
-        <AppText variant="bodySmall" tone="danger" accessibilityRole="alert">
-          {SIGN_IN_ERRORS[error]}
+        <Button
+          label={auth.signIn.forgotButton}
+          variant="secondary"
+          onPress={() => setShowForgot(true)}
+        />
+        {showForgot ? (
+          <AppText variant="bodySmall" tone="ink2" center>
+            {auth.signIn.forgotMessage}
+          </AppText>
+        ) : null}
+        <AppText variant="caption" tone="ink3" center>
+          {currentVersionLabel(locale)}
         </AppText>
-      ) : null}
-      <Button
-        label={busy ? 'جاري الدخول…' : 'تسجيل الدخول'}
-        disabled={!canSubmit}
-        onPress={submit}
-      />
-      <Button
-        label="عندي كود دعوة"
-        variant="secondary"
-        onPress={() => router.push('/invite')}
-      />
-      <Button
-        label="نسيت كلمة السر؟"
-        variant="secondary"
-        onPress={() => setShowForgot(true)}
-      />
-      {showForgot ? (
-        <AppText variant="bodySmall" tone="ink2" center>
-          {FORGOT_PASSWORD_MESSAGE}
-        </AppText>
-      ) : null}
-      <AppText variant="caption" tone="ink3" center>
-        {currentVersionLabel()}
-      </AppText>
       </View>
     </ScrollView>
   )

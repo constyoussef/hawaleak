@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     #                       "cached_input_micros_per_mtok": N?, "as_of": "YYYY-MM-DD"?}}
     AI_MODEL_PRICES: dict[str, ModelPrice] = Field(default_factory=dict)
     AI_PROVIDER_TIMEOUT_S: float = Field(15.0, gt=0, le=60)
+    # Load test only: the `fake` provider answers by itself after this many seconds per model
+    # call. Unset (the default) means the fake provider needs a script, as in the tests.
+    AI_FAKE_AUTO_DELAY_S: float | None = Field(None, ge=0, le=30)
     # Phase 3: write the intro sentence with the answer-tier model. Off by default (the template
     # text is free); the intent call is the only model call of a normal run.
     AI_ANSWER_WITH_MODEL: bool = False
@@ -63,6 +66,8 @@ class Settings(BaseSettings):
     AI_MAX_GLOBAL_DAILY_COST_MICROS: int = Field(160000, ge=0)  # $0.16
     AI_MAX_USER_DAILY_MESSAGES: int = Field(100, ge=1)
     AI_EVENT_TTL_S: int = Field(900, ge=1)
+    # Phase 4: one SSE heartbeat after this many seconds of silence (README: 15). Tests lower it.
+    AI_SSE_HEARTBEAT_S: float = Field(15.0, ge=0.05, le=60)
 
     # Observability. Sentry and OpenTelemetry are no-op hooks in Phase 1.
     AI_SENTRY_DSN: str | None = None

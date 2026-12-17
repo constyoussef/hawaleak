@@ -63,8 +63,8 @@ async def test_location_none_asks_where_and_calls_no_tool() -> None:
     assert out.outcome == "clarification"
     assert nest.requests == []
     kinds = [p.type for p in out.parts]
-    assert kinds == ["text", "clarification"]
-    clar = out.parts[1].payload  # type: ignore[union-attr]
+    assert kinds == ["clarification"]  # one question, no second text part
+    clar = out.parts[0].payload  # type: ignore[union-attr]
     assert clar.question_key == "ai.clarify.whereAreYou"  # type: ignore[union-attr]
     assert clar.ask_for == "location"  # type: ignore[union-attr]
     assert [o.id for o in clar.options] == ["use_location", "pick_area"]  # type: ignore[union-attr]
@@ -76,9 +76,9 @@ async def test_ambiguity_high_asks_which_need() -> None:
     nest = FakeNest()
     nest.mount(respx.mock)
     rig = make_rig(nest, [intent(need("n1", "؟"), ambiguity="high", key="ai.clarify.whichNeed")])
-    out, _ = await rig.run("اهلا", GPS)
+    out, _ = await rig.run("عايز حاجة", GPS)
     assert out.outcome == "clarification"
-    assert out.parts[1].payload.question_key == "ai.clarify.whichNeed"  # type: ignore[union-attr]
+    assert out.parts[0].payload.question_key == "ai.clarify.whichNeed"  # type: ignore[union-attr]
     assert nest.requests == []
 
 
@@ -89,7 +89,7 @@ async def test_very_inaccurate_fix_with_urgency_asks_to_confirm_area() -> None:
     loc = GPS.model_copy(update={"accuracy_m": 9000})
     rig = make_rig(nest, [intent(need("n1", "صيدلية", "place", ["pharmacy"]), urgency="open_now")])
     out, _ = await rig.run("اقرب صيدلية دلوقتي", loc)
-    assert out.parts[1].payload.question_key == "ai.clarify.confirmArea"  # type: ignore[union-attr]
+    assert out.parts[0].payload.question_key == "ai.clarify.confirmArea"  # type: ignore[union-attr]
 
 
 # ---- paper and pen -------------------------------------------------------------------------
@@ -187,6 +187,12 @@ async def test_ladder_ends_at_15km_then_nothing_found() -> None:
     assert [b["radiusKm"] for b in nest.calls("places-nearby")] == [1.0, 3.0, 7.0, 15.0]
     assert out.outcome == "no_results"
     assert "nothingFound" in notices(out)
+    nothing = next(
+        p.payload
+        for p in out.parts
+        if isinstance(p, NoticePart) and p.payload.notice_key == "nothingFound"
+    )
+    assert nothing.params == {"radiusKm": 15.0}  # the widest radius that actually ran
 
 
 @respx.mock
@@ -484,7 +490,7 @@ async def test_medicine_with_no_location_asks_where() -> None:
     rig = make_rig(nest, [intent(need("n1", "بنادول", "medicine"))])
     out, _ = await rig.run("عايز بنادول", NONE)
     assert out.outcome == "clarification"
-    assert out.parts[1].payload.question_key == "ai.clarify.whereAreYou"  # type: ignore[union-attr]
+    assert out.parts[0].payload.question_key == "ai.clarify.whereAreYou"  # type: ignore[union-attr]
 
 
 # ---- injection ----------------------------------------------------------------------------------

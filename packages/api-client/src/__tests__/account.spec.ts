@@ -1,6 +1,6 @@
 import { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import { createApiClient } from '../client'
-import { accountErrorCode, changePassword, deleteAccount, soleOwnerBusinesses } from '../account'
+import { accountErrorCode, changePassword, deleteAccount, deleteRiderAccount, soleOwnerBusinesses } from '../account'
 
 function client(respond: (config: InternalAxiosRequestConfig) => { status: number; data: unknown }) {
   const seen: { url?: string; body?: unknown }[] = []
@@ -34,6 +34,12 @@ describe('account client', () => {
     const { api, seen } = client(() => ({ status: 200, data: { data: { deleted: true } } }))
     await deleteAccount(api, { password: 'pw' })
     expect(seen[0]).toEqual({ url: '/account/delete', body: { password: 'pw', confirm: true } })
+  })
+
+  it('deleteRiderAccount posts confirm: true to /rider/auth/delete', async () => {
+    const { api, seen } = client(() => ({ status: 200, data: { data: { deleted: true } } }))
+    await deleteRiderAccount(api, { password: 'pw' })
+    expect(seen[0]).toEqual({ url: '/rider/auth/delete', body: { password: 'pw', confirm: true } })
   })
 
   it('a wrong password (400) does not sign the person out, and the error code can be read', async () => {

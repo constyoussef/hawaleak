@@ -12,6 +12,7 @@ import {
 } from '@hawaleak/types'
 import { appVersionHeader, createApiClient } from '@hawaleak/api-client'
 import { createRefresher, createSession } from '@hawaleak/auth-core'
+import { getBusinessAuth } from '@/i18n/businessAuth'
 import { JS_BUILD } from '@/lib/appVersion'
 import { secureTokenStore } from '@/lib/secureTokenStore'
 import { useBusinessStore } from '@/store/useBusinessStore'
@@ -93,24 +94,16 @@ export type SignInFailure =
 
 export type SignInResult = { ok: true } | { ok: false; reason: SignInFailure }
 
-export const NO_BUSINESS_MESSAGE =
-  'مفيش نشاط مربوط بالحساب ده. افتح تطبيق حواليك العادي، واختار «أنا صاحب مكان» عشان تطالب بنشاطك أو تضيفه، وبعدها ارجع هنا.'
+const arAuth = getBusinessAuth('ar')
 
-/** Inline Arabic message for each way sign-in can fail. */
-export const SIGN_IN_ERRORS: Record<SignInFailure, string> = {
-  credentials: 'رقم الموبايل أو كلمة السر غير صحيحة.',
-  noBusiness: NO_BUSINESS_MESSAGE,
-  notOwner: 'الحساب ده مش حساب صاحب نشاط.',
-  throttled: 'محاولات كتير. استنى دقيقة وجرّب تاني.',
-  network: 'مفيش اتصال بالإنترنت. اتأكد من الشبكة وجرّب تاني.',
-  update: 'لازم تحدّث التطبيق عشان تسجّل الدخول.',
-  unknown: 'حصلت مشكلة. جرّب تاني.',
-}
+export const NO_BUSINESS_MESSAGE = arAuth.signInErrors.noBusiness
 
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
-/** Arabic keyboards type ٠١٢...; the API expects Latin digits. */
+/** Inline message for each way sign-in can fail (compatibility export). */
+export const SIGN_IN_ERRORS: Record<SignInFailure, string> = arAuth.signInErrors
+
+/** Arabic keyboards type Arabic-Indic digits; the API expects Latin digits. */
 export const normalizeDigits = (text: string): string =>
-  text.replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d))).trim()
+  text.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).trim()
 
 function failureOf(error: unknown): SignInFailure {
   if (!axios.isAxiosError(error)) return 'unknown'
@@ -203,16 +196,8 @@ export type InviteFailure =
 
 export type InviteResult = { ok: true } | { ok: false; reason: InviteFailure }
 
-/** Inline Arabic message for each way accepting an invite can fail. */
-export const INVITE_ERRORS: Record<InviteFailure, string> = {
-  code: 'الكود غلط أو منتهي أو اتستخدم قبل كده. اطلب كود جديد من صاحب النشاط.',
-  credentials: 'كلمة السر غلط لحساب الموبايل ده. لو عندك حساب استخدم كلمة سرك الحالية.',
-  alreadyMember: 'أنت عضو في النشاط ده بالفعل. سجّل الدخول عادي.',
-  throttled: SIGN_IN_ERRORS.throttled,
-  network: SIGN_IN_ERRORS.network,
-  update: SIGN_IN_ERRORS.update,
-  unknown: SIGN_IN_ERRORS.unknown,
-}
+/** Inline message for each way accepting an invite can fail (compatibility export). */
+export const INVITE_ERRORS: Record<InviteFailure, string> = arAuth.inviteErrors
 
 function inviteFailureOf(error: unknown): InviteFailure {
   if (!axios.isAxiosError(error)) return 'unknown'

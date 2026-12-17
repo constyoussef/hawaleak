@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { Button, IconButton } from '@/components/ui'
+import { useReelsStrings } from '@/i18n/reels'
 import { space } from '@/theme'
 
 interface ReelPrimaryCTAProps {
@@ -9,10 +10,11 @@ interface ReelPrimaryCTAProps {
 
 /** Bottom action row over a reel: directions, then the place profile. */
 export function ReelPrimaryCTA({ onGoNow, onInfoPress }: ReelPrimaryCTAProps) {
+  const t = useReelsStrings()
   return (
     <View style={styles.container}>
       <Button
-        label="اذهب الآن"
+        label={t.goNow}
         icon="navigate-outline"
         size="lg"
         onPress={onGoNow}
@@ -24,7 +26,7 @@ export function ReelPrimaryCTA({ onGoNow, onInfoPress }: ReelPrimaryCTAProps) {
           icon="information-circle-outline"
           size={56}
           iconSize={24}
-          accessibilityLabel="معلومات"
+          accessibilityLabel={t.infoA11y}
           onPress={onInfoPress}
         />
       ) : null}

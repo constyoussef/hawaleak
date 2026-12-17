@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
-  I18nManager,
   SectionList,
   StyleSheet,
   View,
 } from 'react-native'
 import { useRouter } from 'expo-router'
+import { useLocale } from '@hawaleak/i18n'
 import type { PublicDoctor, PublicPlace } from '@hawaleak/types'
 import {
   AppText,
@@ -19,6 +19,8 @@ import {
   SectionHeader,
   SkeletonRow,
 } from '@/components/ui'
+import { AiAskCard } from '@/components/ai/AiAskCard'
+import { useAiEntry } from '@/hooks/useAiAccess'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { CategoryShortcuts } from '@/components/search/CategoryShortcuts'
 import { OpenNowRow } from '@/components/home/OpenNowRow'
@@ -29,6 +31,7 @@ import { useArea } from '@/hooks/useArea'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { useCategories } from '@/hooks/useCategories'
+import { useSearchStrings } from '@/i18n/search'
 import {
   groupSearchResults,
   withDoctorsSection,
@@ -39,6 +42,8 @@ import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 /** Search by name, type, offering or district; results grouped by match kind. */
 export default function SearchScreen() {
   const { colors } = useTheme()
+  const { isRTL } = useLocale()
+  const s = useSearchStrings()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
   const [text, setText] = useState('')
@@ -57,10 +62,7 @@ export default function SearchScreen() {
   const categories = allCategories
   const query = useBrowse({ q, openNow, delivery }, { enabled: q.length > 0 })
   const items = useMemo(() => flattenBrowse(query.data).items, [query.data])
-  const doctorsQuery = useDoctors(
-    { q, pageSize: 6 },
-    { enabled: q.length > 0 },
-  )
+  const doctorsQuery = useDoctors({ q, pageSize: 6 }, { enabled: q.length > 0 })
   // Doctors lead, then places, then places that offer it (the prototype order).
   const sections = useMemo(() => {
     const d = flattenDoctors(doctorsQuery.data)
@@ -71,6 +73,17 @@ export default function SearchScreen() {
     ]
   }, [items, doctorsQuery.data])
   const searching = text.trim().length > 0
+  const resultTotal = sections.reduce((n, s) => n + s.data.length, 0)
+  // A thin result list offers to ask the assistant instead (when the API has it on).
+  const aiEntry = useAiEntry()
+  const askAi = aiEntry.visible && resultTotal <= 2
+  const aiCard = (
+    <AiAskCard
+      variant="search"
+      query={q}
+      onPress={() => aiEntry.open(text.trim())}
+    />
+  )
   useSearchTracking({
     query: q,
     settled:
@@ -88,16 +101,16 @@ export default function SearchScreen() {
       <ScreenSafeArea>
         <View style={styles.bar}>
           <IconButton
-            icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
+            icon={isRTL ? 'chevron-forward' : 'chevron-back'}
             iconSize={24}
-            accessibilityLabel="رجوع"
+            accessibilityLabel={s.back}
             onPress={() => router.back()}
           />
           <SearchField
             autoFocus
             value={text}
             onChangeText={setText}
-            placeholder="ابحث عن مكان أو حاجة…"
+            placeholder={s.placeholder}
             returnKeyType="search"
             autoCorrect={false}
             style={styles.field}
@@ -107,12 +120,12 @@ export default function SearchScreen() {
         {searching ? (
           <View style={styles.chips}>
             <Chip
-              label="فاتح دلوقتي"
+              label={s.chips.openNow}
               selected={openNow}
               onPress={() => setOpenNow((v) => !v)}
             />
             <Chip
-              label="بيوصّل"
+              label={s.chips.delivery}
               selected={delivery}
               onPress={() => setDelivery((v) => !v)}
             />
@@ -122,10 +135,10 @@ export default function SearchScreen() {
         {!searching ? (
           <View style={styles.shortcuts}>
             <AppText variant="heading" accessibilityRole="header">
-              تدوّر على إيه؟
+              {s.shortcutsTitle}
             </AppText>
             <AppText variant="body" color="ink2">
-              اكتب اسم مكان أو حاجة محتاجها، أو افتح نوع من الأنواع دي.
+              {s.shortcutsSubtitle}
             </AppText>
             <CategoryShortcuts
               categories={categories}
@@ -158,7 +171,7 @@ export default function SearchScreen() {
                   action={
                     section.key === 'doctors' && section.more
                       ? {
-                          label: 'كل النتايج',
+                          label: s.allResults,
                           onPress: () =>
                             router.push({
                               pathname: '/doctors/list',
@@ -186,7 +199,7 @@ export default function SearchScreen() {
                       numberOfLines={1}
                       style={styles.offerings}
                     >
-                      بيقدّم: {(item as PublicPlace).offerings}
+                      {s.offersPrefix({ offerings: (item as PublicPlace).offerings ?? '' })}
                     </AppText>
                   ) : null}
                 </GroupedItem>
@@ -200,25 +213,26 @@ export default function SearchScreen() {
             ListEmptyComponent={
               <View style={styles.pad}>
                 <EmptyState
-                  title={`مفيش نتايج لـ "${q}"`}
+                  title={s.emptyTitle({ query: q })}
                   helper={
                     openNow || delivery
-                      ? 'جرّب تشيل الفلاتر أو تكتب كلمة تانية.'
-                      : 'جرّب كلمة تانية أو اسم النوع، زي صيدلية أو دكتور.'
+                      ? s.emptyFilteredHelper
+                      : s.emptyDefaultHelper
                   }
                   icon="search-outline"
                   action={
                     openNow || delivery
                       ? {
-                          label: 'شيل الفلاتر',
+                          label: s.clearFilters,
                           onPress: () => {
                             setOpenNow(false)
                             setDelivery(false)
                           },
                         }
-                      : { label: 'امسح البحث', onPress: () => setText('') }
+                      : { label: s.clearSearch, onPress: () => setText('') }
                   }
                 />
+                {askAi ? aiCard : null}
               </View>
             }
             ListFooterComponent={
@@ -227,6 +241,8 @@ export default function SearchScreen() {
                   color={colors.brandText}
                   style={styles.footer}
                 />
+              ) : askAi && resultTotal > 0 ? (
+                <View style={styles.pad}>{aiCard}</View>
               ) : null
             }
           />
@@ -254,7 +270,11 @@ const makeStyles = (t: Theme) =>
       elevation: 0,
     },
     pad: { paddingHorizontal: space.lg },
-    shortcuts: { paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.md },
+    shortcuts: {
+      paddingHorizontal: space.lg,
+      paddingTop: space.lg,
+      gap: space.md,
+    },
     chips: {
       flexDirection: 'row',
       gap: space.sm,

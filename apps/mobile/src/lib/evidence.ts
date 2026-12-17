@@ -4,6 +4,9 @@ import { SaveFormat, manipulateAsync } from 'expo-image-manipulator'
 import { FileSystemUploadType, getInfoAsync, uploadAsync } from 'expo-file-system/legacy'
 import { api } from './api'
 import type { EvidencePayload } from './ownerClaims'
+import type { LocaleCode } from '@hawaleak/i18n'
+import { currentLocale } from '@/i18n/current'
+import { errorText } from '@/i18n/errorText'
 
 /** The API takes 1 byte to 8 MB (EVIDENCE_MAX_BYTES). */
 export const EVIDENCE_MAX_BYTES = 8 * 1024 * 1024
@@ -28,12 +31,8 @@ export class EvidenceError extends Error {
   }
 }
 
-export const evidenceErrorText = (code: EvidenceFailure) =>
-  ({
-    camera: 'الكاميرا مش متاحة. اسمح للأبلكيشن بالكاميرا من إعدادات الموبايل. الصورة لازم تتصوّر من جوه الأبلكيشن.',
-    location: 'مقدرناش ناخد موقعك. شغّل الـ GPS واسمح للأبلكيشن بالموقع، وبعدين صوّر تاني.',
-    upload: 'الصورة مترفعتش. اتأكد من النت وجرّب تاني.',
-  })[code]
+export const evidenceErrorText = (code: EvidenceFailure, locale: LocaleCode = currentLocale()) =>
+  errorText(locale).device[code]
 
 /**
  * Take the photo with the camera and record where the phone is. The camera

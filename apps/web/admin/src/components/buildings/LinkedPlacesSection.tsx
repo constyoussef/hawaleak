@@ -54,7 +54,9 @@ export function LinkedPlacesSection({ places, floors, entrances }: { places: Lin
               <TableCell className="text-ink-2">{unit?.label ?? "—"}</TableCell>
               <TableCell className="text-ink-2">{entrance ? te(`kinds.${entrance.kind}`) : t("mainEntrance")}</TableCell>
               <TableCell>
-                <Badge tone={STATUS_TONE[p.branchStatus] ?? "neutral"}>{t(`statuses.${p.branchStatus}`)}</Badge>
+                <Badge tone={STATUS_TONE[p.branchStatus] ?? "neutral"}>
+                  {t(`statuses.${p.branchStatus}` as Parameters<typeof t>[0])}
+                </Badge>
               </TableCell>
               <TableCell>
                 <Link href={`/entry/places/${p.id}`} aria-label={t("edit")} className="inline-flex size-9 items-center justify-center rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink">

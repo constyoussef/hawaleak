@@ -5,6 +5,7 @@ import { PlacesModule } from '../places/places.module'
 import { AiAssertionService } from './ai-assertion.service'
 import { AiAudienceGuard } from './ai-audience.guard'
 import { AiAvailabilityInterceptor } from './ai-availability.interceptor'
+import { AiGatewayService } from './ai-gateway.service'
 import { aiEnabled, AiEnabledGuard } from './ai-enabled.guard'
 import { requireSecret } from './ai-config'
 import { AiRequestLogInterceptor } from './ai-request-log.interceptor'
@@ -32,6 +33,7 @@ import { AiToolTokenService } from './internal/tool-token'
     AiToolTokenService,
     AiToolsService,
     AiServiceClient,
+    AiGatewayService,
     AiEnabledGuard,
     AiAudienceGuard,
     AiUserThrottlerGuard,
@@ -39,7 +41,12 @@ import { AiToolTokenService } from './internal/tool-token'
     AiAvailabilityInterceptor,
     AiRequestLogInterceptor,
   ],
-  exports: [AiAssertionService, AiToolTokenService, AiServiceClient],
+  exports: [
+    AiAssertionService,
+    AiToolTokenService,
+    AiServiceClient,
+    AiGatewayService,
+  ],
 })
 export class AiModule implements OnModuleInit {
   /** With `AI=on` the two secrets must be set, long enough and different. The AI service being down never fails startup. */

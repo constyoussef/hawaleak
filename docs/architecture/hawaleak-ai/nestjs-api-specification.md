@@ -1,6 +1,6 @@
 # Hawaleak AI: NestJS API specification
 
-Status: **Specification, 2026-12-16.** Part of the [Hawaleak AI specification](./README.md) (brief §D). **Phase 3 built for the internal tool endpoints and `InternalAiGuard` (2026-12-16), see [tool-contracts.md §15](./tool-contracts.md#15-as-built-nestjs-phase-3-2026-12-16).** The rest is not built. Routes, error codes, env vars, limits, claims and event names come from the README core and are linked, not redefined.
+Status: **Specification, 2026-12-16.** Part of the [Hawaleak AI specification](./README.md) (brief §D). **Phase 3 built for the internal tool endpoints and `InternalAiGuard` (2026-12-16), see [tool-contracts.md §15](./tool-contracts.md#15-as-built-nestjs-phase-3-2026-12-16).** **Phase 4 built for the public routes, the gateway, the SSE relay and the account-deletion hook (2026-12-17), see [§ 15](#15-as-built-nestjs-phase-4-2026-12-17).** Routes, error codes, env vars, limits, claims and event names come from the README core and are linked, not redefined.
 
 Related: [fastapi-service-specification.md](./fastapi-service-specification.md) (the other side of every call), [tool-contracts.md](./tool-contracts.md) (the internal tool contracts), [streaming-protocol.md](./streaming-protocol.md) (SSE events), [location-and-search.md](./location-and-search.md) (the location contract), [security-and-permissions.md](./security-and-permissions.md), [database-design.md](./database-design.md).
 
@@ -761,3 +761,27 @@ AI=off
 ## 14. Names this document defines
 
 Defined here and registered in the [README](./README.md#registered-names-defined-in-other-documents): `AiAudienceGuard`, `AiUserThrottlerGuard`, `AiToolsService`, `ai-error.ts`, `uuid7.ts`, error code `AI_IDEMPOTENCY_KEY_INVALID` (400), request header `X-AI-Part-Versions`, request header `X-AI-Run-Id` (already in README correlation ids, used here as a check), `AiCaller`, the `runId` and `clientContext` fields in the run request, and the cron job `ai-user-data-reconcile`.
+
+## 15. As built: NestJS Phase 4 [EXISTING] (2026-12-17)
+
+Built in `apps/api/src/modules/ai/`: `ai-gateway.service.ts`, `ai-stream.ts`, `ai-request.ts`, `ai-id.pipe.ts`, `uuid7.ts`, `dto/{send-message,conversations}.dto.ts`, the two controllers (no longer 501), `ai-error.ts` (`mapUpstreamError`), and `jobs/ai-user-data-reconcile.job.ts`. `packages/types/src/ai/` holds the mirror. Tests: `ai-proxy.http.spec.ts` (real HTTP against a fake FastAPI), `ai-stream.spec.ts`, `ai-contract.spec.ts`.
+
+| Spec said | Built | Why |
+| :--- | :--- | :--- |
+| Success body of a list: FastAPI `ConversationPage` | The controller turns `{ items, nextCursor }` into `{ data: items, nextCursor }`; every other success body is wrapped as `{ data: <body> }` unchanged | The only route whose upstream shape differs from the public one |
+| 401/403/422 from FastAPI answer 502 (README) or 503 (§ 9) | 503 `AI_UNAVAILABLE` with `Retry-After: 5`, logged at error level with the upstream status and code | One client-visible code; the app has no 502 code. §9 wins |
+| 400 for a bad cursor (§ 9: "a known code") | New code `AI_CURSOR_INVALID` (400), passed through from FastAPI, also used by NestJS for a `Last-Event-ID` of another run | The README had no code for it. FastAPI must answer this code for a bad `cursor` |
+| `accuracyM` optional for `gps` (§ 5.1 DTO) | Required for `gps` | `location-and-search.md` lists it as required, and FastAPI's `GpsLocation` requires it: an optional field would silently turn a location into `none` |
+| Extra fields in a location | 400 `AI_LOCATION_INVALID` (not dropped) | A client bug stays visible; the forwarded location holds only the fields of its mode |
+| `clientContext` missing: use `Accept-Language` | Locale from `Accept-Language`; `appVersion` from `X-App-Version` (else `unknown+0`), because FastAPI's `StartRunIn.client_context` is required | |
+| Part events filtered by `visibility` in the relay | Not done: the relay never inspects events (FastAPI never sends internal parts) | Keeps the relay format-independent, as § 6.5 rule 2 says |
+| `AiAudienceGuard` etc. on "other routes" with a 120 per minute user limit | Unchanged from Phase 1: only messages (10), cancel (30) and events (30) have the per-user limit | `route-access.spec.ts` rows kept as they were |
+| Circuit breaker | 5 consecutive failures (network, timeout, 5xx) open it for 10 s. A 4xx never counts | As § 9 |
+| Tool token to FastAPI | Body fields `toolToken` and `toolTokenExp` (the token's `exp`, epoch seconds), `runId` is a uuidv7 made by NestJS | § 6.3 and 6.4 |
+| Account deletion retry and job | `AiGatewayService.deleteUserData(userId, sid)`: 3 retries after the first try, 0.5 / 1 / 2 s, 15 s timeout per call, never throws, called without `await` after the commit and only when `AI=on`. Daily job `ai-user-data-reconcile` (03:30 Cairo, lock via `JobRunner`) repeats it for accounts deleted in the last 7 days, 500 at a time | database-design § 9 steps 2 to 4. Both skipped while `AI` is off |
+| Stream timeouts | 10 s to headers; 45 s silence watchdog (`SILENCE_WATCHDOG_MS`); no total timeout | § 6.5 rule 6 |
+| `AiAvailabilityInterceptor` | Kept: while `/healthz` fails every route answers 503 before the handler runs | Phase 1 behaviour |
+| `Retry-After` of a mapped error | Set by `AiRequestLogInterceptor` (copied from FastAPI for 429, `5` for 503) | One place sets it |
+
+The relay (`relayStream`) is the only code that touches the stream: headers, a read loop over the web `ReadableStream`, `res.write` per chunk with a wait for `drain`, abort on client close, abort on 45 s of silence, end of response when the upstream ends or breaks. No parsing, no compression middleware exists in `main.ts`.
+

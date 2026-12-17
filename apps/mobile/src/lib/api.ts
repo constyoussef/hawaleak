@@ -120,3 +120,56 @@ export async function logout() {
   }
   await useAuthStore.getState().signOut()
 }
+
+/** The exp claim (epoch seconds) of a JWT, or null when it can't be read. No signature check: the server is the authority. */
+export function tokenExpiry(token: string): number | null {
+  try {
+    const payload = token.split('.')[1]
+    if (!payload) return null
+    const b64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const json = decodeURIComponent(
+      Array.from(globalThis.atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, '=')), (c) =>
+        `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`,
+      ).join(''),
+    )
+    const exp = (JSON.parse(json) as { exp?: unknown }).exp
+    return typeof exp === 'number' ? exp : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A stream request cannot be retried halfway, so the token must be fresh
+ * before it opens (AI streaming, expo-workspace-integration.md section 5).
+ * Returns the access token with more than `minSecondsLeft` left, refreshing
+ * through the same single-flight refresher as the 401 interceptor. `null`
+ * means signed out, or the session is over (then it signs out). A network
+ * failure while refreshing keeps the session and returns the current token.
+ */
+export async function ensureFreshAccessToken(minSecondsLeft = 30): Promise<string | null> {
+  const current = useAuthStore.getState().token
+  if (!current) return null
+  const exp = tokenExpiry(current)
+  if (exp !== null && exp - Date.now() / 1000 > minSecondsLeft) return current
+  if (exp === null && minSecondsLeft > 0 && !useAuthStore.getState().refreshToken) return current
+  try {
+    const next = await refreshSession()
+    if (!next) {
+      await useAuthStore.getState().signOut()
+      return null
+    }
+    return next
+  } catch {
+    return current // offline or throttled: keep the session
+  }
+}
+
+/** The API origin, for the one caller that cannot go through axios (the event stream). */
+export const apiBaseUrl = (): string => String(api.defaults.baseURL ?? '')
+
+/** Headers every API call carries; the stream client sends the same ones. */
+export const commonApiHeaders = (): Record<string, string> => ({
+  [APP_VERSION_HEADER]: versionHeader,
+  [CLIENT_SUPPORTS_HEADER]: `${SUPPORTS_CATEGORIES},${SUPPORTS_REFRESH}`,
+})
