@@ -1,6 +1,6 @@
 # Hawaleak AI: NestJS API specification
 
-Status: **Specification, 2026-12-16.** Part of the [Hawaleak AI specification](./README.md) (brief §D). Nothing here is built. Routes, error codes, env vars, limits, claims and event names come from the README core and are linked, not redefined.
+Status: **Specification, 2026-12-16.** Part of the [Hawaleak AI specification](./README.md) (brief §D). **Phase 3 built for the internal tool endpoints and `InternalAiGuard` (2026-12-16), see [tool-contracts.md §15](./tool-contracts.md#15-as-built-nestjs-phase-3-2026-12-16).** The rest is not built. Routes, error codes, env vars, limits, claims and event names come from the README core and are linked, not redefined.
 
 Related: [fastapi-service-specification.md](./fastapi-service-specification.md) (the other side of every call), [tool-contracts.md](./tool-contracts.md) (the internal tool contracts), [streaming-protocol.md](./streaming-protocol.md) (SSE events), [location-and-search.md](./location-and-search.md) (the location contract), [security-and-permissions.md](./security-and-permissions.md), [database-design.md](./database-design.md).
 
@@ -608,6 +608,8 @@ export class AiToolsController {
 
 ### 8.2 `InternalAiGuard`
 
+**Built (Phase 3):** steps 1 to 6 below are implemented in `internal/internal-ai.guard.ts`. The per-user cache (5 s) and the per-run counter (40, `TOOL_RATE_LIMITED`) are in memory per API process; run entries are dropped when the token's `exp` passes.
+
 In order:
 
 1. **Not through the proxy.** Refuse (404) if the request carries `X-Forwarded-For` or `X-Real-IP`. nginx already returns 404 for `/internal/`; this is the second layer. FastAPI calls `http://api:4700` directly and sends neither.
@@ -625,7 +627,7 @@ In order:
 | :--- | :--- |
 | `places.search` | `PlacesDiscoveryService.browse(query, {}, false, false)` |
 | `places.nearby` | `PlacesDiscoveryService.findNearby(query, false, false)` |
-| `places.details` | `PlacesService.findOne(id, false)` for each id (up to 10), until the batch method in [tool-contracts.md §Required additions](./tool-contracts.md#12-required-additions-change) exists |
+| `places.details` | `PlacesService.findOne(id, false)` for each id (up to 10), until the batch method in [tool-contracts.md §Required additions](./tool-contracts.md#12-required-additions-change) exists (**built this way**) |
 | `categories.list` | `CategoriesService.listPublic()` |
 | `areas.resolve` | `AreaService.resolve(lat, lng)` or `AreaService.list(false)` |
 

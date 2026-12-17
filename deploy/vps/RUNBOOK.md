@@ -526,7 +526,7 @@ already suspended or archived stay so until changed back in the admin.
 
 ---
 
-## 13. Hawaleak AI (Phase 1: service foundation)
+## 13. Hawaleak AI (Phase 1: service foundation, Phase 2: runtime and providers)
 
 Spec: `docs/architecture/hawaleak-ai/` (`infrastructure-and-deployment.md`
 § 3 to § 9, `database-design.md` § 10 and § 11). Phase 1 ships an **empty but
@@ -641,3 +641,79 @@ Turn AI off fast: set `AI=off` in `apps/api/.env` and
 `docker compose --profile ai stop ai redis`. The core is unaffected either
 way. Rotating `AI_SERVICE_SECRET`: update both env files, then
 `docker compose up -d api ai`.
+
+### 13.6 Phase 2: OpenAI key, models, prices and the $5 budget (operator)
+
+Phase 2 adds the agent runtime and the OpenAI adapter. It has **no HTTP run
+route yet** (Phase 4), so setting these changes nothing a user can reach; they
+are needed for the manual check below and for Phase 4. The founder decided on
+2026-12-16: provider OpenAI, **$5 per month in total**.
+
+Add to `services/ai/.env` (`chmod 600`; the key is only ever here):
+
+```bash
+AI_PROVIDER_PRIMARY=openai
+OPENAI_API_KEY=sk-...                  # your own key; never commit, paste in chat or log it
+AI_MODEL_SMALL=...                     # model ids are config: copy them from the OpenAI models page
+AI_MODEL_LARGE=...
+AI_MODEL_FALLBACK=...
+AI_MODEL_PRICES='{"<model-id>":{"input_micros_per_mtok":200000,"output_micros_per_mtok":1250000,"cached_input_micros_per_mtok":20000,"as_of":"2026-12-16"}, ...}'
+```
+
+Quote `AI_MODEL_PRICES` in single quotes: `source .env` strips the JSON's double
+quotes otherwise. The service does not read `.env` by itself, so load it
+(`set -a && source .env && set +a`) before any `uv run` command; without it the
+settings are empty and start-up fails with "Field required". Settings also
+require `AI_SERVICE_SECRET` and `AI_DATABASE_URL` even for the manual check;
+on a laptop any local values do (the check makes no database call).
+
+The service **refuses to start** if `openai` is chosen without a key, both
+tier models, or a price for each model. Prices are USD micro-units per
+1,000,000 tokens (US$1 = 1000000); copy them from
+https://developers.openai.com/api/docs/pricing and set `as_of`; a price older
+than 90 days logs a warning at start-up, so re-check prices every quarter.
+`services/ai/.env.example` has the 2026-12-16 Standard-tier numbers as an example.
+
+Budget defaults (no change needed): `AI_MAX_GLOBAL_DAILY_COST_MICROS=160000`
+($0.16 a day, $4.96 in a 31-day month), `AI_MAX_USER_DAILY_COST_MICROS=50000`,
+`AI_MAX_RUN_COST_MICROS=10000`. To see today's spend (UTC day):
+
+```bash
+docker compose exec -T redis redis-cli GET ai:budget:global:$(date -u +%Y%m%d)      # micros
+docker compose exec -T redis redis-cli --scan --pattern 'ai:budget:*'               # per user
+```
+
+When the global counter reaches the cap, new runs answer `AI_BUDGET_EXCEEDED`
+until the next UTC day. The numbers are **estimates** from token counts and the
+configured prices, not the invoice: compare with the OpenAI usage page monthly
+(open item). Turn AI off at any time with `AI=off` (13.5).
+
+**Manual real-key check (first time, and after changing models or prices).**
+Nothing in CI or in the tests calls OpenAI; this does, once, with four tiny
+requests (expected cost: under $0.01), through the same router the service uses:
+
+```bash
+cd services/ai
+set -a && source .env && set +a
+uv run python -m app.providers.manual_check            # dry run: prints nothing real
+uv run python -m app.providers.manual_check --yes      # 4 real calls
+```
+
+Expect four lines (chat, tool call with `fake.echo` and `{'q': 'pen'}`,
+structured `Verdict(verdict='yes')`, stream with characters received) and a
+`TOTAL cost_micros=...` line. It prints no key, no prompt and no reply text.
+A `ProviderError` kind in the traceback names the problem: `auth` (key or
+quota), `bad_request` (a model id the key cannot use, or a parameter that
+model rejects, for example `temperature`), `rate_limited`, `timeout`.
+
+**Phase 2 database tests (developers).** `services/ai/tests/integration/` needs
+Postgres 18 and Redis 7 and is skipped unless the variables are set. Throwaway
+containers, roles from `db/roles.sql`, then:
+
+```bash
+export AI_TEST_DATABASE_URL=postgresql://ai_app:...@localhost:55432/neondb      # ai_app
+export AI_TEST_MIGRATION_URL=postgresql://ai_migrator:...@localhost:55432/neondb
+export AI_TEST_REDIS_URL=redis://localhost:56379/5                               # this DB is flushed
+AI_MIGRATION_DATABASE_URL=$AI_TEST_MIGRATION_URL uv run alembic upgrade head
+uv run pytest tests/integration
+```

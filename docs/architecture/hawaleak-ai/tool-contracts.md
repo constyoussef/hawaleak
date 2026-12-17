@@ -1,6 +1,6 @@
 # Hawaleak AI: tool contracts
 
-Status: **Specification, 2026-12-16.** Part of the [Hawaleak AI specification](./README.md) (brief §G). Nothing here is built. Tool names, endpoints and error types come from the README core. Field names come from the real code, and every file is cited. Where a tool needs data that does not exist, it is listed in [§12](#12-required-additions-change), not invented.
+Status: **Specification, 2026-12-16.** Part of the [Hawaleak AI specification](./README.md) (brief §G). **NestJS half of Phase 3 built [EXISTING] 2026-12-16** (`apps/api/src/modules/ai/internal/`; deviations in [§15](#15-as-built-nestjs-phase-3-2026-12-16)). The FastAPI tool client is built separately. Tool names, endpoints and error types come from the README core. Field names come from the real code, and every file is cited. Where a tool needs data that does not exist, it is listed in [§12](#12-required-additions-change), not invented.
 
 Related: [nestjs-api-specification.md](./nestjs-api-specification.md) (controller, guard, token), [fastapi-service-specification.md](./fastapi-service-specification.md) (the executor), [agent-runtime.md](./agent-runtime.md) (when the agent calls a tool), [location-and-search.md](./location-and-search.md) (expansion, ranking, availability), [security-and-permissions.md](./security-and-permissions.md) (injection, grounding).
 
@@ -534,3 +534,42 @@ Existing code that does not do what a tool needs. None of these are invented fie
 ## 14. Names this document defines
 
 `AiPlaceView`, `AiPlaceDetail`, `AiArea`, `AiAreaListed`, `AiCategory`, `ToolSpec`, `ToolKind`, `ToolRegistry`, `ToolErrorType`, `PlacesSearchToolDto` and the other tool DTO classes, `toolValidationPipe`, `ActionProposalV1` (payload of the `action_proposal` part), `labelKey`, the route names `/internal/ai-actions/*` and a user decision route (both [FUTURE]), and the constants "10 places shown to the model" and the per-tool call ceilings (`places.search` 6, `places.nearby` 6, `places.details` 3, `categories.list` 1, `areas.resolve` 2), which are [OPEN] starting values.
+
+## 15. As built: NestJS Phase 3 (2026-12-16)
+
+The five endpoints are built and verified with `curl` against the Neon dev database. Files in `apps/api/src/modules/ai/internal/`: `ai-tools.controller.ts`, `ai-tools.service.ts` (`AiToolsService`), `ai-place.projection.ts` (`toAiPlaceView`, `toAiPlaceDetail`), `dto/tool.dto.ts` (the five tool DTOs), `tool-validation.pipe.ts` (`ToolValidationPipe`), `ai-tools.exception.filter.ts`; the guard is finished in `internal-ai.guard.ts`. `catalog.search` is not registered (BL4c).
+
+Shape as built, for the client:
+
+- `POST /internal/ai-tools/<endpoint>`, `200 { "data": <output> }`. Headers: `Authorization: Bearer <tool token>`, `X-AI-Run-Id`. Errors: `{ statusCode, message, error, code }` with `code` one of `TOOL_INPUT_INVALID` (400, `message` is a string), `TOOL_NOT_ALLOWED` (401/403), `TOOL_NOT_FOUND` (404), `TOOL_RATE_LIMITED` (429), `TOOL_UPSTREAM_ERROR` (500). A request through the proxy (`X-Forwarded-For` or `X-Real-IP`) and any request with `AI` off answer a plain 404 without `code`.
+- Bodies are strict: unknown fields are 400, numbers must be JSON numbers (a string `"30.7"` is 400), `null` values are dropped (same as absent).
+- `places-search`: `{ items: AiPlaceView[], total, page, pageSize, hasMore, usedLocation }`. `pageSize` default 10, max 50; `q` max 60; `page` min 1. Both `lat` and `lng` or neither. An unknown or non-LIVE `area` is 404 `TOOL_NOT_FOUND`.
+- `places-nearby`: `{ items: AiPlaceView[] }`, nearest first, each with `distanceKm`. `radiusKm` 0.1 to 50 (default 5), `limit` 1 to 50 (default 10).
+- `place-details`: `{ items: AiPlaceDetail[], notFoundIds: string[] }`; 1 to 10 ids (duplicates are collapsed); 404 `TOOL_NOT_FOUND` only if every id is missing.
+- `categories-list`: body `{}`; `{ items: AiCategory[] }`.
+- `areas-resolve`: with `lat` and `lng`: `{ resolved: { area, inside, distanceKm }, areas: null }`; with neither: `{ resolved: null, areas: [AiArea & { categories: [{ slug, count }] }] }` (LIVE areas only). There is no name input: the model finds the area slug from the list.
+- `AiPlaceView` is exactly the §8.1 fields. `distanceKm` and `match` are omitted (not `null`) when absent. `openStatus.closesAt` and `opensAt` are omitted when absent. `locationStatus` comes from the public `location.status`. `AiBuildingRef` is `{ name, nameAr, street, streetAr, buildingNumber, landmark, landmarkAr }` (no id), `AiFloorRef` is `{ level, label, labelAr }`, `AiUnitRef` is `{ label, kind }`.
+
+Deviations from the spec text above:
+
+1. `place-details` calls `PlacesService.findOne(id, false)` per id (in parallel). The batch method of [§12](#12-required-additions-change) item 2 is not built (optimisation only).
+2. `ToolValidationPipe` is applied per parameter (`@Body(new ToolValidationPipe(Dto))`, with the parameter typed `Input<Dto>`), not by `@UsePipes`: the app's global `ValidationPipe` (`whitelist` only) would otherwise run first, strip unknown fields and reject `null`. A test keeps the global pipe in place to guard this.
+3. `NotFoundException` from the services is turned into `TOOL_NOT_FOUND` inside `AiToolsService`, not by the filter, so the guard's plain 404 (proxy, flag off) is not relabelled. The filter handles only the 400 code and the 500 mapping.
+4. `lat`/`lng` also need `@IsNumber()`: `@IsLatitude()` alone accepts numeric strings.
+5. Per-run call ceilings per tool (§14: search 6, nearby 6, details 3, categories 1, areas 2) are not enforced in NestJS; only the 40-call run ceiling of the guard is. They are the FastAPI registry's job.
+6. `PlacesDiscoveryService` is now exported by `PlacesModule`, and `AiModule` imports `PlacesModule`, `AreaModule`, `CategoriesModule` (read services only).
+7. Tests: HTTP-level specs with mocked services; no PostGIS integration test was added for the tools. `findNearby` is covered by the existing `places/place-geo.integration.spec.ts` (needs `TEST_DATABASE_URL`).
+8. The guard's user check reads `User.role` and `deletedAt` directly (the spec's query); `ADMIN` and the staff roles do not hold `ai.use`, so a staff user id is refused (403).
+
+
+## 16. As built: the Python side (2026-12-16)
+
+`services/ai/app/tools/`: `schemas.py` (every input and output model of §4 to §8, outputs `extra="forbid"`), `client.py` (`NestToolClient`), `discovery.py` (`register_discovery_tools`), `untrusted.py` (sanitiser, model projection, `<tool_result>` wrapper, injection counter). The registry is `app/tools/registry.py`; `ToolSpec` is a frozen dataclass.
+
+- **Token.** NestJS mints it and sends `toolToken` in the run request; `StartRunRequest.tool_token` becomes `RunInput.tool_token` and `RunContext.tool_token`. The client sends `Authorization: Bearer <token>`, `X-AI-Run-Id`, `X-Request-Id`. It is never logged, stored or put in an event. `traceparent` is not forwarded yet (the run context has no trace id). A missing token is `unauthorized` with no request.
+- **Error mapping** (lower-case Phase 2 names): `TOOL_INPUT_INVALID` 400 to `invalid_arguments` (the only message the model sees), `TOOL_NOT_ALLOWED` 401 and 403 to `unauthorized` (run ends `tool_auth`), `TOOL_NOT_FOUND` 404 to `not_found`, `TOOL_RATE_LIMITED` 429 to `rate_limited`, `TOOL_UPSTREAM_ERROR` 5xx and network errors to `unavailable`, an httpx or executor timeout to `timeout`. A 404 with no `code` (proxy-header guard or AI off) is `unavailable`, not retried. Non-JSON, no `data` object, an output that fails its model, or a body over 512 KiB is not retried (`invalid_output` or `unavailable`).
+- **Retries.** `retry_on = {timeout, unavailable}`, two retries, within the deadline. Deviation from agent-runtime.md 6.1, which also lists `rate_limited`: the 429 is the per-run ceiling and this section's table says no retry.
+- **Strict outputs.** A field NestJS adds that the models do not know is `invalid_output`. Change `schemas.py` in the same PR as `ai-place.projection.ts`.
+- **Ceilings.** The per-tool per-run ceilings (6, 6, 3, 1, 2) are enforced by `DefaultPolicyEngine.check_tool_call`.
+- `places.details` is registered but the pipeline does not call it yet: the search results already carry `openStatus`, and the cards need no weekly hours.
+- `AiBuildingRef`, `AiFloorRef`, `AiUnitRef` follow §15 (no ids).

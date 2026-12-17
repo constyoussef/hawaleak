@@ -29,7 +29,52 @@ Differences from the text below:
 | `build_container` opens connections | engine and Redis connect lazily, so `/healthz` answers with Neon or Redis down |
 | `lifespan` runs `sweep_stale()` | no runs exist yet; added in Phase 4 |
 | Redis pool | `max_connections=40`, 2 s socket timeouts, `decode_responses=True` |
-| Postgres 18 service in CI (section 12) | Phase 1 tests need no database (stubbed engine, `fakeredis`); the Postgres/Redis integration tests are not written yet |
+| Postgres 18 service in CI (section 12) | Phase 1 tests need no database (stubbed engine, `fakeredis`). Phase 2 adds `tests/integration/` (Postgres 18 and Redis 7), skipped unless `AI_TEST_DATABASE_URL`, `AI_TEST_MIGRATION_URL` and `AI_TEST_REDIS_URL` are set; the CI job does not set them yet, so CI stays network-free [OPEN: add Postgres and Redis services to the `test-ai-service` job] |
+
+### 0.1 Phase 2 as built [EXISTING] (2026-12-16) and its deviations
+
+Built (no app data, no NestJS tools, no HTTP run routes: those are Phases 3 and 4): `app/providers/{base,pricing,fake,router,factory}.py` and `app/providers/adapters/openai.py`; `app/runtime/{states,idempotency,policy,planner,agent,executor,orchestrator,prompts,factory}.py`; `app/tools/{registry,executor}.py`; `app/core/{limits,budget,cancel,circuit,events,run_context,errors,ids}.py`; `app/contracts/{tools,runs,events}.py`; `app/persistence/{models,records,repositories,memory,redis_store}.py`; migration `0002_runtime_tables`. New dependencies (exact pins): `httpx` 0.29.0 (moved from dev to runtime), `uuid-utils` 1.3.0 (uuidv7), dev `hypothesis` 6.177.0.
+
+| Spec said | Built | Why |
+| :--- | :--- | :--- |
+| `app/orchestrator/` and `app/agents/` | `app/runtime/` (the roadmap's name): `orchestrator.py` is `RunManager`, `executor.py` is `RunExecutor`, `agent.py` is the loop, `planner.py` the model step | The roadmap names `runtime/` for Phase 2; one package is easier to review |
+| `app/policies/engine.py` | `app/runtime/policy.py` | same |
+| `app/core/limits.py` holds `RunBudget`, `Deadline` | as specified; adds `RunLimits` (frozen config of one run) | |
+| Prices and tiers in `services/ai/config/models.toml` | Environment: `AI_MODEL_SMALL/LARGE/FALLBACK`, `AI_MODEL_PRICES` (JSON), `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `AI_PROVIDER_TIMEOUT_S` | The founder asked for config in env, and the deploy already ships one env file. A model without a price stops start-up. Prices older than 90 days log a warning (`as_of`) |
+| `AI_PROVIDER_<NAME>_API_KEY` | `OPENAI_API_KEY` | One vendor; the vendor's own name |
+| `ToolCall.name: ToolName` (closed Literal) | `str`, checked by the registry | Fake tools in tests; Phase 3 adds real names without touching the model |
+| `ToolSpec` pydantic Generic; read-only needs `endpoint` | frozen dataclass; read-only needs `endpoint` **or** an in-process `handler` | Tests need handlers; `endpoint` is Phase 3 |
+| `ChatRequest.temperature` default 0.2 | `None` (vendor default), sent only when set | Some models reject a non-default temperature (unverified per model) |
+| `ChatRequest` has no task | adds `task` (never sent to a vendor) | The fake provider matches scripts by task |
+| `Usage` | adds `estimated: bool` | A vendor without counts is estimated and flagged, never shown as measured |
+| `PolicyDecision.reason` list | adds `budget_iterations` | The list had no reason for the iteration limit |
+| Daily cap crossed mid-run: the run may finish | The cap is **enforced per model call**: each call reserves its estimated cost against the user and global counters first, and a refused reservation ends the run with `cost_budget` | The founder's $5 per month must not be exceeded; concurrent runs cannot overshoot |
+| Circuit breaker: 5 consecutive failures or 50% of 10 in 60 s | 5 consecutive failures, 30 s open, one probe (half-open) | The windowed rule needs call volume the service will not have at $5 per month |
+| Admission step 6: a run waits `queued` for a slot up to 5 s | The wait happens before the run row is written, then `AI_TOO_MANY_ACTIVE_RUNS` | A queued row that may never run would hold the conversation's one active-run slot |
+| `tool_executions` row `started` then updated | One row written when an attempt ends (never `started`) | One write per attempt; a run lost mid-tool leaves no row for it |
+| Streaming used for the answer text | The answer after a limit uses `router.stream`; a plain model answer (no tool call) is emitted from the planner reply as `message.delta` chunks | One model call, no second call to re-stream the same text |
+| Phases `understanding` and `retrieving_context` | Not emitted in Phase 2 (no intent call, no context) | They arrive in Phase 3 |
+| `RunStatusOut` and idempotent replay of the stream | `RunManager.start` returns `StartedRun(run, existing)`; the SSE replay is Phase 4 | |
+| Final answer text persisted as a `message_parts` row | Not persisted (the table is Phase 4). The text is emitted as `message.delta` events and the assistant message row is marked `complete`, `partial` or `failed` | `message_parts` is created with its API in Phase 4 |
+| `/readyz` shows breaker state | Not wired (no run route yet) | Phase 4 |
+
+Budget (founder decision 2026-12-16): OpenAI, $5 per month in total. Defaults `AI_MAX_GLOBAL_DAILY_COST_MICROS=160000`, `AI_MAX_USER_DAILY_COST_MICROS=50000`, `AI_MAX_RUN_COST_MICROS=10000`. Enforcement: admission fails fast with `AI_BUDGET_EXCEEDED` when a daily counter is at its cap, before any provider call. Every model call then reserves an upper-bound estimate (input at 1 token per 2 characters, output at the capped `max_output_tokens`) with `INCRBY` on the user and global Redis counters and takes it back if the new total is over, so concurrent runs cannot overshoot. After the call the estimate is replaced by the actual cost from provider usage (a refund in the normal case). A call that timed out or was cancelled keeps its estimate (it may have been billed); a clean rejection (429, 5xx, 4xx) is refunded. The output cap of each call is shrunk to what the run budget can pay for, and the tier drops from large to small when large does not fit. UTC days; counters live two days.
+
+### 0.2 Phase 3 as built [EXISTING] (2026-12-16) and its deviations
+
+Built: `app/tools/{schemas,client,discovery,untrusted}.py`; `app/runtime/{intent,search,response,discovery,medicine,texts,outcome}.py`; `app/contracts/{location,parts}.py`; `RunContext.location`; `AI_ANSWER_WITH_MODEL`. No new dependency.
+
+| Spec said | Built | Why |
+| :--- | :--- | :--- |
+| `app/agents/` (`models.py`, `runtime.py`) | `app/runtime/` (see 0.1) | |
+| `ToolErrorType` upper-case `TOOL_*` | Lower-case Phase 2 names; the client maps the codes ([tool-contracts.md § 16](./tool-contracts.md#16-as-built-the-python-side-2026-12-16)) | |
+| `app/tools/spec.py`, `untrusted.py` | `registry.py` (Phase 2) and `untrusted.py` | |
+| `AgentState` pydantic with candidates | `AgentState` (policy) gains `medicine` and `medicine_terms`; candidates and the radius live in `SearchState` (`search.py`) | The policy needs no candidate data |
+| `PolicyEngine.check_response` | Kept, and `evaluate_text` and `guard_parts` added | Callers need to know that a text was replaced |
+| `RunInput` has no location | `RunInput.location` (dict) parsed by `parse_location` into `RunContext.location`; a body that does not parse is `none` | NestJS validates it first |
+| Iteration 1 plan by the large model; phrasings by a model call | Deterministic plan, phrasings from the intent call | Budget; see [agent-runtime.md § 11](./agent-runtime.md#11-phase-3-as-built-existing-2026-12-16) |
+| `AgentOutcome` in `agent.py` | `runtime/outcome.py`, with `parts` | Shared with the pipeline |
+| Parts persisted and sent | Returned only | Phase 4 |
 
 ## 1. Stack [PROPOSED]
 
