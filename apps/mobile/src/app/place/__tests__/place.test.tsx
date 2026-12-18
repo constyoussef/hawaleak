@@ -135,15 +135,15 @@ describe('place page', () => {
     }
   })
 
-  it('has a collapsing top bar carrying the name', () => {
+  it('has a collapsing top bar with buttons only (no name)', () => {
     renderUi(<PlaceDetailScreen />)
     // Hidden from assistive tech until the cover has scrolled away.
     const bar = screen.getByTestId('place-top-bar', { includeHiddenElements: true })
     expect(bar).toBeTruthy()
-    // the name appears in the page header and again in the bar
+    // the name appears once, in the page header; the bar carries no title
     expect(
-      screen.getAllByText('صيدلية النور', { includeHiddenElements: true }).length,
-    ).toBeGreaterThanOrEqual(2)
+      screen.getAllByText('صيدلية النور', { includeHiddenElements: true }),
+    ).toHaveLength(1)
   })
 
   it('wires the save button to the save mutation', () => {

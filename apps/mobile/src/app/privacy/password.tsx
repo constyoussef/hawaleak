@@ -120,7 +120,7 @@ export default function ChangePasswordScreen() {
             accessibilityLabel={sec.back}
             onPress={() => router.back()}
           />
-          <AppText variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.title}>
+          <AppText variant="largeHeading" accessibilityRole="header" style={styles.title}>
             {s.title}
           </AppText>
         </View>
@@ -213,13 +213,13 @@ const makeStyles = (t: Theme) =>
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     flex: { flex: 1 },
     bar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
+      alignItems: 'flex-start',
+      gap: space.xs,
       paddingHorizontal: space.md,
-      paddingVertical: space.sm,
+      paddingTop: space.sm,
+      paddingBottom: space.sm,
     },
-    title: { flex: 1 },
+    title: { alignSelf: 'stretch', paddingHorizontal: space.xs },
     content: {
       paddingHorizontal: space.xl,
       paddingTop: space.md,

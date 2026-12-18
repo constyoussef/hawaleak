@@ -152,8 +152,8 @@ function Frame({
             accessibilityLabel={t.back}
             onPress={() => router.back()}
           />
-          <View style={styles.flex}>
-            <Text variant="sectionHeading" accessibilityRole="header">
+          <View style={styles.titleBlock}>
+            <Text variant="largeHeading" accessibilityRole="header">
               {t.menu}
             </Text>
             {subtitle ? (
@@ -175,12 +175,12 @@ const makeStyles = (t: Theme) =>
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     flex: { flex: 1 },
     top: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
+      alignItems: 'flex-start',
+      gap: space.xs,
       paddingHorizontal: space.lg,
       paddingVertical: space.sm,
     },
+    titleBlock: { alignSelf: 'stretch' },
     photoPad: { padding: space.lg, gap: space.sm },
     hint: { textAlign: 'center' },
     linkPad: { padding: space.lg, gap: space.lg, justifyContent: 'center', flex: 1 },

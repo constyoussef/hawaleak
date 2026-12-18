@@ -153,14 +153,7 @@ function AiScreen({ sampleOnly = false }: { sampleOnly?: boolean }) {
             router.canGoBack() ? router.back() : router.replace('/')
           }
         />
-        <Text
-          variant="sectionHeading"
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={styles.title}
-        >
-          {ai.title}
-        </Text>
+        <View style={styles.spacer} />
         {__DEV__ ? (
           <View style={styles.badge}>
             <Text
@@ -195,6 +188,9 @@ function AiScreen({ sampleOnly = false }: { sampleOnly?: boolean }) {
           </>
         )}
       </View>
+      <Text variant="largeHeading" accessibilityRole="header" numberOfLines={2} style={styles.title}>
+        {ai.title}
+      </Text>
 
       <AiWorkspace
         onOpenPlace={(id) => router.push(`/place/${id}`)}
@@ -227,7 +223,8 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.md,
       paddingBottom: space.sm,
     },
-    title: { flex: 1 },
+    spacer: { flex: 1 },
+    title: { paddingHorizontal: space.lg, paddingBottom: space.sm },
     badge: {
       alignSelf: 'center',
       paddingHorizontal: space.sm,

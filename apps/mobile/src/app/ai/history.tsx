@@ -63,14 +63,7 @@ export default function AiHistoryScreen() {
             accessibilityLabel={ai.back}
             onPress={back}
           />
-          <Text
-            variant="sectionHeading"
-            accessibilityRole="header"
-            numberOfLines={1}
-            style={styles.title}
-          >
-            {ai.history.title}
-          </Text>
+          <View style={styles.spacer} />
           <IconButton
             icon="add"
             iconSize={24}
@@ -78,6 +71,9 @@ export default function AiHistoryScreen() {
             onPress={startNew}
           />
         </View>
+        <Text variant="largeHeading" accessibilityRole="header" style={styles.title}>
+          {ai.history.title}
+        </Text>
 
         {list.isPending ? (
           <View style={styles.pad}>
@@ -190,7 +186,8 @@ const makeStyles = (t: Theme) =>
       paddingHorizontal: space.md,
       paddingBottom: space.sm,
     },
-    title: { flex: 1 },
+    spacer: { flex: 1 },
+    title: { paddingHorizontal: space.lg, paddingBottom: space.sm },
     pad: { paddingHorizontal: space.lg },
     footer: { padding: space.xl, gap: space.lg },
   })

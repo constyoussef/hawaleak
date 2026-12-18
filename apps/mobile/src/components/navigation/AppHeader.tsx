@@ -8,8 +8,8 @@ import { space, useThemedStyles, type Theme } from '@/theme'
 
 /**
  * Stack header drawn in JS so it looks the same on iOS and Android: a solid
- * back (or close, for modals) button at the start edge, the title centred,
- * over the canvas (no bar fill of its own).
+ * back (or close, for modals) button on its own row at the start edge, the
+ * title below it (start-aligned), over the canvas (no bar fill of its own).
  * Never the system back button, which shows the previous route's name.
  */
 export function AppHeader({ navigation, options, back }: NativeStackHeaderProps) {
@@ -21,9 +21,11 @@ export function AppHeader({ navigation, options, back }: NativeStackHeaderProps)
   // An iOS modal is a sheet below the status bar; everything else starts under it.
   const top = modal && Platform.OS === 'ios' ? space.md : insets.top + space.xs
 
+  const title = typeof options.title === 'string' ? options.title : ''
+
   return (
-    <View style={[styles.bar, { paddingTop: top }]}>
-      <View style={styles.side}>
+    <View testID="app-header" style={[styles.bar, { paddingTop: top }]}>
+      <View testID="app-header-buttons" style={styles.buttons}>
         {/* canGoBack also covers the first screen of a nested stack (staff). */}
         {back || modal || navigation.canGoBack() ? (
           <IconButton
@@ -34,15 +36,17 @@ export function AppHeader({ navigation, options, back }: NativeStackHeaderProps)
           />
         ) : null}
       </View>
-      <AppText
-        variant="sectionHeading"
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={styles.title}
-      >
-        {typeof options.title === 'string' ? options.title : ''}
-      </AppText>
-      <View style={styles.side} />
+      {title ? (
+        <AppText
+          testID="app-header-title"
+          variant="largeHeading"
+          accessibilityRole="header"
+          numberOfLines={2}
+          style={styles.title}
+        >
+          {title}
+        </AppText>
+      ) : null}
     </View>
   )
 }
@@ -50,12 +54,12 @@ export function AppHeader({ navigation, options, back }: NativeStackHeaderProps)
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     bar: {
-      flexDirection: 'row',
-      alignItems: 'center',
       paddingHorizontal: space.lg,
       paddingBottom: space.sm,
+      gap: space.xs,
       backgroundColor: t.colors.canvas,
     },
-    side: { width: 44 },
-    title: { flex: 1, textAlign: 'center' },
+    // Own row at the start edge; the title sits below it.
+    buttons: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+    title: { alignSelf: 'stretch' },
   })

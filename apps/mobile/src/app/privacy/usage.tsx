@@ -24,7 +24,7 @@ export default function UsageScreen() {
             accessibilityLabel={account.privacy.back}
             onPress={() => router.back()}
           />
-          <AppText variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.title}>
+          <AppText variant="largeHeading" accessibilityRole="header" style={styles.title}>
             {account.privacy.usageTitle}
           </AppText>
         </View>
@@ -45,12 +45,12 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     bar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
+      alignItems: 'flex-start',
+      gap: space.xs,
       paddingHorizontal: space.md,
-      paddingVertical: space.sm,
+      paddingTop: space.sm,
+      paddingBottom: space.sm,
     },
-    title: { flex: 1 },
+    title: { alignSelf: 'stretch', paddingHorizontal: space.xs },
     content: { paddingHorizontal: space.xl, paddingTop: space.md },
   })
