@@ -12,6 +12,10 @@ filter sheets, compare, Ask around.
 
 ## What search covers
 
+Request phrasing is ignored: filler words such as "عايز", "فين", "محتاج",
+"قريب" or "I need a … near me" are dropped from the query before matching
+(a query of only filler words is kept as typed).
+
 One box: **"ابحث عن مكان أو حاجة… / Search a place or anything…"**. It
 matches, in this order of strength:
 

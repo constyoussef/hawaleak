@@ -4,6 +4,8 @@ import {
   matchPlace,
   nameSimilarity,
   normalizeText,
+  queryWordsOf,
+  SEARCH_FILLER_WORDS,
   similarity,
   tokenize,
   type SearchableCategory,
@@ -180,5 +182,47 @@ describe('nameSimilarity (P2.6 duplicate detection)', () => {
   it('is 0 when either side has no words', () => {
     expect(nameSimilarity('', 'Pizza King')).toBe(0);
     expect(nameSimilarity('Pizza King', '  --  ')).toBe(0);
+  });
+});
+
+describe('filler words in queries', () => {
+  const pharmacy = place({ name: 'Al Nour Pharmacy', nameAr: 'صيدلية النور' }, PHARMACY);
+  const dentist = place({ name: 'Dr Samir', offerings: 'دكتور اسنان' }, CLINIC);
+
+  it('"عايز صيدلية" matches like "صيدلية"', () => {
+    expect(matchPlace(pharmacy, 'صيدلية')).not.toBeNull();
+    expect(matchPlace(pharmacy, 'عايز صيدلية')).toBe(matchPlace(pharmacy, 'صيدلية'));
+    expect(matchPlace(pharmacy, 'فين صيدلية')).toBe(matchPlace(pharmacy, 'صيدلية'));
+  });
+
+  it('"فين صيدلية النور" matches by name', () => {
+    expect(matchPlace(pharmacy, 'فين صيدلية النور')).toBe('name');
+  });
+
+  it('"محتاج دكتور اسنان" behaves like "دكتور اسنان"', () => {
+    expect(matchPlace(dentist, 'دكتور اسنان')).not.toBeNull();
+    expect(matchPlace(dentist, 'محتاج دكتور اسنان')).toBe(matchPlace(dentist, 'دكتور اسنان'));
+    expect(matchPlace(pharmacy, 'محتاج دكتور اسنان')).toBeNull();
+  });
+
+  it('still requires the remaining words to match', () => {
+    expect(matchPlace(pharmacy, 'عايز مطعم')).toBeNull();
+  });
+
+  it('a filler-only query falls back to the original words', () => {
+    expect(queryWordsOf('عايز فين')).toEqual(['عايز', 'فين']);
+    expect(matchPlace(pharmacy, 'عايز فين')).toBeNull();
+    expect(matchPlace(place({ name: 'Open Now Cafe' }), 'open now')).toBe('name');
+  });
+
+  it('English "I need a pharmacy near me" behaves like "pharmacy"', () => {
+    expect(queryWordsOf('I need a pharmacy near me')).toEqual(['pharmacy']);
+    expect(matchPlace(pharmacy, 'I need a pharmacy near me')).toBe(matchPlace(pharmacy, 'pharmacy'));
+  });
+
+  it('matches spelling variants of filler (ة/ه, أ/ا, ى/ي)', () => {
+    expect(SEARCH_FILLER_WORDS.has('عايزه')).toBe(true);
+    expect(queryWordsOf('عايزة صيدلية قريبة')).toEqual(['صيدليه']);
+    expect(queryWordsOf('أقرب صيدلية في المعادي')).toEqual(['صيدليه', 'معادي']);
   });
 });
