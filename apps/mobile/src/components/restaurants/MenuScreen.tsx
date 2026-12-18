@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Image, Linking, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useRouter } from 'expo-router'
-import { useLocale } from '@hawaleak/i18n'
 import type { PublicPlace } from '@hawaleak/types'
-import { Button, EmptyState, ErrorState, IconButton, Skeleton, Text } from '@/components/ui'
+import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components/ui'
+import { HeaderBar } from '@/components/navigation/AppHeader'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { usePlace } from '@/hooks/usePlaces'
 import { callPlace, whatsappPlace } from '@/lib/contact'
@@ -140,28 +140,17 @@ function Frame({
 }) {
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
-  const { isRTL } = useLocale()
   const t = useRestaurantsStrings()
   return (
     <View style={styles.screen}>
       <ScreenSafeArea>
         <View testID="menu-top-bar" style={styles.top}>
-          <IconButton
-            icon={isRTL ? 'chevron-forward' : 'chevron-back'}
-            iconSize={24}
-            accessibilityLabel={t.back}
-            onPress={() => router.back()}
+          <HeaderBar
+            onBack={() => router.back()}
+            backLabel={t.back}
+            title={t.menu}
+            subtitle={subtitle ?? undefined}
           />
-          <View style={styles.titleBlock}>
-            <Text variant="largeHeading" accessibilityRole="header">
-              {t.menu}
-            </Text>
-            {subtitle ? (
-              <Text variant="caption" color="ink2" numberOfLines={1}>
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
         </View>
         <View style={styles.flex}>{children}</View>
         {bottom}
@@ -174,13 +163,7 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     flex: { flex: 1 },
-    top: {
-      alignItems: 'flex-start',
-      gap: space.xs,
-      paddingHorizontal: space.lg,
-      paddingVertical: space.sm,
-    },
-    titleBlock: { alignSelf: 'stretch' },
+    top: { paddingVertical: space.xs },
     photoPad: { padding: space.lg, gap: space.sm },
     hint: { textAlign: 'center' },
     linkPad: { padding: space.lg, gap: space.lg, justifyContent: 'center', flex: 1 },

@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { create, act, type ReactTestInstance } from 'react-test-renderer'
 import type { NativeStackHeaderProps } from 'expo-router'
 import { ThemeProvider } from '@/theme'
@@ -31,26 +32,33 @@ function render(title?: string) {
 const byId = (root: ReactTestInstance, id: string) =>
   root.findAll((n) => n.props.testID === id && typeof n.type === 'string')
 
+const flat = (style: unknown) => StyleSheet.flatten(style as never) as Record<string, unknown>
+
 describe('AppHeader', () => {
-  it('puts the title below the button row, not inside it', () => {
+  it('puts the title in the same row as the back button, centred', () => {
     const root = render('الخصوصية')
-    const [buttons] = byId(root, 'app-header-buttons')
-    const [title] = byId(root, 'app-header-title')
-    const [bar] = byId(root, 'app-header')
+    const [row] = byId(root, 'app-header-row')
+    const [start] = byId(root, 'app-header-row-start')
+    const [title] = byId(root, 'app-header-row-title')
     expect(title).toBeDefined()
-    // The title is not a descendant of the button row...
-    expect(buttons.findAll((n) => n === title)).toHaveLength(0)
-    // ...and it comes after the row in the bar (document order).
-    const order = bar
-      .findAll((n) => typeof n.type === 'string' && /^app-header-(buttons|title)$/.test(n.props.testID ?? ''))
+    // Same row: the button side and the title are both inside one row view.
+    expect(flat(row.props.style).flexDirection).toBe('row')
+    expect(row.findAll((n) => n === start)).toHaveLength(1)
+    expect(row.findAll((n) => n === title)).toHaveLength(1)
+    // The title is not inside the button side, and is centred.
+    expect(start.findAll((n) => n === title)).toHaveLength(0)
+    expect(flat(title.props.style).textAlign).toBe('center')
+    expect(title.props.numberOfLines).toBe(1)
+    // Button side first, then title, then the balancing end side.
+    const order = row
+      .findAll((n) => typeof n.type === 'string' && /^app-header-row-(start|title|end)$/.test(n.props.testID ?? ''))
       .map((n) => n.props.testID)
-    expect(order[0]).toBe('app-header-buttons')
-    expect(order).toContain('app-header-title')
+    expect(order).toEqual(['app-header-row-start', 'app-header-row-title', 'app-header-row-end'])
   })
 
   it('renders only the button row when there is no title', () => {
     const root = render(undefined)
-    expect(byId(root, 'app-header-buttons')).toHaveLength(1)
-    expect(byId(root, 'app-header-title')).toHaveLength(0)
+    expect(byId(root, 'app-header-row-start')).toHaveLength(1)
+    expect(byId(root, 'app-header-row-title')).toHaveLength(0)
   })
 })

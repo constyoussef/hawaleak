@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { FlatList, I18nManager, StyleSheet, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { Redirect, useRouter } from 'expo-router'
+import { HeaderBar } from '@/components/navigation/AppHeader'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import {
   Button,
@@ -56,24 +57,19 @@ export default function AiHistoryScreen() {
   return (
     <View style={styles.screen}>
       <ScreenSafeArea>
-        <View style={styles.header}>
-          <IconButton
-            icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
-            iconSize={24}
-            accessibilityLabel={ai.back}
-            onPress={back}
-          />
-          <View style={styles.spacer} />
-          <IconButton
-            icon="add"
-            iconSize={24}
-            accessibilityLabel={ai.history.newChat}
-            onPress={startNew}
-          />
-        </View>
-        <Text variant="largeHeading" accessibilityRole="header" style={styles.title}>
-          {ai.history.title}
-        </Text>
+        <HeaderBar
+          onBack={back}
+          backLabel={ai.back}
+          title={ai.history.title}
+          trailing={
+            <IconButton
+              icon="add"
+              iconSize={24}
+              accessibilityLabel={ai.history.newChat}
+              onPress={startNew}
+            />
+          }
+        />
 
         {list.isPending ? (
           <View style={styles.pad}>
@@ -179,15 +175,6 @@ export default function AiHistoryScreen() {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
-      paddingHorizontal: space.md,
-      paddingBottom: space.sm,
-    },
-    spacer: { flex: 1 },
-    title: { paddingHorizontal: space.lg, paddingBottom: space.sm },
     pad: { paddingHorizontal: space.lg },
     footer: { padding: space.xl, gap: space.lg },
   })

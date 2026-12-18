@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  I18nManager,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -10,8 +9,9 @@ import {
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { HeaderBar } from '@/components/navigation/AppHeader'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
-import { AppText, Banner, Button, IconButton, TextField, useToast } from '@/components/ui'
+import { AppText, Banner, Button, TextField, useToast } from '@/components/ui'
 import { useAccountSecurityStrings } from '@/i18n/accountSecurity'
 import { changePassword, extractAccountError } from '@/lib/account'
 import { canClaim, useAuthStore } from '@/store/useAuthStore'
@@ -113,17 +113,11 @@ export default function ChangePasswordScreen() {
   return (
     <View style={styles.screen}>
       <ScreenSafeArea>
-        <View style={styles.bar}>
-          <IconButton
-            icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
-            iconSize={24}
-            accessibilityLabel={sec.back}
-            onPress={() => router.back()}
-          />
-          <AppText variant="largeHeading" accessibilityRole="header" style={styles.title}>
-            {s.title}
-          </AppText>
-        </View>
+        <HeaderBar
+          onBack={() => router.back()}
+          backLabel={sec.back}
+          title={s.title}
+        />
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -212,14 +206,6 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     flex: { flex: 1 },
-    bar: {
-      alignItems: 'flex-start',
-      gap: space.xs,
-      paddingHorizontal: space.md,
-      paddingTop: space.sm,
-      paddingBottom: space.sm,
-    },
-    title: { alignSelf: 'stretch', paddingHorizontal: space.xs },
     content: {
       paddingHorizontal: space.xl,
       paddingTop: space.md,

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef } from 'react'
 import { claimEntry } from '@/lib/ai/entries'
 import {
   AppState,
-  I18nManager,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -17,6 +16,7 @@ import {
 } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { HeaderBar } from '@/components/navigation/AppHeader'
 import { AiComposer } from '@/components/ai/AiComposer'
 import { AiWorkspace } from '@/components/ai/AiWorkspace'
 import { IconButton, Text, useToast } from '@/components/ui'
@@ -144,53 +144,50 @@ function AiScreen({ sampleOnly = false }: { sampleOnly?: boolean }) {
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
-        <IconButton
-          icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
-          iconSize={24}
-          accessibilityLabel={ai.back}
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace('/')
+      <View style={{ paddingTop: insets.top + space.xs }}>
+        <HeaderBar
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          backLabel={ai.back}
+          title={ai.title}
+          trailing={
+            <>
+              {__DEV__ ? (
+                <View style={styles.badge}>
+                  <Text
+                    variant="micro"
+                    color="ink2"
+                    dense
+                    numberOfLines={1}
+                    onPress={() =>
+                      useAiWorkspaceStore
+                        .getState()
+                        .setSource(source === 'sample' ? 'live' : 'sample')
+                    }
+                  >
+                    {source === 'sample' ? ai.sampleBadge : 'live'}
+                  </Text>
+                </View>
+              ) : null}
+              {sampleOnly ? null : (
+                <>
+                  <IconButton
+                    icon="add"
+                    iconSize={24}
+                    accessibilityLabel={ai.history.newChat}
+                    onPress={() => useAiWorkspaceStore.getState().reset()}
+                  />
+                  <IconButton
+                    icon="time-outline"
+                    iconSize={22}
+                    accessibilityLabel={ai.history.open}
+                    onPress={() => router.push('/ai/history')}
+                  />
+                </>
+              )}
+            </>
           }
         />
-        <View style={styles.spacer} />
-        {__DEV__ ? (
-          <View style={styles.badge}>
-            <Text
-              variant="micro"
-              color="ink2"
-              dense
-              numberOfLines={1}
-              onPress={() =>
-                useAiWorkspaceStore
-                  .getState()
-                  .setSource(source === 'sample' ? 'live' : 'sample')
-              }
-            >
-              {source === 'sample' ? ai.sampleBadge : 'live'}
-            </Text>
-          </View>
-        ) : null}
-        {sampleOnly ? null : (
-          <>
-            <IconButton
-              icon="add"
-              iconSize={24}
-              accessibilityLabel={ai.history.newChat}
-              onPress={() => useAiWorkspaceStore.getState().reset()}
-            />
-            <IconButton
-              icon="time-outline"
-              iconSize={22}
-              accessibilityLabel={ai.history.open}
-              onPress={() => router.push('/ai/history')}
-            />
-          </>
-        )}
       </View>
-      <Text variant="largeHeading" accessibilityRole="header" numberOfLines={2} style={styles.title}>
-        {ai.title}
-      </Text>
 
       <AiWorkspace
         onOpenPlace={(id) => router.push(`/place/${id}`)}
@@ -216,15 +213,6 @@ function AiScreen({ sampleOnly = false }: { sampleOnly?: boolean }) {
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
-      paddingHorizontal: space.md,
-      paddingBottom: space.sm,
-    },
-    spacer: { flex: 1 },
-    title: { paddingHorizontal: space.lg, paddingBottom: space.sm },
     badge: {
       alignSelf: 'center',
       paddingHorizontal: space.sm,
