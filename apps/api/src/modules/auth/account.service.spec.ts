@@ -25,6 +25,7 @@ describe('AccountService', () => {
     ownershipTransfer: { updateMany: jest.fn() },
     businessInvite: { updateMany: jest.fn() },
     placeOwner: { deleteMany: jest.fn() },
+    userIdentity: { deleteMany: jest.fn() },
     session: { updateMany: jest.fn() },
     refreshToken: { deleteMany: jest.fn() },
     auditEvent: { create: jest.fn() },
@@ -32,6 +33,7 @@ describe('AccountService', () => {
   };
   const prisma = {
     user: { findUnique: jest.fn() },
+    userIdentity: { findMany: jest.fn() },
     $transaction: jest.fn(),
   };
   const sessions = { revokeOthers: jest.fn(), revokeAll: jest.fn() };
@@ -132,6 +134,49 @@ describe('AccountService', () => {
       expect(await bcrypt.compare(PASSWORD, data.password)).toBe(false);
       expect(tx.user.update.mock.calls[0][0].where).toEqual({ id: 'u1' });
       expect(auditActions()).toEqual(['user.deleted']);
+    });
+
+    it('removes the linked sign-in identities and the name', async () => {
+      await service.deleteAccount(auth, dto);
+      expect(tx.userIdentity.deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
+      expect(tx.user.update.mock.calls[0][0].data).toMatchObject({ name: null });
+    });
+
+    describe('Apple revocation (ADR-075)', () => {
+      const apple = { revoke: jest.fn() };
+      beforeEach(() => {
+        apple.revoke.mockReset().mockResolvedValue(true);
+        prisma.userIdentity.findMany.mockResolvedValue([{ appleTokenSealed: 'sealed-1' }]);
+        service = new AccountService(prisma as never, sessions as never, ai as never, apple as never);
+      });
+
+      it('revokes the stored Apple token after the account is deleted', async () => {
+        const res = await service.deleteAccount(auth, dto);
+        expect(res.data.deleted).toBe(true);
+        expect(apple.revoke).toHaveBeenCalledWith('sealed-1');
+        // read before the identities were removed
+        expect(prisma.userIdentity.findMany.mock.invocationCallOrder[0]).toBeLessThan(tx.userIdentity.deleteMany.mock.invocationCallOrder[0]);
+        expect(apple.revoke.mock.invocationCallOrder[0]).toBeGreaterThan(tx.userIdentity.deleteMany.mock.invocationCallOrder[0]);
+      });
+
+      it('a failing (or throwing) revoke never blocks the deletion', async () => {
+        apple.revoke.mockResolvedValueOnce(false);
+        expect((await service.deleteAccount(auth, dto)).data.deleted).toBe(true);
+        apple.revoke.mockRejectedValueOnce(new Error('apple down'));
+        expect((await service.deleteAccount(auth, dto)).data.deleted).toBe(true);
+      });
+
+      it('does nothing for an account without an Apple token', async () => {
+        prisma.userIdentity.findMany.mockResolvedValue([]);
+        await service.deleteAccount(auth, dto);
+        expect(apple.revoke).not.toHaveBeenCalled();
+      });
+
+      it('does not revoke when the deletion itself is refused', async () => {
+        tx.businessMembership.findMany.mockResolvedValue([membership({ role: 'OWNER' })]);
+        await expect(service.deleteAccount(auth, dto)).rejects.toMatchObject({ status: 409 });
+        expect(apple.revoke).not.toHaveBeenCalled();
+      });
     });
 
     it('revokes every session, wipes device info and deletes refresh tokens', async () => {

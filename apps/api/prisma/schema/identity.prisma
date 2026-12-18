@@ -19,6 +19,9 @@ model UserIdentity {
   emailVerified  Boolean          @default(false)
   createdAt      DateTime         @default(now())
   lastUsedAt     DateTime         @default(now())
+  /// Apple only: the refresh token (with its client id), sealed with
+  /// AES-256-GCM under APPLE_TOKEN_KEY. Used once, to revoke at deletion.
+  appleTokenSealed String?
 
   @@unique([provider, providerUserId])
   @@index([userId])
