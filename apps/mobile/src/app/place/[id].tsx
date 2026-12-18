@@ -197,17 +197,16 @@ function PlaceProfile({ place }: { place: PublicPlace }) {
 }
 
 /**
- * The details list: 24 h and delivery (shared columns), then the category's
+ * The details list: 24 h (a shared column; delivery and cards are added by the shell), then the category's
  * fields with a public value (see attributeChips).
  */
 function detailChips(
   place: PublicPlace,
   definitions: AttributeDefinition[],
-  t: Pick<ReturnType<typeof usePlaceStrings>, 'open24Hours' | 'delivers'>,
+  t: Pick<ReturnType<typeof usePlaceStrings>, 'open24Hours'>,
 ): string[] {
   return [
     place.isOpen24Hours ? t.open24Hours : null,
-    place.hasDelivery ? t.delivers : null,
     ...attributeChips(definitions, place.attributes),
   ].filter((c): c is string => !!c)
 }

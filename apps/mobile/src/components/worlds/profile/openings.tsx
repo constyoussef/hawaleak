@@ -4,6 +4,7 @@ import type { AttributeDefinition, PublicPlace } from '@hawaleak/types'
 import { useLocale } from '@hawaleak/i18n'
 import { PlaceDoctors } from '@/components/doctors/PlaceDoctors'
 import type { DetailGroup, DetailItem } from '@/components/places/DetailsSection'
+import { priceText } from '@/components/places/placeFacts'
 import { useCategories } from '@/hooks/useCategories'
 import { definitionsFor, placeCategory } from '@/lib/categories'
 import { useWorldsSharedStrings } from '@/i18n/worldsShared'
@@ -40,10 +41,11 @@ export function ClinicProfile({ place, tint }: { place: PublicPlace; tint: Tint 
 
 /** Cafe: the mood facts (noise, drink price, wifi, work, sockets) as rows; the kind of cafe is the sub-type under the name. */
 export function CafeProfile({ place, tint }: { place: PublicPlace; tint: Tint }) {
+  const { locale } = useLocale()
   const t = useWorldsSharedStrings()
   const defs = useDefs(place)
   const noiseLabel = optionLabel(place, defs, 'noiseLevel')
-  const price = optionLabel(place, defs, 'orderPrice')
+  const price = priceText(place, defs, 'orderPrice', ['avgOrderPrice'], locale)
   const kind = optionLabel(place, defs, 'cafeType')
   const moods = trueLabels(place, defs, ['goodForWork', 'freeWifi', 'chargingSpots']).map((item) => item.label)
   const details = [

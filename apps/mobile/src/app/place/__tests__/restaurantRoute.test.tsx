@@ -24,6 +24,9 @@ jest.mock('@expo/vector-icons', () => ({
   MaterialCommunityIcons: Object.assign(() => null, { glyphMap: {} }),
 }))
 jest.mock('@/hooks/usePlaces', () => ({ usePlace: () => mockUsePlace() }))
+jest.mock('@/hooks/useCategories', () => ({
+  useCategories: () => jest.requireActual('@/lib/categories').BUILTIN_CATEGORIES,
+}))
 jest.mock('@/hooks/usePlaceActions', () => ({
   useSavePlace: () => ({ mutate: jest.fn() }),
 }))
@@ -59,13 +62,12 @@ beforeEach(() => {
 })
 
 describe('place route', () => {
-  it('a restaurant renders the Ember page, and counts one PLACE_VIEW', () => {
+  it('a restaurant renders the shared place page (not Ember), and counts one PLACE_VIEW', () => {
     mockUsePlace.mockReturnValue(loaded(restaurant()))
     renderUi(<PlaceDetailScreen />)
-    expect(screen.getByTestId('ember-screen')).toBeTruthy()
-    expect(
-      screen.getByTestId('restaurant-hero', { includeHiddenElements: true }),
-    ).toBeTruthy()
+    expect(screen.queryByTestId('ember-screen')).toBeNull()
+    expect(screen.getByTestId('place-top-row')).toBeTruthy()
+    expect(screen.getByTestId('place-status-line')).toBeTruthy()
     expect(trackEvent).toHaveBeenCalledTimes(1)
     expect(trackEvent).toHaveBeenCalledWith('PLACE_VIEW', { placeId: 'r1' })
   })

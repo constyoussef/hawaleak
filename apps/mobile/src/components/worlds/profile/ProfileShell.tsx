@@ -10,6 +10,7 @@ import { DetailsSection, type DetailGroup } from '@/components/places/DetailsSec
 import { HoursSection } from '@/components/places/HoursSection'
 import { PlaceActionRow } from '@/components/places/PlaceActionRow'
 import { PlaceHero, PlaceTitle, sharePlace } from '@/components/places/PlaceHeader'
+import { commonFactItems } from '@/components/places/placeFacts'
 import { PlaceInfoSection } from '@/components/places/PlaceInfoSection'
 import { PlaceTopBar } from '@/components/places/PlaceTopBar'
 import { useCollapsingHeader } from '@/components/places/useCollapsingHeader'
@@ -18,6 +19,7 @@ import { useSavePlace } from '@/hooks/usePlaceActions'
 import { placeCategory } from '@/lib/categories'
 import { displayName, relativeUpdateLabel } from '@/lib/format'
 import { useSavedStore } from '@/store/useSavedStore'
+import { usePlaceStrings } from '@/i18n/place'
 import { useWorldsSharedStrings } from '@/i18n/worldsShared'
 import { space, useThemedStyles, type Theme } from '@/theme'
 import type { Tint } from '../shared/tint'
@@ -31,6 +33,8 @@ export interface ProfileShellProps {
   details?: DetailGroup[]
   /** The place's sub-type for the small line over the name ("family cafe", "gym"). */
   subtype?: string | null
+  /** Add «بيوصّل» and «بيقبل كارت» to the details when the place has them (default). A page that lists them itself in its own order turns this off. */
+  commonFacts?: boolean
   /** Extra sections under the details and above hours (menu, offers, ...). */
   children?: ReactNode
 }
@@ -43,11 +47,12 @@ export interface ProfileShellProps {
  * and the footer (claim, last update). A world supplies only its opening and
  * facts, so every page feels like its world without a copy of the plumbing.
  */
-export function ProfileShell({ place, tint, opening, details = [], subtype, children }: ProfileShellProps) {
+export function ProfileShell({ place, tint, opening, details = [], subtype, commonFacts = true, children }: ProfileShellProps) {
   const styles = useThemedStyles(makeStyles)
   const insets = useSafeAreaInsets()
   const { locale } = useLocale()
   const t = useWorldsSharedStrings()
+  const placeT = usePlaceStrings()
   usePlaceView(place.id)
   const save = useSavePlace()
   const saved = useSavedStore((s) => !!s.saved[place.id])
@@ -96,7 +101,7 @@ export function ProfileShell({ place, tint, opening, details = [], subtype, chil
           <PlaceActionRow place={place} />
 
           {opening}
-          <DetailsSection groups={details} tint={tint} />
+          <DetailsSection groups={commonFacts ? [...details, { key: 'common', items: commonFactItems(place, placeT) }] : details} tint={tint} />
           {children}
 
           <View style={styles.section}>
