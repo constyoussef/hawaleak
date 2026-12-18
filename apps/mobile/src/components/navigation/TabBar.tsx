@@ -21,7 +21,6 @@ type IconName = keyof typeof Ionicons.glyphMap
 const ICONS: Record<string, { on: IconName; off: IconName }> = {
   index: { on: 'home', off: 'home-outline' },
   map: { on: 'map', off: 'map-outline' },
-  saved: { on: 'bookmark', off: 'bookmark-outline' },
   profile: { on: 'person', off: 'person-outline' },
 }
 

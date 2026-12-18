@@ -12,7 +12,6 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: s.home }} />
       <Tabs.Screen name="map" options={{ title: s.map }} />
-      <Tabs.Screen name="saved" options={{ title: s.saved }} />
       <Tabs.Screen name="profile" options={{ title: s.profile }} />
     </Tabs>
   )

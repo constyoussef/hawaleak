@@ -71,6 +71,7 @@ function ThemedStack() {
           <Stack.Screen name="reels" options={{ headerShown: false }} />
           <Stack.Screen name="category/[type]" />
           <Stack.Screen name="search" options={{ headerShown: false }} />
+          <Stack.Screen name="saved" options={{ headerShown: false }} />
           <Stack.Screen
             name="login"
             options={{

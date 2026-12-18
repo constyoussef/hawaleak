@@ -11,6 +11,7 @@ import { OwnerEntry } from '@/components/profile/OwnerEntry'
 import { PrivacySection } from '@/components/profile/PrivacySection'
 import { ProfileGroup } from '@/components/profile/ProfileGroup'
 import { ProfileHeader } from '@/components/profile/ProfileHeader'
+import { SavedSection } from '@/components/profile/SavedSection'
 import { StaffEntry } from '@/components/profile/StaffEntry'
 import { SupportSection } from '@/components/profile/SupportSection'
 import { VersionFooter } from '@/components/profile/VersionFooter'
@@ -18,7 +19,7 @@ import { useAccountStrings } from '@/i18n/account'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 /**
- * حسابي: header, activity/work (when there is a session), the owner bridge,
+ * أنت (You): header, saved places, activity/work (when there is a session), the owner bridge,
  * preferences, privacy, help, about, sign out. Only real, wired entries show.
  */
 export default function ProfileScreen() {
@@ -41,6 +42,7 @@ export default function ProfileScreen() {
           </AppText>
           <ProfileHeader />
           <View style={styles.sections}>
+            <SavedSection />
             <ActivitySection />
             <OwnerEntry />
             <AppearancePicker />

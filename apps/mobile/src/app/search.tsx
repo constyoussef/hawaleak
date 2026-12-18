@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
+  ScrollView,
   SectionList,
   StyleSheet,
   View,
@@ -23,15 +24,17 @@ import { AiAskCard } from '@/components/ai/AiAskCard'
 import { useAiEntry } from '@/hooks/useAiAccess'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { CategoryShortcuts } from '@/components/search/CategoryShortcuts'
+import { RecentSearches } from '@/components/search/RecentSearches'
 import { OpenNowRow } from '@/components/home/OpenNowRow'
 import { GroupedItem } from '@/components/places/GroupedItem'
 import { DoctorCard } from '@/components/doctors/DoctorCard'
 import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { useArea } from '@/hooks/useArea'
-import { useSearchTracking } from '@/hooks/useSearchTracking'
+import { normalizeQuery, SEARCH_SETTLE_MS, useSearchTracking } from '@/hooks/useSearchTracking'
 import { flattenBrowse, useBrowse } from '@/hooks/useBrowse'
 import { useCategories } from '@/hooks/useCategories'
 import { useSearchStrings } from '@/i18n/search'
+import { useRecentSearchStore } from '@/store/useRecentSearchStore'
 import {
   groupSearchResults,
   withDoctorsSection,
@@ -77,6 +80,12 @@ export default function SearchScreen() {
   // A thin result list offers to ask the assistant instead (when the API has it on).
   const aiEntry = useAiEntry()
   const askAi = aiEntry.visible && resultTotal <= 2
+  const browse = (
+    <CategoryShortcuts
+      categories={categories}
+      onPress={(c) => router.push(`/category/${c.slug}`)}
+    />
+  )
   const aiCard = (
     <AiAskCard
       variant="search"
@@ -84,14 +93,23 @@ export default function SearchScreen() {
       onPress={() => aiEntry.open(text.trim())}
     />
   )
+  const settled =
+    q.length > 0 &&
+    q === text.trim() &&
+    !query.isPending &&
+    !doctorsQuery.isPending &&
+    !query.isError
+  // Remember a search on this device once it has settled (results or none),
+  // the same moment the usage tracker counts it.
+  const addRecent = useRecentSearchStore((st) => st.add)
+  useEffect(() => {
+    if (!settled || !normalizeQuery(q)) return
+    const id = setTimeout(() => addRecent(q), SEARCH_SETTLE_MS)
+    return () => clearTimeout(id)
+  }, [settled, q, addRecent])
   useSearchTracking({
     query: q,
-    settled:
-      q.length > 0 &&
-      q === text.trim() &&
-      !query.isPending &&
-      !doctorsQuery.isPending &&
-      !query.isError,
+    settled,
     resultCount: sections.reduce((n, s) => n + s.data.length, 0),
     areaId: area.data?.id,
   })
@@ -133,18 +151,22 @@ export default function SearchScreen() {
         ) : null}
 
         {!searching ? (
-          <View style={styles.shortcuts}>
-            <AppText variant="heading" accessibilityRole="header">
-              {s.shortcutsTitle}
-            </AppText>
-            <AppText variant="body" color="ink2">
-              {s.shortcutsSubtitle}
-            </AppText>
-            <CategoryShortcuts
-              categories={categories}
-              onPress={(c) => router.push(`/category/${c.slug}`)}
-            />
-          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.idle}
+          >
+            <RecentSearches onPick={setText} />
+            {aiEntry.visible ? (
+              <AiAskCard variant="home" onPress={() => aiEntry.open()} />
+            ) : null}
+            <View style={styles.shortcuts}>
+              <AppText variant="label" color="ink2" accessibilityRole="header">
+                {s.shortcutsTitle}
+              </AppText>
+              {browse}
+            </View>
+          </ScrollView>
         ) : query.isPending || doctorsQuery.isPending || q !== text.trim() ? (
           <View testID="search-skeleton">
             <ListSection>
@@ -233,6 +255,12 @@ export default function SearchScreen() {
                   }
                 />
                 {askAi ? aiCard : null}
+                <View style={styles.browse}>
+                  <AppText variant="heading" accessibilityRole="header">
+                    {s.browseInstead}
+                  </AppText>
+                  {browse}
+                </View>
               </View>
             }
             ListFooterComponent={
@@ -270,11 +298,14 @@ const makeStyles = (t: Theme) =>
       elevation: 0,
     },
     pad: { paddingHorizontal: space.lg },
-    shortcuts: {
+    idle: {
       paddingHorizontal: space.lg,
-      paddingTop: space.lg,
-      gap: space.md,
+      paddingTop: space.md,
+      paddingBottom: space.xxxl,
+      gap: space.xl,
     },
+    shortcuts: { gap: space.sm },
+    browse: { gap: space.md, paddingTop: space.xl },
     chips: {
       flexDirection: 'row',
       gap: space.sm,

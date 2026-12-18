@@ -5,8 +5,6 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useLocale } from '@hawaleak/i18n'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
-import { AiAskCard } from '@/components/ai/AiAskCard'
-import { useAiEntry } from '@/hooks/useAiAccess'
 import {
   AppText,
   ArcRefresh,
@@ -20,10 +18,10 @@ import {
   Wordmark,
 } from '@/components/ui'
 import { buildGridItems, CategoryGrid } from '@/components/home/CategoryGrid'
-import { pickLead } from '@/components/home/layout'
+import { LocationRow } from '@/components/home/LocationRow'
+import { SavedStrip } from '@/components/home/SavedStrip'
 import { HomeSearch } from '@/components/home/HomeSearch'
 import { OpenNowRow } from '@/components/home/OpenNowRow'
-import { Slogan } from '@/components/home/Slogan'
 import { NightPharmacyCard } from '@/components/places/NightPharmacyCard'
 import { DoctorsTodayCard } from '@/components/doctors/DoctorsTodayCard'
 import { useTabBarInset } from '@/components/navigation/TabBar'
@@ -36,7 +34,6 @@ import { flattenDoctors, useDoctors } from '@/hooks/useDoctors'
 import { useCategories } from '@/hooks/useCategories'
 import { useHomeStrings } from '@/i18n/home'
 import { isDoctorsCardHours } from '@/lib/doctors'
-import { placeCategory } from '@/lib/categories'
 import { radius, space, useMotion, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /** First open places shown on home; "All" opens the full list. */
@@ -52,7 +49,6 @@ export default function HomeScreen() {
   const s = useHomeStrings()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
-  const aiEntry = useAiEntry()
   const tabInset = useTabBarInset()
   const { width } = useWindowDimensions()
   const margin = width >= WIDE_SCREEN ? space.xl : space.lg
@@ -69,7 +65,7 @@ export default function HomeScreen() {
   // Which area to browse: GPS on launch, else the saved choice (M1.3).
   useAreaStartup()
   const area = useArea()
-  const { location } = useUserLocation()
+  const { location, resolved, status, canAskAgain, request } = useUserLocation()
   const openNow = useBrowse({ openNow: true }, { enabled: !!area.data })
   const [refreshing, setRefreshing] = useState(false)
   const [showAll, setShowAll] = useState(false)
@@ -101,17 +97,6 @@ export default function HomeScreen() {
       }),
     [categories, counts, doctorsTotal, locale, supportsDoctors, router],
   )
-  // Open places per category among the loaded open-now rows: the fallback lead.
-  const openCounts = useMemo(() => {
-    const out: Record<string, number> = {}
-    for (const p of open) {
-      const slug = placeCategory(p).slug
-      out[slug] = (out[slug] ?? 0) + 1
-    }
-    return out
-  }, [open])
-  const lead = pickLead(gridItems, { daytime, openCounts })
-
   const refresh = async () => {
     setRefreshing(true)
     try {
@@ -170,19 +155,17 @@ export default function HomeScreen() {
             />
           ) : (
             <>
-            <Slogan />
-
             <HomeSearch placeholder={s.searchPlaceholder} onPress={() => router.push('/search')} />
-            {aiEntry.visible ? (
-              <AiAskCard variant="home" onPress={() => aiEntry.open()} />
+            {resolved && status !== 'granted' ? (
+              <LocationRow canAskAgain={canAskAgain} onRequest={() => void request()} />
             ) : null}
-
+            <SavedStrip margin={margin} />
 
             {area.isPending ? (
               <View testID="home-tiles-skeleton" style={styles.tilesSkeleton}>
-                <Skeleton width="100%" height={150} radius={radius.xl} />
-                <Skeleton width="48%" height={176} radius={radius.xl} />
-                <Skeleton width="48%" height={128} radius={radius.xl} />
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton key={i} width={48} height={48} radius={radius.pill} />
+                ))}
               </View>
             ) : area.isError ? (
               <ErrorState onRetry={area.refetch} />
@@ -195,25 +178,8 @@ export default function HomeScreen() {
               <>
                 <View style={styles.section}>
                   <SectionHeader title={s.aroundYouTitle} />
-                  <CategoryGrid
-                    items={gridItems}
-                    lead={lead?.key}
-                    leadKicker={
-                      lead?.reason === 'busiest'
-                        ? s.kickerBusiest
-                        : daytime
-                          ? s.kickerDaytime
-                          : s.kickerNight
-                    }
-                    leadIcon={lead?.reason === 'busiest' ? 'flash' : daytime ? 'sunny' : 'moon'}
-                  />
+                  <CategoryGrid items={gridItems} />
                 </View>
-                {/* One contextual card at a time: doctors by day, pharmacies at night. */}
-                {daytime ? (
-                  <DoctorsTodayCard />
-                ) : (
-                  <NightPharmacyCard />
-                )}
                 <View style={styles.section}>
                   <SectionHeader
                     title={s.openNowTitle}
@@ -251,6 +217,12 @@ export default function HomeScreen() {
                     </ListSection>
                   )}
                 </View>
+                {/* One contextual card at a time: doctors by day, pharmacies at night. */}
+                {daytime ? (
+                  <DoctorsTodayCard />
+                ) : (
+                  <NightPharmacyCard />
+                )}
               </>
             )}
             </>
@@ -287,6 +259,6 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.hairline,
       backgroundColor: t.colors.surface,
     },
-    tilesSkeleton: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+    tilesSkeleton: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.lg },
     section: { gap: space.lg },
   })

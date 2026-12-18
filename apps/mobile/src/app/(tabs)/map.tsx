@@ -18,6 +18,7 @@ import { useTabBarInset } from '@/components/navigation/TabBar'
 import { PlaceCard } from '@/components/places/PlaceCard'
 import { MapFilterBar } from '@/components/map/MapFilterBar'
 import { MapHeader } from '@/components/map/MapHeader'
+import { MapLocationPill, useAskLocationOnMapFocus } from '@/components/map/MapLocationPill'
 import { MapPlaceCard } from '@/components/map/MapPlaceCard'
 import { PlacesMap, type PlacesMapHandle } from '@/components/map/PlacesMap'
 import {
@@ -51,6 +52,7 @@ export default function MapScreen() {
   const [filters, setFilters] = useState<MapFilters>(DEFAULT_MAP_FILTERS)
   const [selectedId, setSelectedId] = useState<string>()
   const { location } = useUserLocation()
+  useAskLocationOnMapFocus()
   const hasMap = loadMapbox() !== null
   // With the map: whatever is in view (`/places/in-bounds`). Without it
   // (no token / native module): the old nearby list.
@@ -97,6 +99,7 @@ export default function MapScreen() {
         categories={categories}
         floating={hasMap}
       />
+      <MapLocationPill />
     </>
   )
 

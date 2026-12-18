@@ -22,7 +22,10 @@ export function useAreas() {
  * the saved choice. Mount it where the decision is shown (home).
  */
 export function useAreaStartup() {
-  const decided = useAreaStore((s) => s.start !== null)
+  // A 'pick' decision was made without a position (and without a saved choice):
+  // a later location grant may settle it, so it stays open. Any other decision
+  // (saved or explicit area, outside) is kept as is.
+  const decided = useAreaStore((s) => s.start !== null && s.start.kind !== 'pick')
   const { location, resolved } = useUserLocation()
   const areas = useAreas()
 
@@ -46,7 +49,7 @@ export function useAreaStartup() {
       await areaStoreHydrated()
       if (cancelled) return
       const store = useAreaStore.getState()
-      if (store.start) return
+      if (store.start && store.start.kind !== 'pick') return
       store.setStart(startupArea({ saved: store.slug, areas: list, resolution }))
     })()
     return () => {

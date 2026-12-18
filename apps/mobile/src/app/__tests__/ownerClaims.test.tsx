@@ -31,11 +31,13 @@ jest.mock('@expo/vector-icons', () => ({
   Ionicons: Object.assign(() => null, { glyphMap: {} }),
 }))
 jest.mock('expo-location', () => ({
-  requestForegroundPermissionsAsync: async () => ({ status: 'granted' }),
+  getForegroundPermissionsAsync: async () => ({ status: 'granted', canAskAgain: true }),
+  requestForegroundPermissionsAsync: async () => ({ status: 'granted', canAskAgain: true }),
+  getLastKnownPositionAsync: async () => null,
   getCurrentPositionAsync: async () => ({
     coords: { latitude: 30.1, longitude: 31.2, accuracy: 8 },
   }),
-  Accuracy: { Highest: 6 },
+  Accuracy: { Highest: 6, Balanced: 3 },
 }))
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async () => null,
