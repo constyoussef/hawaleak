@@ -1,6 +1,7 @@
 import { fireEvent } from '@testing-library/react-native'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
-import { aiEntry } from '@/i18n/aiEntry'
+import { inLocale } from '@hawaleak/i18n/testing'
+import { aiEntry, aiEntryCatalogue } from '@/i18n/aiEntry'
 import { AiAskCard } from '../AiAskCard'
 
 describe('AiAskCard', () => {
@@ -23,5 +24,15 @@ describe('AiAskCard', () => {
     expect(getByText(aiEntry.home.subtitle)).toBeTruthy()
     fireEvent.press(getByRole('button', { name: aiEntry.home.title }))
     expect(onPress).toHaveBeenCalledTimes(1)
+  })
+
+  it('follows the English locale', () => {
+    const en = aiEntryCatalogue.bind('en')
+    const { getByText, getByRole, queryByText } = renderUi(
+      inLocale('en', <AiAskCard variant="search" onPress={jest.fn()} />),
+    )
+    expect(getByText(en.search.title)).toBeTruthy()
+    expect(getByRole('button', { name: en.search.button })).toBeTruthy()
+    expect(queryByText(aiEntry.search.title)).toBeNull()
   })
 })

@@ -6,7 +6,7 @@ import { useSearchStrings } from '@/i18n/search'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 /**
- * The home's main action: a large search bar (64 high) with the action
+ * The home's main action: a compact search bar (52 high) with the action
  * colour on its search button. Tapping it opens the search screen.
  */
 export function HomeSearch({ placeholder, onPress }: { placeholder: string; onPress: () => void }) {
@@ -24,9 +24,9 @@ export function HomeSearch({ placeholder, onPress }: { placeholder: string; onPr
       style={[styles.bar, animatedStyle]}
     >
       <View style={styles.button}>
-        <Ionicons name="search" size={24} color={colors.onBrand} />
+        <Ionicons name="search" size={20} color={colors.onBrand} />
       </View>
-      <Text variant="bodyLarge" color="ink2" numberOfLines={1} style={styles.text}>
+      <Text variant="body" color="ink2" numberOfLines={1} style={styles.text}>
         {placeholder}
       </Text>
     </AnimatedPressable>
@@ -39,9 +39,9 @@ const makeStyles = (t: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: space.md,
-      minHeight: 68,
+      minHeight: 52,
       paddingStart: space.sm,
-      paddingEnd: space.xl,
+      paddingEnd: space.lg,
       borderRadius: radius.pill,
       backgroundColor: t.colors.surface,
       borderWidth: 1,
@@ -50,8 +50,8 @@ const makeStyles = (t: Theme) =>
     },
     text: { flex: 1 },
     button: {
-      width: 52,
-      height: 52,
+      width: 40,
+      height: 40,
       borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',

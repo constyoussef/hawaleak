@@ -1,20 +1,20 @@
-import { StyleSheet, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import type { LocaleCode } from '@hawaleak/i18n'
 import type { Category } from '@hawaleak/types'
-import { isIconName, Text } from '@/components/ui'
+import { CategoryIcon, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
 import { PulseMotif } from '@/components/worlds/motifs'
 import { worldFor } from '@/components/worlds/registry'
-import { useWorldTint } from '@/components/worlds/useWorldTint'
 import type { TileMotifProps } from '@/components/worlds/world'
 import { homeCatalogue, homeStrings, useHomeStrings } from '@/i18n/home'
 import { doctorsCount, placesCount } from '@/lib/plurals'
-import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
-import { layoutRows, type GridRow } from './layout'
+import { radius, space, useThemedStyles, type Theme } from '@/theme'
 import type { ComponentType } from 'react'
 
 export const DOCTORS = 'doctors'
+
+/** Below this width the grid has 3 columns, from it 4. */
+export const GRID_WIDE = 360
 
 /** What an empty category says under its name (never an area name: that read as "nearby"). */
 export const SOON = homeStrings.grid.soon
@@ -92,216 +92,61 @@ export function buildGridItems({
 }
 
 /**
- * All the categories as one composed grid. The time-relevant tile leads as a
- * full-width banner (only when it has places). The tiles with places follow
- * in rows of two that alternate 3:2 and 2:3, tall and short, and close with a
- * wide tile when the count is odd. Categories with no places yet are a quiet
- * compact group underneath, each still in its own tint and motif, and tappable.
+ * Every category as one compact grid: 4 equal columns (3 on narrow screens),
+ * each the category's icon on its tint with the plural name underneath.
+ * Categories with no places yet stay, muted, and still open their world.
+ * Counts are spoken (accessibilityLabel), not shown.
  */
-export function CategoryGrid({
-  items,
-  lead,
-  leadKicker,
-  leadIcon,
-}: {
-  items: GridItem[]
-  /** Key of the tile that leads. */
-  lead?: string
-  leadKicker: string
-  leadIcon: 'sunny' | 'moon' | 'flash'
-}) {
+export function CategoryGrid({ items }: { items: GridItem[] }) {
   const styles = useThemedStyles(makeStyles)
-  const s = useHomeStrings()
-  const leadItem = items.find((i) => i.key === lead)
-  const active = items.filter((i) => i !== leadItem && (i.count > 0 || i.unknown))
-  const coming = items.filter((i) => i.count === 0 && !i.unknown)
-  const rows = layoutRows(active)
+  const { width } = useWindowDimensions()
+  const columns = width >= GRID_WIDE ? 4 : 3
+  const basis = `${100 / columns}%` as const
   return (
-    <View style={styles.grid}>
-      {leadItem ? <LeadTile item={leadItem} kicker={leadKicker} icon={leadIcon} /> : null}
-      {rows.map((row, r) => (
-        <Row key={r} row={row} />
-      ))}
-      {coming.length > 0 ? (
-        <View style={styles.coming}>
-          <Text variant="label" color="ink2" accessibilityRole="header">
-            {s.grid.comingSoonHeader}
-          </Text>
-          <View style={styles.comingGrid}>
-            {coming.map((item) => (
-              <ComingTile key={item.key} item={item} />
-            ))}
-          </View>
-        </View>
-      ) : null}
-    </View>
-  )
-}
-
-function Row({ row }: { row: GridRow<GridItem> }) {
-  const styles = useThemedStyles(makeStyles)
-  return (
-    <View style={styles.row}>
-      {row.items.map((item, i) => (
-        <Tile key={item.key} item={item} weight={row.weights[i]} tall={row.tall} wide={row.wide} />
+    <View style={styles.grid} testID="home-category-grid">
+      {items.map((item) => (
+        <Cell key={item.key} item={item} basis={basis} />
       ))}
     </View>
   )
 }
 
-function Glyph({ name, size, color }: { name: string; size: number; color: string }) {
-  return <Ionicons name={isIconName(name) ? name : 'ellipse-outline'} size={size} color={color} />
-}
-
-/** A motif cropped into the tile's corner: clipped by the tile, never scaled past it. */
-function Corner({ item, tint, strength }: { item: GridItem; tint: string; strength: number }) {
+function Cell({ item, basis }: { item: GridItem; basis: `${number}%` }) {
   const styles = useThemedStyles(makeStyles)
-  const Motif = item.Motif
+  const s = useHomeStrings()
+  const { handlers, animatedStyle } = useAnimatedPress()
+  const muted = item.count === 0 && !item.unknown
   return (
-    <View style={[styles.corner, { opacity: strength }]} pointerEvents="none">
-      <Motif tint={tint} />
+    <View style={{ width: basis }}>
+      <AnimatedPressable
+        accessibilityRole="button"
+        accessibilityLabel={[item.label, item.caption].filter(Boolean).join(s.grid.commaSeparator)}
+        onPress={item.onPress}
+        {...handlers}
+        style={[styles.cell, animatedStyle]}
+      >
+        <View style={muted ? styles.mutedIcon : undefined}>
+          <CategoryIcon icon={item.icon} colorKey={item.colorKey} size={48} />
+        </View>
+        <Text variant="caption" color={muted ? 'ink3' : 'ink'} numberOfLines={2} style={styles.label}>
+          {item.label}
+        </Text>
+      </AnimatedPressable>
     </View>
   )
 }
-
-function LeadTile({ item, kicker, icon }: { item: GridItem; kicker: string; icon: 'sunny' | 'moon' | 'flash' }) {
-  const styles = useThemedStyles(makeStyles)
-  const { colors } = useTheme()
-  const s = useHomeStrings()
-  const tint = useWorldTint({ slug: item.key, colorKey: item.colorKey })
-  const { handlers, animatedStyle } = useAnimatedPress()
-  return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={[item.label, item.caption].filter(Boolean).join(s.grid.commaSeparator)}
-      onPress={item.onPress}
-      {...handlers}
-      style={[styles.lead, { backgroundColor: tint.soft, borderColor: tint.fg }, animatedStyle]}
-    >
-      <Corner item={item} tint={tint.fg} strength={0.22} />
-      <View style={styles.kickerRow}>
-        <Ionicons name={icon} size={16} color={colors.ink2} />
-        <Text variant="label" color="ink2">
-          {kicker}
-        </Text>
-      </View>
-      <View style={styles.leadBody}>
-        <Glyph name={item.icon} size={64} color={tint.fg} />
-        <View style={styles.flex}>
-          <Text variant="heading" numberOfLines={2}>
-            {item.label}
-          </Text>
-          <Text variant="bodySmall" color="ink2" numberOfLines={1}>
-            {item.caption}
-          </Text>
-        </View>
-      </View>
-    </AnimatedPressable>
-  )
-}
-
-function Tile({ item, weight, tall, wide }: { item: GridItem; weight: number; tall: boolean; wide: boolean }) {
-  const styles = useThemedStyles(makeStyles)
-  const s = useHomeStrings()
-  const tint = useWorldTint({ slug: item.key, colorKey: item.colorKey })
-  const { handlers, animatedStyle } = useAnimatedPress()
-  return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={[item.label, item.caption].filter(Boolean).join(s.grid.commaSeparator)}
-      onPress={item.onPress}
-      {...handlers}
-      style={[
-        styles.tile,
-        { flex: weight, backgroundColor: tint.soft, borderColor: tint.soft },
-        wide ? styles.wideTile : tall ? styles.tall : styles.short,
-        animatedStyle,
-      ]}
-    >
-      <Corner item={item} tint={tint.fg} strength={0.26} />
-      <Glyph name={item.icon} size={wide ? 44 : tall ? 56 : 44} color={tint.fg} />
-      <View style={wide ? styles.flex : undefined}>
-        <Text variant="sectionHeading" numberOfLines={2}>
-          {item.label}
-        </Text>
-        <Text variant="caption" color="ink2" numberOfLines={1}>
-          {item.caption}
-        </Text>
-      </View>
-    </AnimatedPressable>
-  )
-}
-
-/** An empty category: same tint and motif as its world, at lower strength, in a compact row. */
-function ComingTile({ item }: { item: GridItem }) {
-  const styles = useThemedStyles(makeStyles)
-  const s = useHomeStrings()
-  const tint = useWorldTint({ slug: item.key, colorKey: item.colorKey })
-  const { handlers, animatedStyle } = useAnimatedPress()
-  return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={[item.label, item.caption].filter(Boolean).join(s.grid.commaSeparator)}
-      onPress={item.onPress}
-      {...handlers}
-      style={[styles.comingTile, { backgroundColor: tint.soft }, animatedStyle]}
-    >
-      <Corner item={item} tint={tint.fg} strength={0.14} />
-      <Glyph name={item.icon} size={26} color={tint.fg} />
-      <View style={styles.flex}>
-        <Text variant="label" dense numberOfLines={1}>
-          {item.label}
-        </Text>
-        <Text variant="micro" color="ink2" numberOfLines={1}>
-          {item.caption}
-        </Text>
-      </View>
-    </AnimatedPressable>
-  )
-}
-
-const GAP = space.md
 
 const makeStyles = (_t: Theme) =>
   StyleSheet.create({
-    flex: { flex: 1 },
-    grid: { gap: GAP },
-    row: { flexDirection: 'row', gap: GAP },
-    lead: {
-      borderRadius: radius.xl,
-      borderWidth: 1,
-      padding: space.lg,
-      minHeight: 150,
-      justifyContent: 'space-between',
-      gap: space.md,
-      overflow: 'hidden',
-    },
-    kickerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
-    leadBody: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-    tile: {
-      borderRadius: radius.xl,
-      borderWidth: 1,
-      padding: space.lg,
-      justifyContent: 'space-between',
-      overflow: 'hidden',
-    },
-    tall: { minHeight: 176 },
-    short: { minHeight: 136 },
-    wideTile: { minHeight: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space.lg },
-    // The motif sits in the top-end corner, cut by the tile's own edge.
-    corner: { position: 'absolute', top: -space.xl, end: -space.xl },
-    coming: { gap: space.md, marginTop: space.lg },
-    comingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    comingTile: {
-      flexBasis: '48%',
-      flexGrow: 1,
-      flexDirection: 'row',
+    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm },
+    cell: {
+      minHeight: 76,
       alignItems: 'center',
-      gap: space.md,
-      minHeight: 60,
-      paddingHorizontal: space.lg,
-      paddingVertical: space.sm,
+      gap: space.xs,
+      paddingHorizontal: space.xs,
+      paddingVertical: space.xs,
       borderRadius: radius.lg,
-      overflow: 'hidden',
     },
+    mutedIcon: { opacity: 0.5 },
+    label: { textAlign: 'center' },
   })

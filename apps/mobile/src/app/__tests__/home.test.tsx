@@ -12,19 +12,33 @@ const mockDoctors = { on: true }
 const mockChoose = jest.fn()
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('react-native/Libraries/Linking/Linking', () => ({ openSettings: jest.fn(), addEventListener: jest.fn() }))
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: Object.assign(() => null, { glyphMap: {} }),
-}))
-// The assistant entry reads GET /health through react-query; home itself has no provider here.
-jest.mock('@/hooks/useAiAccess', () => ({
-  useAiEntry: () => ({ visible: false, open: jest.fn() }),
 }))
 jest.mock('@/hooks/useArea', () => ({
   useArea: () => mockArea(),
   useAreaStartup: () => undefined,
 }))
+const mockRequest = jest.fn()
+const mockLocation = { status: 'undetermined', canAskAgain: true }
 jest.mock('@/hooks/useUserLocation', () => ({
-  useUserLocation: () => ({ location: null, resolved: true }),
+  useUserLocation: () => ({
+    location: null,
+    resolved: true,
+    status: mockLocation.status,
+    canAskAgain: mockLocation.canAskAgain,
+    request: mockRequest,
+  }),
+}))
+const mockSaved = { places: [] as { id: string; name: string; nameAr: string | null }[] }
+jest.mock('@/hooks/usePlaces', () => ({
+  ...jest.requireActual('@/hooks/usePlaces'),
+  usePlacesByIds: () => ({ places: mockSaved.places, isLoading: false, isError: false, refetch: jest.fn() }),
+}))
+jest.mock('@/store/useSavedStore', () => ({
+  useSavedStore: (sel: (s: { saved: Record<string, true> }) => unknown) =>
+    sel({ saved: Object.fromEntries(mockSaved.places.map((p) => [p.id, true])) }),
 }))
 jest.mock('@/store/useAreaStore', () => ({
   useAreaStore: { getState: () => ({ choose: mockChoose }) },
@@ -87,7 +101,6 @@ const areaState = (over: object) => ({
   ...over,
 })
 
-const SLOGAN = 'محتاج حاجة؟ هتلاقيها حواليك.'
 
 describe('HomeScreen', () => {
   it('keeps the body visible when the entrance animation never advances', () => {
@@ -112,7 +125,6 @@ describe('HomeScreen', () => {
     mockBrowse.mockReturnValue(pending)
     renderUi(<HomeScreen />)
     expect(screen.getByTestId('home-tiles-skeleton')).toBeTruthy()
-    expect(screen.getByRole('header', { name: SLOGAN })).toBeTruthy()
   })
 
   it('shows open-now skeleton rows once the area is known', () => {
@@ -145,7 +157,6 @@ describe('HomeScreen', () => {
     expect(
       screen.getByText(/أقرب منطقة ليك فاقوس، على بعد حوالي 40 كم/),
     ).toBeTruthy()
-    expect(screen.queryByRole('header', { name: SLOGAN })).toBeNull()
     fireEvent.press(screen.getByText('فاقوس'))
     expect(mockChoose).toHaveBeenCalledWith('faqous')
   })
@@ -174,9 +185,9 @@ describe('HomeScreen', () => {
       mockDaytime.mockReturnValue(true)
     })
 
-    it('the slogan is the one header, the old question is gone, search has the new hint', () => {
+    it('has no slogan hero and no AI card; search carries the hint', () => {
       renderUi(<HomeScreen />)
-      expect(screen.getAllByRole('header', { name: SLOGAN })).toHaveLength(1)
+      expect(screen.queryByText('محتاج حاجة؟')).toBeNull()
       expect(screen.queryByText('محتاج إيه؟')).toBeNull()
       expect(screen.getByLabelText('ابحث').props.accessibilityHint).toBe(
         'دوا، أكل، دكتور، حلاق…',
@@ -206,17 +217,7 @@ describe('HomeScreen', () => {
       expect(mockPush).toHaveBeenCalledWith('/doctors')
     })
 
-    it('leads with doctors by day and pharmacies at night, both of which have places here', () => {
-      const { unmount } = renderUi(<HomeScreen />)
-      expect(screen.getByText('الأنسب دلوقتي، بالنهار')).toBeTruthy()
-      unmount()
-      mockDaytime.mockReturnValue(false)
-      renderUi(<HomeScreen />)
-      expect(screen.getByText('الأنسب دلوقتي، بالليل')).toBeTruthy()
-    })
-
-    it('never leads with a category that has no places, and groups the empty ones under a quiet heading', () => {
-      mockDaytime.mockReturnValue(false)
+    it('renders the compact grid with all categories, including zero-count ones', () => {
       mockArea.mockReturnValue(
         areaState({
           isPending: false,
@@ -224,8 +225,70 @@ describe('HomeScreen', () => {
         }),
       )
       renderUi(<HomeScreen />)
-      expect(screen.queryByText('الأنسب دلوقتي، بالليل')).toBeNull()
-      expect(screen.getByText('جاي قريب في منطقتك')).toBeTruthy()
+      expect(screen.getByTestId('home-category-grid')).toBeTruthy()
+      for (const label of ['صيدليات', 'مطاعم', 'عيادات', 'كافيهات', 'حلاقين', 'جيم']) {
+        expect(screen.getByLabelText(new RegExp(`^${label}`))).toBeTruthy()
+      }
+    })
+
+    it('puts the contextual card after the open-now section', () => {
+      const ctx = jest.requireMock('@/components/doctors/DoctorsTodayCard')
+      ctx.DoctorsTodayCard = () => {
+        const { Text } = jest.requireActual('react-native')
+        return <Text>ctx-card</Text>
+      }
+      renderUi(<HomeScreen />)
+      const order = screen.getByTestId('home-body').findAll(
+        (n) => n.props.testID === 'home-open-skeleton' || n.props.children === 'ctx-card',
+      )
+      expect(order[0].props.testID).toBe('home-open-skeleton')
+      expect(order[order.length - 1].props.children).toBe('ctx-card')
+    })
+
+    describe('location row', () => {
+      it('asks in context when location is not granted, and calls request', () => {
+        mockLocation.status = 'undetermined'
+        mockLocation.canAskAgain = true
+        renderUi(<HomeScreen />)
+        expect(screen.getByText('شغّل الموقع عشان تشوف الأقرب ليك')).toBeTruthy()
+        fireEvent.press(screen.getByLabelText('شغّل'))
+        expect(mockRequest).toHaveBeenCalledTimes(1)
+      })
+
+      it('offers Settings when the system will not ask again', () => {
+        mockLocation.status = 'denied'
+        mockLocation.canAskAgain = false
+        renderUi(<HomeScreen />)
+        expect(screen.getByLabelText('الإعدادات')).toBeTruthy()
+        expect(screen.queryByLabelText('شغّل')).toBeNull()
+      })
+
+      it('is hidden once granted', () => {
+        mockLocation.status = 'granted'
+        renderUi(<HomeScreen />)
+        expect(screen.queryByTestId('home-location-row')).toBeNull()
+      })
+    })
+
+    describe('saved strip', () => {
+      afterEach(() => {
+        mockSaved.places = []
+      })
+
+      it('shows saved places and opens them, with an All action to /saved', () => {
+        mockSaved.places = [{ id: 'p1', name: 'Sun Pharmacy', nameAr: 'صيدلية الشمس' }]
+        renderUi(<HomeScreen />)
+        expect(screen.getByText('اللي حفظته')).toBeTruthy()
+        fireEvent.press(screen.getByLabelText('صيدلية الشمس'))
+        expect(mockPush).toHaveBeenCalledWith('/place/p1')
+        fireEvent.press(screen.getAllByText('الكل')[0])
+        expect(mockPush).toHaveBeenCalledWith('/saved')
+      })
+
+      it('renders nothing when nothing is saved', () => {
+        renderUi(<HomeScreen />)
+        expect(screen.queryByText('اللي حفظته')).toBeNull()
+      })
     })
 
     it('pads the content bottom for the floating tab bar', () => {

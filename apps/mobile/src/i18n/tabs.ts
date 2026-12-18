@@ -6,15 +6,13 @@ import { createCatalogue, defineLocale, defineSource, useLocale } from '@hawalea
 export const ar = defineSource({
   home: 'الرئيسية',
   map: 'الخريطة',
-  saved: 'المحفوظات',
-  profile: 'حسابي',
+  profile: 'أنت',
 })
 
 export const en = defineLocale<typeof ar, 'en'>()({
   home: 'Home',
   map: 'Map',
-  saved: 'Saved',
-  profile: 'Account',
+  profile: 'You',
 })
 
 export const tabsCatalogue = createCatalogue(ar, { en })

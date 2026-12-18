@@ -8,7 +8,7 @@ import { createCatalogue, defineLocale, defineSource, useLocale, type LocaleCode
  * Arabic set and no screen offers English yet.
  */
 export const ar = defineSource({
-  title: 'حسابي',
+  title: 'أنت',
   header: {
     guestName: 'زائر',
     guestNote: 'بتتصفح من غير حساب. المحفوظات على تليفونك بس.',
@@ -87,7 +87,7 @@ export const ar = defineSource({
 })
 
 export const en = defineLocale<typeof ar, 'en'>()({
-  title: 'My account',
+  title: 'You',
   header: {
     guestName: 'Guest',
     guestNote: 'You are browsing without an account. Saved places stay on this phone.',

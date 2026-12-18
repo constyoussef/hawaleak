@@ -13,7 +13,7 @@ describe('account catalogue', () => {
   })
 
   it('keeps the Arabic text and the placeholder behaviour', () => {
-    expect(account.title).toBe('حسابي')
+    expect(account.title).toBe('أنت')
     expect(account.work.myAdditionsRecent({ n: '3' })).toBe('3 في آخر 7 أيام')
     expect(account.work.myRequestsOpen({ n: '2' })).toBe('2 مفتوح')
     expect(accountCatalogue.bind('en').work.myRequestsOpen({ n: '2' })).toBe('2 open')
@@ -31,10 +31,10 @@ function Probe() {
 describe('provider', () => {
   it('is Arabic without a provider and in both locales with one', () => {
     render(<Probe />)
-    expect(screen.getByTestId('probe').props.children).toBe('ar|rtl|حسابي|1 في آخر 7 أيام|1,234.5')
+    expect(screen.getByTestId('probe').props.children).toBe('ar|rtl|أنت|1 في آخر 7 أيام|1,234.5')
     screen.unmount()
     render(inLocale('en', <Probe />))
-    expect(screen.getByTestId('probe').props.children).toBe('en|ltr|My account|1 in the last 7 days|1,234.5')
+    expect(screen.getByTestId('probe').props.children).toBe('en|ltr|You|1 in the last 7 days|1,234.5')
   })
 
   it('follows the language store', () => {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useLocale } from '@hawaleak/i18n'
 import type { PublicPlace } from '@hawaleak/types'
 import { CategoryIcon } from '@/components/ui'
 import { PlaceRow } from '@/components/worlds/shared/PlaceRow'
@@ -9,10 +10,11 @@ import { keyAttribute } from '@/lib/format'
 
 /** One row of "فاتح دلوقتي": the shared place row with its category on the second line and in its colour. */
 export function OpenNowRow({ place, trailing }: { place: PublicPlace; trailing?: ReactNode }) {
+  const { locale } = useLocale()
   const category = placeCategory(place)
   const tint = useWorldTint(category)
   const defs = definitionsFor(useCategories(), category.id)
-  const extra = [category.nameAr, keyAttribute(place, defs)].filter(Boolean).join(' · ')
+  const extra = [locale === 'en' ? category.nameEn || category.nameAr : category.nameAr, keyAttribute(place, defs)].filter(Boolean).join(' · ')
   return (
     <PlaceRow
       place={place}

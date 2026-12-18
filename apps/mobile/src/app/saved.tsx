@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
-import { useTabBarInset } from '@/components/navigation/TabBar'
+import { ScreenTitle } from '@/components/navigation/ScreenTitle'
 import {
   AppText,
   ArcRefresh,
@@ -22,7 +22,7 @@ import { useSavePlace } from '@/hooks/usePlaceActions'
 import { useSavedStore } from '@/store/useSavedStore'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
-/** Places saved on this device (device-local until mobile accounts exist). */
+/** Places saved on this device (device-local until mobile accounts exist). A stack route, reached from the You tab. */
 export default function SavedScreen() {
   const styles = useThemedStyles(makeStyles)
   const s = useSavedStrings()
@@ -33,7 +33,6 @@ export default function SavedScreen() {
   const savedIds = useMemo(() => Object.keys(saved), [saved])
   const { places, isLoading, isError, refetch } = usePlacesByIds(savedIds)
   const save = useSavePlace()
-  const tabInset = useTabBarInset()
   const { width } = useWindowDimensions()
   const margin = width >= 360 ? space.xl : space.lg
   const [refreshing, setRefreshing] = useState(false)
@@ -49,17 +48,11 @@ export default function SavedScreen() {
 
   const header = (
     <View style={styles.header}>
-      <View style={styles.titleRow}>
-        <AppText variant="display" accessibilityRole="header" style={styles.title}>
-          {s.title}
-        </AppText>
-        {loaded && places.length > 0 ? (
-          <AppText variant="heading" color="brandText">
-            {placesCount(places.length)}
-          </AppText>
-        ) : null}
-      </View>
-      <View style={styles.hairline} />
+      <ScreenTitle
+        title={s.title}
+        subtitle={loaded && places.length > 0 ? placesCount(places.length) : undefined}
+        onBack={() => router.back()}
+      />
     </View>
   )
 
@@ -100,7 +93,7 @@ export default function SavedScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={[
               styles.list,
-              { paddingHorizontal: margin, paddingBottom: tabInset },
+              { paddingHorizontal: margin, paddingBottom: space.xxxl },
             ]}
             renderItem={({ item, index }) => (
               <GroupedItem index={index} count={places.length}>
@@ -130,13 +123,6 @@ const makeStyles = (t: Theme) =>
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     flex: { flex: 1 },
     pad: { gap: space.lg },
-    header: { gap: space.md, paddingTop: space.md, paddingBottom: space.lg },
-    titleRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-    },
-    title: { flexShrink: 1 },
-    hairline: { height: 1, backgroundColor: t.colors.hairline },
+    header: { marginHorizontal: -space.lg, paddingBottom: space.sm },
     list: {},
   })

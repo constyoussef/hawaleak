@@ -2,7 +2,7 @@ import { I18nManager, StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button, Surface, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
-import { aiEntry } from '@/i18n/aiEntry'
+import { useAiEntryStrings } from '@/i18n/aiEntry'
 import { radius, space, useTheme, useThemedStyles, type Theme } from '@/theme'
 
 export interface AiAskCardProps {
@@ -15,6 +15,7 @@ export interface AiAskCardProps {
 
 /** Dev-only entry into the AI workspace (gated by AI_PREVIEW at the call site). */
 export function AiAskCard({ variant, onPress }: AiAskCardProps) {
+  const aiEntry = useAiEntryStrings()
   const { colors } = useTheme()
   const styles = useThemedStyles(makeStyles)
   const { handlers, animatedStyle } = useAnimatedPress()

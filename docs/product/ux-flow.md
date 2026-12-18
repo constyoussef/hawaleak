@@ -73,22 +73,34 @@ Clarity beats minimalism.
 10. **Fast on a weak network.** Skeletons, cached results, no
     full-screen spinners.
 
-## Navigation: 4 tabs (from 5)
+## Navigation: 3 tabs (from 4, 2026-12-18)
 
 ```
-┌────────┬────────┬────────┬────────┐
-│ الرئيسية │ الخريطة │ المحفوظ │  حسابي  │
-└────────┴────────┴────────┴────────┘
+┌──────────┬──────────┬──────────┐
+│ الرئيسية  │  الخريطة  │   أنت    │
+└──────────┴──────────┴──────────┘
 ```
 
-- **الرئيسية (Home):** search + categories + "around you now".
+- **الرئيسية (Home), search first:** logo and area chip, a compact search
+  bar, a "turn on location" row only when location is off, a strip of
+  saved places for returning users, a compact 4-column grid of every
+  category (empty ones muted), "open now near you", then one context card
+  (doctors by day, pharmacies at night). No slogan and no AI card on home:
+  the assistant is offered on the search screen.
 - **الخريطة (Map):** nearby places as clustered pins (category colour,
   grey when closed), with "open now" and category chips. Tapping a pin
   opens a floating card (call, save, directions, details). Without a
   Mapbox public token or the native module, the same places show as a list.
-- **المحفوظات (Saved):** places the user saved.
-- **حسابي (Account):** settings, appearance, and the **entry to owner
-  mode and staff mode**.
+  Opening the map is where the app first asks for location.
+- **أنت (You):** saved places on top (the full list is the `/saved`
+  screen), then settings, appearance, and the **entry to owner mode and
+  staff mode**. Saved left the tab bar, as Google Maps folded it into "You".
+- **Search screen** (from the home bar): recent searches kept on the
+  device, the assistant entry, then categories; no-results offers the
+  categories instead of a dead end.
+- **Location is never asked at launch.** The app reads the permission and
+  asks only from the home row or the map (Apple HIG, Android permission
+  guidance).
 
 **Reels leaves the tab bar (agreed).** In a "find what you need" app it
 competes with the main job, and Faqous pharmacies, clinics and restaurants

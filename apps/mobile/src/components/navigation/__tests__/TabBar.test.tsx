@@ -18,8 +18,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 const TITLES: Record<string, string> = {
   index: 'الرئيسية',
   map: 'الخريطة',
-  saved: 'المحفوظات',
-  profile: 'حسابي',
+  profile: 'أنت',
 }
 
 function setup(activeIndex = 0) {
@@ -58,7 +57,7 @@ function setup(activeIndex = 0) {
 }
 
 describe('TabBar', () => {
-  it('renders the four tabs', () => {
+  it('renders the three tabs (home, map, you)', () => {
     const { tabs } = setup()
     expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(
       Object.values(TITLES),
@@ -66,9 +65,8 @@ describe('TabBar', () => {
   })
 
   it('marks only the active tab as selected', () => {
-    const { tabs } = setup(2)
+    const { tabs } = setup(1)
     expect(tabs.map((t) => t.props.accessibilityState.selected)).toEqual([
-      false,
       false,
       true,
       false,

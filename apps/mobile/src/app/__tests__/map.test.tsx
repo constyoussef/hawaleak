@@ -1,8 +1,9 @@
-import { StyleSheet } from 'react-native'
+import { Linking, StyleSheet } from 'react-native'
 import { fireEvent, screen } from '@testing-library/react-native'
 import { PlaceType, type PublicPlace } from '@hawaleak/types'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
 import { openDirections } from '@/lib/directions'
+import { resetMapLocationAsk } from '@/components/map/MapLocationPill'
 import MapScreen from '../(tabs)/map'
 
 const mockPush = jest.fn()
@@ -10,7 +11,10 @@ const mockNearby = jest.fn()
 const mockHasMap = jest.fn()
 const mockSave = jest.fn()
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
+}))
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: Object.assign(() => null, { glyphMap: {} }),
 }))
@@ -23,8 +27,10 @@ jest.mock('@/hooks/usePlaces', () => ({
   },
   useInBoundsPlaces: (region: unknown) => mockInBounds(region),
 }))
+const mockRequest = jest.fn()
+const mockLoc = jest.fn()
 jest.mock('@/hooks/useUserLocation', () => ({
-  useUserLocation: () => ({ location: { lat: 30.73, lng: 31.8 }, resolved: true }),
+  useUserLocation: () => mockLoc(),
 }))
 jest.mock('@/hooks/usePlaceActions', () => ({
   useSavePlace: () => ({ mutate: mockSave }),
@@ -77,6 +83,18 @@ const place = (over: Partial<PublicPlace>): PublicPlace =>
     openStatus: { openNow: true },
     ...over,
   }) as unknown as PublicPlace
+
+const grantedLoc = {
+  location: { lat: 30.73, lng: 31.8 },
+  resolved: true,
+  status: 'granted',
+  canAskAgain: true,
+  request: mockRequest,
+}
+beforeEach(() => {
+  resetMapLocationAsk()
+  mockLoc.mockReturnValue(grantedLoc)
+})
 
 const pharmacy = place({ id: 'a' })
 const clinic = place({
@@ -221,5 +239,48 @@ describe('MapScreen without the map (no token or native module)', () => {
     renderUi(<MapScreen />)
     fireEvent.press(screen.getByText('إعادة المحاولة'))
     expect(refetch).toHaveBeenCalled()
+  })
+})
+
+describe('MapScreen location', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockHasMap.mockReturnValue(true)
+    mockNearby.mockReturnValue(loaded([]))
+    mockInBounds.mockReturnValue(loaded([]))
+  })
+
+  it('asks once on focus while undetermined, and shows the turn-on pill', () => {
+    mockLoc.mockReturnValue({ ...grantedLoc, location: null, status: 'undetermined' })
+    renderUi(<MapScreen />)
+    expect(mockRequest).toHaveBeenCalledTimes(1)
+    // A second mount in the same app run does not ask again.
+    renderUi(<MapScreen />)
+    expect(mockRequest).toHaveBeenCalledTimes(1)
+    screen.unmount()
+    renderUi(<MapScreen />)
+    fireEvent.press(screen.getByTestId('map-location-pill'))
+    expect(mockRequest).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not ask when granted or denied, and shows no pill when granted', () => {
+    renderUi(<MapScreen />)
+    expect(mockRequest).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('map-location-pill')).toBeNull()
+  })
+
+  it('denied and cannot ask again: the pill opens Settings', () => {
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue()
+    mockLoc.mockReturnValue({
+      ...grantedLoc,
+      location: null,
+      status: 'denied',
+      canAskAgain: false,
+    })
+    renderUi(<MapScreen />)
+    expect(mockRequest).not.toHaveBeenCalled()
+    fireEvent.press(screen.getByLabelText('الإعدادات'))
+    expect(open).toHaveBeenCalled()
+    expect(mockRequest).not.toHaveBeenCalled()
   })
 })

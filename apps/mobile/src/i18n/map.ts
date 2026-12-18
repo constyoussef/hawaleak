@@ -20,6 +20,8 @@ export const ar = defineSource({
   noFilteredMapBanner: 'مفيش أماكن مطابقة على الخريطة.',
   recenterLabel: 'مكاني',
   searchingNearby: 'بندوّر على الأماكن اللي حواليك…',
+  locationTurnOn: 'شغّل الموقع',
+  locationSettings: 'الإعدادات',
   card: {
     close: 'إغلاق',
     directions: 'الاتجاهات',
@@ -45,6 +47,8 @@ export const en = defineLocale<typeof ar, 'en'>()({
   noFilteredMapBanner: 'No matching places on the map.',
   recenterLabel: 'My location',
   searchingNearby: 'Looking for places around you…',
+  locationTurnOn: 'Turn on location',
+  locationSettings: 'Settings',
   card: {
     close: 'Close',
     directions: 'Directions',
