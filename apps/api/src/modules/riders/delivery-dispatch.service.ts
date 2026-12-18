@@ -1,4 +1,4 @@
-import { HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { HttpException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common'
 import {
   DeliveryActorKind,
   DeliveryOfferAcceptedBy,
@@ -10,7 +10,9 @@ import {
   Prisma,
 } from '@prisma/client'
 import type { RiderOfferView } from '@hawaleak/types'
+import type { PushMessage } from '../push/push.templates'
 import { PrismaService } from '../../prisma.service'
+import { afterCommit, PushService } from '../push/push.service'
 import type { RiderReleaseDto } from './dto/delivery-requests.dto'
 import {
   assertNotExcluded,
@@ -68,13 +70,22 @@ export class DeliveryDispatchService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly riderTasks: RiderTasksService,
+    @Optional() private readonly push?: PushService,
   ) {}
+
+  /** Pushes to riders after the action committed (ADR-029); never blocks or fails it. */
+  private notifyRiders(riderIds: string[], id: PushMessage['id'], params?: PushMessage['params']) {
+    const push = this.push
+    if (!push || riderIds.length === 0) return
+    afterCommit(this.log, () => push.sendToRiders(riderIds, { id, params }))
+  }
 
   // --- staff -------------------------------------------------------------------
 
   /** Row 2: PENDING to OFFERING, an offer to ONE chosen rider. */
   async offer(staffId: string, requestId: string, riderId: string, key?: string) {
     const actor: DeliveryActor = { kind: DeliveryActorKind.ADMIN, userId: staffId }
+    let offerId: string | null = null
     await this.guarded(
       {
         rider: deliveryError(409, 'RIDER_BUSY', 'The rider already has an active task'),
@@ -96,6 +107,7 @@ export class DeliveryDispatchService {
           const offer = await tx.deliveryOffer.create({
             data: { requestId, riderId, round, offeredById: staffId, offeredAt: now, expiresAt: new Date(now.getTime() + offerTtlMs()) },
           })
+          offerId = offer.id
           await moveRequest(tx, req, DeliveryRequestStatus.OFFERING, actor, {
             action: 'delivery_offer.created',
             key,
@@ -104,6 +116,8 @@ export class DeliveryDispatchService {
           })
         }),
     )
+    const created = offerId as string | null // set inside the transaction callback
+    if (created) this.notifyRiders([riderId], 'delivery.offer.new', { requestId, offerId: created })
   }
 
   /**
@@ -114,6 +128,7 @@ export class DeliveryDispatchService {
    */
   async assignOverride(staffId: string, requestId: string, riderId: string, reason: string, key?: string) {
     const actor: DeliveryActor = { kind: DeliveryActorKind.ADMIN, userId: staffId }
+    let withdrawn: string[] | null = null
     await this.guarded(this.assignErrors(), () =>
       this.prisma.$transaction(async (tx) => {
         const req = await lockRequest(tx, requestId)
@@ -123,27 +138,40 @@ export class DeliveryDispatchService {
         }
         const rider = await lockRider(tx, riderId)
         await assertRiderEligible(tx, rider)
-        await this.assignTx(tx, req, riderId, actor, reason.trim(), key)
+        withdrawn = await this.assignTx(tx, req, riderId, actor, reason.trim(), key)
       }),
     )
+    const gone = withdrawn as string[] | null
+    if (gone) this.notifyAssigned(riderId, requestId, gone)
+  }
+
+  /** The rider who was given the run, and the riders whose open offers it withdrew. */
+  private notifyAssigned(riderId: string, requestId: string, withdrawn: string[]) {
+    this.notifyRiders([riderId], 'delivery.task.assigned', { requestId })
+    this.notifyRiders(withdrawn.filter((r) => r !== riderId), 'delivery.offer.cancelled', { requestId })
   }
 
   /** Row 14: take the run from the rider before pickup; the request goes back to PENDING. */
   async unassign(staffId: string, requestId: string, reason: string, key?: string) {
     const actor: DeliveryActor = { kind: DeliveryActorKind.ADMIN, userId: staffId }
+    let taken: string | null = null
     await this.guarded(this.assignErrors(), () =>
       this.prisma.$transaction(async (tx) => {
         const req = await lockRequest(tx, requestId)
         if (await wasApplied(tx, requestId, key)) return
         const task = await this.requireReleasable(tx, req)
         await this.releaseTx(tx, req, task, actor, reason.trim(), { action: 'delivery_task.unassigned', key })
+        taken = task.riderId
       }),
     )
+    const from = taken as string | null
+    if (from) this.notifyRiders([from], 'delivery.task.unassigned', { requestId })
   }
 
   /** Row 14: unassign and give the run to another rider in one step (the new rider is checked first). */
   async reassign(staffId: string, requestId: string, riderId: string, reason: string, key?: string) {
     const actor: DeliveryActor = { kind: DeliveryActorKind.ADMIN, userId: staffId }
+    let outcome: { taken: string | null; withdrawn: string[] } | null = null
     await this.guarded(this.assignErrors(), () =>
       this.prisma.$transaction(async (tx) => {
         const req = await lockRequest(tx, requestId)
@@ -154,9 +182,15 @@ export class DeliveryDispatchService {
         await assertRiderEligible(tx, rider)
         await this.releaseTx(tx, req, task, actor, reason.trim(), { action: 'delivery_task.unassigned' })
         const pending = await tx.deliveryRequest.findUniqueOrThrow({ where: { id: requestId } })
-        await this.assignTx(tx, pending, riderId, actor, reason.trim(), key)
+        const withdrawn = await this.assignTx(tx, pending, riderId, actor, reason.trim(), key)
+        outcome = { taken: task.riderId, withdrawn }
       }),
     )
+    const done = outcome as { taken: string | null; withdrawn: string[] } | null
+    if (done) {
+      if (done.taken && done.taken !== riderId) this.notifyRiders([done.taken], 'delivery.task.unassigned', { requestId })
+      this.notifyAssigned(riderId, requestId, done.withdrawn)
+    }
   }
 
   // --- rider -------------------------------------------------------------------
@@ -320,7 +354,7 @@ export class DeliveryDispatchService {
         ...(s.riderId ? { riderId: s.riderId } : {}),
         ...(s.businessId ? { request: { requesterBusinessId: s.businessId } } : {}),
       },
-      select: { id: true, requestId: true },
+      select: { id: true, requestId: true, riderId: true },
       orderBy: { expiresAt: 'asc' },
       take: opts.limit ?? BATCH,
     })
@@ -330,7 +364,10 @@ export class DeliveryDispatchService {
         const req = await lockRequest(tx, d.requestId)
         return this.expireOfferTx(tx, req, d.id, now)
       })
-      if (done) n++
+      if (done) {
+        n++
+        this.notifyRiders([d.riderId], 'delivery.offer.expired', { requestId: d.requestId, offerId: d.id })
+      }
     }
     return n
   }
@@ -396,9 +433,10 @@ export class DeliveryDispatchService {
   }
 
   /** Staff assign with an ACCEPTED (STAFF_OVERRIDE) offer; open offers are withdrawn. Rider and request are locked. */
-  private async assignTx(tx: Tx, req: Request, riderId: string, actor: DeliveryActor, reason: string, key?: string) {
+  private async assignTx(tx: Tx, req: Request, riderId: string, actor: DeliveryActor, reason: string, key?: string): Promise<string[]> {
     const now = new Date()
     const round = req.round + 1
+    const open = await tx.deliveryOffer.findMany({ where: { requestId: req.id, status: DeliveryOfferStatus.OFFERED }, select: { riderId: true } })
     await tx.deliveryOffer.updateMany({
       where: { requestId: req.id, status: DeliveryOfferStatus.OFFERED },
       data: { status: DeliveryOfferStatus.WITHDRAWN, respondedAt: now },
@@ -425,6 +463,7 @@ export class DeliveryDispatchService {
       data: { round },
       after: { override: true, taskId: task.id, riderId, offerId: offer.id },
     })
+    return open.map((o) => o.riderId)
   }
 
   /** The request's task, which must be ASSIGNED or AT_PICKUP on an ACTIVE request. */

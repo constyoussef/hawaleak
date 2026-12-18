@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common'
 import {
   BranchStatus,
   BusinessStatus,
@@ -19,6 +19,7 @@ import type {
   DeliveryTimelineEntry,
 } from '@hawaleak/types'
 import { PrismaService } from '../../prisma.service'
+import { afterCommit, PushService } from '../push/push.service'
 import { normalizePhone } from '../auth/phone'
 import { BusinessAccess } from '../business/business-access.service'
 import { haversineKm } from '../places/geo'
@@ -71,7 +72,10 @@ export class DeliveryRequestsService {
     private readonly prisma: PrismaService,
     private readonly access: BusinessAccess,
     private readonly dispatch: DeliveryDispatchService,
+    @Optional() private readonly push?: PushService,
   ) {}
+
+  private readonly log = new Logger('DeliveryRequests')
 
   // --- shop (business audience) ---------------------------------------------
 
@@ -292,6 +296,7 @@ export class DeliveryRequestsService {
    */
   private async cancel(id: string, actor: DeliveryActor, rawReason: string, key: string) {
     const reason = rawReason.trim()
+    let told: { runRider: string | null; offered: string[] } | null = null
     await this.prisma.$transaction(async (tx) => {
       const req = await lockRequest(tx, id)
       if (await wasApplied(tx, id, key)) return
@@ -316,10 +321,12 @@ export class DeliveryRequestsService {
           data: { taskId: task.id, from: task.status, to: DeliveryTaskStatus.CANCELLED, actorId: actor.userId, actorKind: actor.kind, note: reason },
         })
       }
+      const open = await tx.deliveryOffer.findMany({ where: { requestId: id, status: DeliveryOfferStatus.OFFERED }, select: { riderId: true } })
       await tx.deliveryOffer.updateMany({
         where: { requestId: id, status: DeliveryOfferStatus.OFFERED },
         data: { status: DeliveryOfferStatus.WITHDRAWN, respondedAt: now },
       })
+      told = { runRider: task?.riderId ?? null, offered: open.map((o) => o.riderId) }
       await moveRequest(tx, req, DeliveryRequestStatus.CANCELLED, actor, {
         action: 'delivery_request.cancelled',
         note: reason,
@@ -329,6 +336,13 @@ export class DeliveryRequestsService {
         after: task ? { taskId: task.id, taskStatus: task.status } : undefined,
       })
     })
+    // After the commit: the rider on the run, and riders whose open offer was withdrawn (ADR-029).
+    const push = this.push
+    const who = told as { runRider: string | null; offered: string[] } | null
+    if (push && who) {
+      if (who.runRider) afterCommit(this.log, () => push.sendToRiders([who.runRider as string], { id: 'delivery.request.cancelled', params: { requestId: id } }))
+      if (who.offered.length) afterCommit(this.log, () => push.sendToRiders(who.offered, { id: 'delivery.offer.cancelled', params: { requestId: id } }))
+    }
   }
 
   /** Inserts the request, its first event and the audit row; a lost idempotency race becomes a replay. */
