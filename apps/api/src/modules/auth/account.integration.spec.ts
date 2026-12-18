@@ -232,7 +232,7 @@ suite('account deletion and password change on a real Postgres', () => {
       const row = await prisma.user.findUniqueOrThrow({ where: { id: u.id } })
       expect(row).toMatchObject({ phone: null, email: null, role: UserRole.USER })
       expect(row.deletedAt).toBeInstanceOf(Date)
-      expect(await bcrypt.compare(PASSWORD, row.password)).toBe(false)
+      expect(await bcrypt.compare(PASSWORD, row.password!)).toBe(false)
 
       const mine = await prisma.businessMembership.findMany({ where: { userId: u.id } })
       expect(mine).toHaveLength(3)

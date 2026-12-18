@@ -1,0 +1,47 @@
+// Passwordless sign-in (ADR-075): linked sign-in methods and email codes.
+
+enum IdentityProvider {
+  email
+  google
+  apple
+}
+
+/// One way a person signs in. The same account can hold several; a verified
+/// email links them. For `email` the provider user id is the address.
+model UserIdentity {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       IdentityProvider
+  /// Google `sub`, Apple `sub`, or the lower-cased address for `email`.
+  providerUserId String
+  email          String?
+  emailVerified  Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  lastUsedAt     DateTime         @default(now())
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+/// A 6-digit sign-in code sent by email. Only its HMAC is stored. A newer
+/// code for the same email consumes the older one. Rows also serve as the
+/// daily send counters (per email, ip, device), so they are kept 24 h past
+/// expiry before the hourly cleanup removes them.
+model LoginCode {
+  id         String    @id @default(cuid())
+  /// Lower-cased and trimmed.
+  email      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  ip         String?
+  deviceId   String?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+  @@index([deviceId, createdAt])
+  @@index([expiresAt])
+}

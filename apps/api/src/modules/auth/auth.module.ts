@@ -7,6 +7,9 @@ import { AccountController } from './account.controller';
 import { AccountService } from './account.service';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { EmailAuthController } from './email/email-auth.controller';
+import { EmailAuthService } from './email/email-auth.service';
+import { emailSenderProvider } from './email/email-sender.provider';
 import { JwtStrategy } from './jwt.strategy';
 import { MfaController } from './mfa/mfa.controller';
 import { MfaService } from './mfa/mfa.service';
@@ -26,8 +29,8 @@ import { SessionsService } from './sessions.service';
       }),
     }),
   ],
-  controllers: [AuthController, AccountController, MfaController],
-  providers: [AuthService, AccountService, SessionsService, MfaService, JwtStrategy],
+  controllers: [AuthController, EmailAuthController, AccountController, MfaController],
+  providers: [AuthService, AccountService, SessionsService, MfaService, JwtStrategy, EmailAuthService, emailSenderProvider],
   exports: [AuthService, SessionsService, AccountService],
 })
 export class AuthModule {}

@@ -62,9 +62,11 @@ export class AccountService {
     return user;
   }
 
-  private async checkPassword(plain: string, hash: string) {
+  private async checkPassword(plain: string, hash: string | null) {
     // A wrong password is 400, never 401: clients read a 401 as "session over".
-    if (!(await bcrypt.compare(plain, hash))) throw coded(400, 'INVALID_PASSWORD', 'Password is wrong');
+    // An account with no password (email-code sign-in, ADR-075) can't pass
+    // this check; its own change/delete confirmation comes with part A6.
+    if (!hash || !(await bcrypt.compare(plain, hash))) throw coded(400, 'INVALID_PASSWORD', 'Password is wrong');
   }
 
   /**
