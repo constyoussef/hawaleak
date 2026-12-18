@@ -1,23 +1,28 @@
 import { useRouter } from 'expo-router'
 import { useAccountStrings } from '@/i18n/account'
-import { useMyClaims, useOnlineClaims } from '@/hooks/useClaims'
 import { useMyPlaces } from '@/hooks/useStaffPlaces'
 import { ltr } from '@/lib/buildInfo'
-import { isOpenClaim } from '@/lib/ownerClaims'
-import { canClaim, isOwner, isStaff, useAuthStore } from '@/store/useAuthStore'
+import { isOwner, isStaff, useAuthStore } from '@/store/useAuthStore'
 import { NavRow } from './NavRow'
 import { ProfileGroup } from './ProfileGroup'
 
-
-/** Staff: the field tool ("مساحة العمل"): quick add and what I added this week. */
-function StaffWork() {
+/** Staff: the field tool ("مساحة العمل"): quick add and what I added this week. Adding a place is staff-only. */
+export function StaffWork() {
   const s = useAccountStrings().work
   const router = useRouter()
+  const user = useAuthStore((st) => st.user)
   const mine = useMyPlaces()
+  if (!isStaff(user)) return null
   const count = mine.data?.length
   return (
     <ProfileGroup title={s.staffTitle}>
-      <NavRow icon="add-circle-outline" title={s.quickAdd} onPress={() => router.push('/staff/add')} />
+      <NavRow
+        solid
+        icon="add"
+        title={s.quickAdd}
+        subtitle={s.quickAddNote}
+        onPress={() => router.push('/staff/add')}
+      />
       <NavRow
         icon="list-outline"
         title={s.myAdditions}
@@ -28,47 +33,33 @@ function StaffWork() {
   )
 }
 
-/** Owners and people who signed up to claim: my place, my requests, add a business. */
-function OwnerWork() {
+/**
+ * Owners: «مكاني». «طلباتي» is the quick tile (ProfileTiles), not a row, so
+ * it is not repeated here. There is no "add a business" entry: adding is staff-only.
+ */
+export function OwnerWork() {
   const s = useAccountStrings().work
   const router = useRouter()
   const user = useAuthStore((st) => st.user)
-  const onlineClaims = useOnlineClaims()
-  const claims = useMyClaims()
-  const open = claims.data?.filter((c) => isOpenClaim(c.status)).length
-
+  if (!isOwner(user)) return null
   return (
     <ProfileGroup title={s.ownerTitle}>
-      {isOwner(user) ? (
-        <NavRow
-          icon="storefront-outline"
-          title={s.myPlace}
-          subtitle={user?.phone ? ltr(user.phone) : undefined}
-          onPress={() => router.push('/owner')}
-        />
-      ) : null}
-      {onlineClaims ? (
-        <NavRow
-          icon="document-text-outline"
-          title={s.myRequests}
-          subtitle={open ? s.myRequestsOpen({ n: ltr(String(open)) }) : undefined}
-          onPress={() => router.push('/owner/requests')}
-        />
-      ) : null}
-      {onlineClaims ? (
-        <NavRow icon="add-circle-outline" title={s.addBusiness} onPress={() => router.push('/owner/add-business')} />
-      ) : null}
+      <NavRow
+        icon="storefront-outline"
+        title={s.myPlace}
+        subtitle={user?.phone ? ltr(user.phone) : undefined}
+        onPress={() => router.push('/owner')}
+      />
     </ProfileGroup>
   )
 }
 
-/**
- * «نشاطي»: what the signed-in person has done, only from existing flows and
- * real data. A guest has none (consumers have no account), so nothing renders.
- */
+/** «نشاطي»: what the signed-in person has done, only from existing flows. A guest has none. */
 export function ActivitySection() {
-  const user = useAuthStore((st) => st.user)
-  if (isStaff(user)) return <StaffWork />
-  if (canClaim(user)) return <OwnerWork />
-  return null
+  return (
+    <>
+      <StaffWork />
+      <OwnerWork />
+    </>
+  )
 }

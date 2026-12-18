@@ -1,43 +1,48 @@
-import { View, StyleSheet } from 'react-native'
-import { AppText, SegmentedControl, type SegmentOption } from '@/components/ui'
+import { useState } from 'react'
+import { Ionicons } from '@expo/vector-icons'
+import { ListRow, Sheet } from '@/components/ui'
 import { useAccountStrings } from '@/i18n/account'
-import { space } from '@/theme'
-import { ProfileGroup } from './ProfileGroup'
-import { RowIcon } from './RowIcon'
+import { useTheme } from '@/theme'
 import { useThemeStore, type ThemePreference } from '@/store/useThemeStore'
+import { NavRow } from './NavRow'
 
-
-/** Preferences: System / Light / Dark, applied at once and remembered (useThemeStore). */
+/**
+ * «المظهر» row with the current mode at its end; a tap opens a small sheet to
+ * choose System / Light / Dark (useThemeStore, applied at once and remembered).
+ */
 export function AppearancePicker() {
   const s = useAccountStrings().prefs
-  const OPTIONS: readonly SegmentOption<ThemePreference>[] = [
-  { value: 'system', label: s.system, icon: 'phone-portrait-outline' },
-  { value: 'light', label: s.light, icon: 'sunny-outline' },
-  { value: 'dark', label: s.dark, icon: 'moon-outline' },
-  ]
+  const { colors } = useTheme()
+  const [open, setOpen] = useState(false)
   const preference = useThemeStore((st) => st.preference)
   const setPreference = useThemeStore((st) => st.setPreference)
+  const options: readonly { value: ThemePreference; label: string }[] = [
+    { value: 'system', label: s.system },
+    { value: 'light', label: s.light },
+    { value: 'dark', label: s.dark },
+  ]
+  const current = options.find((o) => o.value === preference)?.label
 
   return (
-    <ProfileGroup title={s.title}>
-      <View style={styles.body}>
-        <View style={styles.head}>
-          <RowIcon name="color-palette-outline" />
-          <View style={styles.texts}>
-            <AppText variant="headline">{s.appearance}</AppText>
-            <AppText variant="caption" color="ink2">
-              {s.appearanceNote}
-            </AppText>
-          </View>
-        </View>
-        <SegmentedControl options={OPTIONS} value={preference} onChange={setPreference} />
-      </View>
-    </ProfileGroup>
+    <>
+      <NavRow icon="color-palette-outline" title={s.appearance} value={current} onPress={() => setOpen(true)} />
+      <Sheet visible={open} onClose={() => setOpen(false)} title={s.appearance}>
+        {options.map((o) => (
+          <ListRow
+            key={o.value}
+            compact
+            title={o.label}
+            accessibilityLabel={o.label}
+            trailing={
+              o.value === preference ? <Ionicons name="checkmark" size={20} color={colors.brandText} /> : undefined
+            }
+            onPress={() => {
+              setPreference(o.value)
+              setOpen(false)
+            }}
+          />
+        ))}
+      </Sheet>
+    </>
   )
 }
-
-const styles = StyleSheet.create({
-  body: { gap: space.md, padding: space.lg },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  texts: { flex: 1, gap: space.hair },
-})

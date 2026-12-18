@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
-import { savedStrings as ar } from '@/i18n/saved'
+import { ar } from '@/i18n/account'
 import { useSavedStore } from '@/store/useSavedStore'
 import { SavedSection } from '../SavedSection'
 
@@ -9,9 +9,9 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 )
-jest.mock('@/components/home/OpenNowRow', () => {
+jest.mock('@/components/home/MiniPlaceCard', () => {
   const { Text } = require('react-native')
-  return { OpenNowRow: ({ place }: { place: { id: string } }) => <Text>{`place-${place.id}`}</Text> }
+  return { MiniPlaceCard: ({ place }: { place: { id: string } }) => <Text>{`place-${place.id}`}</Text> }
 })
 const mockUsePlaces = jest.fn()
 jest.mock('@/hooks/usePlaces', () => ({ usePlacesByIds: (ids: string[]) => mockUsePlaces(ids) }))
@@ -28,21 +28,18 @@ beforeEach(() => {
 })
 
 describe('SavedSection', () => {
-  it('empty: one quiet line, no see-all row', () => {
+  it('empty: renders nothing', () => {
     renderUi(<SavedSection />)
-    expect(screen.getByText(ar.section.title)).toBeTruthy()
-    expect(screen.getByText(ar.section.hint)).toBeTruthy()
-    expect(screen.queryByText(/عرض الكل/)).toBeNull()
+    expect(screen.queryByText(ar.saved.title)).toBeNull()
   })
 
-  it('with places: shows at most 3 newest and a see-all row to /saved', () => {
-    useSavedStore.setState({ saved: { a: true, b: true, c: true, d: true, e: true } })
+  it('with places: a row of cards, newest first, and «الكل» to /saved', () => {
+    useSavedStore.setState({ saved: { a: true, b: true, c: true } })
     renderUi(<SavedSection />)
-    expect(screen.getByText('place-e')).toBeTruthy()
+    expect(screen.getByText(ar.saved.title)).toBeTruthy()
     expect(screen.getByText('place-c')).toBeTruthy()
-    expect(screen.queryByText('place-b')).toBeNull()
-    expect(screen.queryByText(ar.section.hint)).toBeNull()
-    fireEvent.press(screen.getByText(ar.section.seeAll({ n: '5' })))
+    expect(screen.getByText('place-a')).toBeTruthy()
+    fireEvent.press(screen.getByText(ar.saved.all))
     expect(mockPush).toHaveBeenCalledWith('/saved')
   })
 })

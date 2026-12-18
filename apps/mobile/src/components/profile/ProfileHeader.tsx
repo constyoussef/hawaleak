@@ -65,14 +65,14 @@ export function ProfileHeader() {
     <View style={styles.row} accessible accessibilityRole="header" accessibilityLabel={label}>
       <View style={[styles.avatar, signedIn ? styles.avatarIn : styles.avatarGuest]}>
         {id.initial ? (
-          <AppText variant="heading" color="onBrand" style={styles.initial}>
+          <AppText variant="heading" color="brandText" style={styles.initial}>
             {id.initial}
           </AppText>
         ) : (
           <Ionicons
             name={signedIn ? 'person' : 'person-outline'}
             size={24}
-            color={signedIn ? colors.onBrand : colors.ink2}
+            color={signedIn ? colors.brandText : colors.ink2}
           />
         )}
       </View>
@@ -99,7 +99,7 @@ export function ProfileHeader() {
 
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs },
     avatar: {
       width: 56,
       height: 56,
@@ -107,8 +107,8 @@ const makeStyles = (t: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarIn: { backgroundColor: t.colors.brand },
-    avatarGuest: { backgroundColor: t.colors.surface2 },
+    avatarIn: { backgroundColor: t.colors.brandSoft },
+    avatarGuest: { backgroundColor: t.colors.brandSoft },
     initial: { textAlign: 'center' },
     texts: { flex: 1, gap: space.xs, alignItems: 'flex-start' },
     title: { alignSelf: 'stretch' },

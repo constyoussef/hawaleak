@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react-native'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
-import { AboutSection } from '../AboutSection'
+import { HelpSection } from '../HelpSection'
 
 jest.mock('@/lib/support', () => ({
   SUPPORT_WHATSAPP: '',
@@ -9,7 +9,7 @@ jest.mock('@/lib/support', () => ({
 }))
 
 it('hides the WhatsApp row when the number is empty', () => {
-  renderUi(<AboutSection />)
+  renderUi(<HelpSection />)
   expect(screen.getByText('سياسة الخصوصية')).toBeTruthy()
   expect(screen.queryByText('تواصل معنا على واتساب')).toBeNull()
 })

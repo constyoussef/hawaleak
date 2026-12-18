@@ -25,6 +25,8 @@ export interface ListRowProps {
   dimmed?: boolean
   /** Place rows: 84 minimum instead of 64. */
   tall?: boolean
+  /** Settings rows: 52 minimum instead of 64. */
+  compact?: boolean
   accessibilityLabel?: string
   /** Destructive action (sign out): the title takes the danger colour. */
   destructive?: boolean
@@ -44,6 +46,7 @@ export function ListRow({
   onPress,
   dimmed = false,
   tall = false,
+  compact = false,
   accessibilityLabel,
   destructive = false,
 }: ListRowProps) {
@@ -95,6 +98,7 @@ export function ListRow({
   const rowStyle = [
     styles.row,
     tall && styles.tall,
+    compact && styles.compact,
     dimmed && styles.dimmed,
   ]
   if (!onPress) return <View style={rowStyle}>{body}</View>
@@ -160,6 +164,7 @@ const makeStyles = (t: Theme) =>
       paddingVertical: space.md,
     },
     tall: { minHeight: 84 },
+    compact: { minHeight: 52, paddingVertical: space.sm },
     dimmed: { opacity: 0.6 },
     pressed: { backgroundColor: t.colors.surface2 },
     titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
