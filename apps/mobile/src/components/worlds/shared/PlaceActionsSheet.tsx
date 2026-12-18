@@ -9,7 +9,7 @@ import { useWorldsSharedStrings } from '@/i18n/worldsShared'
 import { haptics } from '@/lib/haptics'
 import { space, useTheme } from '@/theme'
 import { useSavedStore } from '@/store/useSavedStore'
-import { runPlaceAction } from './RowAction'
+import { runPlaceAction } from './placeActions'
 
 export interface PlaceActionsSheetProps {
   place: PublicPlace

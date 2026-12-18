@@ -112,10 +112,10 @@ export function ClinicsExperience({
         collecting={collecting}
         anyFilter={anyFilter}
         onClear={clear}
-        renderItem={(p, i) => (
-          <GroupedItem index={i}>
+        renderItem={(p) => (
+          <View style={styles.placeCard}>
             <PlaceRow place={p} tint={tint} />
-          </GroupedItem>
+          </View>
         )}
         empty={{
           title: t.clinics.emptyClinicsTitle,
@@ -151,6 +151,7 @@ export function ClinicsExperience({
 
 const makeStyles = (_t: Theme) =>
   StyleSheet.create({
+    placeCard: { paddingHorizontal: space.lg, paddingTop: space.md },
     chipsScroll: { flexGrow: 0 },
     chips: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.sm },
     count: { paddingHorizontal: space.lg, paddingBottom: space.sm },

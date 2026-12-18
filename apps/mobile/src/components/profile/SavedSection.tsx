@@ -40,19 +40,21 @@ export function SavedSection() {
   }
 
   return (
-    <ProfileGroup title={s.section.title}>
-      {places.map((p) => (
-        <View key={p.id} style={styles.row}>
-          <OpenNowRow place={p} />
-        </View>
-      ))}
-      <NavRow
-        icon="bookmark-outline"
-        title={s.section.seeAll({ n: String(ids.length) })}
-        onPress={() => router.push('/saved')}
-      />
+    <ProfileGroup title={s.section.title} bare>
+      <View style={styles.cards}>
+        {places.map((p) => (
+          <OpenNowRow key={p.id} place={p} />
+        ))}
+      </View>
+      <ProfileGroup>
+        <NavRow
+          icon="bookmark-outline"
+          title={s.section.seeAll({ n: String(ids.length) })}
+          onPress={() => router.push('/saved')}
+        />
+      </ProfileGroup>
     </ProfileGroup>
   )
 }
 
-const styles = StyleSheet.create({ row: { paddingHorizontal: space.xs } })
+const styles = StyleSheet.create({ cards: { gap: space.md } })

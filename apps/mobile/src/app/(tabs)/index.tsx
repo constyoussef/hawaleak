@@ -11,10 +11,8 @@ import {
   ArcRefreshIndicator,
   EmptyState,
   ErrorState,
-  ListSection,
   SectionHeader,
   Skeleton,
-  SkeletonRow,
   Wordmark,
 } from '@/components/ui'
 import { buildGridItems, CategoryGrid } from '@/components/home/CategoryGrid'
@@ -190,12 +188,10 @@ export default function HomeScreen() {
                     }
                   />
                   {openNow.isPending ? (
-                    <View testID="home-open-skeleton">
-                      <ListSection>
-                        <SkeletonRow />
-                        <SkeletonRow />
-                        <SkeletonRow />
-                      </ListSection>
+                    <View testID="home-open-skeleton" style={styles.cards}>
+                      <Skeleton height={142} radius={18} />
+                      <Skeleton height={142} radius={18} />
+                      <Skeleton height={142} radius={18} />
                     </View>
                   ) : openNow.isError ? (
                     <ErrorState onRetry={openNow.refetch} />
@@ -210,11 +206,11 @@ export default function HomeScreen() {
                       }}
                     />
                   ) : (
-                    <ListSection>
+                    <View style={styles.cards}>
                       {(showAll ? open : open.slice(0, OPEN_NOW_LIMIT)).map((p) => (
                         <OpenNowRow key={p.id} place={p} />
                       ))}
-                    </ListSection>
+                    </View>
                   )}
                 </View>
                 {/* One contextual card at a time: doctors by day, pharmacies at night. */}
@@ -261,4 +257,5 @@ const makeStyles = (t: Theme) =>
     },
     tilesSkeleton: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.lg },
     section: { gap: space.lg },
+    cards: { gap: space.md },
   })

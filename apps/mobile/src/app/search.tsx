@@ -15,10 +15,9 @@ import {
   EmptyState,
   ErrorState,
   IconButton,
-  ListSection,
   SearchField,
   SectionHeader,
-  SkeletonRow,
+  Skeleton,
 } from '@/components/ui'
 import { AiAskCard } from '@/components/ai/AiAskCard'
 import { useAiEntry } from '@/hooks/useAiAccess'
@@ -169,11 +168,11 @@ export default function SearchScreen() {
           </ScrollView>
         ) : query.isPending || doctorsQuery.isPending || q !== text.trim() ? (
           <View testID="search-skeleton">
-            <ListSection>
-              <SkeletonRow />
-              <SkeletonRow />
-              <SkeletonRow />
-            </ListSection>
+            <View style={styles.cards}>
+              <Skeleton height={142} radius={18} />
+              <Skeleton height={142} radius={18} />
+              <Skeleton height={142} radius={18} />
+            </View>
           </View>
         ) : query.isError ? (
           <View style={styles.pad}>
@@ -211,7 +210,7 @@ export default function SearchScreen() {
                   <DoctorCard doctor={item as PublicDoctor} />
                 </GroupedItem>
               ) : (
-                <GroupedItem index={index} count={section.data.length}>
+                <View style={styles.card}>
                   <OpenNowRow place={item as PublicPlace} />
                   {(item as PublicPlace).match === 'offering' &&
                   (item as PublicPlace).offerings ? (
@@ -224,7 +223,7 @@ export default function SearchScreen() {
                       {s.offersPrefix({ offerings: (item as PublicPlace).offerings ?? '' })}
                     </AppText>
                   ) : null}
-                </GroupedItem>
+                </View>
               )
             }
             onEndReachedThreshold={0.5}
@@ -298,6 +297,8 @@ const makeStyles = (t: Theme) =>
       elevation: 0,
     },
     pad: { paddingHorizontal: space.lg },
+    cards: { gap: space.md, paddingHorizontal: space.lg },
+    card: { paddingHorizontal: space.lg, paddingTop: space.md },
     idle: {
       paddingHorizontal: space.lg,
       paddingTop: space.md,

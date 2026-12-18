@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { useLocale } from '@hawaleak/i18n'
 import type { PublicPlace } from '@hawaleak/types'
-import { CategoryIcon } from '@/components/ui'
 import { PlaceRow } from '@/components/worlds/shared/PlaceRow'
 import { useWorldTint } from '@/components/worlds/useWorldTint'
 import { useCategories } from '@/hooks/useCategories'
@@ -21,7 +20,6 @@ export function OpenNowRow({ place, trailing }: { place: PublicPlace; trailing?:
       tint={tint}
       extra={extra}
       trailing={trailing}
-      leading={<CategoryIcon icon={category.icon} colorKey={category.colorKey} size={36} />}
     />
   )
 }

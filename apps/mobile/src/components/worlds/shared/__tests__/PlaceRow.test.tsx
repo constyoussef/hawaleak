@@ -39,27 +39,41 @@ const place = (over: Record<string, unknown> = {}) =>
 beforeEach(() => jest.clearAllMocks())
 
 describe('PlaceRow', () => {
-  it('uses call when there is a phone', () => {
+  it('primary is Call when there is a phone, beside Directions', () => {
     renderUi(inLocale('en', <PlaceRow place={place({ distanceKm: 0.3 })} tint={tint} />))
+    expect(screen.queryByTestId('place-action-whatsapp')).toBeNull()
     fireEvent.press(screen.getByRole('button', { name: 'Call صيدلية النيل' }))
     expect(callPlace).toHaveBeenCalledWith('01000000000', 'p1')
+    expect(screen.getByRole('button', { name: 'Directions to صيدلية النيل' })).toBeTruthy()
   })
 
-  it('falls back to WhatsApp, then directions', () => {
-    const { unmount } = renderUi(inLocale('en', <PlaceRow place={place({ phone: null })} tint={tint} />))
+  it('primary is WhatsApp when there is only a WhatsApp number', () => {
+    renderUi(inLocale('en', <PlaceRow place={place({ phone: null })} tint={tint} />))
+    expect(screen.queryByTestId('place-action-call')).toBeNull()
     fireEvent.press(screen.getByRole('button', { name: 'WhatsApp صيدلية النيل' }))
     expect(whatsappPlace).toHaveBeenCalledWith('01111111111', 'p1')
-    unmount()
+    expect(screen.getByTestId('place-action-directions')).toBeTruthy()
+  })
+
+  it('shows only a full-width Directions when there is no phone or WhatsApp', () => {
     renderUi(inLocale('en', <PlaceRow place={place({ phone: null, whatsapp: null })} tint={tint} />))
+    expect(screen.queryByTestId('place-action-call')).toBeNull()
+    expect(screen.queryByTestId('place-action-whatsapp')).toBeNull()
+    expect(screen.getByTestId('place-action-directions')).toHaveStyle({ flex: 1 })
     fireEvent.press(screen.getByRole('button', { name: 'Directions to صيدلية النيل' }))
     expect(openDirections).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }))
   })
 
-  it('shows distance after the status and never the rating', () => {
+  it('shows the distance as a badge and never the rating', () => {
     renderUi(inLocale('ar', <PlaceRow place={place({ distanceKm: 0.3 })} tint={tint} />))
     expect(screen.queryByText(/4\.5/)).toBeNull()
     expect(screen.getByText(/300/)).toBeTruthy()
     expect(screen.getByText(/م/)).toBeTruthy()
+  })
+
+  it('has no distance badge without a distance', () => {
+    renderUi(inLocale('ar', <PlaceRow place={place()} tint={tint} />))
+    expect(screen.queryByText(/300/)).toBeNull()
   })
 
   it('does not repeat 24 hours on line 3 when the status says it', () => {
@@ -80,7 +94,7 @@ describe('PlaceRow', () => {
   it('long press opens a menu with only the supported actions; save toggles', () => {
     renderUi(inLocale('en', <PlaceRow place={place({ phone: null, whatsapp: null })} tint={tint} />))
     fireEvent(screen.getByRole('button', { name: /^صيدلية النيل/ }), 'longPress')
-    expect(screen.getByRole('button', { name: 'Directions' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Directions' })).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Call' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'WhatsApp' })).toBeNull()
     fireEvent.press(screen.getByRole('button', { name: 'Save' }))
@@ -90,7 +104,7 @@ describe('PlaceRow', () => {
   it('long press with a phone lists Call and WhatsApp', () => {
     renderUi(inLocale('en', <PlaceRow place={place()} tint={tint} />))
     fireEvent(screen.getByRole('button', { name: /^صيدلية النيل/ }), 'longPress')
-    expect(screen.getByRole('button', { name: 'Call' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Call' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'WhatsApp' })).toHaveLength(1)
   })
 })
