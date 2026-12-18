@@ -1,4 +1,4 @@
-import { createCatalogue, defineLocale, defineSource } from '@hawaleak/i18n'
+import { createCatalogue, defineLocale, defineSource, useLocale } from '@hawaleak/i18n'
 
 /**
  * Strings of the two entry points into the AI workspace (search and home),
@@ -32,3 +32,9 @@ export const aiEntryCatalogue = createCatalogue(ar, { en })
 
 /** Today's strings: Arabic. */
 export const aiEntry = aiEntryCatalogue.bind('ar')
+
+/** Today's strings in the person's language. */
+export function useAiEntryStrings() {
+  const { locale } = useLocale()
+  return aiEntryCatalogue.bind(locale)
+}

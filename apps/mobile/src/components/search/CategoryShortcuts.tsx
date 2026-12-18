@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { useLocale } from '@hawaleak/i18n'
 import type { Category } from '@hawaleak/types'
 import { isIconName, Text } from '@/components/ui'
 import { AnimatedPressable, useAnimatedPress } from '@/components/ui/usePress'
@@ -32,19 +33,21 @@ export function CategoryShortcuts({
 
 function Shortcut({ category, onPress }: { category: Category; onPress: () => void }) {
   const styles = useThemedStyles(makeStyles)
+  const { locale } = useLocale()
   const tint = useWorldTint(category)
+  const label = locale === 'en' ? category.pluralEn || category.pluralAr : category.pluralAr
   const { handlers, animatedStyle } = useAnimatedPress()
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={category.pluralAr}
+      accessibilityLabel={label}
       onPress={onPress}
       {...handlers}
       style={[styles.item, { backgroundColor: tint.soft }, animatedStyle]}
     >
       <Ionicons name={isIconName(category.icon) ? category.icon : 'ellipse-outline'} size={26} color={tint.fg} />
       <Text variant="label" dense numberOfLines={2} style={styles.label}>
-        {category.pluralAr}
+        {label}
       </Text>
     </AnimatedPressable>
   )
