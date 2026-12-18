@@ -99,6 +99,33 @@ export function tokenize(input: string): string[] {
   return normalizeText(input).split(' ').filter(Boolean).map(stripArticle);
 }
 
+/**
+ * Request phrasing that carries no search signal ("عايز صيدلية", "فين دكتور",
+ * "I need a pharmacy near me"). Dropped from the QUERY before matching, never
+ * from place fields. None of these is a category or attribute keyword in the
+ * seed data. Written in natural spelling; stored through `tokenize` so the
+ * normalisation (ة/ه, أ/ا, ى/ي, article) matches what queries go through.
+ */
+const FILLER_SOURCE = [
+  'عايز', 'عايزه', 'عاوز', 'عاوزه', 'عايزين', 'محتاج', 'محتاجه', 'محتاجين',
+  'فين', 'وين', 'اين', 'ابغى', 'ابي', 'اريد', 'ممكن', 'لو', 'سمحت',
+  'في', 'فى', 'عند', 'من', 'على', 'الى', 'اي', 'ايه', 'حد', 'يعرف', 'يوجد',
+  'هل', 'فيه', 'قريب', 'قريبه', 'جنبي', 'حوالي', 'حواليا', 'حواليك',
+  'دلوقتي', 'الان', 'النهارده', 'اقرب', 'كويس', 'كويسه', 'احسن',
+  'i', 'want', 'need', 'where', 'is', 'a', 'an', 'the', 'near', 'me', 'nearby',
+  'find', 'any', 'open', 'now',
+];
+export const SEARCH_FILLER_WORDS: ReadonlySet<string> = new Set(
+  FILLER_SOURCE.flatMap(tokenize),
+);
+
+/** Query words without filler; if nothing is left, the original words. */
+export function queryWordsOf(query: string): string[] {
+  const words = tokenize(query);
+  const kept = words.filter((w) => !SEARCH_FILLER_WORDS.has(w));
+  return kept.length > 0 ? kept : words;
+}
+
 function trigrams(word: string): Set<string> {
   const padded = `  ${word} `;
   const out = new Set<string>();
@@ -170,9 +197,10 @@ function fieldsOf(place: SearchablePlace): Record<SearchMatch, string[]> {
  * How a place matches the query, or null. Every query word must match
  * somewhere (any field); the place's match kind is the strongest field
  * that any word hit, so "صيدلية النور" is a name match for "Al Nour".
+ * Filler words in the query ("عايز", "I need a … near me") are ignored.
  */
 export function matchPlace(place: SearchablePlace, query: string): SearchMatch | null {
-  const queryWords = tokenize(query);
+  const queryWords = queryWordsOf(query);
   if (queryWords.length === 0) return null;
   const fields = fieldsOf(place);
   const kinds = Object.keys(MATCH_TIER) as SearchMatch[];
