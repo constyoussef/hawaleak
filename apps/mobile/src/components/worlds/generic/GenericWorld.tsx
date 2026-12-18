@@ -179,7 +179,7 @@ function GenericPlace({
   }
   return (
     <View>
-      <PlaceRow place={place} tint={tint} leading={<CategoryIcon icon={icon} colorKey={colorKey} size={48} />} />
+      <PlaceRow place={place} tint={tint} leading={<CategoryIcon icon={icon} colorKey={colorKey} size={36} />} />
       {lastOfRun ? null : <View style={styles.rule} />}
     </View>
   )
@@ -263,7 +263,7 @@ const makeStyles = (t: Theme) =>
     chips: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg },
     note: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.lg },
     list: { paddingBottom: space.giant },
-    rule: { height: 1, marginHorizontal: space.lg, backgroundColor: t.colors.separator },
+    rule: { height: 1, marginStart: space.lg + 36 + space.md, marginEnd: space.lg, backgroundColor: t.colors.separator },
     card: { marginHorizontal: space.lg, marginVertical: space.md },
     cardBody: { gap: space.md },
     photo: {

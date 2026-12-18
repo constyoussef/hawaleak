@@ -9,7 +9,10 @@ jest.mock('@/components/worlds/shared/PlaceRow', () => {
 jest.mock('@/components/worlds/useWorldTint', () => ({ useWorldTint: () => ({}) }))
 jest.mock('@/components/ui', () => ({ CategoryIcon: () => null }))
 jest.mock('@/hooks/useCategories', () => ({ useCategories: () => [] }))
-jest.mock('@/lib/format', () => ({ keyAttribute: () => null }))
+jest.mock('@/lib/format', () => ({
+  ...jest.requireActual('@/lib/format'),
+  keyAttribute: () => null,
+}))
 
 const place = (nameEn: string) =>
   ({
