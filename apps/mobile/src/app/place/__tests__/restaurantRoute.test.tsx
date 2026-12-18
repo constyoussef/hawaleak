@@ -75,16 +75,16 @@ describe('place route', () => {
     mockUsePlace.mockReturnValue(loaded({ ...p, category: { ...p.category, slug: 'dental' } }))
     renderUi(<PlaceDetailScreen />)
     expect(screen.queryByTestId('ember-screen')).toBeNull()
-    expect(screen.getByTestId('place-cover-typographic')).toBeTruthy()
-    expect(screen.getByText('الاتجاهات')).toBeTruthy()
+    expect(screen.getByTestId('place-top-row')).toBeTruthy()
+    expect(screen.getByTestId('place-action-row')).toBeTruthy()
   })
 
-  it('a pharmacy opens its own page: the answer and the call, no photo hero', () => {
+  it('a pharmacy opens its own page: the status line and the call, no photo hero', () => {
     mockUsePlace.mockReturnValue(loaded({ ...pharmacy(), phone: '0100' }))
     renderUi(<PlaceDetailScreen />)
-    expect(screen.getByTestId('pharmacy-answer')).toBeTruthy()
-    expect(screen.getByText('اتصل واسأل على الدوا')).toBeTruthy()
-    expect(screen.queryByTestId('place-cover-typographic')).toBeNull()
+    expect(screen.getByTestId('place-status-line')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^اتصال بـ/ })).toBeTruthy()
+    expect(screen.queryByTestId('place-cover-photo')).toBeNull()
     expect(trackEvent).toHaveBeenCalledTimes(1)
   })
 

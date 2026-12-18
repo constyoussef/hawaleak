@@ -1,72 +1,68 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
-import type { PublicPlace } from '@hawaleak/types'
 import { useLocale } from '@hawaleak/i18n'
-import { IconButton, ListRow, SaveButton, SectionHeader, Text } from '@/components/ui'
+import type { PublicPlace } from '@hawaleak/types'
+import { SectionHeader, Text } from '@/components/ui'
 import { ClaimThisPlace } from '@/components/owner/ClaimThisPlace'
+import { DetailsSection, type DetailGroup } from '@/components/places/DetailsSection'
 import { HoursSection } from '@/components/places/HoursSection'
-import { PlaceCover } from '@/components/places/PlaceCover'
+import { PlaceActionRow } from '@/components/places/PlaceActionRow'
+import { PlaceHero, PlaceTitle, sharePlace } from '@/components/places/PlaceHeader'
+import { PlaceInfoSection } from '@/components/places/PlaceInfoSection'
 import { PlaceTopBar } from '@/components/places/PlaceTopBar'
 import { useCollapsingHeader } from '@/components/places/useCollapsingHeader'
 import { usePlaceView } from '@/components/places/usePlaceView'
 import { useSavePlace } from '@/hooks/usePlaceActions'
-import { accessRows } from '@/lib/accessInfo'
 import { placeCategory } from '@/lib/categories'
-import { openDirections } from '@/lib/directions'
 import { displayName, relativeUpdateLabel } from '@/lib/format'
 import { useSavedStore } from '@/store/useSavedStore'
 import { useWorldsSharedStrings } from '@/i18n/worldsShared'
-import { radius, space, useThemedStyles, type Theme } from '@/theme'
-import { ACTION_BAR_HEIGHT, PlaceActionBar, type PrimaryActionProps } from '../shared/ActionBar'
+import { space, useThemedStyles, type Theme } from '@/theme'
 import type { Tint } from '../shared/tint'
-import { TintButton } from './TintButton'
-
-/** Fallback cover height until measured. */
-const COVER_FALLBACK = 232
 
 export interface ProfileShellProps {
   place: PublicPlace
   tint: Tint
-  /** The world's own opening: what this kind of place is asked about first. Drawn right under the name. */
-  opening: ReactNode
-  /** A photo cover (or the typographic one). False: no hero, a plain bar on top (pharmacies lead with the answer, not a picture). */
-  cover?: boolean
-  /** Extra sections under the opening and above hours (menus, doctors, ...). */
+  /** What this kind of place leads with, drawn right under the actions (a clinic's doctors). Optional. */
+  opening?: ReactNode
+  /** The category's true facts, as grouped icon rows under «التفاصيل». Empty groups are dropped. */
+  details?: DetailGroup[]
+  /** The place's sub-type for the small line over the name ("family cafe", "gym"). */
+  subtype?: string | null
+  /** Extra sections under the details and above hours (menu, offers, ...). */
   children?: ReactNode
 }
 
 /**
- * The one place page every world shares: tracking, the collapsing bar, the
- * sticky action bar (call, WhatsApp, directions behave as everywhere), and the
- * sections every place has (hours, how to get there, address, claim, last
- * update). A world supplies only its opening, so each page feels like its
- * world without a copy of the plumbing.
+ * The one place page every world shares, top to bottom: the header (a short
+ * photo cover, or a plain row of round buttons with a category tile), the
+ * name block with the one status line, the action row (call, WhatsApp,
+ * directions), the details, hours, the place (how to reach, address, phone)
+ * and the footer (claim, last update). A world supplies only its opening and
+ * facts, so every page feels like its world without a copy of the plumbing.
  */
-export function ProfileShell({ place, tint, opening, cover = true, children }: ProfileShellProps) {
-  const router = useRouter()
+export function ProfileShell({ place, tint, opening, details = [], subtype, children }: ProfileShellProps) {
   const styles = useThemedStyles(makeStyles)
   const insets = useSafeAreaInsets()
-  const { locale, isRTL } = useLocale()
+  const { locale } = useLocale()
   const t = useWorldsSharedStrings()
   usePlaceView(place.id)
   const save = useSavePlace()
   const saved = useSavedStore((s) => !!s.saved[place.id])
   const category = placeCategory(place)
   const categoryLabel = locale === 'en' ? category.nameEn || category.nameAr : category.nameAr
-  const access = useMemo(() => accessRows(place), [place])
-  const address = place.addressAr || place.address || place.district
   const name = displayName(place)
-  const hasPhoto = !!place.coverImage
+  const [photoFailed, setPhotoFailed] = useState(false)
+  const hasPhoto = !!place.coverImage && !photoFailed
   const onToggleSave = () => save.mutate({ id: place.id, on: !saved })
-  const [coverHeight, setCoverHeight] = useState(COVER_FALLBACK)
-  const { onScroll, barOn, barStyle, barTop, enterStyle } = useCollapsingHeader((bar) => (cover ? coverHeight - bar : 0))
-  const onCoverLayout = (e: LayoutChangeEvent) => setCoverHeight(e.nativeEvent.layout.height)
-  const barBottom = Math.max(insets.bottom + space.sm, space.lg)
-  const Primary = useCallback((p: PrimaryActionProps) => <TintButton {...p} tint={tint} />, [tint])
-  const saveLabel = saved ? t.removeFromSaved : t.save
+  const [heroHeight, setHeroHeight] = useState(0)
+  // With a photo the bar fades in once the cover has gone; without, once the plain button row has.
+  const { onScroll, barOn, barStyle, barTop, enterStyle } = useCollapsingHeader((bar) =>
+    hasPhoto && heroHeight > 0 ? heroHeight - bar : bar,
+  )
+  const onHeroLayout = (e: LayoutChangeEvent) => setHeroHeight(e.nativeEvent.layout.height)
 
   return (
     <View style={styles.screen}>
@@ -74,44 +70,33 @@ export function ProfileShell({ place, tint, opening, cover = true, children }: P
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: barBottom + ACTION_BAR_HEIGHT + space.xxl, paddingTop: cover ? 0 : barTop }}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, space.lg) + space.xxl }}
       >
-        {cover ? (
-          <View onLayout={onCoverLayout}>
-            <PlaceCover imageUrl={place.coverImage} colorKey={category.colorKey} icon={category.icon} categoryWord={categoryLabel}>
-              <View pointerEvents="box-none" style={[styles.coverButtons, { paddingTop: insets.top + space.sm }]}>
-                <IconButton
-                  icon={isRTL ? 'chevron-forward' : 'chevron-back'}
-                  iconSize={24}
-                  variant={hasPhoto ? 'media' : 'default'}
-                  accessibilityLabel={t.back}
-                  onPress={() => router.back()}
-                />
-                <SaveButton
-                  saved={saved}
-                  variant={hasPhoto ? 'media' : 'plain'}
-                  accessibilityLabel={saveLabel}
-                  onToggle={onToggleSave}
-                />
-              </View>
-            </PlaceCover>
-          </View>
-        ) : null}
+        <View onLayout={onHeroLayout}>
+          <PlaceHero
+            place={place}
+            hasPhoto={hasPhoto}
+            onPhotoFailed={() => setPhotoFailed(true)}
+            insetTop={insets.top}
+            saved={saved}
+            onToggleSave={onToggleSave}
+          />
+        </View>
 
         <Animated.View testID="place-body" style={[styles.body, enterStyle]}>
-          <View style={styles.head}>
-            <View style={styles.kicker}>
-              <View style={[styles.kickerDot, { backgroundColor: tint.fg }]} />
-              <Text variant="label" color="ink2">
-                {categoryLabel}
-              </Text>
-            </View>
-            <Text variant="largeHeading" accessibilityRole="header">
-              {name}
-            </Text>
-          </View>
+          <PlaceTitle
+            place={place}
+            tint={tint}
+            icon={category.icon}
+            categoryLabel={categoryLabel}
+            subtype={subtype}
+            showTile={!hasPhoto}
+          />
+
+          <PlaceActionRow place={place} />
 
           {opening}
+          <DetailsSection groups={details} tint={tint} />
           {children}
 
           <View style={styles.section}>
@@ -119,32 +104,7 @@ export function ProfileShell({ place, tint, opening, cover = true, children }: P
             <HoursSection place={place} />
           </View>
 
-          {access.length > 0 ? (
-            <View style={styles.section} testID="place-access">
-              <SectionHeader title={t.howToReachHeading} />
-              <View style={styles.bleed}>
-                {access.map((r) => (
-                  <ListRow key={r.key} icon={r.icon} colorKey={category.colorKey} title={r.text} subtitle={r.label} />
-                ))}
-              </View>
-            </View>
-          ) : null}
-
-          {address ? (
-            <View style={styles.section}>
-              <SectionHeader title={t.addressHeading} />
-              <View style={styles.bleed}>
-                <ListRow
-                  icon="location-outline"
-                  colorKey={category.colorKey}
-                  title={address}
-                  chevron
-                  accessibilityLabel={t.directionsTo({ name: address })}
-                  onPress={() => openDirections(place)}
-                />
-              </View>
-            </View>
-          ) : null}
+          <PlaceInfoSection place={place} colorKey={category.colorKey} />
 
           <ClaimThisPlace place={place} />
 
@@ -158,13 +118,12 @@ export function ProfileShell({ place, tint, opening, cover = true, children }: P
         name={name}
         saved={saved}
         onToggleSave={onToggleSave}
-        visible={cover ? barOn : true}
-        barStyle={cover ? barStyle : undefined}
+        onShare={() => sharePlace(place)}
+        visible={barOn}
+        barStyle={barStyle}
         top={insets.top}
         height={barTop}
       />
-
-      <PlaceActionBar place={place} primary={Primary} solid bottom={barBottom} />
     </View>
   )
 }
@@ -172,11 +131,6 @@ export function ProfileShell({ place, tint, opening, cover = true, children }: P
 const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
-    coverButtons: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.lg },
-    body: { padding: space.lg, gap: space.xxl },
-    head: { alignItems: 'flex-start', gap: space.xs },
-    kicker: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    kickerDot: { width: 8, height: 8, borderRadius: radius.pill },
+    body: { padding: space.lg, gap: space.xl },
     section: { gap: space.md },
-    bleed: { marginHorizontal: -space.lg },
   })

@@ -29,6 +29,13 @@ export const ar = defineSource({
   directions: 'الاتجاهات',
   open24Hours: '24 ساعة',
   delivers: 'بيوصّل',
+  share: 'مشاركة',
+  detailsHeading: 'التفاصيل',
+  placeHeading: 'المكان',
+  phoneLabel: 'رقم التليفون',
+  whatsappPlaceA11y: 'واتساب {name}',
+  directionsPlaceA11y: 'الاتجاهات إلى {name}',
+  callNumberA11y: 'اتصال بالرقم {phone}',
 
   // CategoryTiles
   doctorsTile: 'دكاترة',
@@ -76,6 +83,13 @@ export const en = defineLocale<typeof ar, 'en'>()({
   directions: 'Directions',
   open24Hours: '24 hours',
   delivers: 'Delivers',
+  share: 'Share',
+  detailsHeading: 'Details',
+  placeHeading: 'Place',
+  phoneLabel: 'Phone number',
+  whatsappPlaceA11y: 'WhatsApp {name}',
+  directionsPlaceA11y: 'Directions to {name}',
+  callNumberA11y: 'Call {phone}',
 
   doctorsTile: 'Doctors',
 

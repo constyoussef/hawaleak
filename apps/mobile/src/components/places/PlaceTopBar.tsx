@@ -12,6 +12,7 @@ export function PlaceTopBar({
   name,
   saved,
   onToggleSave,
+  onShare,
   visible,
   barStyle,
   top,
@@ -20,6 +21,7 @@ export function PlaceTopBar({
   name: string
   saved: boolean
   onToggleSave: () => void
+  onShare?: () => void
   visible: boolean
   barStyle: StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>
   /** Status bar inset. */
@@ -48,6 +50,9 @@ export function PlaceTopBar({
       <Text variant="sectionHeading" numberOfLines={1} style={styles.title}>
         {name}
       </Text>
+      {onShare ? (
+        <IconButton icon="share-outline" accessibilityLabel={t.share} onPress={onShare} />
+      ) : null}
       <SaveButton
         saved={saved}
         accessibilityLabel={saved ? t.removeFromSaved : t.save}
