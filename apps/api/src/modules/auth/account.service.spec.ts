@@ -27,6 +27,7 @@ describe('AccountService', () => {
     placeOwner: { deleteMany: jest.fn() },
     session: { updateMany: jest.fn() },
     refreshToken: { deleteMany: jest.fn() },
+    pushToken: { deleteMany: jest.fn() },
     auditEvent: { create: jest.fn() },
     $executeRaw: jest.fn(),
   };
@@ -142,6 +143,7 @@ describe('AccountService', () => {
       });
       expect(tx.session.updateMany).toHaveBeenCalledWith({ where: { userId: 'u1' }, data: { userAgent: null } });
       expect(tx.refreshToken.deleteMany).toHaveBeenCalled();
+      expect(tx.pushToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'u1' } });
       expect(res.data).toMatchObject({ deleted: true, sessionsRevoked: 2 });
     });
 
