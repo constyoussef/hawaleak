@@ -67,6 +67,8 @@ POST /auth/logout-all | JwtAuthGuard | -
 POST /auth/owner/claim | ThrottlerGuard | -
 POST /auth/owner/login | ThrottlerGuard | -
 POST /auth/owner/signup | OnlineClaimsGuard,ThrottlerGuard | -
+POST /auth/email/start | AuthEmailEnabledGuard,ThrottlerGuard | -
+POST /auth/email/verify | AuthEmailEnabledGuard,ThrottlerGuard | -
 POST /auth/refresh | ThrottlerGuard | -
 POST /businesses/:id/invites | JwtAuthGuard,PermissionGuard | PLACE_OWNER
 POST /categories | JwtAuthGuard,PermissionGuard | ADMIN

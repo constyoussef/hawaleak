@@ -9,11 +9,16 @@ enum UserRole {
 
 model User {
   id                     String               @id @default(cuid())
-  /// Staff sign in with email; place owners have none (they use phone).
-  email                  String?              @unique
+  /// Staff sign in with email + password; others with an email code (ADR-075).
+  email                  String?              @unique /// stored lower-cased and trimmed
   /// Place owners sign in with phone (digits, normalised by the API).
   phone                  String?              @unique
-  password               String
+  /// Null for accounts that sign in with an email code, Google or Apple
+  /// (ADR-075). Staff, riders and older owners keep their password.
+  password               String?
+  /// When an email code (or Google/Apple) proved the person owns `email`.
+  emailVerifiedAt        DateTime?
+  identities             UserIdentity[]
   /// Set when the person deleted their account (ADR-062). The row stays as a
   /// tombstone so records that point at it keep their meaning; phone, email
   /// and the password hash are gone by then.

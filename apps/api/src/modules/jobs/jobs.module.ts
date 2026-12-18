@@ -10,6 +10,7 @@ import { DeliveryOfferExpiryJob } from './delivery-offer-expiry.job'
 import { DraftAbandonmentJob } from './draft-abandonment.job'
 import { EvidenceRetentionJob } from './evidence-retention.job'
 import { JobRunner } from './job-runner'
+import { LoginCodeCleanupJob } from './login-code-cleanup.job'
 import { TransferTimersJob } from './transfer-timers.job'
 import { UsageRetentionJob } from './usage-retention.job'
 import { UsageRollupJob } from './usage-rollup.job'
@@ -28,6 +29,7 @@ import { UsageRollupJob } from './usage-rollup.job'
     UsageRollupJob,
     UsageRetentionJob,
     DeliveryOfferExpiryJob,
+    LoginCodeCleanupJob,
   ],
 })
 export class JobsModule {}

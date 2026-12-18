@@ -34,7 +34,7 @@ export class RidersService {
   async login(dto: RiderLoginDto, client: ClientContext) {
     const phone = normalizePhone(dto.phone)
     const user = await this.prisma.user.findUnique({ where: { phone }, include: { riderProfile: true } })
-    const ok = await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH)
+    const ok = (await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH)) && !!user?.password
     const profile = user?.riderProfile
     if (!user || user.deletedAt || !ok || !profile || profile.deletedAt || profile.status !== RiderStatus.ACTIVE) {
       throw new UnauthorizedException('Invalid credentials')
@@ -59,7 +59,7 @@ export class RidersService {
    */
   async changePassword(rider: RiderContext, dto: RiderPasswordDto, sessionId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: rider.userId }, select: { password: true } })
-    if (!user || !(await bcrypt.compare(dto.currentPassword, user.password))) {
+    if (!user || !user.password || !(await bcrypt.compare(dto.currentPassword, user.password))) {
       throw new BadRequestException('Current password is wrong')
     }
     if (dto.newPassword === dto.currentPassword) {

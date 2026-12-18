@@ -76,7 +76,7 @@ export class AuthService {
       where: { email: dto.email.toLowerCase() },
     });
     // Same error for unknown email and wrong password — don't leak which.
-    if (!user || !(await bcrypt.compare(dto.password, user.password))) {
+    if (!user || !user.password || !(await bcrypt.compare(dto.password, user.password))) {
       throw new UnauthorizedException('Invalid credentials');
     }
     if (!STAFF_ROLES.includes(user.role)) {
@@ -125,7 +125,8 @@ export class AuthService {
   async ownerLogin(dto: OwnerLoginDto, client: ClientContext = LEGACY_CLIENT) {
     const phone = normalizePhone(dto.phone);
     const user = await this.prisma.user.findUnique({ where: { phone } });
-    const ok = await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH);
+    // A passwordless account (ADR-075) never passes here, even with the dummy's text.
+    const ok = (await bcrypt.compare(dto.password, user?.password ?? DUMMY_HASH)) && !!user?.password;
     if (!user || !ok || user.deletedAt) throw new UnauthorizedException('Invalid credentials');
     // A USER (signed up in the app, P2.8) may follow their claims and drafts.
     if (user.role !== UserRole.PLACE_OWNER && user.role !== UserRole.USER) {
@@ -172,7 +173,7 @@ export class AuthService {
   private async redeemer(phone: string, password: string) {
     const existing = await this.prisma.user.findUnique({ where: { phone } });
     if (existing) {
-      const ok = await bcrypt.compare(password, existing.password);
+      const ok = !!existing.password && (await bcrypt.compare(password, existing.password));
       // Staff (or any non-owner) accounts can never be claimed into.
       if (!ok || existing.role !== UserRole.PLACE_OWNER) throw new UnauthorizedException('Invalid credentials');
       return { phone, existing, passwordHash: null };
