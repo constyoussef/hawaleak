@@ -115,7 +115,7 @@ describe('place page', () => {
       landmarkAr: 'جنب المسجد',
     })
     renderUi(<PlaceDetailScreen />)
-    expect(screen.getByText('إزاي توصل')).toBeTruthy()
+    expect(screen.getByTestId('place-access')).toBeTruthy()
     expect(screen.getByText('الباب الجانبي')).toBeTruthy()
     expect(screen.getByText('البدروم')).toBeTruthy()
     expect(screen.getByText('جنب المسجد')).toBeTruthy()
@@ -135,15 +135,15 @@ describe('place page', () => {
     }
   })
 
-  it('has a collapsing top bar carrying the name', () => {
+  it('has a collapsing top bar with buttons only (no name)', () => {
     renderUi(<PlaceDetailScreen />)
     // Hidden from assistive tech until the cover has scrolled away.
     const bar = screen.getByTestId('place-top-bar', { includeHiddenElements: true })
     expect(bar).toBeTruthy()
-    // the name appears in the page header and again in the bar
+    // the name appears once, in the page header; the bar carries no title
     expect(
-      screen.getAllByText('صيدلية النور', { includeHiddenElements: true }).length,
-    ).toBeGreaterThanOrEqual(2)
+      screen.getAllByText('صيدلية النور', { includeHiddenElements: true }),
+    ).toHaveLength(1)
   })
 
   it('wires the save button to the save mutation', () => {
@@ -154,7 +154,7 @@ describe('place page', () => {
 
   it('hides call and WhatsApp when there is no number, keeps directions', () => {
     renderUi(<PlaceDetailScreen />)
-    expect(screen.queryByRole('button', { name: /اتصال/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^اتصال بـ/ })).toBeNull()
     expect(screen.queryByText('واتساب')).toBeNull()
     expect(screen.getByText('الاتجاهات')).toBeTruthy()
   })
@@ -162,7 +162,7 @@ describe('place page', () => {
   it('shows call and WhatsApp when the place has a phone', () => {
     mockPlace.current = place({ phone: '01000000000' })
     renderUi(<PlaceDetailScreen />)
-    expect(screen.getByRole('button', { name: /اتصال/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^اتصال بـ/ })).toBeTruthy()
     expect(screen.getByText('واتساب')).toBeTruthy()
   })
 
@@ -180,7 +180,7 @@ describe('place page', () => {
   it('passes the place id to call, WhatsApp and directions', () => {
     mockPlace.current = place({ phone: '01000000000', addressAr: 'شارع النصر' })
     renderUi(<PlaceDetailScreen />)
-    fireEvent.press(screen.getByRole('button', { name: /اتصال/ }))
+    fireEvent.press(screen.getByRole('button', { name: /^اتصال بـ/ }))
     fireEvent.press(screen.getByText('واتساب'))
     fireEvent.press(screen.getAllByText('الاتجاهات')[0])
     expect(callPlace).toHaveBeenCalledWith('01000000000', 'p1')
@@ -191,10 +191,10 @@ describe('place page', () => {
   it('shows the distance numeral when the data has it, hides it otherwise', () => {
     mockPlace.current = place({ distanceKm: 0.4 })
     const { unmount } = renderUi(<PlaceDetailScreen />)
-    expect(screen.getByLabelText('400 م')).toBeTruthy()
+    expect(screen.getByText('400 م')).toBeTruthy()
     unmount()
     mockPlace.current = place()
     renderUi(<PlaceDetailScreen />)
-    expect(screen.queryByLabelText('400 م')).toBeNull()
+    expect(screen.queryByText('400 م')).toBeNull()
   })
 })

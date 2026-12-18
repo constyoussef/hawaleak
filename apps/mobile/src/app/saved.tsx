@@ -13,7 +13,6 @@ import {
   SaveButton,
   SkeletonRow,
 } from '@/components/ui'
-import { GroupedItem } from '@/components/places/GroupedItem'
 import { OpenNowRow } from '@/components/home/OpenNowRow'
 import { useSavedStrings } from '@/i18n/saved'
 import { placesCount } from '@/lib/plurals'
@@ -95,8 +94,8 @@ export default function SavedScreen() {
               styles.list,
               { paddingHorizontal: margin, paddingBottom: space.xxxl },
             ]}
-            renderItem={({ item, index }) => (
-              <GroupedItem index={index} count={places.length}>
+            renderItem={({ item }) => (
+              <View style={styles.card}>
                 <OpenNowRow
                   place={item}
                   trailing={
@@ -107,7 +106,7 @@ export default function SavedScreen() {
                     />
                   }
                 />
-              </GroupedItem>
+              </View>
             )}
           />
           <ArcRefreshIndicator refreshing={refreshing} />
@@ -125,4 +124,5 @@ const makeStyles = (t: Theme) =>
     pad: { gap: space.lg },
     header: { marginHorizontal: -space.lg, paddingBottom: space.sm },
     list: {},
+    card: { paddingBottom: space.md },
   })

@@ -55,6 +55,23 @@ export const ar = defineSource({
   // cuisines.ts
   deliversFeature: 'بيوصّل',
   open24HoursFeature: '24 ساعة',
+
+  // RestaurantPage
+  cuisineLabel: 'المطبخ',
+  avgMealStat: 'الوجبة في المتوسط',
+  deliveryStat: 'توصيل',
+  deliveryAvailable: 'متاح',
+  orderByPhone: 'اطلب بالتليفون',
+  menuCardSubtitle: 'الأصناف والأسعار',
+  seeAll: 'شوف الكل',
+  openMenuCardA11y: 'المنيو، شوف الكل',
+
+  // MenuScreen
+  menuLinkNote: 'المنيو على رابط خارجي.',
+  callAndOrder: 'اتصل واطلب',
+  whatsapp: 'واتساب',
+  menuUnavailable: 'مفيش منيو متاح',
+  tapToZoom: 'اضغط على الصورة للتكبير',
 })
 
 export const en = defineLocale<typeof ar, 'en'>()({
@@ -106,6 +123,21 @@ export const en = defineLocale<typeof ar, 'en'>()({
 
   deliversFeature: 'Delivers',
   open24HoursFeature: '24 hours',
+
+  cuisineLabel: 'Cuisine',
+  avgMealStat: 'Average meal',
+  deliveryStat: 'Delivery',
+  deliveryAvailable: 'Available',
+  orderByPhone: 'Order by phone',
+  menuCardSubtitle: 'Items and prices',
+  seeAll: 'See all',
+  openMenuCardA11y: 'Menu, see all',
+
+  menuLinkNote: 'The menu is on an external link.',
+  callAndOrder: 'Call to order',
+  whatsapp: 'WhatsApp',
+  menuUnavailable: 'No menu available',
+  tapToZoom: 'Tap the photo to zoom',
 })
 
 export const restaurantsCatalogue = createCatalogue(ar, { en })

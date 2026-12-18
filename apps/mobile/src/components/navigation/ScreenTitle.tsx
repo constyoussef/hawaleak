@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native'
-import { useLocale } from '@hawaleak/i18n'
-import { AppText, IconButton } from '@/components/ui'
-import { useNavigationStrings } from '@/i18n/navigation'
+import { AppText } from '@/components/ui'
+import { HeaderBar } from './AppHeader'
 import { space } from '@/theme'
 
 export interface ScreenTitleProps {
@@ -12,21 +11,18 @@ export interface ScreenTitleProps {
   onBack?: () => void
 }
 
-/** Screen header for pages that draw their own: optional back button, largeHeading title, ink2 subtitle. */
+/** Screen header for pages that draw their own: the centred HeaderBar with a back button, or a large start-aligned title on tab roots. */
 export function ScreenTitle({ title, subtitle, onBack }: ScreenTitleProps) {
-  const { isRTL } = useLocale()
-  const s = useNavigationStrings()
+  // With a back button: the shared centred header row. Tab roots keep the large start-aligned title.
+  if (onBack) {
+    return (
+      <View style={styles.bar}>
+        <HeaderBar onBack={onBack} title={title} subtitle={subtitle} />
+      </View>
+    )
+  }
   return (
     <View style={styles.wrap}>
-      {onBack ? (
-        <IconButton
-          // RTL: "back" points to the right edge, so the glyph flips with the layout.
-          icon={isRTL ? 'chevron-forward' : 'chevron-back'}
-          iconSize={24}
-          accessibilityLabel={s.back}
-          onPress={onBack}
-        />
-      ) : null}
       <View style={styles.texts}>
         <AppText variant="largeHeading" accessibilityRole="header">
           {title}
@@ -42,6 +38,7 @@ export function ScreenTitle({ title, subtitle, onBack }: ScreenTitleProps) {
 }
 
 const styles = StyleSheet.create({
+  bar: { paddingTop: space.sm, paddingBottom: space.sm },
   wrap: {
     paddingHorizontal: space.lg,
     paddingTop: space.sm,

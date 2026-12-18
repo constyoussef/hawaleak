@@ -4,7 +4,7 @@ import type { PublicPlace } from '@hawaleak/types'
 import { inLocale } from '@hawaleak/i18n/testing'
 import { renderUi } from '@/components/ui/__tests__/testUtils'
 import { HoursSection } from '@/components/places/HoursSection'
-import { AboutSection } from '@/components/profile/AboutSection'
+import { HelpSection } from '@/components/profile/HelpSection'
 import { identityFor } from '@/components/profile/ProfileHeader'
 import { cairoDay } from '@/lib/format'
 import { dayHoursLabel } from '@/lib/hoursForm'
@@ -19,8 +19,8 @@ jest.mock('@/lib/support', () => ({
 /** Review fixes on top of P3a-1…5: the account tab follows the language; closed days come from the data. */
 describe('account tab in English', () => {
   it('sections read the active language', () => {
-    renderUi(inLocale('en', <AboutSection />))
-    expect(screen.getByText('About')).toBeTruthy()
+    renderUi(inLocale('en', <HelpSection />))
+    expect(screen.getByText('Help')).toBeTruthy()
     expect(screen.getByText('Privacy policy')).toBeTruthy()
   })
 

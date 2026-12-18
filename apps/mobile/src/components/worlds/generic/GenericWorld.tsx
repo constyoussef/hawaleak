@@ -7,7 +7,6 @@ import { useLocale } from '@hawaleak/i18n'
 import {
   ArcRefresh,
   ArcRefreshIndicator,
-  CategoryIcon,
   Chip,
   isIconName,
   Numeral,
@@ -140,13 +139,10 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
       collecting={collecting}
       anyFilter={anyFilter}
       onClear={clear}
-      renderItem={(item, index) => (
+      renderItem={(item) => (
         <GenericPlace
           place={item}
           tint={tint}
-          icon={category.icon}
-          colorKey={category.colorKey}
-          lastOfRun={items[index + 1] === undefined || !!items[index + 1].coverImage}
         />
       )}
       empty={{
@@ -158,19 +154,13 @@ export function GenericWorld({ category, openNowParam }: WorldListProps) {
   )
 }
 
-/** A place with a photo is a large card; without one (or when the photo fails) a compact row led by the category glyph. */
+/** A place with a photo is a large card; without one (or when the photo fails) a compact card. */
 function GenericPlace({
   place,
   tint,
-  icon,
-  colorKey,
-  lastOfRun,
 }: {
   place: PublicPlace
   tint: Tint
-  icon: string
-  colorKey: string
-  lastOfRun: boolean
 }) {
   const styles = useThemedStyles(makeStyles)
   const [failed, setFailed] = useState(false)
@@ -178,9 +168,8 @@ function GenericPlace({
     return <PhotoPlace place={place} tint={tint} onError={() => setFailed(true)} />
   }
   return (
-    <View>
-      <PlaceRow place={place} tint={tint} leading={<CategoryIcon icon={icon} colorKey={colorKey} size={48} />} />
-      {lastOfRun ? null : <View style={styles.rule} />}
+    <View style={styles.rowCard}>
+      <PlaceRow place={place} tint={tint} />
     </View>
   )
 }
@@ -263,7 +252,7 @@ const makeStyles = (t: Theme) =>
     chips: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg },
     note: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.lg },
     list: { paddingBottom: space.giant },
-    rule: { height: 1, marginHorizontal: space.lg, backgroundColor: t.colors.separator },
+    rowCard: { paddingHorizontal: space.lg, paddingTop: space.md },
     card: { marginHorizontal: space.lg, marginVertical: space.md },
     cardBody: { gap: space.md },
     photo: {

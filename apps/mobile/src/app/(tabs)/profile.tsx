@@ -3,24 +3,23 @@ import { useRouter } from 'expo-router'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import { useTabBarInset } from '@/components/navigation/TabBar'
 import { AppText, ListRow } from '@/components/ui'
-import { ActivitySection } from '@/components/profile/ActivitySection'
-import { AboutSection } from '@/components/profile/AboutSection'
-import { AppearancePicker } from '@/components/profile/AppearancePicker'
-import { LogoutRow } from '@/components/profile/LogoutRow'
+import { AccountGroup } from '@/components/profile/AccountGroup'
+import { OwnerWork, StaffWork } from '@/components/profile/ActivitySection'
+import { HelpSection } from '@/components/profile/HelpSection'
 import { OwnerEntry } from '@/components/profile/OwnerEntry'
 import { PrivacySection } from '@/components/profile/PrivacySection'
 import { ProfileGroup } from '@/components/profile/ProfileGroup'
 import { ProfileHeader } from '@/components/profile/ProfileHeader'
+import { ProfileTiles } from '@/components/profile/ProfileTiles'
 import { SavedSection } from '@/components/profile/SavedSection'
 import { StaffEntry } from '@/components/profile/StaffEntry'
-import { SupportSection } from '@/components/profile/SupportSection'
 import { VersionFooter } from '@/components/profile/VersionFooter'
 import { useAccountStrings } from '@/i18n/account'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
 /**
- * أنت (You): header, saved places, activity/work (when there is a session), the owner bridge,
- * preferences, privacy, help, about, sign out. Only real, wired entries show.
+ * أنت (You): header, staff workspace, quick tiles, saved places, the owner bridge, settings,
+ * help, account (sign out / delete). Only real, wired entries show.
  */
 export default function ProfileScreen() {
   const account = useAccountStrings()
@@ -42,13 +41,13 @@ export default function ProfileScreen() {
           </AppText>
           <ProfileHeader />
           <View style={styles.sections}>
-            <SavedSection />
-            <ActivitySection />
+            <StaffWork />
+            <ProfileTiles />
+            <SavedSection margin={margin} />
+            <OwnerWork />
             <OwnerEntry />
-            <AppearancePicker />
             <PrivacySection />
-            <SupportSection />
-            <AboutSection />
+            <HelpSection />
             {__DEV__ ? (
               <ProfileGroup title="Dev">
                 <ListRow
@@ -59,7 +58,7 @@ export default function ProfileScreen() {
                 />
               </ProfileGroup>
             ) : null}
-            <LogoutRow />
+            <AccountGroup />
           </View>
           <StaffEntry />
           <VersionFooter />

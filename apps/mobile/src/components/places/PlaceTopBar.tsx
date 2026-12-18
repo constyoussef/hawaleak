@@ -1,25 +1,27 @@
-import { StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useLocale } from '@hawaleak/i18n'
-import { IconButton, SaveButton, Text } from '@/components/ui'
+import { IconButton, SaveButton } from '@/components/ui'
 import { usePlaceStrings } from '@/i18n/place'
 import { space, useThemedStyles, type Theme } from '@/theme'
 
-/** The place page's collapsed top bar: back, the name, save. Fades in through `barStyle` (see useCollapsingHeader). */
+/** The place page's collapsed top bar: back, share and save only (the name stays in the page). Fades in through `barStyle` (see useCollapsingHeader). */
 export function PlaceTopBar({
-  name,
   saved,
   onToggleSave,
+  onShare,
   visible,
   barStyle,
   top,
   height,
 }: {
-  name: string
+  /** Kept for callers; the bar shows buttons only. */
+  name?: string
   saved: boolean
   onToggleSave: () => void
+  onShare?: () => void
   visible: boolean
   barStyle: StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>
   /** Status bar inset. */
@@ -45,9 +47,10 @@ export function PlaceTopBar({
         accessibilityLabel={t.back}
         onPress={() => router.back()}
       />
-      <Text variant="sectionHeading" numberOfLines={1} style={styles.title}>
-        {name}
-      </Text>
+      <View style={styles.spacer} />
+      {onShare ? (
+        <IconButton icon="share-outline" accessibilityLabel={t.share} onPress={onShare} />
+      ) : null}
       <SaveButton
         saved={saved}
         accessibilityLabel={saved ? t.removeFromSaved : t.save}
@@ -72,5 +75,5 @@ const makeStyles = (t: Theme) =>
       borderBottomWidth: 1,
       borderBottomColor: t.colors.separator,
     },
-    title: { flex: 1 },
+    spacer: { flex: 1 },
   })

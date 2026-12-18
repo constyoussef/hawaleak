@@ -197,14 +197,23 @@ export function keyAttribute(
   },
   definitions: AttributeDefinition[],
   locale: LocaleCode = currentLocale(),
+  options: { skip24h?: boolean } = {},
 ): string | null {
   const t = formatText(locale)
   const parts = [
-    place.isOpen24Hours ? t.hours24 : null,
+    place.isOpen24Hours && !options.skip24h ? t.hours24 : null,
     ...attributeChips(definitions, place.attributes, { onlyCard: true }),
     place.hasDelivery ? t.delivers : null,
   ].filter((p): p is string => !!p)
   return parts.length > 0 ? parts.slice(0, 2).join(t.separator) : place.district
+}
+
+/** True when the status line already says the place is open all day (so a "24 hours" chip would repeat it). */
+export function statusSaysOpen24h(place: {
+  isOpen24Hours: boolean
+  openStatus?: OpenStatus | null
+}): boolean {
+  return place.isOpen24Hours && !!place.openStatus?.openNow && !place.openStatus.closesAt
 }
 
 /** "آخر تحديث" phrase: النهارده / امبارح / من N يوم / من N شهر (Cairo calendar days). */

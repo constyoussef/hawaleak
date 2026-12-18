@@ -164,9 +164,8 @@ export function PharmacyWorld({ category, openNowParam }: WorldListProps) {
       anyFilter={anyFilter}
       onClear={clear}
       hideEmpty={!!answer}
-      renderItem={(p, i) => (
-        <View>
-          {i > 0 ? <View style={styles.rule} /> : null}
+      renderItem={(p) => (
+        <View style={styles.card}>
           <PlaceRow place={p} tint={tint} />
         </View>
       )}
@@ -183,7 +182,7 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     pad: { paddingHorizontal: space.lg },
     header: { gap: space.xl, paddingTop: space.sm, paddingBottom: space.md },
-    rule: { height: 1, marginHorizontal: space.lg, backgroundColor: t.colors.separator },
+    card: { paddingHorizontal: space.lg, paddingTop: space.md },
     sectionTitle: { marginBottom: space.md },
     listHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
     skeletonPanel: { height: 280, borderRadius: radius.xl, backgroundColor: t.colors.surface2, marginHorizontal: space.lg },

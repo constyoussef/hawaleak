@@ -10,8 +10,7 @@ import { logout } from '@/lib/api'
 import { account } from '@/i18n/account'
 import { ProfileHeader } from '../ProfileHeader'
 import { LogoutRow } from '../LogoutRow'
-import { AboutSection } from '../AboutSection'
-import { SupportSection } from '../SupportSection'
+import { HelpSection } from '../HelpSection'
 import { VersionFooter } from '../VersionFooter'
 
 jest.mock('expo-secure-store', () => ({}))
@@ -116,17 +115,17 @@ describe('LogoutRow', () => {
   })
 })
 
-describe('SupportSection and AboutSection', () => {
+describe('HelpSection', () => {
   it('opens the WhatsApp link', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
-    renderUi(<SupportSection />)
+    renderUi(<HelpSection />)
     fireEvent.press(screen.getByText('تواصل معنا على واتساب'))
     expect(open).toHaveBeenCalledWith('https://wa.me/201555822172')
   })
 
   it('has one privacy entry and no terms page that does not exist', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
-    renderUi(<AboutSection />)
+    renderUi(<HelpSection />)
     expect(screen.getAllByText('سياسة الخصوصية')).toHaveLength(1)
     fireEvent.press(screen.getByText('سياسة الخصوصية'))
     expect(open).toHaveBeenCalledWith('https://hawaleak.com/ar/privacy')

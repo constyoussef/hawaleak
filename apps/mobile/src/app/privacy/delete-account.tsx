@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import {
-  I18nManager,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -11,13 +10,13 @@ import {
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { HeaderBar } from '@/components/navigation/AppHeader'
 import { ScreenSafeArea } from '@/components/layout/ScreenSafeArea'
 import {
   AppText,
   Banner,
   Button,
   ConfirmDialog,
-  IconButton,
   TextField,
   useToast,
 } from '@/components/ui'
@@ -117,17 +116,11 @@ export default function DeleteAccountScreen() {
   return (
     <View style={styles.screen}>
       <ScreenSafeArea>
-        <View style={styles.bar}>
-          <IconButton
-            icon={I18nManager.isRTL ? 'chevron-forward' : 'chevron-back'}
-            iconSize={24}
-            accessibilityLabel={sec.back}
-            onPress={() => router.back()}
-          />
-          <AppText variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.title}>
-            {s.title}
-          </AppText>
-        </View>
+        <HeaderBar
+          onBack={() => router.back()}
+          backLabel={sec.back}
+          title={s.title}
+        />
         <KeyboardAvoidingView
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -219,14 +212,6 @@ const makeStyles = (t: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.colors.canvas },
     flex: { flex: 1 },
-    bar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
-      paddingHorizontal: space.md,
-      paddingVertical: space.sm,
-    },
-    title: { flex: 1 },
     content: {
       paddingHorizontal: space.xl,
       paddingTop: space.md,

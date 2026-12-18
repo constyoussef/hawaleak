@@ -1,5 +1,5 @@
 import { EmberScreen } from '@/components/restaurants/EmberScreen'
-import { RestaurantProfile } from '@/components/restaurants/RestaurantProfile'
+import { RestaurantPage } from '@/components/restaurants/RestaurantPage'
 import { RestaurantsScreen } from '@/components/restaurants/RestaurantsScreen'
 import { LabWorld } from './lab/LabWorld'
 import { makeupAccent } from './makeup/accent'
@@ -38,7 +38,7 @@ import type { World } from './world'
 const gymAccent = () => consumerGym.brand
 
 const WORLDS: Record<string, World> = {
-  restaurant: { List: RestaurantsScreen, Profile: RestaurantProfile, Frame: EmberScreen, tile: RingsMotif },
+  restaurant: { List: RestaurantsScreen, Profile: RestaurantPage, Frame: EmberScreen, tile: RingsMotif },
   pharmacy: { List: PharmacyWorld, Profile: PharmacyPage, tile: CrossMotif },
   clinic: { List: ClinicsWorld, Profile: ClinicPage, tile: PulseMotif },
   cafe: { List: CafeWorld, Profile: CafePage, tile: SteamMotif },

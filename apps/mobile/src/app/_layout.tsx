@@ -63,6 +63,7 @@ function ThemedStack() {
             name="place/[id]"
             options={{ headerShown: false, animation: reduced ? 'none' : 'fade' }}
           />
+          <Stack.Screen name="place/[id]/menu" options={{ headerShown: false }} />
           {/* Reels left the tab bar; the screen stays as an always-dark stack route. */}
           <Stack.Screen
             name="doctor/[id]"

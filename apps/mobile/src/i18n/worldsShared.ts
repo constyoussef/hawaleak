@@ -11,6 +11,8 @@ export const ar = defineSource({
   directions: 'الاتجاهات',
   customCallA11y: '{label}، {name}',
   commaSeparator: '، ',
+  openDetails: 'فتح التفاصيل',
+  rowActionsHint: 'اضغط مطولًا لعرض المزيد من الخيارات',
 
   // CollectingEmpty
   collectingTitle: 'لسه بنجمع {category}',
@@ -75,6 +77,8 @@ export const en = defineLocale<typeof ar, 'en'>()({
   directions: 'Directions',
   customCallA11y: '{label}, {name}',
   commaSeparator: ', ',
+  openDetails: 'Open details',
+  rowActionsHint: 'Long press for more actions',
 
   collectingTitle: 'Still collecting {category}',
   collectingTitleInPlace: 'Still collecting {category} in {place}',

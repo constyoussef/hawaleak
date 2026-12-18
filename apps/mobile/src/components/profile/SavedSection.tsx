@@ -1,58 +1,49 @@
 import { useMemo } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import { ListRow } from '@/components/ui'
-import { OpenNowRow } from '@/components/home/OpenNowRow'
+import { SectionHeader } from '@/components/ui'
+import { MiniPlaceCard } from '@/components/home/MiniPlaceCard'
 import { usePlacesByIds } from '@/hooks/usePlaces'
-import { useSavedStrings } from '@/i18n/saved'
+import { useAccountStrings } from '@/i18n/account'
 import { useSavedStore } from '@/store/useSavedStore'
-import { RowIcon } from './RowIcon'
-import { ProfileGroup } from './ProfileGroup'
-import { NavRow } from './NavRow'
 import { space } from '@/theme'
 
-const PREVIEW = 3
+/** Most saved places shown here; «الكل» opens the full list (`/saved`). */
+export const SAVED_PREVIEW = 10
 
 /**
- * The top of the You tab: up to three saved places and a "See all" row to
- * the full list (`/saved`), or one quiet line when nothing is saved yet.
+ * «اللي حفظته»: saved places as a small horizontal row of cards. Renders
+ * nothing when none are saved (the quick tile carries the count).
  */
-export function SavedSection() {
-  const s = useSavedStrings()
+export function SavedSection({ margin = 0 }: { margin?: number }) {
+  const s = useAccountStrings().saved
   const router = useRouter()
   // Select the stored object (stable reference); a fresh Object.keys() array
   // from the selector would re-render forever under zustand 5.
   const saved = useSavedStore((st) => st.saved)
-  const ids = useMemo(() => Object.keys(saved), [saved])
-  // Only the newest few are fetched; the full list lives on /saved.
-  const previewIds = useMemo(() => ids.slice(-PREVIEW).reverse(), [ids])
-  const { places } = usePlacesByIds(previewIds)
-
-  if (ids.length === 0) {
-    return (
-      <ProfileGroup title={s.section.title}>
-        <ListRow
-          leading={<RowIcon name="bookmark-outline" tone="brand" />}
-          title={s.section.hint}
-        />
-      </ProfileGroup>
-    )
-  }
+  const ids = useMemo(() => Object.keys(saved).slice(-SAVED_PREVIEW).reverse(), [saved])
+  const { places } = usePlacesByIds(ids)
+  if (ids.length === 0 || places.length === 0) return null
 
   return (
-    <ProfileGroup title={s.section.title}>
-      {places.map((p) => (
-        <View key={p.id} style={styles.row}>
-          <OpenNowRow place={p} />
-        </View>
-      ))}
-      <NavRow
-        icon="bookmark-outline"
-        title={s.section.seeAll({ n: String(ids.length) })}
-        onPress={() => router.push('/saved')}
-      />
-    </ProfileGroup>
+    <View style={styles.section}>
+      <SectionHeader title={s.title} action={{ label: s.all, onPress: () => router.push('/saved') }} />
+      {/* Bleeds to the screen edges so cards scroll under the margin. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -margin }}
+        contentContainerStyle={[styles.strip, { paddingHorizontal: margin }]}
+      >
+        {places.map((p) => (
+          <MiniPlaceCard key={p.id} place={p} />
+        ))}
+      </ScrollView>
+    </View>
   )
 }
 
-const styles = StyleSheet.create({ row: { paddingHorizontal: space.xs } })
+const styles = StyleSheet.create({
+  section: { gap: space.md },
+  strip: { gap: space.sm },
+})

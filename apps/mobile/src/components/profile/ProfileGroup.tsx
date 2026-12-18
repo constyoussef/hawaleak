@@ -60,5 +60,5 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.separator,
       overflow: 'hidden',
     },
-    separator: { height: 1, marginStart: space.lg + 36 + space.md, backgroundColor: t.colors.separator },
+    separator: { height: 1, marginStart: space.lg + 32 + space.md, backgroundColor: t.colors.separator },
   })

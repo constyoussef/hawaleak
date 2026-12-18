@@ -1,18 +1,15 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog, ListRow } from '@/components/ui'
 import { useAccountStrings } from '@/i18n/account'
 import { logout } from '@/lib/api'
 import { canClaim, useAuthStore } from '@/store/useAuthStore'
-import { radius, useThemedStyles, type Theme } from '@/theme'
 import { RowIcon } from './RowIcon'
 
-/** The one sign-out row (destructive), shown only when signed in; asks first. */
+/** The sign-out row (destructive, no card of its own: it sits in the account group), shown only when signed in; asks first. */
 export function LogoutRow() {
   const user = useAuthStore((s) => s.user)
   const qc = useQueryClient()
-  const styles = useThemedStyles(makeStyles)
   const [confirming, setConfirming] = useState(false)
   const t = useAccountStrings().signOut
 
@@ -27,15 +24,14 @@ export function LogoutRow() {
 
   return (
     <>
-      <View style={styles.card}>
-        <ListRow
-          leading={<RowIcon name="log-out-outline" tone="danger" />}
-          title={t.row}
-          destructive
-          accessibilityLabel={t.row}
-          onPress={() => setConfirming(true)}
-        />
-      </View>
+      <ListRow
+        compact
+        leading={<RowIcon name="log-out-outline" tone="danger" />}
+        title={t.row}
+        destructive
+        accessibilityLabel={t.row}
+        onPress={() => setConfirming(true)}
+      />
       <ConfirmDialog
         visible={confirming}
         title={t.confirmTitle}
@@ -50,13 +46,3 @@ export function LogoutRow() {
   )
 }
 
-const makeStyles = (t: Theme) =>
-  StyleSheet.create({
-    card: {
-      backgroundColor: t.colors.surface,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: t.colors.separator,
-      overflow: 'hidden',
-    },
-  })
