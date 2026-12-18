@@ -71,8 +71,8 @@ jest.mock('@/hooks/useDoctors', () => ({
 jest.mock('@/components/doctors/DoctorsTodayCard', () => ({
   DoctorsTodayCard: () => null,
 }))
-jest.mock('@/components/places/NightPharmacyCard', () => ({
-  NightPharmacyCard: () => null,
+jest.mock('@/hooks/useAiAccess', () => ({
+  useAiEntry: () => ({ visible: true, open: jest.fn() }),
 }))
 
 const pending = {
@@ -217,7 +217,7 @@ describe('HomeScreen', () => {
       expect(mockPush).toHaveBeenCalledWith('/doctors')
     })
 
-    it('renders the compact grid with all categories, including zero-count ones', () => {
+    it('renders one chip row with all categories, including zero-count ones', () => {
       mockArea.mockReturnValue(
         areaState({
           isPending: false,
@@ -225,7 +225,7 @@ describe('HomeScreen', () => {
         }),
       )
       renderUi(<HomeScreen />)
-      expect(screen.getByTestId('home-category-grid')).toBeTruthy()
+      expect(screen.getByTestId('home-category-chips')).toBeTruthy()
       for (const label of ['صيدليات', 'مطاعم', 'عيادات', 'كافيهات', 'حلاقين', 'جيم']) {
         expect(screen.getByLabelText(new RegExp(`^${label}`))).toBeTruthy()
       }
@@ -279,7 +279,7 @@ describe('HomeScreen', () => {
         mockSaved.places = [{ id: 'p1', name: 'Sun Pharmacy', nameAr: 'صيدلية الشمس' }]
         renderUi(<HomeScreen />)
         expect(screen.getByText('اللي حفظته')).toBeTruthy()
-        fireEvent.press(screen.getByLabelText('صيدلية الشمس'))
+        fireEvent.press(screen.getByLabelText(/^صيدلية الشمس/))
         expect(mockPush).toHaveBeenCalledWith('/place/p1')
         fireEvent.press(screen.getAllByText('الكل')[0])
         expect(mockPush).toHaveBeenCalledWith('/saved')
@@ -289,6 +289,22 @@ describe('HomeScreen', () => {
         renderUi(<HomeScreen />)
         expect(screen.queryByText('اللي حفظته')).toBeNull()
       })
+    })
+
+    it('has the three quick filters, which open the filtered search', () => {
+      renderUi(<HomeScreen />)
+      fireEvent.press(screen.getByText('بيوصّل'))
+      expect(mockPush).toHaveBeenCalledWith('/search?delivery=1')
+    })
+
+    it('has no "everything around you" title', () => {
+      renderUi(<HomeScreen />)
+      expect(screen.queryByText('كل اللي حواليك')).toBeNull()
+    })
+
+    it('shows the Ask Around card at the end of the page', () => {
+      renderUi(<HomeScreen />)
+      expect(screen.getByTestId('home-ask-around')).toBeTruthy()
     })
 
     it('pads the content bottom for the floating tab bar', () => {

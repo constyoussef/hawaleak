@@ -15,12 +15,17 @@ import {
   Skeleton,
   Wordmark,
 } from '@/components/ui'
-import { buildGridItems, CategoryGrid } from '@/components/home/CategoryGrid'
+import { buildGridItems } from '@/components/home/CategoryGrid'
+import { CategoryChips } from '@/components/home/CategoryChips'
+import { QuickFilters } from '@/components/home/QuickFilters'
+import { NightPharmaciesCard } from '@/components/home/NightPharmaciesCard'
+import { RecentSearchChips } from '@/components/home/RecentSearchChips'
+import { DeliveryStrip } from '@/components/home/DeliveryStrip'
+import { AskAroundCard } from '@/components/home/AskAroundCard'
 import { LocationRow } from '@/components/home/LocationRow'
 import { SavedStrip } from '@/components/home/SavedStrip'
 import { HomeSearch } from '@/components/home/HomeSearch'
 import { OpenNowRow } from '@/components/home/OpenNowRow'
-import { NightPharmacyCard } from '@/components/places/NightPharmacyCard'
 import { DoctorsTodayCard } from '@/components/doctors/DoctorsTodayCard'
 import { useTabBarInset } from '@/components/navigation/TabBar'
 import { NoAreaPanel } from '@/components/areas/NoAreaPanel'
@@ -157,12 +162,10 @@ export default function HomeScreen() {
             {resolved && status !== 'granted' ? (
               <LocationRow canAskAgain={canAskAgain} onRequest={() => void request()} />
             ) : null}
-            <SavedStrip margin={margin} />
-
             {area.isPending ? (
               <View testID="home-tiles-skeleton" style={styles.tilesSkeleton}>
-                {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton key={i} width={48} height={48} radius={radius.pill} />
+                {Array.from({ length: 5 }, (_, i) => (
+                  <Skeleton key={i} width={104} height={40} radius={radius.pill} />
                 ))}
               </View>
             ) : area.isError ? (
@@ -174,10 +177,9 @@ export default function HomeScreen() {
               />
             ) : (
               <>
-                <View style={styles.section}>
-                  <SectionHeader title={s.aroundYouTitle} />
-                  <CategoryGrid items={gridItems} />
-                </View>
+                <CategoryChips items={gridItems} margin={margin} />
+                <QuickFilters />
+                <NightPharmaciesCard />
                 <View style={styles.section}>
                   <SectionHeader
                     title={s.openNowTitle}
@@ -213,12 +215,12 @@ export default function HomeScreen() {
                     </View>
                   )}
                 </View>
-                {/* One contextual card at a time: doctors by day, pharmacies at night. */}
-                {daytime ? (
-                  <DoctorsTodayCard />
-                ) : (
-                  <NightPharmacyCard />
-                )}
+                {/* By day the doctors card; at night the pharmacies card sits under the filters. */}
+                {daytime ? <DoctorsTodayCard /> : null}
+                <RecentSearchChips margin={margin} />
+                <SavedStrip margin={margin} />
+                <DeliveryStrip margin={margin} enabled={!!area.data} />
+                <AskAroundCard />
               </>
             )}
             </>
@@ -255,7 +257,7 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.hairline,
       backgroundColor: t.colors.surface,
     },
-    tilesSkeleton: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.lg },
+    tilesSkeleton: { flexDirection: 'row', gap: space.sm, overflow: 'hidden' },
     section: { gap: space.lg },
     cards: { gap: space.md },
   })

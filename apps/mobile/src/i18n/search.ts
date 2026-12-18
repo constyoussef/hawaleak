@@ -11,6 +11,7 @@ export const ar = defineSource({
   chips: {
     openNow: 'فاتح دلوقتي',
     delivery: 'بيوصّل',
+    open24h: '24 ساعة',
   },
   shortcutsTitle: 'تدوّر على إيه؟',
   recent: {
@@ -22,6 +23,7 @@ export const ar = defineSource({
   allResults: 'كل النتايج',
   offersPrefix: 'بيقدّم: {offerings}',
   emptyTitle: 'مفيش نتايج لـ "{query}"',
+  emptyFilteredTitle: 'مفيش أماكن بالفلاتر دي',
   emptyFilteredHelper: 'جرّب تشيل الفلاتر أو تكتب كلمة تانية.',
   emptyDefaultHelper: 'جرّب كلمة تانية أو اسم النوع، زي صيدلية أو دكتور.',
   clearFilters: 'شيل الفلاتر',
@@ -35,6 +37,7 @@ export const en = defineLocale<typeof ar, 'en'>()({
   chips: {
     openNow: 'Open now',
     delivery: 'Delivers',
+    open24h: 'Open 24h',
   },
   shortcutsTitle: 'What are you looking for?',
   recent: {
@@ -46,6 +49,7 @@ export const en = defineLocale<typeof ar, 'en'>()({
   allResults: 'All results',
   offersPrefix: 'Offers: {offerings}',
   emptyTitle: 'No results for "{query}"',
+  emptyFilteredTitle: 'No places match these filters',
   emptyFilteredHelper: 'Try removing filters or searching for something else.',
   emptyDefaultHelper: 'Try another word or a category name, like pharmacy or doctor.',
   clearFilters: 'Clear filters',

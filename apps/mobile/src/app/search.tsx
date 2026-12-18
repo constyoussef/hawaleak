@@ -6,7 +6,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useLocale } from '@hawaleak/i18n'
 import type { PublicDoctor, PublicPlace } from '@hawaleak/types'
 import {
@@ -48,10 +48,14 @@ export default function SearchScreen() {
   const s = useSearchStrings()
   const styles = useThemedStyles(makeStyles)
   const router = useRouter()
-  const [text, setText] = useState('')
-  const [q, setQ] = useState('')
-  const [openNow, setOpenNow] = useState(false)
-  const [delivery, setDelivery] = useState(false)
+  // Home hands over a past search (`q`) or a quick filter (`openNow`, `delivery`, `open24h` = 1).
+  const params = useLocalSearchParams<{ q?: string; openNow?: string; delivery?: string; open24h?: string }>()
+  const [text, setText] = useState(params.q ?? '')
+  const [q, setQ] = useState((params.q ?? '').trim())
+  const [openNow, setOpenNow] = useState(params.openNow === '1')
+  const [delivery, setDelivery] = useState(params.delivery === '1')
+  const [open24h, setOpen24h] = useState(params.open24h === '1')
+  const filtered = openNow || delivery || open24h
 
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim()), 300)
@@ -62,9 +66,11 @@ export default function SearchScreen() {
   const allCategories = useCategories()
   // Every active category, not only those with places here (each world says honestly when it has none).
   const categories = allCategories
-  const query = useBrowse({ q, openNow, delivery }, { enabled: q.length > 0 })
+  const query = useBrowse({ q, openNow, delivery, open24h }, { enabled: q.length > 0 || filtered })
   const items = useMemo(() => flattenBrowse(query.data).items, [query.data])
   const doctorsQuery = useDoctors({ q, pageSize: 6 }, { enabled: q.length > 0 })
+  // A disabled query stays `isPending` forever in TanStack v5: only wait on doctors when they are asked for.
+  const doctorsLoading = q.length > 0 && doctorsQuery.isPending
   // Doctors lead, then places, then places that offer it (the prototype order).
   const sections = useMemo(() => {
     const d = flattenDoctors(doctorsQuery.data)
@@ -74,7 +80,7 @@ export default function SearchScreen() {
       ...all.filter((x) => x.key !== 'doctors'),
     ]
   }, [items, doctorsQuery.data])
-  const searching = text.trim().length > 0
+  const searching = text.trim().length > 0 || filtered
   const resultTotal = sections.reduce((n, s) => n + s.data.length, 0)
   // A thin result list offers to ask the assistant instead (when the API has it on).
   const aiEntry = useAiEntry()
@@ -96,7 +102,7 @@ export default function SearchScreen() {
     q.length > 0 &&
     q === text.trim() &&
     !query.isPending &&
-    !doctorsQuery.isPending &&
+    !doctorsLoading &&
     !query.isError
   // Remember a search on this device once it has settled (results or none),
   // the same moment the usage tracker counts it.
@@ -124,7 +130,7 @@ export default function SearchScreen() {
             onPress={() => router.back()}
           />
           <SearchField
-            autoFocus
+            autoFocus={!filtered && !params.q}
             value={text}
             onChangeText={setText}
             placeholder={s.placeholder}
@@ -146,6 +152,11 @@ export default function SearchScreen() {
               selected={delivery}
               onPress={() => setDelivery((v) => !v)}
             />
+            <Chip
+              label={s.chips.open24h}
+              selected={open24h}
+              onPress={() => setOpen24h((v) => !v)}
+            />
           </View>
         ) : null}
 
@@ -166,7 +177,7 @@ export default function SearchScreen() {
               {browse}
             </View>
           </ScrollView>
-        ) : query.isPending || doctorsQuery.isPending || q !== text.trim() ? (
+        ) : query.isPending || doctorsLoading || q !== text.trim() ? (
           <View testID="search-skeleton">
             <View style={styles.cards}>
               <Skeleton height={142} radius={18} />
@@ -234,20 +245,21 @@ export default function SearchScreen() {
             ListEmptyComponent={
               <View style={styles.pad}>
                 <EmptyState
-                  title={s.emptyTitle({ query: q })}
+                  title={q ? s.emptyTitle({ query: q }) : s.emptyFilteredTitle}
                   helper={
-                    openNow || delivery
+                    filtered
                       ? s.emptyFilteredHelper
                       : s.emptyDefaultHelper
                   }
                   icon="search-outline"
                   action={
-                    openNow || delivery
+                    filtered
                       ? {
                           label: s.clearFilters,
                           onPress: () => {
                             setOpenNow(false)
                             setDelivery(false)
+                            setOpen24h(false)
                           },
                         }
                       : { label: s.clearSearch, onPress: () => setText('') }

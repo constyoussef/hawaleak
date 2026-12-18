@@ -1,21 +1,19 @@
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import type { PublicPlace } from '@hawaleak/types'
-import { CategoryIcon, SectionHeader, Text } from '@/components/ui'
+import { SectionHeader } from '@/components/ui'
+import { MiniPlaceCard } from './MiniPlaceCard'
 import { usePlacesByIds } from '@/hooks/usePlaces'
 import { useHomeStrings } from '@/i18n/home'
-import { placeCategory } from '@/lib/categories'
-import { displayName } from '@/lib/format'
 import { useSavedStore } from '@/store/useSavedStore'
-import { radius, space, useThemedStyles, type Theme } from '@/theme'
+import { space, useThemedStyles, type Theme } from '@/theme'
 
 /** Most saved places shown on home; "All" opens the full list. */
 export const SAVED_LIMIT = 10
 
 /**
- * For returning users: the places saved on this device as a row of compact
- * chips. Renders nothing when none are saved or while they load.
+ * For returning users: the places saved on this device as a row of small
+ * cards. Renders nothing when none are saved or while they load.
  */
 export function SavedStrip({ margin }: { margin: number }) {
   const s = useHomeStrings()
@@ -39,42 +37,15 @@ export function SavedStrip({ margin }: { margin: number }) {
         contentContainerStyle={[styles.strip, { paddingHorizontal: margin }]}
       >
         {places.map((p) => (
-          <Chip key={p.id} place={p} onPress={() => router.push(`/place/${p.id}`)} />
+          <MiniPlaceCard key={p.id} place={p} />
         ))}
       </ScrollView>
     </View>
   )
 }
 
-function Chip({ place, onPress }: { place: PublicPlace; onPress: () => void }) {
-  const styles = useThemedStyles(makeStyles)
-  const category = placeCategory(place)
-  const name = displayName(place)
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={styles.chip}>
-      <CategoryIcon icon={category.icon} colorKey={category.colorKey} size={28} />
-      <Text variant="label" numberOfLines={1} style={styles.name}>
-        {name}
-      </Text>
-    </Pressable>
-  )
-}
-
-const makeStyles = (t: Theme) =>
+const makeStyles = (_t: Theme) =>
   StyleSheet.create({
     section: { gap: space.lg },
     strip: { gap: space.sm },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
-      minHeight: 44,
-      maxWidth: 160,
-      paddingHorizontal: space.md,
-      borderRadius: radius.pill,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.hairline,
-    },
-    name: { flexShrink: 1 },
   })
