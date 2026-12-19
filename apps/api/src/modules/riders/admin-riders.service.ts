@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common'
 import { Prisma, RiderStatus, UserRole } from '@prisma/client'
 import * as bcrypt from 'bcryptjs'
 import type { AdminRiderView } from '@hawaleak/types'
@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma.service'
 import { normalizePhone } from '../auth/phone'
 import { SessionsService } from '../auth/sessions.service'
 import { audit } from '../business/memberships'
+import { afterCommit, PushService } from '../push/push.service'
 import type { AdminRiderCreateDto, AdminRiderListQueryDto } from './dto/admin-riders.dto'
 import { generateOneTimePassword } from './one-time-password'
 import { ACTIVE_STATUSES } from './rider-state-machine'
@@ -30,7 +31,10 @@ export class AdminRidersService {
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
     private readonly riders: RidersService,
+    @Optional() private readonly push?: PushService,
   ) {}
+
+  private readonly log = new Logger('AdminRiders')
 
   /** GET /platform/riders */
   async list(q: AdminRiderListQueryDto) {
@@ -106,6 +110,11 @@ export class AdminRidersService {
           after: { status: RiderStatus.ACTIVE },
         })
       })
+      // A first approval (PENDING to ACTIVE) tells the rider; a re-activation after a suspension does not.
+      const push = this.push
+      if (push && profile.status === RiderStatus.PENDING) {
+        afterCommit(this.log, () => push.sendToUser(profile.userId, 'delivery', { id: 'delivery.rider.approved' }))
+      }
     }
     return { data: await this.view(id) }
   }

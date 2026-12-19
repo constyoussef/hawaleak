@@ -224,6 +224,12 @@ POST /platform/location/:targetType/:id/resolve | JwtAuthGuard,PermissionGuard |
 GET /places/:id/location-history | JwtAuthGuard,PermissionGuard | ADMIN
 `
 
+/** Push tokens (ADR-029): any signed-in audience except admin web; no permission, only the caller's own tokens. */
+const PUSH = `
+PUT /me/push-token | JwtAuthGuard | -
+DELETE /me/push-token | JwtAuthGuard | -
+`
+
 /** Hawaleak AI (docs/architecture/hawaleak-ai): behind the AI flag; public routes also need ai.use and aud=app. */
 const AI = `
 POST /ai/conversations | AiEnabledGuard,JwtAuthGuard,PermissionGuard,AiAudienceGuard | PLACE_OWNER,USER
@@ -297,7 +303,7 @@ function admits(r: Route, role: UserRole, aud?: string | string[]): boolean {
 
 const ROLES = Object.values(UserRole)
 const expected = new Map(
-  [BEFORE, ADDED, BUILDINGS, ACCOUNT, AI]
+  [BEFORE, ADDED, BUILDINGS, ACCOUNT, PUSH, AI]
     .join('\n')
     .trim()
     .split('\n')

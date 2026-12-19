@@ -21,6 +21,7 @@ model Session {
   /// password-only session. Tokens carry it as `amr`.
   mfaAt         DateTime?
   refreshTokens RefreshToken[]
+  pushTokens    PushToken[]
 
   @@index([userId])
 }

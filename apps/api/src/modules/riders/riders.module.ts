@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { AuthModule } from '../auth/auth.module'
 import { BusinessModule } from '../business/business.module'
+import { PushModule } from '../push/push.module'
 import { AdminDeliveryRequestsController } from './admin-delivery-requests.controller'
 import { BusinessDeliveriesController } from './business-deliveries.controller'
 import { DeliveryDispatchService } from './delivery-dispatch.service'
@@ -18,7 +19,7 @@ import { RidersEnabledGuard } from './riders-enabled.guard'
 import { RidersService } from './riders.service'
 
 @Module({
-  imports: [AuthModule, BusinessModule],
+  imports: [AuthModule, BusinessModule, PushModule],
   controllers: [
     RidersAuthController,
     RiderTasksController,

@@ -215,6 +215,8 @@ export class SessionsService {
       where: { id: sessionId, revokedAt: null },
       data: { revokedAt: now, revokeReason: reason },
     });
+    // The device signed out: it must stop getting pushes (ADR-029).
+    await this.prisma.pushToken.deleteMany({ where: { sessionId } });
   }
 
   /** Revoke every open session of a user; returns how many were open. */
@@ -223,6 +225,7 @@ export class SessionsService {
       where: { userId, revokedAt: null },
       data: { revokedAt: now, revokeReason: reason },
     });
+    await this.prisma.pushToken.deleteMany({ where: { userId } });
     return res.count;
   }
 
@@ -231,6 +234,9 @@ export class SessionsService {
     const res = await this.prisma.session.updateMany({
       where: { userId, revokedAt: null, id: { not: keepSessionId } },
       data: { revokedAt: now, revokeReason: reason },
+    });
+    await this.prisma.pushToken.deleteMany({
+      where: { userId, OR: [{ sessionId: null }, { sessionId: { not: keepSessionId } }] },
     });
     return res.count;
   }

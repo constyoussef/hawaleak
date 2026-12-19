@@ -1,0 +1,41 @@
+// Push notifications (ADR-029): Expo Push tokens and the tickets awaiting a receipt.
+
+/// A device that may get pushes for one app. A token is unique: moving a
+/// device to another account re-assigns the row. Removed with the session
+/// that registered it (sign-out) and with the account.
+model PushToken {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The session that registered it, so signing out removes it. Null for a
+  /// token from before sessions.
+  sessionId  String?
+  session    Session?     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// `ExponentPushToken[...]`, format-checked on the way in.
+  token      String       @unique
+  /// `consumer`, `business` or `delivery`, from the client audience.
+  app        String
+  /// `ios` or `android`.
+  platform   String
+  /// `ar` or `en`: picks the language of the text.
+  locale     String       @default("ar")
+  createdAt  DateTime     @default(now())
+  lastSeenAt DateTime     @default(now())
+  /// Set when Expo says the device is gone (DeviceNotRegistered); no sends after.
+  disabledAt DateTime?
+  tickets    PushTicket[]
+
+  @@index([userId, app])
+  @@index([sessionId])
+}
+
+/// A send Expo accepted, kept until its receipt is read (or 24 h pass).
+model PushTicket {
+  id          String    @id @default(cuid())
+  ticketId    String    @unique
+  pushTokenId String
+  pushToken   PushToken @relation(fields: [pushTokenId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@index([createdAt])
+}

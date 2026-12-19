@@ -268,6 +268,7 @@ export class AccountService {
       });
       await tx.session.updateMany({ where: { userId: user.id }, data: { userAgent: null } });
       await tx.refreshToken.deleteMany({ where: { session: { userId: user.id } } });
+      await tx.pushToken.deleteMany({ where: { userId: user.id } });
 
       await tx.user.update({
         where: { id: user.id },

@@ -14,6 +14,7 @@ function setup(env: Record<string, string> = {}) {
       update: jest.fn().mockResolvedValue({}),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    pushToken: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     riderProfile: { findUnique: jest.fn().mockResolvedValue({ status: 'ACTIVE' }) },
     refreshToken: {
       create: jest.fn().mockResolvedValue({}),
@@ -244,6 +245,28 @@ describe('SessionsService.revokeAll', () => {
     expect(prisma.session.updateMany).toHaveBeenCalledWith({
       where: { userId: 'o1', revokedAt: null },
       data: { revokedAt: NOW, revokeReason: 'logout_all' },
+    });
+  });
+
+  it('removes every push token of the user (sign out everywhere, suspension)', async () => {
+    const { prisma, service } = setup();
+    await service.revokeAll('o1', 'logout_all', NOW);
+    expect(prisma.pushToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'o1' } });
+  });
+});
+
+describe('SessionsService.revoke and push tokens', () => {
+  it('logout removes the push tokens its session registered, and only those', async () => {
+    const { prisma, service } = setup();
+    await service.revoke('sess1', 'logout', NOW);
+    expect(prisma.pushToken.deleteMany).toHaveBeenCalledWith({ where: { sessionId: 'sess1' } });
+  });
+
+  it('revokeOthers removes the other devices\' tokens but keeps the current session\'s', async () => {
+    const { prisma, service } = setup();
+    await service.revokeOthers('u1', 'keep', 'password_changed', NOW);
+    expect(prisma.pushToken.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'u1', OR: [{ sessionId: null }, { sessionId: { not: 'keep' } }] },
     });
   });
 });

@@ -343,3 +343,28 @@ describe('BranchReopenJob', () => {
     expect(p.place.update).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('PushReceiptsJob', () => {
+  it('runs through the runner and reports how many tickets it handled', async () => {
+    const { PushReceiptsJob } = await import('./push-receipts.job')
+    const p = fakePrisma()
+    const push = { processReceipts: jest.fn().mockResolvedValue(4) }
+    const job = new PushReceiptsJob(new JobRunner(p as never), push as never)
+    await job.tick()
+    expect(push.processReceipts).toHaveBeenCalledTimes(1)
+    expect(p.jobRun.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ ok: true, count: 4 }) }))
+  })
+
+  it('is scheduled every 15 minutes', async () => {
+    const { PushReceiptsJob } = await import('./push-receipts.job')
+    expect(Reflect.getMetadata('SCHEDULE_CRON_OPTIONS', PushReceiptsJob.prototype.tick)).toMatchObject({ cronTime: '*/15 * * * *', name: 'push-receipts' })
+  })
+
+  it('JOBS=off skips it', async () => {
+    const { PushReceiptsJob } = await import('./push-receipts.job')
+    process.env.JOBS = 'off'
+    const push = { processReceipts: jest.fn() }
+    await new PushReceiptsJob(new JobRunner(fakePrisma() as never), push as never).tick()
+    expect(push.processReceipts).not.toHaveBeenCalled()
+  })
+})
