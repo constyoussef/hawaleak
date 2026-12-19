@@ -60,6 +60,7 @@ PATCH /doctors/:id | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 PATCH /owner/places/:id | JwtAuthGuard,PermissionGuard | PLACE_OWNER
 PATCH /places/:id | JwtAuthGuard,PermissionGuard | ADMIN,DATA_ENTRY
 POST /areas | JwtAuthGuard,PermissionGuard | ADMIN
+POST /auth/google | AuthGoogleEnabledGuard,ThrottlerGuard | -
 POST /auth/invite/accept | ThrottlerGuard | -
 POST /auth/login | ThrottlerGuard | -
 POST /auth/logout | JwtAuthGuard | -
@@ -67,6 +68,7 @@ POST /auth/logout-all | JwtAuthGuard | -
 POST /auth/owner/claim | ThrottlerGuard | -
 POST /auth/owner/login | ThrottlerGuard | -
 POST /auth/owner/signup | OnlineClaimsGuard,ThrottlerGuard | -
+POST /auth/apple | AuthAppleEnabledGuard,ThrottlerGuard | -
 POST /auth/email/start | AuthEmailEnabledGuard,ThrottlerGuard | -
 POST /auth/email/verify | AuthEmailEnabledGuard,ThrottlerGuard | -
 POST /auth/refresh | ThrottlerGuard | -

@@ -18,6 +18,8 @@ model User {
   password               String?
   /// When an email code (or Google/Apple) proved the person owns `email`.
   emailVerifiedAt        DateTime?
+  /// Display name from Google or Apple at first sign-in; null until known.
+  name                   String?
   identities             UserIdentity[]
   /// Set when the person deleted their account (ADR-062). The row stays as a
   /// tombstone so records that point at it keep their meaning; phone, email

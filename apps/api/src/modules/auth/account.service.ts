@@ -1,6 +1,8 @@
 import {
   HttpException,
   Injectable,
+  Logger,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -13,6 +15,7 @@ import {
   MembershipStatus,
   RiderStatus,
   TransferStatus,
+  IdentityProvider,
   UserRole,
 } from '@prisma/client';
 import type { AccountDeleted, PasswordChanged } from '@hawaleak/types';
@@ -26,6 +29,7 @@ import { ACTIVE_STATUSES } from '../riders/rider-state-machine';
 import type { ChangePasswordDto, DeleteAccountDto } from './dto/account.dto';
 import type { JwtPayload } from './jwt-payload';
 import { STAFF_ROLES } from './permissions';
+import { AppleRevoker } from './oauth/apple-revoker';
 import { SessionsService } from './sessions.service';
 
 /** An error body clients can switch on: `{ statusCode, code, message, ...extra }`. */
@@ -47,7 +51,9 @@ export class AccountService {
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
     private readonly ai: AiGatewayService,
+    @Optional() private readonly apple?: AppleRevoker,
   ) {}
+  private readonly log = new Logger(AccountService.name);
 
   /** The account behind a request, refused when gone, deleted or internal. */
   private async account(userId: string) {
@@ -106,6 +112,15 @@ export class AccountService {
     const user = await this.account(auth.sub);
     await this.checkPassword(dto.password, user.password);
     const now = new Date();
+    // Read before the transaction removes the sign-in identities (ADR-075).
+    const appleTokens = this.apple
+      ? (
+          await this.prisma.userIdentity.findMany({
+            where: { userId: user.id, provider: IdentityProvider.apple, appleTokenSealed: { not: null } },
+            select: { appleTokenSealed: true },
+          })
+        ).flatMap((i) => (i.appleTokenSealed ? [i.appleTokenSealed] : []))
+      : [];
     // Unusable on purpose: no one knows the plain text, and the phone is gone.
     const dead = await bcrypt.hash(randomBytes(32).toString('hex'), 4);
 
@@ -269,9 +284,12 @@ export class AccountService {
       await tx.session.updateMany({ where: { userId: user.id }, data: { userAgent: null } });
       await tx.refreshToken.deleteMany({ where: { session: { userId: user.id } } });
 
+      // The linked sign-in methods go with the person (and Apple's stored token).
+      await tx.userIdentity.deleteMany({ where: { userId: user.id } });
+
       await tx.user.update({
         where: { id: user.id },
-        data: { phone: null, email: null, password: dead, role: UserRole.USER, loyaltyPoints: 0, deletedAt: now },
+        data: { phone: null, email: null, name: null, password: dead, role: UserRole.USER, loyaltyPoints: 0, deletedAt: now },
       });
       await audit(tx, { id: user.id, domain: 'business' }, 'user.deleted', { type: 'User', id: user.id }, {
         before: { role: user.role },
@@ -289,6 +307,10 @@ export class AccountService {
     // ADR-062: the account is gone, now its AI conversations. Not awaited and
     // never failing the request: `deleteUserData` retries three times and the
     // daily `ai-user-data-reconcile` job repeats it. Skipped while AI is off.
+    // Apple (App Store 5.1.1(v)): revoke the sign-in grant. A failure is logged, never blocks.
+    for (const sealed of appleTokens) {
+      await this.apple!.revoke(sealed).catch((e) => this.log.warn(`Apple revoke failed: ${e instanceof Error ? e.message : e}`));
+    }
     if (aiEnabled()) void this.ai.deleteUserData(user.id, auth.sid).catch(() => undefined);
     return { data: { deleted: true, ...counts } };
   }
