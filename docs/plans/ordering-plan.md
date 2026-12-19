@@ -1,6 +1,6 @@
 # In-app ordering (الطلب من التطبيق): the plan
 
-Status: **Proposed 2026-12-18.** Founder approval pending. Decision: [ADR-076](../decisions/ADR-076.md) (ordering track moves ahead of plan-limits; amends [ADR-060](../decisions/ADR-060.md)). Builds on [ADR-042](../decisions/ADR-042.md) / [ADR-056](../decisions/ADR-056.md) (cash first, no medicine, `BUSINESS_ORDER`), [ADR-059](../decisions/ADR-059.md) (catalog), [ADR-075](../decisions/ADR-075.md) (sign-in, phone at ordering), [ADR-062](../decisions/ADR-062.md) (account deletion), [ADR-029](../decisions/ADR-029.md) (push).
+Status: **Approved 2026-12-19.** The founder approved every suggested answer to the open questions as written. Decision: [ADR-076](../decisions/ADR-076.md) (ordering track moves ahead of plan-limits; amends [ADR-060](../decisions/ADR-060.md)). Builds on [ADR-042](../decisions/ADR-042.md) / [ADR-056](../decisions/ADR-056.md) (cash first, no medicine, `BUSINESS_ORDER`), [ADR-059](../decisions/ADR-059.md) (catalog), [ADR-075](../decisions/ADR-075.md) (sign-in, phone at ordering), [ADR-062](../decisions/ADR-062.md) (account deletion), [ADR-029](../decisions/ADR-029.md) (push).
 
 Facts about the repo carry `path:line`, checked on `origin/main` (1e443b1) on 2026-12-18. Re-check a path before building on it. Anything inferred is marked "(inferred)". Things nobody knows yet are in "Open, to decide" at the end, each with a recommended default.
 
@@ -232,7 +232,7 @@ Since there is no outbox (section 2), rows 12 to 14 run as a direct call from th
 
 ---
 
-## 7. Cancellation and refusal (proposed defaults; founder to confirm)
+## 7. Cancellation and refusal (approved defaults)
 
 | Case | Default | Open question |
 | :--- | :--- | :--- |
@@ -375,7 +375,7 @@ O7 can come after O8: the pilot can run with pickup and the shops' own delivery 
 
 ---
 
-## 16. Open, to decide
+## 16. Decisions (approved 2026-12-19: every suggested answer)
 
 Each has a recommended default. If the founder accepts the defaults, they become the plan.
 
