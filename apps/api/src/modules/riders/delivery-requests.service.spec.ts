@@ -104,6 +104,15 @@ describe('DeliveryRequestsService', () => {
       expect(db.rows('deliveryRequest')).toHaveLength(0)
     })
 
+    it('refuses a pharmacy branch (no medicine is delivered) and still serves other types', async () => {
+      const { db, svc } = setup()
+      db.rows('place')[0].type = 'PHARMACY'
+      expect(await codeOf(svc.createForBusiness('shop-user', 'b1', KEY, body() as never))).toBe('PHARMACY_NOT_DELIVERABLE')
+      expect(db.rows('deliveryRequest')).toHaveLength(0)
+      db.rows('place')[0].type = 'RESTAURANT'
+      expect((await svc.createForBusiness('shop-user', 'b1', KEY, body() as never)).created).toBe(true)
+    })
+
     it.each([
       ['a branch that is not active', { branchStatus: 'TEMPORARILY_CLOSED' }, 'BRANCH_NOT_ACTIVE'],
       ['a business that is not verified', { business: { status: 'ACTIVE', verification: 'UNVERIFIED' } }, 'BUSINESS_NOT_VERIFIED'],

@@ -610,7 +610,7 @@ Idempotency-Key: 6f1c0d3e-...
 }
 ```
 
-Errors: 400 invalid body; 404 branch not yours; 409 `BRANCH_NOT_ACTIVE`, `BUSINESS_NOT_VERIFIED`, `DUPLICATE_REQUEST` (same key, different body); 409 `GOODS_CASH_NOT_ALLOWED` (shop has not opted in) and `GOODS_CASH_OVER_CAP`; 422 `OUTSIDE_SERVICE_AREA`; 429 throttled. The same key and body returns the first response with 200.
+Errors: 400 invalid body; 404 branch not yours; 409 `BRANCH_NOT_ACTIVE`, `BUSINESS_NOT_VERIFIED`, `DUPLICATE_REQUEST` (same key, different body); 409 `PHARMACY_NOT_DELIVERABLE` (the branch is a pharmacy; ADR-042); 409 `GOODS_CASH_NOT_ALLOWED` (shop has not opted in) and `GOODS_CASH_OVER_CAP`; 422 `OUTSIDE_SERVICE_AREA`; 429 throttled. The same key and body returns the first response with 200.
 
 **Events** (in-process outbox, ADR-044): `delivery.request.created`, `.offered`, `.assigned`, `.picked_up`, `.completed`, `.cancelled`, `.unfulfilled`, `.returned`, `.cash_handed_back`, `.cash_confirmed`. The Business app polls `GET .../deliveries` while open and receives a push on changes (phase 5). Payloads carry ids, status and times, never recipient data.
 

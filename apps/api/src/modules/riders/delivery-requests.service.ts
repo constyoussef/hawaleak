@@ -8,6 +8,7 @@ import {
   DeliveryRequestSource,
   DeliveryRequestStatus,
   DeliveryTaskStatus,
+  PlaceType,
   Prisma,
   VerificationStatus,
 } from '@prisma/client'
@@ -92,7 +93,7 @@ export class DeliveryRequestsService {
     await this.access.require(userId, businessId, 'deliveries.request', dto.placeId)
     const place = await this.prisma.place.findFirst({
       where: { id: dto.placeId, businessId },
-      select: { id: true, name: true, nameAr: true, lat: true, lng: true, phone: true, branchStatus: true, business: { select: { status: true, verification: true } } },
+      select: { id: true, name: true, nameAr: true, lat: true, lng: true, phone: true, branchStatus: true, type: true, business: { select: { status: true, verification: true } } },
     })
     if (!place || !place.business) throw new NotFoundException('Place not found')
     const body = this.normalize(dto)
@@ -101,6 +102,10 @@ export class DeliveryRequestsService {
     const prior = await this.findByKey(userId, key)
     if (prior) return this.replayOrClash(prior, hash)
 
+    // ADR-042 (kept by ADR-056): no medicine is delivered, so a pharmacy branch never requests a rider.
+    if (place.type === PlaceType.PHARMACY) {
+      throw deliveryError(409, 'PHARMACY_NOT_DELIVERABLE', 'Pharmacies cannot request deliveries')
+    }
     if (place.business.status !== BusinessStatus.ACTIVE) {
       throw deliveryError(409, 'BUSINESS_NOT_ACTIVE', 'The business is not active')
     }
