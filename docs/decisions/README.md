@@ -66,7 +66,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-057](./ADR-057.md) | Each app takes its colours from its own logo | Approved |
 | [ADR-058](./ADR-058.md) | Category worlds in the Consumer app | Approved |
 | [ADR-059](./ADR-059.md) | Catalog for restaurants and cafés | Approved |
-| [ADR-060](./ADR-060.md) | Plan of record: Delivery, Business and the consumer redesign in one order | Approved |
+| [ADR-060](./ADR-060.md) | Plan of record: Delivery, Business and the consumer redesign in one order | Approved; amended by [ADR-076](./ADR-076.md) |
 | [ADR-061](./ADR-061.md) | Multi-language support (Arabic and English) in every app, with a shared typed i18n package | Approved |
 | [ADR-062](./ADR-062.md) | Account management: change password, account deletion, notification preferences | Approved |
 | [ADR-063](./ADR-063.md) | Rider account deletion (ADR-062 Decision D) | Approved |
@@ -82,6 +82,7 @@ through a new ADR that supersedes it — never by silent edits.
 | [ADR-073](./ADR-073.md) | A native Python agent runtime first | Approved |
 | [ADR-074](./ADR-074.md) | AI access, retention and the medicine rule | Approved; deliberate exception to [ADR-049](./ADR-049.md) |
 | [ADR-075](./ADR-075.md) | Passwordless sign-in: email code (Resend), Google and Apple, for consumers and owners | Approved |
+| [ADR-076](./ADR-076.md) | Ordering track moves ahead of plan-limits (catalog core, orders with cash, shop inbox, push, rider hand-off) | Approved |
 
 > **2026-12-10:** ADR-035–047 record the multi-product ecosystem track (all approved on 2026-12-10); see [`../architecture/`](../architecture/) and [`../plans/mobile-ecosystem-roadmap.md`](../plans/mobile-ecosystem-roadmap.md).
 
@@ -94,6 +95,8 @@ through a new ADR that supersedes it — never by silent edits.
 > **2026-12-16:** ADR-056–060 record the founder's decisions of that day: delivery from businesses with independent riders (056), a palette per app from its logo (057), category worlds (058), catalog for restaurants and cafés (059) and the order of work (060). They supersede or amend ADR-042, 046 and 048 and the BL4 catalog answer; see each file.
 
 > **2026-12-16:** ADR-064–074 record the Hawaleak AI architecture ([specification](../architecture/hawaleak-ai/README.md)): NestJS stays the only backend the apps call (064); AI runs in its own FastAPI service (065, supersedes ADR-044 in part); AI owns its conversation data in an isolated `ai` schema on the same Neon Postgres (066, 067); a bounded multi-step agent that reaches app data only through tools (068, 069); SSE through NestJS (070); foreground-only location (071); Docker Compose with new `ai` and `redis` services (072); a native Python runtime (073); and signed-in-only access with conversations kept until the user deletes them, a deliberate exception to ADR-049 (074). **Approved 2026-12-16 (founder).** Implementation waits for approval of the specification and a step in the ADR-060 order.
+
+> **2026-12-18:** [ADR-076](./ADR-076.md) — the founder chose "ordering track first". It proposes moving ordering ahead of Business M4 (plan-limits), amending ADR-060, with a catalog core from ADR-059. **Approved 2026-12-19** with every suggested answer. Plan: [`ordering-plan.md`](../plans/ordering-plan.md).
 
 Summary, open questions, recommendations and deferred features:
 [`docs/product/strategy-next-stage.md`](../product/strategy-next-stage.md).
